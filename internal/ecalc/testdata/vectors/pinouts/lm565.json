@@ -1,0 +1,58 @@
+{
+  "pinout": "lm565",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 7,
+        "nc": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "V-",
+          "type": "power",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        },
+        {
+          "number": "2",
+          "name": "IN_A",
+          "type": "signal",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        },
+        {
+          "number": "8",
+          "name": "RT",
+          "type": "signal",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        },
+        {
+          "number": "11",
+          "name": "NC",
+          "type": "nc",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        },
+        {
+          "number": "14",
+          "name": "NC",
+          "type": "nc",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-14 · N14A",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        },
+        {
+          "param": "interface",
+          "text": "PLL / VCO",
+          "ref": "National Semiconductor LM565/LM565C, connection diagram N14A"
+        }
+      ]
+    }
+  ]
+}

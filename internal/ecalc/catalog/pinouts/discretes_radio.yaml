@@ -1,0 +1,147 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: j310
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "J310 · TO-92", da: "J310 · TO-92", de: "J310 · TO-92", el: "J310 · TO-92", en: "J310 · TO-92", es: "J310 · TO-92", fr: "J310 · TO-92", hi: "J310 · TO-92", it: "J310 · TO-92", ja: "J310 · TO-92", nl: "J310 · TO-92", "no": "J310 · TO-92", pl: "J310 · TO-92", pt: "J310 · TO-92", sv: "J310 · TO-92", zh: "J310 · TO-92"}
+  doc: {en: "Depletion-mode RF junction FET for input stages and mixers.", de: "Selbstleitender HF-Sperrschicht-FET für Eingangsstufen und Mischer."}
+  notes: {en: "The flat face is toward you. The SMD version MMBFJ310 has its own footprint.", de: "Flache Seite zum Betrachter. Die SMD-Version MMBFJ310 hat eine eigene Anschlussanordnung."}
+  tags: ["j310", "jfet", "vhf", "uhf", "fairchild", "onsemi", "hf"]
+  source: "Motorola J310, pin diagram, case 29"
+  shape: {type: "to", package: "to92", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TO-92 · TO-226AA", de: "TO-92 · TO-226AA"}}
+    - {param: "interface", text: {en: "N-JFET", de: "N-JFET"}}
+  pins:
+    - {number: "1", name: "D", function: {en: "Drain", de: "Drain"}, type: "signal"}
+    - {number: "2", name: "S", function: {en: "Source", de: "Source"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: "signal"}
+
+- id: mpf102
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "onsemi MPF102 · TO-92", da: "onsemi MPF102 · TO-92", de: "onsemi MPF102 · TO-92", el: "onsemi MPF102 · TO-92", en: "onsemi MPF102 · TO-92", es: "onsemi MPF102 · TO-92", fr: "onsemi MPF102 · TO-92", hi: "onsemi MPF102 · TO-92", it: "onsemi MPF102 · TO-92", ja: "onsemi MPF102 · TO-92", nl: "onsemi MPF102 · TO-92", "no": "onsemi MPF102 · TO-92", pl: "onsemi MPF102 · TO-92", pt: "onsemi MPF102 · TO-92", sv: "onsemi MPF102 · TO-92", zh: "onsemi MPF102 · TO-92"}
+  doc: {en: "N-channel junction FET used in VHF stages, detectors and high impedance inputs.", de: "N-Kanal-Sperrschicht-FET für UKW-Stufen, Detektoren und hochohmige Eingänge."}
+  notes: {en: "Flat side facing you, leads down. Check the lead order when substituting a similar JFET.", de: "Flache Seite vorn, Beine unten. Bei ähnlichen Ersatz-JFETs die Anschlussfolge prüfen."}
+  tags: ["mpf102", "jfet", "vhf", "fet radio", "audion", "hf"]
+  source: "onsemi MPF102, case 29, p. 1"
+  shape: {type: "to", package: "to92", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TO-92 · TO-226AA", de: "TO-92 · TO-226AA"}}
+    - {param: "interface", text: {en: "N-JFET", de: "N-JFET"}}
+  pins:
+    - {number: "1", name: "D", function: {en: "Drain", de: "Drain"}, type: "signal"}
+    - {number: "2", name: "S", function: {en: "Source", de: "Source"}, type: "signal"}
+    - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: "signal"}
+
+- id: q2n3866
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N3866 · TO-39", da: "2N3866 · TO-39", de: "2N3866 · TO-39", el: "2N3866 · TO-39", en: "2N3866 · TO-39", es: "2N3866 · TO-39", fr: "2N3866 · TO-39", hi: "2N3866 · TO-39", it: "2N3866 · TO-39", ja: "2N3866 · TO-39", nl: "2N3866 · TO-39", "no": "2N3866 · TO-39", pl: "2N3866 · TO-39", pt: "2N3866 · TO-39", sv: "2N3866 · TO-39", zh: "2N3866 · TO-39"}
+  doc: {en: "Metal-can RF transistor for broadband gain and driver stages.", de: "HF-Transistor im Metallgehäuse für Breitband- und Treiberstufen."}
+  notes: {en: "Viewed from the leads, the locating tab is next to the emitter. The metal case is connected to the collector.", de: "Von der Anschlussseite aus liegt die Nase neben dem Emitter. Das Metallgehäuse liegt am Kollektor."}
+  tags: ["q2n3866", "2n3866", "microsemi", "motorola", "rf", "npn", "driver", "treiber", "to39"]
+  source: "Microsemi 2N3866, terminal legend and M246 outline"
+  views: {plug: {en: "Bottom, leads toward viewer", de: "Unterseite, Anschlüsse vorn"}, socket: {en: "Top, through package", de: "Draufsicht, durch das Gehäuse"}}
+  shape: {type: "circular", drawn: "plug", contact: "round", key: 45, positions: [{pin: "1", angle: 90, radius: 0.56}, {pin: "2", angle: 180, radius: 0.56}, {pin: "3", angle: 270, radius: 0.56}]}
+  specs:
+    - {param: "type", text: {en: "TO-39 · M246", de: "TO-39 · M246"}}
+    - {param: "interface", text: {en: "NPN · VHF / UHF", de: "NPN · VHF / UHF"}}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: "signal"}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: "signal"}
+
+- id: q2n5109
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N5109 · TO-39", da: "2N5109 · TO-39", de: "2N5109 · TO-39", el: "2N5109 · TO-39", en: "2N5109 · TO-39", es: "2N5109 · TO-39", fr: "2N5109 · TO-39", hi: "2N5109 · TO-39", it: "2N5109 · TO-39", ja: "2N5109 · TO-39", nl: "2N5109 · TO-39", "no": "2N5109 · TO-39", pl: "2N5109 · TO-39", pt: "2N5109 · TO-39", sv: "2N5109 · TO-39", zh: "2N5109 · TO-39"}
+  doc: {en: "Metal-can RF transistor for broadband gain and driver stages.", de: "HF-Transistor im Metallgehäuse für Breitband- und Treiberstufen."}
+  notes: {en: "Viewed from the leads, the locating tab is next to the emitter. The metal case is connected to the collector.", de: "Von der Anschlussseite aus liegt die Nase neben dem Emitter. Das Metallgehäuse liegt am Kollektor."}
+  tags: ["q2n5109", "2n5109", "microsemi", "motorola", "rf", "npn", "driver", "treiber", "to39"]
+  source: "Microsemi 2N5109, terminal legend and M246 outline"
+  views: {plug: {en: "Bottom, leads toward viewer", de: "Unterseite, Anschlüsse vorn"}, socket: {en: "Top, through package", de: "Draufsicht, durch das Gehäuse"}}
+  shape: {type: "circular", drawn: "plug", contact: "round", key: 45, positions: [{pin: "1", angle: 90, radius: 0.56}, {pin: "2", angle: 180, radius: 0.56}, {pin: "3", angle: 270, radius: 0.56}]}
+  specs:
+    - {param: "type", text: {en: "TO-39 · M246", de: "TO-39 · M246"}}
+    - {param: "interface", text: {en: "NPN · HF / VHF", de: "NPN · HF / VHF"}}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: "signal"}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: "signal"}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: "signal"}
+
+- id: q2sc2078
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SC2078 · TO-220AB", da: "2SC2078 · TO-220AB", de: "2SC2078 · TO-220AB", el: "2SC2078 · TO-220AB", en: "2SC2078 · TO-220AB", es: "2SC2078 · TO-220AB", fr: "2SC2078 · TO-220AB", hi: "2SC2078 · TO-220AB", it: "2SC2078 · TO-220AB", ja: "2SC2078 · TO-220AB", nl: "2SC2078 · TO-220AB", "no": "2SC2078 · TO-220AB", pl: "2SC2078 · TO-220AB", pt: "2SC2078 · TO-220AB", sv: "2SC2078 · TO-220AB", zh: "2SC2078 · TO-220AB"}
+  doc: {en: "RF output transistor for short-wave transmitter stages, with a metal mounting flange.", de: "HF-Leistungstransistor für Kurzwellen-Endstufen mit metallischer Montagefahne."}
+  notes: {en: "Pin 1 is on the left when the inscription faces you. The collector shares the metal tab.", de: "Mit Blick auf den Aufdruck liegt Pin 1 links. Die Metallfahne ist mit dem Kollektor verbunden."}
+  tags: ["q2sc2078", "2sc2078", "sanyo", "npn", "cb", "qrp", "hf", "rf power", "c2078"]
+  source: "Sanyo 2SC2078, outline drawing and pin legend"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TO-220AB", de: "TO-220AB"}}
+    - {param: "interface", text: {en: "NPN · HF", de: "NPN · HF"}}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: "signal"}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: "signal"}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: "signal"}
+
+- id: q2sc1969
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SC1969 · T-30", da: "2SC1969 · T-30", de: "2SC1969 · T-30", el: "2SC1969 · T-30", en: "2SC1969 · T-30", es: "2SC1969 · T-30", fr: "2SC1969 · T-30", hi: "2SC1969 · T-30", it: "2SC1969 · T-30", ja: "2SC1969 · T-30", nl: "2SC1969 · T-30", "no": "2SC1969 · T-30", pl: "2SC1969 · T-30", pt: "2SC1969 · T-30", sv: "2SC1969 · T-30", zh: "2SC1969 · T-30"}
+  doc: {en: "RF output transistor for short-wave transmitter stages, with a metal mounting flange.", de: "HF-Leistungstransistor für Kurzwellen-Endstufen mit metallischer Montagefahne."}
+  notes: {en: "Pin 1 is on the left when the inscription faces you. The collector shares the metal tab.", de: "Mit Blick auf den Aufdruck liegt Pin 1 links. Die Metallfahne ist mit dem Kollektor verbunden."}
+  tags: ["q2sc1969", "2sc1969", "mitsubishi", "npn", "cb", "qrp", "hf", "rf power", "c1969"]
+  source: "Mitsubishi 2SC1969, outline drawing and pin legend"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "T-30", de: "T-30"}}
+    - {param: "interface", text: {en: "NPN · HF", de: "NPN · HF"}}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: "signal"}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: "signal"}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: "signal"}
+
+- id: rd16hhf1
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "Mitsubishi RD16HHF1", da: "Mitsubishi RD16HHF1", de: "Mitsubishi RD16HHF1", el: "Mitsubishi RD16HHF1", en: "Mitsubishi RD16HHF1", es: "Mitsubishi RD16HHF1", fr: "Mitsubishi RD16HHF1", hi: "Mitsubishi RD16HHF1", it: "Mitsubishi RD16HHF1", ja: "Mitsubishi RD16HHF1", nl: "Mitsubishi RD16HHF1", "no": "Mitsubishi RD16HHF1", pl: "Mitsubishi RD16HHF1", pt: "Mitsubishi RD16HHF1", sv: "Mitsubishi RD16HHF1", zh: "Mitsubishi RD16HHF1"}
+  doc: {en: "RF power MOSFET with a short source path through the centre lead and flange.", de: "HF-Leistungs-MOSFET mit kurzem Source-Pfad über Mittelanschluss und Flansch."}
+  notes: {en: "The centre pin and mounting flange are source. The drain is on the right when facing the marking.", de: "Mittelkontakt und Montageflansch liegen an Source. Mit Blick auf den Aufdruck ist Drain rechts."}
+  tags: ["rd16hhf1", "mitsubishi", "mosfet", "rf", "qrp", "pa", "transistor", "hf"]
+  source: "Mitsubishi Electric RD16HHF1, outline drawing, p. 1"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "3 leads · source flange", de: "3 Anschlüsse · Source-Flansch"}}
+    - {param: "interface", text: {en: "N-MOSFET · HF", de: "N-MOSFET · HF"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: "signal"}
+    - {number: "2", name: "S", function: {en: "Source", de: "Source"}, type: "signal"}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: "signal"}
+
+- id: rd15hvf1
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "Mitsubishi RD15HVF1", da: "Mitsubishi RD15HVF1", de: "Mitsubishi RD15HVF1", el: "Mitsubishi RD15HVF1", en: "Mitsubishi RD15HVF1", es: "Mitsubishi RD15HVF1", fr: "Mitsubishi RD15HVF1", hi: "Mitsubishi RD15HVF1", it: "Mitsubishi RD15HVF1", ja: "Mitsubishi RD15HVF1", nl: "Mitsubishi RD15HVF1", "no": "Mitsubishi RD15HVF1", pl: "Mitsubishi RD15HVF1", pt: "Mitsubishi RD15HVF1", sv: "Mitsubishi RD15HVF1", zh: "Mitsubishi RD15HVF1"}
+  doc: {en: "RF power MOSFET with a short source path through the centre lead and flange.", de: "HF-Leistungs-MOSFET mit kurzem Source-Pfad über Mittelanschluss und Flansch."}
+  notes: {en: "The centre pin and mounting flange are source. The drain is on the right when facing the marking.", de: "Mittelkontakt und Montageflansch liegen an Source. Mit Blick auf den Aufdruck ist Drain rechts."}
+  tags: ["rd15hvf1", "mitsubishi", "mosfet", "rf", "qrp", "pa", "transistor", "vhf"]
+  source: "Mitsubishi Electric RD15HVF1, outline drawing, p. 1"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "3 leads · source flange", de: "3 Anschlüsse · Source-Flansch"}}
+    - {param: "interface", text: {en: "N-MOSFET · VHF", de: "N-MOSFET · VHF"}}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: "signal"}
+    - {number: "2", name: "S", function: {en: "Source", de: "Source"}, type: "signal"}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: "signal"}

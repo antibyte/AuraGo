@@ -1,0 +1,83 @@
+{
+  "pinout": "intel8251a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 10,
+        "ground": 1,
+        "signal": 16,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D2",
+          "type": "data",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "8",
+          "name": "D7",
+          "type": "data",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "9",
+          "name": "/TXC",
+          "type": "signal",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "14",
+          "name": "RXRDY",
+          "type": "signal",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "15",
+          "name": "TXRDY",
+          "type": "signal",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "22",
+          "name": "/DSR",
+          "type": "signal",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "26",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "number": "28",
+          "name": "D1",
+          "type": "data",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial interface",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "USART",
+          "ref": "Intel 8251A data sheet 205222-003, figure 2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "pinout": "ad9850_module",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "data": 9,
+        "power": 2,
+        "signal": 7
+      },
+      "pins": [
+        {
+          "number": "L1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        },
+        {
+          "number": "L2",
+          "name": "D7",
+          "type": "data",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        },
+        {
+          "number": "L10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        },
+        {
+          "number": "R1",
+          "name": "ZOUT2",
+          "type": "signal",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        },
+        {
+          "number": "R10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 10 · 125 MHz",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        },
+        {
+          "param": "interface",
+          "text": "DDS · Serial / parallel",
+          "ref": "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+        }
+      ]
+    }
+  ]
+}

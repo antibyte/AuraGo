@@ -1,0 +1,58 @@
+{
+  "pinout": "mc1377",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 17,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TRISE",
+          "type": "signal",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        },
+        {
+          "number": "11",
+          "name": "B-Y",
+          "type": "signal",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        },
+        {
+          "number": "20",
+          "name": "NTSC/PAL",
+          "type": "signal",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "RGB video encoder",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "PAL / NTSC",
+          "ref": "Motorola MC1377, block diagram and Pin Function Descriptions"
+        }
+      ]
+    }
+  ]
+}

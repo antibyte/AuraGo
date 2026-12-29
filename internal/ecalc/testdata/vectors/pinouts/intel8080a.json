@@ -1,0 +1,77 @@
+{
+  "pinout": "intel8080a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "ground": 1,
+        "power": 3,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A10",
+          "type": "data",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "11",
+          "name": "-5V",
+          "type": "power",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "12",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "20",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "21",
+          "name": "HLDA",
+          "type": "signal",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "31",
+          "name": "A5",
+          "type": "data",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "number": "40",
+          "name": "A11",
+          "type": "data",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-80",
+          "ref": "Intel 8080A data sheet, Pin Configuration"
+        }
+      ]
+    }
+  ]
+}

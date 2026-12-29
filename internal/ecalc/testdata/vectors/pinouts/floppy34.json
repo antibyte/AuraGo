@@ -1,0 +1,83 @@
+{
+  "pinout": "floppy34",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 16,
+        "signal": 13,
+        "nc": 3,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "2",
+          "name": "/DENSEL",
+          "type": "signal",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "17",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "18",
+          "name": "/DIR",
+          "type": "signal",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "22",
+          "name": "/WDATA",
+          "type": "data",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "26",
+          "name": "/TRK0",
+          "type": "signal",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "number": "34",
+          "name": "/DCHG",
+          "type": "signal",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 17 · 2.54 mm",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        },
+        {
+          "param": "interface",
+          "text": "PC FDC",
+          "ref": "IEI IMB-Q354 User Manual, table 3-8, FDD1 · TEAC FD-235HF, table 1-2"
+        }
+      ]
+    }
+  ]
+}

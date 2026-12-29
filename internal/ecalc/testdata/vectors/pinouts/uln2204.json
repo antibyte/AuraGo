@@ -1,0 +1,58 @@
+{
+  "pinout": "uln2204",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "ground": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IF_DEC",
+          "type": "signal",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        },
+        {
+          "number": "3",
+          "name": "LGND",
+          "type": "ground",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        },
+        {
+          "number": "9",
+          "name": "AF_IN",
+          "type": "signal",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        },
+        {
+          "number": "13",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        },
+        {
+          "number": "16",
+          "name": "AGC/AFC",
+          "type": "signal",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-16",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        },
+        {
+          "param": "interface",
+          "text": "AM / FM IF",
+          "ref": "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+        }
+      ]
+    }
+  ]
+}

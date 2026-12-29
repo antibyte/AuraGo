@@ -1,0 +1,52 @@
+{
+  "pinout": "sa612a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN_A",
+          "type": "signal",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        },
+        {
+          "number": "5",
+          "name": "OUT_B",
+          "type": "signal",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SO-8 · SOT96-1",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        },
+        {
+          "param": "interface",
+          "text": "RF / LO / IF",
+          "ref": "NXP SA612A, rev. 3, fig. 2 and table 3"
+        }
+      ]
+    }
+  ]
+}

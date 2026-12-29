@@ -1,0 +1,44 @@
+{
+  "pinout": "speakon_nl4",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4
+      },
+      "pins": [
+        {
+          "number": "1+",
+          "name": "1+",
+          "type": "signal",
+          "ref": "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+        },
+        {
+          "number": "2+",
+          "name": "2+",
+          "type": "signal",
+          "ref": "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+        },
+        {
+          "number": "2-",
+          "name": "2−",
+          "type": "signal",
+          "ref": "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "NL4FX · SPX",
+          "ref": "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+        },
+        {
+          "param": "interface",
+          "text": "2 × 2",
+          "ref": "Neutrik speakON SPX NL4FX/NL4FRX, BDA 114 assembly instruction §2 C"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "pinout": "cy7c68013a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 24,
+        "ground": 9,
+        "signal": 12,
+        "power": 8,
+        "data": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PD5/FD13",
+          "type": "io",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "5",
+          "name": "CLKOUT",
+          "type": "signal",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "15",
+          "name": "D+",
+          "type": "data",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "28",
+          "name": "PB3/FD3",
+          "type": "io",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "29",
+          "name": "PB4/FD4",
+          "type": "io",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "43",
+          "name": "PA3/WU2",
+          "type": "io",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "number": "56",
+          "name": "PD4/FD12",
+          "type": "io",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SSOP-56 · 56PVX",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "USB 2.0 HS / GPIF",
+          "ref": "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+        }
+      ]
+    }
+  ]
+}

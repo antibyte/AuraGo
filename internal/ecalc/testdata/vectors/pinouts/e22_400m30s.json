@@ -1,0 +1,72 @@
+{
+  "pinout": "e22_400m30s",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 9,
+        "signal": 7,
+        "io": 2,
+        "power": 2,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "6",
+          "name": "RXEN",
+          "type": "signal",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "8",
+          "name": "DIO2",
+          "type": "io",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "16",
+          "name": "MISO",
+          "type": "data",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "number": "22",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "24 × 38.5 mm",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        },
+        {
+          "param": "interface",
+          "text": "SX1268 · SPI",
+          "ref": "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+        }
+      ]
+    }
+  ]
+}

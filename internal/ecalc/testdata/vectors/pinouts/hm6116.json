@@ -1,0 +1,59 @@
+{
+  "pinout": "hm6116",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 19,
+        "ground": 1,
+        "signal": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        },
+        {
+          "number": "13",
+          "name": "IO4",
+          "type": "data",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        },
+        {
+          "number": "18",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SRAM",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        },
+        {
+          "param": "interface",
+          "text": "2 K × 8 Bit",
+          "ref": "Hitachi IC Memories Data Book, HM6116P, DP-24 pin arrangement"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "pinout": "nes_controller",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 2,
+        "data": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        },
+        {
+          "number": "2",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        },
+        {
+          "number": "4",
+          "name": "D0",
+          "type": "data",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        },
+        {
+          "number": "7",
+          "name": "+5V",
+          "type": "power",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "NES · 4 + 3",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        },
+        {
+          "param": "interface",
+          "text": "CLK / OUT / D0",
+          "ref": "NESdev Wiki, Controller port pinout · Game Programming for the Propeller Powered HYDRA p. 98, Fig. 6:6"
+        }
+      ]
+    }
+  ]
+}

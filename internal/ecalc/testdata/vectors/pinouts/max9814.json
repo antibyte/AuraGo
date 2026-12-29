@@ -1,0 +1,58 @@
+{
+  "pinout": "max9814",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 9,
+        "ground": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CT",
+          "type": "signal",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        },
+        {
+          "number": "4",
+          "name": "NC/GND",
+          "type": "ground",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        },
+        {
+          "number": "5",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        },
+        {
+          "number": "8",
+          "name": "MICIN",
+          "type": "signal",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        },
+        {
+          "number": "14",
+          "name": "TH",
+          "type": "signal",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TDFN-14 · EP",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        },
+        {
+          "param": "interface",
+          "text": "AGC · 40 / 50 / 60 dB",
+          "ref": "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+        }
+      ]
+    }
+  ]
+}

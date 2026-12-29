@@ -1,0 +1,59 @@
+{
+  "pinout": "tms4116",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "data": 9,
+        "signal": 3,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBB",
+          "type": "power",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "data",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        },
+        {
+          "number": "3",
+          "name": "/W",
+          "type": "signal",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        },
+        {
+          "number": "16",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DRAM",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        },
+        {
+          "param": "interface",
+          "text": "16 K × 1 Bit",
+          "ref": "TI TMS4116, N package top view and Pin Nomenclature"
+        }
+      ]
+    }
+  ]
+}

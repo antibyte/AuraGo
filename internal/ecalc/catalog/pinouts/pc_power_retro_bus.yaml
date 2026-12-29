@@ -1,0 +1,31 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: berg_floppy_power
+  kind: pinout
+  category: pinouts
+  group: pc_power
+  name: {cs: "Berg · Floppy Power 4-pin", da: "Berg · Floppy Power 4-pin", de: "Berg · Floppy-Strom 4-polig", el: "Berg · Floppy Power 4-pin", en: "Berg · Floppy Power 4-pin", es: "Berg · Floppy Power 4-pin", fr: "Berg · Floppy Power 4-pin", hi: "Berg · Floppy Power 4-pin", it: "Berg · Floppy Power 4-pin", ja: "Berg · Floppy Power 4-pin", nl: "Berg · Floppy Power 4-pin", "no": "Berg · Floppy Power 4-pin", pl: "Berg · Floppy Power 4-pin", pt: "Berg · Floppy Power 4-pin", sv: "Berg · Floppy Power 4-pin", zh: "Berg · Floppy Power 4-pin"}
+  doc: {en: "Miniature four-position power connection for 3½-inch PC drives. The red wire marks the +5 V end.", de: "Kleiner vierpoliger Stromanschluss für 3½-Zoll-PC-Laufwerke. Die rote Ader kennzeichnet die +5-V-Seite."}
+  notes: {en: "A power cable may supply +12 V on contact 4 even if the drive leaves that position open. Check the voltage and alignment before connecting.", de: "Ein Netzteilkabel kann an Kontakt 4 auch dann +12 V führen, wenn das Laufwerk ihn frei lässt. Vor dem Anschluss Spannung und Ausrichtung prüfen."}
+  tags: ["berg_floppy_power", "berg", "floppy power", "mini molex", "171822", "pc", "fdd", "diskette"]
+  source: "Intel Power Supply Design Guide, rev. 1.31, table 18 · TEAC FD-235HF, table 7.2-2"
+  views: {plug: {en: "Device header", de: "Stiftleiste am Gerät"}, socket: {en: "Cable socket", de: "Buchse am Kabel"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "socket", rows: [{pins: ["1", "2", "3", "4"]}], key: "top"}
+  specs:
+    - {param: "type", text: {en: "AMP 171822-4 · 2.50 mm", de: "AMP 171822-4 · 2,50 mm"}}
+    - {param: "interface", text: {en: "ATX / FDD", de: "ATX / FDD"}}
+  variants:
+    - id: atx
+      name: {en: "ATX · Cable", de: "ATX · Kabel"}
+      pins:
+        - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "4", name: "+12V", function: {en: "+12 V supply", de: "+12-V-Versorgung"}, type: "power"}
+    - id: teac
+      name: {en: "TEAC FD-235HF", de: "TEAC FD-235HF"}
+      pins:
+        - {number: "1", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "4", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}

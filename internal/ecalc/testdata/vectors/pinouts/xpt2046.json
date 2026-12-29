@@ -1,0 +1,65 @@
+{
+  "pinout": "xpt2046",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 10,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "number": "2",
+          "name": "XP",
+          "type": "signal",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "number": "9",
+          "name": "VREF",
+          "type": "power",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "number": "12",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "number": "16",
+          "name": "DCLK",
+          "type": "signal",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TSSOP-16",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        },
+        {
+          "param": "interface",
+          "text": "SPI · 12 bit",
+          "ref": "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+        }
+      ]
+    }
+  ]
+}

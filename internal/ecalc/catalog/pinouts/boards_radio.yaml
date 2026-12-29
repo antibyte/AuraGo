@@ -1,0 +1,131 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: tbeam_v12
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "LILYGO T-Beam V1.2 · SX1262", da: "LILYGO T-Beam V1.2 · SX1262", de: "LILYGO T-Beam V1.2 · SX1262", el: "LILYGO T-Beam V1.2 · SX1262", en: "LILYGO T-Beam V1.2 · SX1262", es: "LILYGO T-Beam V1.2 · SX1262", fr: "LILYGO T-Beam V1.2 · SX1262", hi: "LILYGO T-Beam V1.2 · SX1262", it: "LILYGO T-Beam V1.2 · SX1262", ja: "LILYGO T-Beam V1.2 · SX1262", nl: "LILYGO T-Beam V1.2 · SX1262", "no": "LILYGO T-Beam V1.2 · SX1262", pl: "LILYGO T-Beam V1.2 · SX1262", pt: "LILYGO T-Beam V1.2 · SX1262", sv: "LILYGO T-Beam V1.2 · SX1262", zh: "LILYGO T-Beam V1.2 · SX1262"}
+  doc: {en: "Header map of the ESP32 T-Beam with the ESP32 end up. L follows U12 and R follows U14 on the V1.2 schematic.", de: "Stiftleisten des ESP32 T-Beam mit dem ESP32 oben. L entspricht U12 und R entspricht U14 im Schaltplan V1.2."}
+  notes: {en: "GPIO32 and 33 also appear as radio signals. Supply pads are named by schematic net. Check actual voltage and PMU configuration before powering an accessory.", de: "GPIO32 und 33 sind zusätzlich als Funksignale herausgeführt. Die Versorgungspads tragen die Netznamen des Schaltplans. Vor Anschluss von Zubehör Spannung und PMU-Konfiguration prüfen."}
+  tags: ["tbeam_v12", "ttgo", "lilygo", "t-beam", "tbeam", "v1.2", "meshtastic", "lorawan", "sx1262", "gps", "aprs"]
+  source: "LILYGO T-Beam V1.2 schematic, sheet 4, U12/U14 · T-Beam hardware guide · Chiptron header cross-check"
+  shape: {type: "board", connector: "none", left: ["L13", "L12", "L11", "L10", "L9", "L8", "L7", "L6", "L5", "L4", "L3", "L2", "L1"], right: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13"]}
+  specs:
+    - {param: "type", text: {en: "U12 / U14 · 2 × 13", de: "U12 / U14 · 2 × 13"}}
+    - {param: "interface", text: {en: "ESP32 · AXP2101 · GNSS", de: "ESP32 · AXP2101 · GNSS"}}
+  pins:
+    - {number: "L1", name: "VSYS", function: {en: "System power rail", de: "Systemversorgung"}, type: "power"}
+    - {number: "L2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "L3", name: "GPIO2", function: {en: "Digital I/O 2", de: "Digitaler Ein- und Ausgang 2"}, type: "io"}
+    - {number: "L4", name: "GPIO13", function: {en: "Digital I/O 13", de: "Digitaler Ein- und Ausgang 13"}, type: "io"}
+    - {number: "L5", name: "GPIO14", function: {en: "Digital I/O 14", de: "Digitaler Ein- und Ausgang 14"}, type: "io"}
+    - {number: "L6", name: "GPIO25", function: {en: "Digital I/O 25", de: "Digitaler Ein- und Ausgang 25"}, type: "io"}
+    - {number: "L7", name: "GPIO33", function: {en: "Digital I/O 33", de: "Digitaler Ein- und Ausgang 33"}, type: "io"}
+    - {number: "L8", name: "GPIO32", function: {en: "Digital I/O 32", de: "Digitaler Ein- und Ausgang 32"}, type: "io"}
+    - {number: "L9", name: "IO35/IRQ", function: {en: "Power management interrupt", de: "Interrupt der Energieverwaltung"}, type: "signal"}
+    - {number: "L10", name: "GPIO15", function: {en: "Digital I/O 15", de: "Digitaler Ein- und Ausgang 15"}, type: "io"}
+    - {number: "L11", name: "EN", function: {en: "ESP32 chip enable and reset", de: "Chipfreigabe und Reset des ESP32"}, type: "signal"}
+    - {number: "L12", name: "GPIO39", function: {en: "Input-only GPIO 39", de: "GPIO 39, nur Eingang"}, type: "signal"}
+    - {number: "L13", name: "GPIO36", function: {en: "Input-only GPIO 36", de: "GPIO 36, nur Eingang"}, type: "signal"}
+    - {number: "R1", name: "IO1/TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "R2", name: "IO3/RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "R3", name: "IO23/RST", function: {en: "Radio reset", de: "Reset des Funkchips"}, type: "signal"}
+    - {number: "R4", name: "IO4/LED", function: {en: "On-board LED and GPIO", de: "LED auf der Platine und GPIO"}, type: "io"}
+    - {number: "R5", name: "IO0/BOOT", function: {en: "Boot strap and button input", de: "Startkonfiguration und Tasteneingang"}, type: "io"}
+    - {number: "R6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "R7", name: "VCC_2_5V", function: {en: "Expansion supply, check fitted option", de: "Erweiterungsversorgung je nach Bestückung"}, type: "power"}
+    - {number: "R8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "R9", name: "IO22/SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "R10", name: "IO21/SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "R11", name: "VCC_2_5V", function: {en: "Expansion supply, check fitted option", de: "Erweiterungsversorgung je nach Bestückung"}, type: "power"}
+    - {number: "R12", name: "IO32/BUSY", function: {en: "SX1262 busy indication", de: "Belegtsignal des SX1262"}, type: "signal"}
+    - {number: "R13", name: "IO33/DIO1", function: {en: "SX1262 interrupt", de: "Interrupt des SX1262"}, type: "signal"}
+
+- id: t_deck
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "LILYGO T-Deck · ESP32-S3", da: "LILYGO T-Deck · ESP32-S3", de: "LILYGO T-Deck · ESP32-S3", el: "LILYGO T-Deck · ESP32-S3", en: "LILYGO T-Deck · ESP32-S3", es: "LILYGO T-Deck · ESP32-S3", fr: "LILYGO T-Deck · ESP32-S3", hi: "LILYGO T-Deck · ESP32-S3", it: "LILYGO T-Deck · ESP32-S3", ja: "LILYGO T-Deck · ESP32-S3", nl: "LILYGO T-Deck · ESP32-S3", "no": "LILYGO T-Deck · ESP32-S3", pl: "LILYGO T-Deck · ESP32-S3", pt: "LILYGO T-Deck · ESP32-S3", sv: "LILYGO T-Deck · ESP32-S3", zh: "LILYGO T-Deck · ESP32-S3"}
+  doc: {en: "Original keyboard handheld. G identifies the four-pin Grove UART and K the six pads by RESET for the separate keyboard controller.", de: "Ursprüngliches Tastatur-Handgerät. G bezeichnet die vierpolige Grove-UART und K die sechs Kontakte bei RESET für den eigenen Tastaturcontroller."}
+  notes: {en: "Orient the display above the keyboard. K1 is the 3V3 end. The T-Deck Plus uses GPIO43 and 44 for the internal GNSS receiver.", de: "Das Display liegt über der Tastatur. K1 liegt am 3V3-Ende. Das T-Deck Plus verwendet GPIO43 und 44 für den internen GNSS-Empfänger."}
+  tags: ["t_deck", "t-deck", "lilygo", "tdeck", "meshtastic", "handheld", "keyboard", "grove", "esp32-s3"]
+  source: "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+  shape: {type: "board", connector: "none", left: ["K1", "K2", "K3", "K4", "K5", "K6", null, null, "G1", "G2", "G3", "G4"]}
+  specs:
+    - {param: "type", text: {en: "HY2.0-4P / J1", de: "HY2.0-4P / J1"}}
+    - {param: "interface", text: {en: "ESP32-S3 / ESP32-C3 · UART", de: "ESP32-S3 / ESP32-C3 · UART"}}
+  pins:
+    - {number: "G1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "G2", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "G3", name: "IO43/TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "G4", name: "IO44/RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "K1", name: "3V3", function: {en: "Switched keyboard supply", de: "Geschaltete Tastaturversorgung"}, type: "power"}
+    - {number: "K2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "K3", name: "C3_RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "K4", name: "C3_IO9", function: {en: "Keyboard download strap and backlight control", de: "Startmodus und Beleuchtung der Tastatur"}, type: "signal"}
+    - {number: "K5", name: "C3_RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "K6", name: "C3_TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+
+- id: rak4631
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "RAKwireless WisBlock RAK4631", da: "RAKwireless WisBlock RAK4631", de: "RAKwireless WisBlock RAK4631", el: "RAKwireless WisBlock RAK4631", en: "RAKwireless WisBlock RAK4631", es: "RAKwireless WisBlock RAK4631", fr: "RAKwireless WisBlock RAK4631", hi: "RAKwireless WisBlock RAK4631", it: "RAKwireless WisBlock RAK4631", ja: "RAKwireless WisBlock RAK4631", nl: "RAKwireless WisBlock RAK4631", "no": "RAKwireless WisBlock RAK4631", pl: "RAKwireless WisBlock RAK4631", pt: "RAKwireless WisBlock RAK4631", sv: "RAKwireless WisBlock RAK4631", zh: "RAKwireless WisBlock RAK4631"}
+  doc: {en: "Underside of the WisBlock core. J1 is the 40-way board connector with four retaining grounds. D1–D5 map the J2 debug pads.", de: "Unterseite des WisBlock-Core-Moduls. J1 ist der 40-polige Platinenverbinder mit vier Masseankern. D1–D5 bezeichnen die Debugkontakte von J2."}
+  notes: {en: "The square debug pad is D1. The underlying RAK4630 radio module has a separate numbering system. NFC and GPIO share two lines.", de: "Das quadratische Debugpad ist D1. Das aufgelötete RAK4630-Funkmodul hat eine eigene Nummerierung. NFC und GPIO teilen sich zwei Leitungen."}
+  tags: ["rak4631", "rak", "meshtastic", "wisblock", "wisconnector", "lorawan", "swd", "nrf52840", "sx1262"]
+  source: "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+  shape: {type: "board", connector: "none", bottom: ["D1", "D2", "D3", "D4", "D5"], inner: [{label: "J1 · WisConnector", rows: [{pins: ["F1", "1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39", "F3"]}, {pins: ["F2", "2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40", "F4"]}]}]}
+  specs:
+    - {param: "type", text: {en: "20 × 30 mm · WisBlock Core", de: "20 × 30 mm · WisBlock Core"}}
+    - {param: "interface", text: {en: "nRF52840 / SX1262", de: "nRF52840 / SX1262"}}
+  pins:
+    - {number: "1", name: "VBAT", function: {en: "Battery supply", de: "Batterieversorgung"}, type: "power"}
+    - {number: "2", name: "VBAT", function: {en: "Battery supply", de: "Batterieversorgung"}, type: "power"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "6", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "7", name: "USB+", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "8", name: "USB-", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "9", name: "VBUS", function: {en: "USB bus supply", de: "USB-Busversorgung"}, type: "power"}
+    - {number: "10", name: "SW1", function: {en: "Switch input", de: "Schaltereingang"}, type: "signal"}
+    - {number: "11", name: "UART1_TX", function: {en: "Serial transmit data", de: "Serielle Sendedaten"}, type: "data"}
+    - {number: "12", name: "UART1_RX", function: {en: "Serial receive data", de: "Serielle Empfangsdaten"}, type: "data"}
+    - {number: "13", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "14", name: "LED1", function: {en: "LED control", de: "LED-Ansteuerung"}, type: "signal"}
+    - {number: "15", name: "LED2", function: {en: "LED control", de: "LED-Ansteuerung"}, type: "signal"}
+    - {number: "16", name: "QSPI_DIO3", function: {en: "Quad SPI flash data 3", de: "Quad-SPI-Flashdaten 3"}, type: "data"}
+    - {number: "17", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "18", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "19", name: "I2C1_SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "20", name: "I2C1_SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "21", name: "AIN0", function: {en: "Analogue input", de: "Analogeingang"}, type: "signal"}
+    - {number: "22", name: "AIN1", function: {en: "Analogue input", de: "Analogeingang"}, type: "signal"}
+    - {number: "23", name: "BOOT0", function: {en: "Boot mode select", de: "Auswahl des Startmodus"}, type: "signal"}
+    - {number: "24", name: "QSPI_DIO2", function: {en: "Quad SPI flash data 2", de: "Quad-SPI-Flashdaten 2"}, type: "data"}
+    - {number: "25", name: "QSPI_CE", function: {en: "External flash chip enable", de: "Freigabe des externen Flashspeichers"}, type: "signal"}
+    - {number: "26", name: "QSPI_CLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: "signal"}
+    - {number: "27", name: "QSPI_DIO1", function: {en: "Quad SPI flash data 1", de: "Quad-SPI-Flashdaten 1"}, type: "data"}
+    - {number: "28", name: "QSPI_DIO0", function: {en: "Quad SPI flash data 0", de: "Quad-SPI-Flashdaten 0"}, type: "data"}
+    - {number: "29", name: "IO1", function: {en: "Digital input/output 1", de: "Digitaler Ein- und Ausgang 1"}, type: "io"}
+    - {number: "30", name: "IO2", function: {en: "Digital input/output 2", de: "Digitaler Ein- und Ausgang 2"}, type: "io"}
+    - {number: "31", name: "IO3", function: {en: "Digital input/output 3", de: "Digitaler Ein- und Ausgang 3"}, type: "io"}
+    - {number: "32", name: "IO4", function: {en: "Digital input/output 4", de: "Digitaler Ein- und Ausgang 4"}, type: "io"}
+    - {number: "33", name: "UART2_TX", function: {en: "Serial transmit data", de: "Serielle Sendedaten"}, type: "data"}
+    - {number: "34", name: "UART2_RX", function: {en: "Serial receive data", de: "Serielle Empfangsdaten"}, type: "data"}
+    - {number: "35", name: "I2C2_SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "36", name: "I2C2_SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "37", name: "IO5/NFC1", function: {en: "General I/O or NFC antenna", de: "Allgemeiner E/A-Pin oder NFC-Antenne"}, type: "io"}
+    - {number: "38", name: "IO6/NFC2", function: {en: "General I/O or NFC antenna", de: "Allgemeiner E/A-Pin oder NFC-Antenne"}, type: "io"}
+    - {number: "39", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "40", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "F1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "F2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "F3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "F4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "D1", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "D2", name: "SWDIO", function: {en: "Serial Wire Debug data", de: "Daten der SWD-Schnittstelle"}, type: "data"}
+    - {number: "D3", name: "SWCLK", function: {en: "Serial Wire Debug clock", de: "Takt der SWD-Schnittstelle"}, type: "signal"}
+    - {number: "D4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "D5", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}

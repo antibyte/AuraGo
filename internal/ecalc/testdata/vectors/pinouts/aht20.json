@@ -1,0 +1,66 @@
+{
+  "pinout": "aht20",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 2,
+        "power": 1,
+        "signal": 1,
+        "data": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "number": "2",
+          "name": "VDD",
+          "type": "power",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "number": "3",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "number": "6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DFN-6",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x38",
+          "ref": "ASAIR AHT20 Technical Manual, Table 5 top view"
+        }
+      ]
+    }
+  ]
+}

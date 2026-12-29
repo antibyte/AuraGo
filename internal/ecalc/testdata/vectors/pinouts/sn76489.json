@@ -1,0 +1,60 @@
+{
+  "pinout": "sn76489",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "signal": 5,
+        "ground": 1,
+        "nc": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D2",
+          "type": "data",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        },
+        {
+          "number": "4",
+          "name": "READY",
+          "type": "signal",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        },
+        {
+          "number": "9",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable sound generator",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        },
+        {
+          "param": "interface",
+          "text": "8-bit parallel",
+          "ref": "TI SN76489AN, top view and terminal functions"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: iec_c14_c13
+  kind: pinout
+  category: pinouts
+  group: vehicle_mains
+  name: {cs: "IEC 60320 · C14 / C13", da: "IEC 60320 · C14 / C13", de: "IEC 60320 · C14 / C13", el: "IEC 60320 · C14 / C13", en: "IEC 60320 · C14 / C13", es: "IEC 60320 · C14 / C13", fr: "IEC 60320 · C14 / C13", hi: "IEC 60320 · C14 / C13", it: "IEC 60320 · C14 / C13", ja: "IEC 60320 · C14 / C13", nl: "IEC 60320 · C14 / C13", "no": "IEC 60320 · C14 / C13", pl: "IEC 60320 · C14 / C13", pt: "IEC 60320 · C14 / C13", sv: "IEC 60320 · C14 / C13", zh: "IEC 60320 · C14 / C13"}
+  doc: {en: "C14 appliance inlet and matching C13 cord connector. Looking into the C14 with protective earth at the top, L is at lower left and N at lower right.", de: "C14-Gerätestecker und passende C13-Kabelkupplung. Bei Blick in den C14 mit Schutzleiter oben liegt L unten links und N unten rechts."}
+  notes: {en: "Hazardous mains voltage. These are mating-face views. Terminal markings on the actual device take precedence. Electrical work is for qualified personnel only.", de: "Lebensgefährliche Netzspannung. Beide Ansichten zeigen die Steckseite. Maßgeblich sind die Anschlussmarkierungen am Gerät. Arbeiten nur durch Elektrofachkräfte."}
+  tags: ["iec_c14_c13", "iec60320", "iec 60320", "c13", "c14", "schurter", "kaltgeräte", "gerätestecker", "appliance inlet"]
+  source: "SCHURTER 6100-4 appliance inlet · StayOnline S9199 C14/C13 pin colour drawing · IO Audio IO-C14"
+  views: {plug: {en: "C14 · Appliance inlet", de: "C14 · Gerätestecker"}, socket: {en: "C13 · Cord connector", de: "C13 · Kabelkupplung"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: [null, "PE", null]}, {pins: ["L", null, "N"]}]}
+  specs:
+    - {param: "type", text: {en: "IEC 60320-1 · C14 / C13", de: "IEC 60320-1 · C14 / C13"}}
+    - {param: "interface", text: {en: "AC · L / N / PE", de: "AC · L / N / PE"}}
+  pins:
+    - {number: "L", name: "L", function: {en: "Line conductor", de: "Außenleiter"}, type: "power"}
+    - {number: "N", name: "N", function: {en: "Neutral conductor", de: "Neutralleiter"}, type: "power"}
+    - {number: "PE", name: "PE", function: {en: "Protective earth", de: "Schutzleiter"}, type: "ground"}

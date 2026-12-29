@@ -1,0 +1,39 @@
+{
+  "pinout": "anderson_sb50",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "P",
+          "name": "+",
+          "type": "power",
+          "ref": "Anderson Power Products, SB 50 connector drawings and standard housings"
+        },
+        {
+          "number": "N",
+          "name": "−",
+          "type": "ground",
+          "ref": "Anderson Power Products, SB 50 connector drawings and standard housings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SB 50 · 2 poles",
+          "ref": "Anderson Power Products, SB 50 connector drawings and standard housings"
+        },
+        {
+          "param": "interface",
+          "text": "DC",
+          "ref": "Anderson Power Products, SB 50 connector drawings and standard housings"
+        }
+      ]
+    }
+  ]
+}

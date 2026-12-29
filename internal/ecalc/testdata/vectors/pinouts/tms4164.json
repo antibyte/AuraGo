@@ -1,0 +1,66 @@
+{
+  "pinout": "tms4164",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 1,
+        "data": 10,
+        "signal": 3,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "data",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "number": "3",
+          "name": "/W",
+          "type": "signal",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "number": "9",
+          "name": "A7",
+          "type": "data",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "number": "16",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DRAM",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        },
+        {
+          "param": "interface",
+          "text": "64 K × 1 Bit",
+          "ref": "TI TMS4164, N package top view, devices with date code C or later"
+        }
+      ]
+    }
+  ]
+}

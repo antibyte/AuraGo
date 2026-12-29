@@ -1,0 +1,71 @@
+{
+  "pinout": "amass_xt60_xt30",
+  "variants": [
+    {
+      "variant": "xt60",
+      "counts": {
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "−",
+          "type": "power",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        },
+        {
+          "number": "2",
+          "name": "+",
+          "type": "power",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "XT60H / XT30U",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        },
+        {
+          "param": "interface",
+          "text": "DC",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        }
+      ]
+    },
+    {
+      "variant": "xt30",
+      "counts": {
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "−",
+          "type": "power",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        },
+        {
+          "number": "2",
+          "name": "+",
+          "type": "power",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "XT60H / XT30U",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        },
+        {
+          "param": "interface",
+          "text": "DC",
+          "ref": "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+        }
+      ]
+    }
+  ]
+}

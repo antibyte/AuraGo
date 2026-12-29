@@ -1,0 +1,60 @@
+{
+  "pinout": "qmc5883l",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "power": 3,
+        "nc": 5,
+        "ground": 2,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        },
+        {
+          "number": "2",
+          "name": "VDD",
+          "type": "power",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        },
+        {
+          "number": "16",
+          "name": "SDA",
+          "type": "data",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LGA-16",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x0D",
+          "ref": "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+        }
+      ]
+    }
+  ]
+}

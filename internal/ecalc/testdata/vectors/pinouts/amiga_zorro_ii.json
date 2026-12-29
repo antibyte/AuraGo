@@ -1,0 +1,90 @@
+{
+  "pinout": "amiga_zorro_ii",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 18,
+        "power": 5,
+        "signal": 36,
+        "data": 39,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "7",
+          "name": "/OWN",
+          "type": "signal",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "21",
+          "name": "A5",
+          "type": "data",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "26",
+          "name": "A3",
+          "type": "data",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "50",
+          "name": "E",
+          "type": "signal",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "51",
+          "name": "/VMA",
+          "type": "signal",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "76",
+          "name": "D10",
+          "type": "data",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "97",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "number": "100",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 50 · 2.54 mm",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        },
+        {
+          "param": "interface",
+          "text": "16 bit · Autoconfig",
+          "ref": "Amiga Hardware Reference Manual, Appendix K, Physical and Logical Signal Names, Zorro II column"
+        }
+      ]
+    }
+  ]
+}

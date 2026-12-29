@@ -1,0 +1,65 @@
+{
+  "pinout": "am9511a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 3,
+        "power": 2,
+        "signal": 11,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "number": "3",
+          "name": "/EACK",
+          "type": "signal",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "number": "8",
+          "name": "DB0",
+          "type": "data",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "number": "13",
+          "name": "DB5",
+          "type": "data",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "number": "24",
+          "name": "/END",
+          "type": "signal",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Arithmetic processor",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        },
+        {
+          "param": "interface",
+          "text": "8-bit parallel",
+          "ref": "AMD MOS Microprocessors and Peripherals Data Book, Am9511A/8231A, DIP Connection Diagram"
+        }
+      ]
+    }
+  ]
+}

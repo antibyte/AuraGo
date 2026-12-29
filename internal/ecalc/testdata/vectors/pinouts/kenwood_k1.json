@@ -1,0 +1,59 @@
+{
+  "pinout": "kenwood_k1",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 3,
+        "data": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "3T",
+          "name": "V+",
+          "type": "power",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        },
+        {
+          "number": "3R",
+          "name": "MIC",
+          "type": "signal",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        },
+        {
+          "number": "2T",
+          "name": "SPK",
+          "type": "signal",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        },
+        {
+          "number": "2R",
+          "name": "PROG",
+          "type": "data",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        },
+        {
+          "number": "2S",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "TRS + TRS",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        },
+        {
+          "param": "interface",
+          "text": "Mic / PTT / Speaker",
+          "ref": "Stephen H. Smith WA8LMF, USB RigLink to Kenwood K1 Jack · Wildtalk, Kenwood 2 Pin Wiring Data"
+        }
+      ]
+    }
+  ]
+}

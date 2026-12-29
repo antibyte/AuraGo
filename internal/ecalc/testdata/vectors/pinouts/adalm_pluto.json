@@ -1,0 +1,46 @@
+{
+  "pinout": "adalm_pluto",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "data": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "TX",
+          "name": "TX",
+          "type": "signal",
+          "ref": "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+        },
+        {
+          "number": "USB",
+          "name": "USB_OTG",
+          "type": "data",
+          "ref": "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+        },
+        {
+          "number": "PWR",
+          "name": "PWR",
+          "type": "power",
+          "ref": "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "AD9363 / Zynq",
+          "ref": "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+        },
+        {
+          "param": "interface",
+          "text": "SMA / USB OTG",
+          "ref": "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+        }
+      ]
+    }
+  ]
+}

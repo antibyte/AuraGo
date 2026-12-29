@@ -1,0 +1,65 @@
+{
+  "pinout": "t_deck",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "power": 2,
+        "data": 4,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "G1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "number": "G2",
+          "name": "3V3",
+          "type": "power",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "number": "G3",
+          "name": "IO43/TX",
+          "type": "data",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "number": "K2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "number": "K3",
+          "name": "C3_RST",
+          "type": "signal",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "number": "K6",
+          "name": "C3_TX",
+          "type": "data",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "HY2.0-4P / J1",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        },
+        {
+          "param": "interface",
+          "text": "ESP32-S3 / ESP32-C3 · UART",
+          "ref": "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
+        }
+      ]
+    }
+  ]
+}

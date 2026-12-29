@@ -1,0 +1,72 @@
+{
+  "pinout": "as3935",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "ground": 1,
+        "power": 2,
+        "data": 2,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ACG",
+          "type": "signal",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "5",
+          "name": "VDD",
+          "type": "power",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "9",
+          "name": "SI",
+          "type": "signal",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "12",
+          "name": "MISO",
+          "type": "data",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "14",
+          "name": "NC",
+          "type": "nc",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "number": "16",
+          "name": "ADD1",
+          "type": "signal",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "MLPQ-16 · EP",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "SPI / I²C",
+          "ref": "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+        }
+      ]
+    }
+  ]
+}

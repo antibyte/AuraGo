@@ -1,0 +1,58 @@
+{
+  "pinout": "ad8307",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "INM",
+          "type": "signal",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        },
+        {
+          "number": "2",
+          "name": "COM",
+          "type": "ground",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        },
+        {
+          "number": "5",
+          "name": "INT",
+          "type": "signal",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        },
+        {
+          "number": "7",
+          "name": "VPS",
+          "type": "power",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        },
+        {
+          "number": "8",
+          "name": "INP",
+          "type": "signal",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-8 · N-8",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        },
+        {
+          "param": "interface",
+          "text": "DC–500 MHz",
+          "ref": "Analog Devices AD8307, pin function descriptions, p. 3"
+        }
+      ]
+    }
+  ]
+}

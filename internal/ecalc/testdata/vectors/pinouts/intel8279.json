@@ -1,0 +1,78 @@
+{
+  "pinout": "intel8279",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 8,
+        "signal": 13,
+        "data": 17,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RL2",
+          "type": "io",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "3",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "11",
+          "name": "/WR",
+          "type": "signal",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "12",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "21",
+          "name": "A0",
+          "type": "data",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "31",
+          "name": "OUTB0",
+          "type": "data",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Keyboard and display controller",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-85",
+          "ref": "Intel 8279/8279-5, Programmable Keyboard/Display Interface, figure 2"
+        }
+      ]
+    }
+  ]
+}

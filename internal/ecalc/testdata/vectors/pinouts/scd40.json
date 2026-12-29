@@ -1,0 +1,72 @@
+{
+  "pinout": "scd40",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 14,
+        "ground": 6,
+        "power": 2,
+        "signal": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DNC",
+          "type": "nc",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "7",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "9",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "10",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "13",
+          "name": "DNC",
+          "type": "nc",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "number": "21D",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SCD4x · 10.1 × 10.1 mm",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x62",
+          "ref": "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+        }
+      ]
+    }
+  ]
+}

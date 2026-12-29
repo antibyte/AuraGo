@@ -1,0 +1,58 @@
+{
+  "pinout": "tb6600_driver",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        },
+        {
+          "number": "3",
+          "name": "A+",
+          "type": "signal",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        },
+        {
+          "number": "7",
+          "name": "PUL+",
+          "type": "signal",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        },
+        {
+          "number": "12",
+          "name": "ENA-",
+          "type": "signal",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "4 A · 2 × 6",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        },
+        {
+          "param": "interface",
+          "text": "PUL / DIR / ENA",
+          "ref": "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+        }
+      ]
+    }
+  ]
+}

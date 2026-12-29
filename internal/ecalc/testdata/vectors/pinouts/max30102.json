@@ -1,0 +1,72 @@
+{
+  "pinout": "max30102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 6,
+        "signal": 2,
+        "data": 1,
+        "ground": 2,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "2",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "3",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "4",
+          "name": "PGND",
+          "type": "ground",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "8",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "9",
+          "name": "VLED+",
+          "type": "power",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "number": "14",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Optical module · 14 LGA",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        },
+        {
+          "param": "interface",
+          "text": "I²C · 0x57",
+          "ref": "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+        }
+      ]
+    }
+  ]
+}

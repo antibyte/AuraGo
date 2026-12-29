@@ -1,0 +1,72 @@
+{
+  "pinout": "sds011",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 1,
+        "signal": 2,
+        "power": 1,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "2",
+          "name": "PM2.5",
+          "type": "signal",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "3",
+          "name": "5V",
+          "type": "power",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "4",
+          "name": "PM10",
+          "type": "signal",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "6",
+          "name": "RX",
+          "type": "data",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "number": "7",
+          "name": "TX",
+          "type": "data",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PM2.5 / PM10",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        },
+        {
+          "param": "interface",
+          "text": "UART / PWM",
+          "ref": "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+        }
+      ]
+    }
+  ]
+}

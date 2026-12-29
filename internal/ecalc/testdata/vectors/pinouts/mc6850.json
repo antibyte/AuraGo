@@ -1,0 +1,65 @@
+{
+  "pinout": "mc6850",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "data": 10,
+        "signal": 12,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "number": "2",
+          "name": "RXD",
+          "type": "data",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "number": "3",
+          "name": "RXCLK",
+          "type": "signal",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "number": "12",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "number": "13",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "number": "24",
+          "name": "/CTS",
+          "type": "signal",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Asynchronous serial interface",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        },
+        {
+          "param": "interface",
+          "text": "ACIA",
+          "ref": "Motorola MC6850 Asynchronous Communications Interface Adapter, Pin Assignment"
+        }
+      ]
+    }
+  ]
+}

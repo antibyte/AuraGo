@@ -1,0 +1,58 @@
+{
+  "pinout": "cbm_iec_serial",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "ground": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/SRQIN",
+          "type": "signal",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        },
+        {
+          "number": "4",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        },
+        {
+          "number": "5",
+          "name": "DATA",
+          "type": "data",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        },
+        {
+          "number": "6",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIN 6 · 240°",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        },
+        {
+          "param": "interface",
+          "text": "IEC Serial / CBM",
+          "ref": "Commodore port diagrams, p. 3 · C64 Wiki, Serial Port"
+        }
+      ]
+    }
+  ]
+}

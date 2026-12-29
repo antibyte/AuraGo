@@ -1,0 +1,65 @@
+{
+  "pinout": "isd1820_module",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 7,
+        "nc": 1,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "number": "3",
+          "name": "LED",
+          "type": "signal",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "number": "7",
+          "name": "FT",
+          "type": "signal",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "number": "B",
+          "name": "SPK_B",
+          "type": "signal",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "ISD1820P · 2 × 5",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        },
+        {
+          "param": "interface",
+          "text": "REC / PLAYE / PLAYL",
+          "ref": "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+        }
+      ]
+    }
+  ]
+}

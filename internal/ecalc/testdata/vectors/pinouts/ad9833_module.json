@@ -1,0 +1,59 @@
+{
+  "pinout": "ad9833_module",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "data": 1,
+        "ground": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CS",
+          "type": "signal",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        },
+        {
+          "number": "2",
+          "name": "DAT",
+          "type": "data",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        },
+        {
+          "number": "A4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "AD9833 / MCP41010 / AD8051",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        },
+        {
+          "param": "interface",
+          "text": "SPI · 25 MHz",
+          "ref": "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+        }
+      ]
+    }
+  ]
+}

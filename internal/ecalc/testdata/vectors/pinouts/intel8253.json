@@ -1,0 +1,59 @@
+{
+  "pinout": "intel8253",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 10,
+        "signal": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D7",
+          "type": "data",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        },
+        {
+          "number": "9",
+          "name": "CLK0",
+          "type": "signal",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        },
+        {
+          "number": "13",
+          "name": "OUT1",
+          "type": "signal",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable interval timer",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        },
+        {
+          "param": "interface",
+          "text": "3 × 16 Bit",
+          "ref": "Intel 8253-5 and 8254 programmable interval timer data sheets, DIP pin configurations"
+        }
+      ]
+    }
+  ]
+}

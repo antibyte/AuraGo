@@ -1,0 +1,58 @@
+{
+  "pinout": "xr2206",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AMSI",
+          "type": "signal",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        },
+        {
+          "number": "9",
+          "name": "FSKI",
+          "type": "signal",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        },
+        {
+          "number": "16",
+          "name": "SYMA2",
+          "type": "signal",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-16",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        },
+        {
+          "param": "interface",
+          "text": "VCO / AM / FSK",
+          "ref": "Exar XR-2206, pin configuration and description, p. 3"
+        }
+      ]
+    }
+  ]
+}

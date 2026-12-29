@@ -1,0 +1,231 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: jst_xh_4
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "JST XH · 4P", da: "JST XH · 4P", de: "JST XH · 4P", el: "JST XH · 4P", en: "JST XH · 4P", es: "JST XH · 4P", fr: "JST XH · 4P", hi: "JST XH · 4P", it: "JST XH · 4P", ja: "JST XH · 4P", nl: "JST XH · 4P", "no": "JST XH · 4P", pl: "JST XH · 4P", pt: "JST XH · 4P", sv: "JST XH · 4P", zh: "JST XH · 4P"}
+  doc: {en: "Four-position XH connector with B4B-XH-A top-entry header. Orient the header with its circuit 1 end at left. The mating cable housing is mirrored.", de: "Vierpoliger XH-Stecker mit senkrechter Stiftleiste B4B-XH-A. Leiste mit dem Ende für Kontakt 1 nach links ausrichten. Das passende Kabelgehäuse ist gespiegelt."}
+  notes: {en: "The shell only defines contact positions. Check the mating equipment for polarity. Battery leads with matching housings can be reversed.", de: "Das Gehäuse legt nur die Kontaktpositionen fest. Die Polarität am Gerät prüfen. Akkuleitungen mit passendem Gehäuse können entgegengesetzt belegt sein."}
+  tags: ["jst_xh_4", "jst", "xh", "xhp-4", "b4b-xh-a", "balancer", "2.50 mm", "crimp"]
+  source: "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+  views: {plug: {en: "Pin header, mating face", de: "Stiftleiste, Steckseite"}, socket: {en: "Cable housing, mating face", de: "Kabelgehäuse, Steckseite"}}
+  shape: {type: "rows", outline: "jst", contact: "square", drawn: "plug", rows: [{pins: ["1", "2", "3", "4"]}]}
+  specs:
+    - {param: "type", text: {en: "2.50 mm · XHP-4", de: "2,50 mm · XHP-4"}}
+    - {param: "interface", text: {en: "Crimp", de: "Crimp"}}
+  pins:
+    - {number: "1", name: "1", function: {en: "Contact 1, signal assigned by the equipment manufacturer", de: "Kontakt 1, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "2", name: "2", function: {en: "Contact 2, signal assigned by the equipment manufacturer", de: "Kontakt 2, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "3", name: "3", function: {en: "Contact 3, signal assigned by the equipment manufacturer", de: "Kontakt 3, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "4", name: "4", function: {en: "Contact 4, signal assigned by the equipment manufacturer", de: "Kontakt 4, Signal gemäß Gerätehersteller"}, type: "io"}
+
+- id: jst_ph_2
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "JST PH · 2P", da: "JST PH · 2P", de: "JST PH · 2P", el: "JST PH · 2P", en: "JST PH · 2P", es: "JST PH · 2P", fr: "JST PH · 2P", hi: "JST PH · 2P", it: "JST PH · 2P", ja: "JST PH · 2P", nl: "JST PH · 2P", "no": "JST PH · 2P", pl: "JST PH · 2P", pt: "JST PH · 2P", sv: "JST PH · 2P", zh: "JST PH · 2P"}
+  doc: {en: "Two-contact PH crimp connector with vertical B2B-PH header. In the mating face view of the cable housing the marked cavity is at left.", de: "Zweipoliger PH-Crimpverbinder mit senkrechter B2B-PH-Leiste. Bei Blick auf die Steckseite des Kabelgehäuses liegt die markierte Kammer links."}
+  notes: {en: "The shell only defines contact positions. Check the mating equipment for polarity. Battery leads with matching housings can be reversed.", de: "Das Gehäuse legt nur die Kontaktpositionen fest. Die Polarität am Gerät prüfen. Akkuleitungen mit passendem Gehäuse können entgegengesetzt belegt sein."}
+  tags: ["jst_ph_2", "jst", "ph", "phr-2", "b2b-ph", "ph2.0", "lipo", "feather", "crimp"]
+  source: "JST PH series, PHR-2 and top entry header, circuit 1 mark p. 2"
+  views: {plug: {en: "Pin header, mating face", de: "Stiftleiste, Steckseite"}, socket: {en: "Cable housing, mating face", de: "Kabelgehäuse, Steckseite"}}
+  shape: {type: "rows", outline: "jst", contact: "square", drawn: "plug", rows: [{pins: ["2", "1"]}]}
+  specs:
+    - {param: "type", text: {en: "2.00 mm · PHR-2", de: "2,00 mm · PHR-2"}}
+    - {param: "interface", text: {en: "Crimp", de: "Crimp"}}
+  pins:
+    - {number: "1", name: "1", function: {en: "Contact 1, signal assigned by the equipment manufacturer", de: "Kontakt 1, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "2", name: "2", function: {en: "Contact 2, signal assigned by the equipment manufacturer", de: "Kontakt 2, Signal gemäß Gerätehersteller"}, type: "io"}
+
+- id: molex_picoblade_4
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Molex PicoBlade · 4P", da: "Molex PicoBlade · 4P", de: "Molex PicoBlade · 4P", el: "Molex PicoBlade · 4P", en: "Molex PicoBlade · 4P", es: "Molex PicoBlade · 4P", fr: "Molex PicoBlade · 4P", hi: "Molex PicoBlade · 4P", it: "Molex PicoBlade · 4P", ja: "Molex PicoBlade · 4P", nl: "Molex PicoBlade · 4P", "no": "Molex PicoBlade · 4P", pl: "Molex PicoBlade · 4P", pt: "Molex PicoBlade · 4P", sv: "Molex PicoBlade · 4P", zh: "Molex PicoBlade · 4P"}
+  doc: {en: "Four-way PicoBlade mating pair with vertical SMT header. The PCB drawing puts circuit 1 at right. The two metal hold-down tabs are mechanical.", de: "Vierpoliges PicoBlade-Paar mit senkrechter SMT-Leiste. In der Platinenzeichnung liegt Kontakt 1 rechts. Die beiden Metalllaschen dienen der mechanischen Befestigung."}
+  notes: {en: "The shell only defines contact positions. Check the mating equipment for polarity. Battery leads with matching housings can be reversed.", de: "Das Gehäuse legt nur die Kontaktpositionen fest. Die Polarität am Gerät prüfen. Akkuleitungen mit passendem Gehäuse können entgegengesetzt belegt sein."}
+  tags: ["molex_picoblade_4", "molex", "picoblade", "1.25 mm", "53398", "51021", "51021-0400", "crimp"]
+  source: "Molex PicoBlade 1.25, series 53398 vertical SMT sales drawing, sheets 1–2 and 51021 mating housing"
+  views: {plug: {en: "Pin header, mating face", de: "Stiftleiste, Steckseite"}, socket: {en: "Cable housing, mating face", de: "Kabelgehäuse, Steckseite"}}
+  shape: {type: "rows", outline: "jst", contact: "square", drawn: "plug", rows: [{pins: ["4", "3", "2", "1"]}]}
+  specs:
+    - {param: "type", text: {en: "1.25 mm · 53398 / 51021", de: "1,25 mm · 53398 / 51021"}}
+    - {param: "interface", text: {en: "Crimp", de: "Crimp"}}
+  pins:
+    - {number: "1", name: "1", function: {en: "Contact 1, signal assigned by the equipment manufacturer", de: "Kontakt 1, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "2", name: "2", function: {en: "Contact 2, signal assigned by the equipment manufacturer", de: "Kontakt 2, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "3", name: "3", function: {en: "Contact 3, signal assigned by the equipment manufacturer", de: "Kontakt 3, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "4", name: "4", function: {en: "Contact 4, signal assigned by the equipment manufacturer", de: "Kontakt 4, Signal gemäß Gerätehersteller"}, type: "io"}
+
+- id: molex_microfit_6
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Molex Micro-Fit 3.0 · 2 × 3", da: "Molex Micro-Fit 3.0 · 2 × 3", de: "Molex Micro-Fit 3.0 · 2 × 3", el: "Molex Micro-Fit 3.0 · 2 × 3", en: "Molex Micro-Fit 3.0 · 2 × 3", es: "Molex Micro-Fit 3.0 · 2 × 3", fr: "Molex Micro-Fit 3.0 · 2 × 3", hi: "Molex Micro-Fit 3.0 · 2 × 3", it: "Molex Micro-Fit 3.0 · 2 × 3", ja: "Molex Micro-Fit 3.0 · 2 × 3", nl: "Molex Micro-Fit 3.0 · 2 × 3", "no": "Molex Micro-Fit 3.0 · 2 × 3", pl: "Molex Micro-Fit 3.0 · 2 × 3", pt: "Molex Micro-Fit 3.0 · 2 × 3", sv: "Molex Micro-Fit 3.0 · 2 × 3", zh: "Molex Micro-Fit 3.0 · 2 × 3"}
+  doc: {en: "Six-circuit dual-row wire-to-wire pair. With the latch at the top, circuit 1 is at lower right in the mating face of the 43020 plug.", de: "Sechspoliges, zweireihiges Kabelpaar. Bei Rastung oben liegt Kontakt 1 in der Steckansicht des 43020-Steckers rechts unten."}
+  notes: {en: "The two rows are numbered consecutively. Cavity keys prevent reversal but do not assign power or data signals.", de: "Die Reihen sind fortlaufend nummeriert. Die Kodierung verhindert das Verdrehen, gibt aber keine Spannungen oder Datensignale vor."}
+  tags: ["molex_microfit_6", "molex", "micro-fit", "microfit 3.0", "43020", "43025", "43020-0600", "crimp"]
+  source: "Molex Micro-Fit 3.0 series 43020, catalog drawing F-126, circuit 1 and mating series 43025"
+  views: {plug: {en: "43020 · Plug", de: "43020 · Stecker"}, socket: {en: "43025 · Receptacle", de: "43025 · Buchse"}}
+  shape: {type: "rows", outline: "minifit", contact: "square", drawn: "plug", rows: [{pins: ["6", "5", "4"]}, {pins: ["3", "2", "1"]}]}
+  specs:
+    - {param: "type", text: {en: "3.00 mm · 43020 / 43025", de: "3,00 mm · 43020 / 43025"}}
+    - {param: "interface", text: {en: "Crimp", de: "Crimp"}}
+  pins:
+    - {number: "1", name: "1", function: {en: "Contact 1, signal assigned by the equipment manufacturer", de: "Kontakt 1, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "2", name: "2", function: {en: "Contact 2, signal assigned by the equipment manufacturer", de: "Kontakt 2, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "3", name: "3", function: {en: "Contact 3, signal assigned by the equipment manufacturer", de: "Kontakt 3, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "4", name: "4", function: {en: "Contact 4, signal assigned by the equipment manufacturer", de: "Kontakt 4, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "5", name: "5", function: {en: "Contact 5, signal assigned by the equipment manufacturer", de: "Kontakt 5, Signal gemäß Gerätehersteller"}, type: "io"}
+    - {number: "6", name: "6", function: {en: "Contact 6, signal assigned by the equipment manufacturer", de: "Kontakt 6, Signal gemäß Gerätehersteller"}, type: "io"}
+
+- id: m2_key_b_m
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "M.2 NGFF · Key B / Key M", da: "M.2 NGFF · Key B / Key M", de: "M.2 NGFF · Key B / Key M", el: "M.2 NGFF · Key B / Key M", en: "M.2 NGFF · Key B / Key M", es: "M.2 NGFF · Key B / Key M", fr: "M.2 NGFF · Key B / Key M", hi: "M.2 NGFF · Key B / Key M", it: "M.2 NGFF · Key B / Key M", ja: "M.2 NGFF · Key B / Key M", nl: "M.2 NGFF · Key B / Key M", "no": "M.2 NGFF · Key B / Key M", pl: "M.2 NGFF · Key B / Key M", pt: "M.2 NGFF · Key B / Key M", sv: "M.2 NGFF · Key B / Key M", zh: "M.2 NGFF · Key B / Key M"}
+  doc: {en: "Two separate platform sockets. The upper pair of rows is Key B, the lower pair Key M. Prefixes B and M identify sockets. Odd numbers are on top, even numbers below. The gaps are mechanical keys.", de: "Zwei getrennte Plattformbuchsen. Das obere Reihenpaar zeigt Key B, das untere Key M. B und M kennzeichnen die Buchse. Ungerade Nummern liegen oben, gerade darunter. Die Lücken sind mechanische Kodierungen."}
+  notes: {en: "Host signal names follow revision 4.0. Key B omits positions 12–19 and Key M omits 59–66. Actual bus support and optional pins depend on both platform and card.", de: "Signalnamen aus Sicht des Hosts gemäß Revision 4.0. Bei Key B fehlen die Positionen 12–19, bei Key M 59–66. Unterstützte Busse und optionale Kontakte hängen von Plattform und Karte ab."}
+  tags: ["m2_key_b_m", "m.2", "ngff", "m2", "pcie", "nvme", "ssd", "sata", "wwan", "key b", "key m", "slot"]
+  source: "PCI-SIG PCI Express M.2 Specification rev. 4.0 v1.0, Tables 5-6 and 5-8 pp. 219, 222 · rev. 1.0 Fig. 51, top-mount layout"
+  views: {plug: {en: "Module edges", de: "Modulkanten"}, socket: {en: "Host slots", de: "Host-Buchsen"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "socket", rows: [{pins: ["B1", "B3", "B5", "B7", "B9", "B11", null, null, null, null, "B21", "B23", "B25", "B27", "B29", "B31", "B33", "B35", "B37", "B39", "B41", "B43", "B45", "B47", "B49", "B51", "B53", "B55", "B57", "B59", "B61", "B63", "B65", "B67", "B69", "B71", "B73", "B75"], offset: 0}, {pins: ["B2", "B4", "B6", "B8", "B10", null, null, null, null, "B20", "B22", "B24", "B26", "B28", "B30", "B32", "B34", "B36", "B38", "B40", "B42", "B44", "B46", "B48", "B50", "B52", "B54", "B56", "B58", "B60", "B62", "B64", "B66", "B68", "B70", "B72", "B74"], offset: 0.5}, {pins: ["M1", "M3", "M5", "M7", "M9", "M11", "M13", "M15", "M17", "M19", "M21", "M23", "M25", "M27", "M29", "M31", "M33", "M35", "M37", "M39", "M41", "M43", "M45", "M47", "M49", "M51", "M53", "M55", "M57", null, null, null, null, "M67", "M69", "M71", "M73", "M75"], offset: 0}, {pins: ["M2", "M4", "M6", "M8", "M10", "M12", "M14", "M16", "M18", "M20", "M22", "M24", "M26", "M28", "M30", "M32", "M34", "M36", "M38", "M40", "M42", "M44", "M46", "M48", "M50", "M52", "M54", "M56", "M58", null, null, null, null, "M68", "M70", "M72", "M74"], offset: 0.5}]}
+  specs:
+    - {param: "type", text: {en: "Socket 2 / Socket 3 · 0.5 mm", de: "Socket 2 / Socket 3 · 0,5 mm"}}
+    - {param: "interface", text: {en: "PCIe / SATA / USB", de: "PCIe / SATA / USB"}}
+  pins:
+    - {number: "B1", name: "CONFIG_3", function: {en: "Module configuration strap", de: "Konfigurationsbrücke des Moduls"}, type: "signal"}
+    - {number: "B2", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B4", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "B5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B6", name: "FULL_CARD_POWER_OFF#", function: {en: "Switch off the entire card, active low", de: "Gesamte Karte abschalten, Low-aktiv"}, type: "signal"}
+    - {number: "B7", name: "USB_D+", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "B8", name: "W_DISABLE1#", function: {en: "Disable radio, active low", de: "Funk abschalten, Low-aktiv"}, type: "signal"}
+    - {number: "B9", name: "USB_D-", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "B10", name: "GPIO9/DAS/DSS/LED1#", function: {en: "Activity, staggered spin-up or status LED", de: "Aktivität, gestaffelter Anlauf oder Status-LED"}, type: "io"}
+    - {number: "B11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B20", name: "GPIO5", function: {en: "Digital I/O 5", de: "Digitaler Ein- und Ausgang 5"}, type: "io"}
+    - {number: "B21", name: "CONFIG_0", function: {en: "Module configuration strap", de: "Konfigurationsbrücke des Moduls"}, type: "signal"}
+    - {number: "B22", name: "GPIO6", function: {en: "Digital I/O 6", de: "Digitaler Ein- und Ausgang 6"}, type: "io"}
+    - {number: "B23", name: "GPIO11", function: {en: "Digital I/O 11", de: "Digitaler Ein- und Ausgang 11"}, type: "io"}
+    - {number: "B24", name: "GPIO7", function: {en: "Digital I/O 7", de: "Digitaler Ein- und Ausgang 7"}, type: "io"}
+    - {number: "B25", name: "DPR", function: {en: "Dynamic power reduction request", de: "Anforderung zur dynamischen Leistungsreduktion"}, type: "signal"}
+    - {number: "B26", name: "GPIO10", function: {en: "Digital I/O 10", de: "Digitaler Ein- und Ausgang 10"}, type: "io"}
+    - {number: "B27", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B28", name: "PLA_S2#/GPIO8", function: {en: "Power-loss acknowledgement", de: "Bestätigung eines Versorgungsausfalls"}, type: "signal"}
+    - {number: "B29", name: "PERn1/USB_RX-/SSIC-", function: {en: "PCIe lane 1, host RX−", de: "PCIe-Lane 1, Host-RX−"}, type: "data"}
+    - {number: "B30", name: "UIM_RESET", function: {en: "Subscriber card reset", de: "Reset der Teilnehmerkarte"}, type: "signal"}
+    - {number: "B31", name: "PERp1/USB_RX+/SSIC+", function: {en: "PCIe lane 1, host RX+", de: "PCIe-Lane 1, Host-RX+"}, type: "data"}
+    - {number: "B32", name: "UIM_CLK", function: {en: "Subscriber card clock", de: "Takt der Teilnehmerkarte"}, type: "signal"}
+    - {number: "B33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B34", name: "UIM_DATA", function: {en: "Subscriber card data", de: "Daten der Teilnehmerkarte"}, type: "data"}
+    - {number: "B35", name: "PETn1/USB_TX-/SSIC-", function: {en: "PCIe lane 1, host TX−", de: "PCIe-Lane 1, Host-TX−"}, type: "data"}
+    - {number: "B36", name: "UIM_PWR", function: {en: "Subscriber card supply", de: "Versorgung der Teilnehmerkarte"}, type: "power"}
+    - {number: "B37", name: "PETp1/USB_TX+/SSIC+", function: {en: "PCIe lane 1, host TX+", de: "PCIe-Lane 1, Host-TX+"}, type: "data"}
+    - {number: "B38", name: "DEVSLP", function: {en: "SATA device sleep", de: "SATA-Ruhezustand"}, type: "signal"}
+    - {number: "B39", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B40", name: "GPIO0/SMB_CLK", function: {en: "Digital I/O 0", de: "Digitaler Ein- und Ausgang 0"}, type: "io"}
+    - {number: "B41", name: "PERn0/SATA-B+", function: {en: "PCIe lane 0, host RX−", de: "PCIe-Lane 0, Host-RX−"}, type: "data"}
+    - {number: "B42", name: "GPIO1/SMB_DATA", function: {en: "Digital I/O 1", de: "Digitaler Ein- und Ausgang 1"}, type: "io"}
+    - {number: "B43", name: "PERp0/SATA-B-", function: {en: "PCIe lane 0, host RX+", de: "PCIe-Lane 0, Host-RX+"}, type: "data"}
+    - {number: "B44", name: "GPIO2/ALERT#", function: {en: "Digital I/O 2", de: "Digitaler Ein- und Ausgang 2"}, type: "io"}
+    - {number: "B45", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B46", name: "GPIO3", function: {en: "Digital I/O 3", de: "Digitaler Ein- und Ausgang 3"}, type: "io"}
+    - {number: "B47", name: "PETn0/SATA-A-", function: {en: "PCIe lane 0, host TX−", de: "PCIe-Lane 0, Host-TX−"}, type: "data"}
+    - {number: "B48", name: "GPIO4", function: {en: "Digital I/O 4", de: "Digitaler Ein- und Ausgang 4"}, type: "io"}
+    - {number: "B49", name: "PETp0/SATA-A+", function: {en: "PCIe lane 0, host TX+", de: "PCIe-Lane 0, Host-TX+"}, type: "data"}
+    - {number: "B50", name: "PERST#", function: {en: "PCI Express reset, active low", de: "PCI-Express-Reset, Low-aktiv"}, type: "signal"}
+    - {number: "B51", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B52", name: "CLKREQ#", function: {en: "Reference clock request, active low", de: "Referenztaktanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "B53", name: "REFCLKn", function: {en: "Negative PCI Express reference clock", de: "Negativer PCI-Express-Referenztakt"}, type: "signal"}
+    - {number: "B54", name: "PEWAKE#", function: {en: "PCI Express wake request", de: "PCI-Express-Weckanforderung"}, type: "signal"}
+    - {number: "B55", name: "REFCLKp", function: {en: "Positive PCI Express reference clock", de: "Positiver PCI-Express-Referenztakt"}, type: "signal"}
+    - {number: "B56", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "B57", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B58", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "B59", name: "ANTCTL0", function: {en: "Antenna control 0", de: "Antennensteuerung 0"}, type: "signal"}
+    - {number: "B60", name: "COEX3", function: {en: "Radio coexistence signalling", de: "Koexistenzsignale der Funkmodule"}, type: "io"}
+    - {number: "B61", name: "ANTCTL1", function: {en: "Antenna control 1", de: "Antennensteuerung 1"}, type: "signal"}
+    - {number: "B62", name: "COEX_TXD", function: {en: "Radio coexistence signalling", de: "Koexistenzsignale der Funkmodule"}, type: "io"}
+    - {number: "B63", name: "ANTCTL2", function: {en: "Antenna control 2", de: "Antennensteuerung 2"}, type: "signal"}
+    - {number: "B64", name: "COEX_RXD", function: {en: "Radio coexistence signalling", de: "Koexistenzsignale der Funkmodule"}, type: "io"}
+    - {number: "B65", name: "ANTCTL3", function: {en: "Antenna control 3", de: "Antennensteuerung 3"}, type: "signal"}
+    - {number: "B66", name: "SIM_DETECT", function: {en: "SIM presence detection", de: "SIM-Erkennung"}, type: "signal"}
+    - {number: "B67", name: "RESET#", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "B68", name: "SUSCLK", function: {en: "Low-frequency suspend clock", de: "Niederfrequenter Standby-Takt"}, type: "signal"}
+    - {number: "B69", name: "CONFIG_1", function: {en: "Module configuration strap", de: "Konfigurationsbrücke des Moduls"}, type: "signal"}
+    - {number: "B70", name: "3V3/VBAT", function: {en: "Platform supply or battery rail as specified for the module", de: "Plattformversorgung oder Batterieschiene laut Modulvorgabe"}, type: "power"}
+    - {number: "B71", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B72", name: "3V3/VBAT", function: {en: "Platform supply or battery rail as specified for the module", de: "Plattformversorgung oder Batterieschiene laut Modulvorgabe"}, type: "power"}
+    - {number: "B73", name: "VIO_CFG/GND", function: {en: "I/O voltage identification or ground", de: "Kennung der E/A-Spannung oder Masse"}, type: "signal"}
+    - {number: "B74", name: "3V3/VBAT", function: {en: "Platform supply or battery rail as specified for the module", de: "Plattformversorgung oder Batterieschiene laut Modulvorgabe"}, type: "power"}
+    - {number: "B75", name: "CONFIG_2", function: {en: "Module configuration strap", de: "Konfigurationsbrücke des Moduls"}, type: "signal"}
+    - {number: "M1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M2", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M4", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M5", name: "PERn3", function: {en: "PCIe lane 3, host RX−", de: "PCIe-Lane 3, Host-RX−"}, type: "data"}
+    - {number: "M6", name: "PWRDIS/NC", function: {en: "Power disable", de: "Versorgung abschalten"}, type: "signal"}
+    - {number: "M7", name: "PERp3", function: {en: "PCIe lane 3, host RX+", de: "PCIe-Lane 3, Host-RX+"}, type: "data"}
+    - {number: "M8", name: "PLN#/NC", function: {en: "Power-loss notification", de: "Hinweis auf Versorgungsausfall"}, type: "signal"}
+    - {number: "M9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M10", name: "DAS/DSS/LED1#", function: {en: "Activity, staggered spin-up or status LED", de: "Aktivität, gestaffelter Anlauf oder Status-LED"}, type: "io"}
+    - {number: "M11", name: "PETn3", function: {en: "PCIe lane 3, host TX−", de: "PCIe-Lane 3, Host-TX−"}, type: "data"}
+    - {number: "M12", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M13", name: "PETp3", function: {en: "PCIe lane 3, host TX+", de: "PCIe-Lane 3, Host-TX+"}, type: "data"}
+    - {number: "M14", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M16", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M17", name: "PERn2", function: {en: "PCIe lane 2, host RX−", de: "PCIe-Lane 2, Host-RX−"}, type: "data"}
+    - {number: "M18", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M19", name: "PERp2", function: {en: "PCIe lane 2, host RX+", de: "PCIe-Lane 2, Host-RX+"}, type: "data"}
+    - {number: "M20", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M21", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M22", name: "1V8/NC", function: {en: "Optional 1.8 V I/O supply", de: "Optionale 1,8-V-E/A-Versorgung"}, type: "power"}
+    - {number: "M23", name: "PETn2", function: {en: "PCIe lane 2, host TX−", de: "PCIe-Lane 2, Host-TX−"}, type: "data"}
+    - {number: "M24", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M25", name: "PETp2", function: {en: "PCIe lane 2, host TX+", de: "PCIe-Lane 2, Host-TX+"}, type: "data"}
+    - {number: "M26", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M27", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M28", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M29", name: "PERn1", function: {en: "PCIe lane 1, host RX−", de: "PCIe-Lane 1, Host-RX−"}, type: "data"}
+    - {number: "M30", name: "PLA_S3#/NC", function: {en: "Power-loss acknowledgement", de: "Bestätigung eines Versorgungsausfalls"}, type: "signal"}
+    - {number: "M31", name: "PERp1", function: {en: "PCIe lane 1, host RX+", de: "PCIe-Lane 1, Host-RX+"}, type: "data"}
+    - {number: "M32", name: "NC/USB_GND", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M34", name: "USB_D+/NC", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "M35", name: "PETn1", function: {en: "PCIe lane 1, host TX−", de: "PCIe-Lane 1, Host-TX−"}, type: "data"}
+    - {number: "M36", name: "USB_D-/NC", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "M37", name: "PETp1", function: {en: "PCIe lane 1, host TX+", de: "PCIe-Lane 1, Host-TX+"}, type: "data"}
+    - {number: "M38", name: "DEVSLP/USB_GND", function: {en: "SATA device sleep", de: "SATA-Ruhezustand"}, type: "signal"}
+    - {number: "M39", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M40", name: "SMB_CLK", function: {en: "System Management Bus clock", de: "Takt des System Management Bus"}, type: "signal"}
+    - {number: "M41", name: "PERn0/SATA-B+", function: {en: "PCIe lane 0, host RX−", de: "PCIe-Lane 0, Host-RX−"}, type: "data"}
+    - {number: "M42", name: "SMB_DATA", function: {en: "System Management Bus data", de: "Daten des System Management Bus"}, type: "data"}
+    - {number: "M43", name: "PERp0/SATA-B-", function: {en: "PCIe lane 0, host RX+", de: "PCIe-Lane 0, Host-RX+"}, type: "data"}
+    - {number: "M44", name: "ALERT#", function: {en: "System Management Bus alert", de: "Alarm des System Management Bus"}, type: "signal"}
+    - {number: "M45", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M46", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M47", name: "PETn0/SATA-A-", function: {en: "PCIe lane 0, host TX−", de: "PCIe-Lane 0, Host-TX−"}, type: "data"}
+    - {number: "M48", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M49", name: "PETp0/SATA-A+", function: {en: "PCIe lane 0, host TX+", de: "PCIe-Lane 0, Host-TX+"}, type: "data"}
+    - {number: "M50", name: "PERST#", function: {en: "PCI Express reset, active low", de: "PCI-Express-Reset, Low-aktiv"}, type: "signal"}
+    - {number: "M51", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M52", name: "CLKREQ#", function: {en: "Reference clock request, active low", de: "Referenztaktanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "M53", name: "REFCLKn", function: {en: "Negative PCI Express reference clock", de: "Negativer PCI-Express-Referenztakt"}, type: "signal"}
+    - {number: "M54", name: "PEWAKE#", function: {en: "PCI Express wake request", de: "PCI-Express-Weckanforderung"}, type: "signal"}
+    - {number: "M55", name: "REFCLKp", function: {en: "Positive PCI Express reference clock", de: "Positiver PCI-Express-Referenztakt"}, type: "signal"}
+    - {number: "M56", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M57", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M58", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M67", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "M68", name: "SUSCLK", function: {en: "Low-frequency suspend clock", de: "Niederfrequenter Standby-Takt"}, type: "signal"}
+    - {number: "M69", name: "PEDET", function: {en: "Interface detection, ground for SATA and open for PCIe", de: "Schnittstellenerkennung, Masse für SATA und offen für PCIe"}, type: "signal"}
+    - {number: "M70", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M71", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "M72", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M73", name: "VIO_CFG/GND", function: {en: "I/O voltage identification or ground", de: "Kennung der E/A-Spannung oder Masse"}, type: "signal"}
+    - {number: "M74", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "M75", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}

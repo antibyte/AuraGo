@@ -1,0 +1,65 @@
+{
+  "pinout": "pc_gameport",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 8,
+        "ground": 2,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "number": "2",
+          "name": "/B1",
+          "type": "signal",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "number": "8",
+          "name": "+5V",
+          "type": "power",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "number": "12",
+          "name": "MIDITXD",
+          "type": "data",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "number": "15",
+          "name": "MIDIRXD",
+          "type": "data",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DA-15 · 8 + 7",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        },
+        {
+          "param": "interface",
+          "text": "Gameport / MIDI",
+          "ref": "PC MIDI/Game Port, AllPinouts · DA-15 game port, ElectroDesignForge"
+        }
+      ]
+    }
+  ]
+}

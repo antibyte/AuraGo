@@ -1,0 +1,90 @@
+{
+  "pinout": "zx_spectrum_edge",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "nc": 2,
+        "signal": 20,
+        "power": 5,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "U1",
+          "name": "A15",
+          "type": "data",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "U4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "U13",
+          "name": "/INT",
+          "type": "signal",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "U15",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "U20",
+          "name": "-5V",
+          "type": "power",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "U28",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "L1",
+          "name": "A14",
+          "type": "data",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "L6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "L15",
+          "name": "VIDEO",
+          "type": "signal",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "number": "L28",
+          "name": "A11",
+          "type": "data",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 28 · 2.54 mm",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 / ULA",
+          "ref": "Sinclair ZX Spectrum Service Manual, Issue 3 circuit diagram · Sinclair Wiki, 16K/48K edge connector"
+        }
+      ]
+    }
+  ]
+}

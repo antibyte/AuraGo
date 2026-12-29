@@ -1,0 +1,44 @@
+{
+  "pinout": "q2sc1969",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "Mitsubishi 2SC1969, outline drawing and pin legend"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "Mitsubishi 2SC1969, outline drawing and pin legend"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "Mitsubishi 2SC1969, outline drawing and pin legend"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "T-30",
+          "ref": "Mitsubishi 2SC1969, outline drawing and pin legend"
+        },
+        {
+          "param": "interface",
+          "text": "NPN · HF",
+          "ref": "Mitsubishi 2SC1969, outline drawing and pin legend"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1010 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: tmc2209
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Trinamic TMC2209-LA", da: "Trinamic TMC2209-LA", de: "Trinamic TMC2209-LA", el: "Trinamic TMC2209-LA", en: "Trinamic TMC2209-LA", es: "Trinamic TMC2209-LA", fr: "Trinamic TMC2209-LA", hi: "Trinamic TMC2209-LA", it: "Trinamic TMC2209-LA", ja: "Trinamic TMC2209-LA", nl: "Trinamic TMC2209-LA", "no": "Trinamic TMC2209-LA", pl: "Trinamic TMC2209-LA", pt: "Trinamic TMC2209-LA", sv: "Trinamic TMC2209-LA", zh: "Trinamic TMC2209-LA"}
+  doc: {en: "Two-phase stepper driver with integrated bridges, silent chopper control and a single-wire serial interface.", de: "Zweiphasen-Schrittmotortreiber mit integrierten Brücken, leiser Stromregelung und serieller Eindrahtschnittstelle."}
+  notes: {en: "The exposed pad is ground. Pad 25 is unused and may be grounded. MS1 and MS2 set the UART address. StepStick carriers use another layout.", de: "Das Wärmeleitpad liegt an Masse. Pad 25 ist unbenutzt und darf an Masse liegen. MS1 und MS2 wählen die UART-Adresse. StepStick-Träger haben eine eigene Belegung."}
+  tags: ["tmc2209", "tmc2209-la", "trinamic", "stepstick", "stallguard4", "stealthchop", "3d drucker"]
+  source: "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+  shape: {type: "qfn", pins: 28}
+  specs:
+    - {param: "type", text: {en: "QFN-28 · EP", de: "QFN-28 · EP"}}
+    - {param: "interface", text: {en: "STEP / DIR / UART", de: "STEP / DIR / UART"}}
+  pins:
+    - {number: "1", name: "OB2", function: {en: "Motor output B2", de: "Motorausgang B2"}, type: "signal"}
+    - {number: "2", name: "ENN", function: {en: "Driver enable, active low", de: "Treiberfreigabe, Low-aktiv"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "CPO", function: {en: "Charge pump capacitor output", de: "Ausgang für Ladungspumpenkondensator"}, type: "signal"}
+    - {number: "5", name: "CPI", function: {en: "Charge pump capacitor input", de: "Eingang für Ladungspumpenkondensator"}, type: "signal"}
+    - {number: "6", name: "VCP", function: {en: "Charge pump voltage", de: "Ladungspumpenspannung"}, type: "power"}
+    - {number: "7", name: "SPREAD", function: {en: "Select spreadCycle or StealthChop", de: "Auswahl zwischen spreadCycle und StealthChop"}, type: "signal"}
+    - {number: "8", name: "5VOUT", function: {en: "Internal 5 V regulator output", de: "Ausgang des internen 5-V-Reglers"}, type: "power"}
+    - {number: "9", name: "MS1_AD0", function: {en: "Microstep selection and UART address", de: "Mikroschrittauswahl und UART-Adresse"}, type: "signal"}
+    - {number: "10", name: "MS2_AD1", function: {en: "Microstep selection and UART address", de: "Mikroschrittauswahl und UART-Adresse"}, type: "signal"}
+    - {number: "11", name: "DIAG", function: {en: "Driver diagnostic output", de: "Diagnoseausgang des Treibers"}, type: "signal"}
+    - {number: "12", name: "INDEX", function: {en: "Microstep index output", de: "Indexausgang der Mikroschrittfolge"}, type: "signal"}
+    - {number: "13", name: "CLK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "14", name: "PDN_UART", function: {en: "Single-wire UART and standstill current control", de: "Eindraht-UART und Ruhestromsteuerung"}, type: "data"}
+    - {number: "15", name: "VCC_IO", function: {en: "Logic interface supply", de: "Logikversorgung der Schnittstellen"}, type: "power"}
+    - {number: "16", name: "STEP", function: {en: "Step pulse input", de: "Schrittimpulseingang"}, type: "signal"}
+    - {number: "17", name: "VREF", function: {en: "Reference voltage", de: "Referenzspannung"}, type: "power"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "DIR", function: {en: "Direction input", de: "Drehrichtungseingang"}, type: "signal"}
+    - {number: "20", name: "STDBY", function: {en: "Standby control", de: "Bereitschaftssteuerung"}, type: "signal"}
+    - {number: "21", name: "OA2", function: {en: "Motor output A2", de: "Motorausgang A2"}, type: "signal"}
+    - {number: "22", name: "VS", function: {en: "Motor supply", de: "Motorversorgung"}, type: "power"}
+    - {number: "23", name: "BRA", function: {en: "Motor current sense resistor terminal", de: "Anschluss des Motorstrom-Messwiderstands"}, type: "signal"}
+    - {number: "24", name: "OA1", function: {en: "Motor output A1", de: "Motorausgang A1"}, type: "signal"}
+    - {number: "25", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "26", name: "OB1", function: {en: "Motor output B1", de: "Motorausgang B1"}, type: "signal"}
+    - {number: "27", name: "BRB", function: {en: "Motor current sense resistor terminal", de: "Anschluss des Motorstrom-Messwiderstands"}, type: "signal"}
+    - {number: "28", name: "VS", function: {en: "Motor supply", de: "Motorversorgung"}, type: "power"}
+
+- id: tmc5160
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Trinamic TMC5160 / TMC5160A-TA", da: "Trinamic TMC5160 / TMC5160A-TA", de: "Trinamic TMC5160 / TMC5160A-TA", el: "Trinamic TMC5160 / TMC5160A-TA", en: "Trinamic TMC5160 / TMC5160A-TA", es: "Trinamic TMC5160 / TMC5160A-TA", fr: "Trinamic TMC5160 / TMC5160A-TA", hi: "Trinamic TMC5160 / TMC5160A-TA", it: "Trinamic TMC5160 / TMC5160A-TA", ja: "Trinamic TMC5160 / TMC5160A-TA", nl: "Trinamic TMC5160 / TMC5160A-TA", "no": "Trinamic TMC5160 / TMC5160A-TA", pl: "Trinamic TMC5160 / TMC5160A-TA", pt: "Trinamic TMC5160 / TMC5160A-TA", sv: "Trinamic TMC5160 / TMC5160A-TA", zh: "Trinamic TMC5160 / TMC5160A-TA"}
+  doc: {en: "Motion controller and gate driver for two external MOSFET bridges. The four pairs of H and L outputs drive the high- and low-side transistors.", de: "Bewegungscontroller und Gate-Treiber für zwei externe MOSFET-Brücken. Vier H- und L-Paare steuern die oberen und unteren Transistoren."}
+  notes: {en: "TA package with leads, pin 1 at the upper left. Connect the thermal pad to ground. The leadless WA variant has different numbering.", de: "Bedrahtetes TA-Gehäuse, Pin 1 links oben. Wärmeleitpad an Masse legen. Die anschlussbeinlose WA-Variante ist anders nummeriert."}
+  tags: ["tmc5160", "tmc5160a", "trinamic", "cnc", "ramp", "stepper", "motion controller"]
+  source: "Trinamic TMC5160/TMC5160A datasheet rev. 1.13, §2 Fig. 2.1"
+  shape: {type: "qfp", pins: 48}
+  specs:
+    - {param: "type", text: {en: "TQFP-48 · EP", de: "TQFP-48 · EP"}}
+    - {param: "interface", text: {en: "STEP / DIR / SPI", de: "STEP / DIR / SPI"}}
+  pins:
+    - {number: "1", name: "HB1", function: {en: "High-side gate B1", de: "Gate auf der High-Side B1"}, type: "signal"}
+    - {number: "2", name: "CB1", function: {en: "Bootstrap capacitor B1", de: "Bootstrap-Kondensator B1"}, type: "signal"}
+    - {number: "3", name: "12VOUT", function: {en: "Internal gate driver regulator output", de: "Reglerausgang der Gate-Treiber"}, type: "power"}
+    - {number: "4", name: "VSA", function: {en: "Analogue regulator input", de: "Eingang des Analogreglers"}, type: "power"}
+    - {number: "5", name: "5VOUT", function: {en: "Internal 5 V regulator output", de: "Ausgang des internen 5-V-Reglers"}, type: "power"}
+    - {number: "6", name: "GNDA", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "7", name: "SRAL", function: {en: "Low side of the current sense resistor", de: "Masseseite des Strommesswiderstands"}, type: "signal"}
+    - {number: "8", name: "SRAH", function: {en: "High side of the current sense resistor", de: "Brückenseite des Strommesswiderstands"}, type: "signal"}
+    - {number: "9", name: "SRBH", function: {en: "High side of the current sense resistor", de: "Brückenseite des Strommesswiderstands"}, type: "signal"}
+    - {number: "10", name: "SRBL", function: {en: "Low side of the current sense resistor", de: "Masseseite des Strommesswiderstands"}, type: "signal"}
+    - {number: "11", name: "TST_MODE", function: {en: "Test mode, ground for normal operation", de: "Testmodus, für Normalbetrieb auf Masse"}, type: "signal"}
+    - {number: "12", name: "CLK", function: {en: "System clock", de: "Systemtakt"}, type: "signal"}
+    - {number: "13", name: "/CS/CFG3", function: {en: "SPI select or configuration bit 3", de: "SPI-Auswahl oder Konfigurationsbit 3"}, type: "signal"}
+    - {number: "14", name: "SCK/CFG2", function: {en: "SPI clock or configuration bit 2", de: "SPI-Takt oder Konfigurationsbit 2"}, type: "signal"}
+    - {number: "15", name: "SDI/CFG1", function: {en: "SPI input or configuration bit 1", de: "SPI-Eingang oder Konfigurationsbit 1"}, type: "data"}
+    - {number: "16", name: "SDO/CFG0", function: {en: "SPI output or configuration bit 0", de: "SPI-Ausgang oder Konfigurationsbit 0"}, type: "data"}
+    - {number: "17", name: "REFL/STEP", function: {en: "Left limit or step input", de: "Linker Endschalter oder Schritteingang"}, type: "signal"}
+    - {number: "18", name: "REFR/DIR", function: {en: "Right limit or direction input", de: "Rechter Endschalter oder Richtungseingang"}, type: "signal"}
+    - {number: "19", name: "GNDD", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "20", name: "VCC_IO", function: {en: "Logic interface supply", de: "Logikversorgung der Schnittstellen"}, type: "power"}
+    - {number: "21", name: "SD_MODE", function: {en: "Select step and direction or internal ramp generator", de: "Schritt und Richtung oder internen Rampengenerator wählen"}, type: "signal"}
+    - {number: "22", name: "SPI_MODE", function: {en: "Select SPI or standalone mode", de: "SPI- oder Standalone-Betrieb wählen"}, type: "signal"}
+    - {number: "23", name: "ENCB/DCEN/CFG4", function: {en: "Encoder B, dcStep enable or configuration bit 4", de: "Geber B, dcStep-Freigabe oder Konfigurationsbit 4"}, type: "io"}
+    - {number: "24", name: "ENCA/DCIN/CFG5", function: {en: "Encoder A, dcStep input or configuration bit 5", de: "Geber A, dcStep-Eingang oder Konfigurationsbit 5"}, type: "io"}
+    - {number: "25", name: "ENCN/DCO/CFG6", function: {en: "Encoder index, dcStep output or configuration bit 6", de: "Geberindex, dcStep-Ausgang oder Konfigurationsbit 6"}, type: "io"}
+    - {number: "26", name: "SWN/DIAG0", function: {en: "Single-wire interface or diagnostic output", de: "Eindrahtschnittstelle oder Diagnoseausgang"}, type: "io"}
+    - {number: "27", name: "SWP/DIAG1", function: {en: "Single-wire interface or diagnostic output", de: "Eindrahtschnittstelle oder Diagnoseausgang"}, type: "io"}
+    - {number: "28", name: "/DRV_EN", function: {en: "Driver enable, active low", de: "Treiberfreigabe, Low-aktiv"}, type: "signal"}
+    - {number: "29", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "30", name: "GNDD", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "31", name: "CPO", function: {en: "Charge pump capacitor output", de: "Ausgang für Ladungspumpenkondensator"}, type: "signal"}
+    - {number: "32", name: "CPI", function: {en: "Charge pump capacitor input", de: "Eingang für Ladungspumpenkondensator"}, type: "signal"}
+    - {number: "33", name: "VS", function: {en: "Motor supply", de: "Motorversorgung"}, type: "power"}
+    - {number: "34", name: "VCP", function: {en: "Charge pump voltage", de: "Ladungspumpenspannung"}, type: "power"}
+    - {number: "35", name: "CA2", function: {en: "Bootstrap capacitor A2", de: "Bootstrap-Kondensator A2"}, type: "signal"}
+    - {number: "36", name: "HA2", function: {en: "High-side gate A2", de: "Gate auf der High-Side A2"}, type: "signal"}
+    - {number: "37", name: "BMA2", function: {en: "Bridge midpoint A2", de: "Brückenmittelpunkt A2"}, type: "signal"}
+    - {number: "38", name: "LA2", function: {en: "Low-side gate A2", de: "Gate auf der Low-Side A2"}, type: "signal"}
+    - {number: "39", name: "LA1", function: {en: "Low-side gate A1", de: "Gate auf der Low-Side A1"}, type: "signal"}
+    - {number: "40", name: "BMA1", function: {en: "Bridge midpoint A1", de: "Brückenmittelpunkt A1"}, type: "signal"}
+    - {number: "41", name: "HA1", function: {en: "High-side gate A1", de: "Gate auf der High-Side A1"}, type: "signal"}
+    - {number: "42", name: "CA1", function: {en: "Bootstrap capacitor A1", de: "Bootstrap-Kondensator A1"}, type: "signal"}
+    - {number: "43", name: "CB2", function: {en: "Bootstrap capacitor B2", de: "Bootstrap-Kondensator B2"}, type: "signal"}
+    - {number: "44", name: "HB2", function: {en: "High-side gate B2", de: "Gate auf der High-Side B2"}, type: "signal"}
+    - {number: "45", name: "BMB2", function: {en: "Bridge midpoint B2", de: "Brückenmittelpunkt B2"}, type: "signal"}
+    - {number: "46", name: "LB2", function: {en: "Low-side gate B2", de: "Gate auf der Low-Side B2"}, type: "signal"}
+    - {number: "47", name: "LB1", function: {en: "Low-side gate B1", de: "Gate auf der Low-Side B1"}, type: "signal"}
+    - {number: "48", name: "BMB1", function: {en: "Bridge midpoint B1", de: "Brückenmittelpunkt B1"}, type: "signal"}
+
+- id: ht16k33
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Holtek HT16K33A · 28-SOP", da: "Holtek HT16K33A · 28-SOP", de: "Holtek HT16K33A · 28-SOP", el: "Holtek HT16K33A · 28-SOP", en: "Holtek HT16K33A · 28-SOP", es: "Holtek HT16K33A · 28-SOP", fr: "Holtek HT16K33A · 28-SOP", hi: "Holtek HT16K33A · 28-SOP", it: "Holtek HT16K33A · 28-SOP", ja: "Holtek HT16K33A · 28-SOP", nl: "Holtek HT16K33A · 28-SOP", "no": "Holtek HT16K33A · 28-SOP", pl: "Holtek HT16K33A · 28-SOP", pt: "Holtek HT16K33A · 28-SOP", sv: "Holtek HT16K33A · 28-SOP", zh: "Holtek HT16K33A · 28-SOP"}
+  doc: {en: "LED matrix driver with display RAM and keyboard scanner. Eight commons multiplex up to sixteen row outputs.", de: "LED-Matrixtreiber mit Bildspeicher und Tastaturabfrage. Acht Sammelleitungen multiplexen bis zu sechzehn Zeilenausgänge."}
+  notes: {en: "The row and key assignments apply to the 28-pin version. The 20- and 24-pin packages expose fewer outputs.", de: "Die Zeilen- und Tastenzuordnung gilt für die 28-polige Ausführung. Die Gehäuse mit 20 und 24 Pins haben weniger Ausgänge."}
+  tags: ["ht16k33", "ht16k33a", "holtek", "backpack", "keyscan", "led matrix"]
+  source: "Holtek HT16K33A, Pin Assignment and Pin Description, 28 SOP-A/SSOP-A"
+  shape: {type: "soic", pins: 28}
+  specs:
+    - {param: "type", text: {en: "SOP-28", de: "SOP-28"}}
+    - {param: "interface", text: {en: "I²C · 16 × 8", de: "I²C · 16 × 8"}}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "COM0/AD", function: {en: "LED common 0 and bus address selection", de: "LED-Sammelleitung 0 und Busadresswahl"}, type: "signal"}
+    - {number: "3", name: "COM1/KS0", function: {en: "LED common 1 and key scan 0", de: "LED-Sammelleitung 1 und Tastaturabfrage 0"}, type: "signal"}
+    - {number: "4", name: "COM2/KS1", function: {en: "LED common 2 and key scan 1", de: "LED-Sammelleitung 2 und Tastaturabfrage 1"}, type: "signal"}
+    - {number: "5", name: "COM3/KS2", function: {en: "LED common 3 and key scan 2", de: "LED-Sammelleitung 3 und Tastaturabfrage 2"}, type: "signal"}
+    - {number: "6", name: "COM4", function: {en: "LED common 4", de: "LED-Sammelleitung 4"}, type: "signal"}
+    - {number: "7", name: "COM5", function: {en: "LED common 5", de: "LED-Sammelleitung 5"}, type: "signal"}
+    - {number: "8", name: "COM6", function: {en: "LED common 6", de: "LED-Sammelleitung 6"}, type: "signal"}
+    - {number: "9", name: "COM7", function: {en: "LED common 7", de: "LED-Sammelleitung 7"}, type: "signal"}
+    - {number: "10", name: "ROW15/K13/INT", function: {en: "LED row 15, key input K13 or interrupt", de: "LED-Zeile 15, Tasteneingang K13 oder Interrupt"}, type: "io"}
+    - {number: "11", name: "ROW14/K12", function: {en: "LED row 14, key input K12", de: "LED-Zeile 14, Tasteneingang K12"}, type: "io"}
+    - {number: "12", name: "ROW13/K11", function: {en: "LED row 13, key input K11", de: "LED-Zeile 13, Tasteneingang K11"}, type: "io"}
+    - {number: "13", name: "ROW12/K10", function: {en: "LED row 12, key input K10", de: "LED-Zeile 12, Tasteneingang K10"}, type: "io"}
+    - {number: "14", name: "ROW11/K9", function: {en: "LED row 11, key input K9", de: "LED-Zeile 11, Tasteneingang K9"}, type: "io"}
+    - {number: "15", name: "ROW10/K8", function: {en: "LED row 10, key input K8", de: "LED-Zeile 10, Tasteneingang K8"}, type: "io"}
+    - {number: "16", name: "ROW9/K7", function: {en: "LED row 9, key input K7", de: "LED-Zeile 9, Tasteneingang K7"}, type: "io"}
+    - {number: "17", name: "ROW8/K6", function: {en: "LED row 8, key input K6", de: "LED-Zeile 8, Tasteneingang K6"}, type: "io"}
+    - {number: "18", name: "ROW7/K5", function: {en: "LED row 7, key input K5", de: "LED-Zeile 7, Tasteneingang K5"}, type: "io"}
+    - {number: "19", name: "ROW6/K4", function: {en: "LED row 6, key input K4", de: "LED-Zeile 6, Tasteneingang K4"}, type: "io"}
+    - {number: "20", name: "ROW5/K3", function: {en: "LED row 5, key input K3", de: "LED-Zeile 5, Tasteneingang K3"}, type: "io"}
+    - {number: "21", name: "ROW4/K2", function: {en: "LED row 4, key input K2", de: "LED-Zeile 4, Tasteneingang K2"}, type: "io"}
+    - {number: "22", name: "ROW3/K1", function: {en: "LED row 3, key input K1", de: "LED-Zeile 3, Tasteneingang K1"}, type: "io"}
+    - {number: "23", name: "ROW2/A0", function: {en: "LED row 2, address bit A0", de: "LED-Zeile 2, Adressbit A0"}, type: "io"}
+    - {number: "24", name: "ROW1/A1", function: {en: "LED row 1, address bit A1", de: "LED-Zeile 1, Adressbit A1"}, type: "io"}
+    - {number: "25", name: "ROW0/A2", function: {en: "LED row 0, address bit A2", de: "LED-Zeile 0, Adressbit A2"}, type: "io"}
+    - {number: "26", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "27", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "28", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: xpt2046
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "XPT2046 · TSSOP-16", da: "XPT2046 · TSSOP-16", de: "XPT2046 · TSSOP-16", el: "XPT2046 · TSSOP-16", en: "XPT2046 · TSSOP-16", es: "XPT2046 · TSSOP-16", fr: "XPT2046 · TSSOP-16", hi: "XPT2046 · TSSOP-16", it: "XPT2046 · TSSOP-16", ja: "XPT2046 · TSSOP-16", nl: "XPT2046 · TSSOP-16", "no": "XPT2046 · TSSOP-16", pl: "XPT2046 · TSSOP-16", pt: "XPT2046 · TSSOP-16", sv: "XPT2046 · TSSOP-16", zh: "XPT2046 · TSSOP-16"}
+  doc: {en: "Controller for four-wire resistive touch panels, with a battery monitor and auxiliary ADC input.", de: "Controller für resistive Vierdraht-Touchpanels mit Batteriespannungsmessung und zusätzlichem ADC-Eingang."}
+  notes: {en: "The TSSOP starts at VCC. The QFN version starts at BUSY and uses a different pin map.", de: "Beim TSSOP beginnt die Zählung mit VCC. Beim QFN liegt BUSY auf Pin 1 und die Belegung ist verschoben."}
+  tags: ["xpt2046", "xpt2046ts", "touchscreen", "ili9341", "xptek"]
+  source: "XPTek XPT2046, Fig. 2 and Table 3, TSSOP column pp. 8–9"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "TSSOP-16", de: "TSSOP-16"}}
+    - {param: "interface", text: {en: "SPI · 12 bit", de: "SPI · 12 Bit"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "XP", function: {en: "X-axis touchscreen electrode", de: "Touchscreen-Elektrode der X-Achse"}, type: "signal"}
+    - {number: "3", name: "YP", function: {en: "Y-axis touchscreen electrode", de: "Touchscreen-Elektrode der Y-Achse"}, type: "signal"}
+    - {number: "4", name: "XN", function: {en: "X-axis touchscreen electrode", de: "Touchscreen-Elektrode der X-Achse"}, type: "signal"}
+    - {number: "5", name: "YN", function: {en: "Y-axis touchscreen electrode", de: "Touchscreen-Elektrode der Y-Achse"}, type: "signal"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "VBAT", function: {en: "Battery voltage measurement input", de: "Messeingang für die Batteriespannung"}, type: "signal"}
+    - {number: "8", name: "AUX", function: {en: "Auxiliary ADC input", de: "Zusätzlicher ADC-Eingang"}, type: "signal"}
+    - {number: "9", name: "VREF", function: {en: "Reference voltage", de: "Referenzspannung"}, type: "power"}
+    - {number: "10", name: "IOVDD", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "11", name: "/PENIRQ", function: {en: "Pen interrupt output, active low", de: "Stiftinterrupt, Low-aktiv"}, type: "signal"}
+    - {number: "12", name: "DOUT", function: {en: "Serial data output", de: "Serieller Datenausgang"}, type: "data"}
+    - {number: "13", name: "BUSY", function: {en: "Busy indication", de: "Belegtsignal"}, type: "signal"}
+    - {number: "14", name: "DIN", function: {en: "Serial data input", de: "Serieller Dateneingang"}, type: "data"}
+    - {number: "15", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, Low-aktiv"}, type: "signal"}
+    - {number: "16", name: "DCLK", function: {en: "Serial conversion clock", de: "Serieller Wandlertakt"}, type: "signal"}
+
+- id: as5600
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ams AS5600", da: "ams AS5600", de: "ams AS5600", el: "ams AS5600", en: "ams AS5600", es: "ams AS5600", fr: "ams AS5600", hi: "ams AS5600", it: "ams AS5600", ja: "ams AS5600", nl: "ams AS5600", "no": "ams AS5600", pl: "ams AS5600", pt: "ams AS5600", sv: "ams AS5600", zh: "ams AS5600"}
+  doc: {en: "Contactless 12-bit angle sensor for a diametrically magnetised magnet. DIR determines which direction increases the reading.", de: "Berührungsloser 12-Bit-Winkelsensor für einen diametral magnetisierten Magneten. DIR legt fest, in welcher Richtung der Messwert steigt."}
+  notes: {en: "Pin 2 is the regulator output in 5 V operation. Follow the supply diagram for the chosen mode before connecting the two supply pins.", de: "Pin 2 ist im 5-V-Betrieb der Reglerausgang. Vor dem Verbinden beider Versorgungspins das Versorgungsschema der gewählten Betriebsart prüfen."}
+  tags: ["as5600", "ams", "encoder", "magnet", "drehgeber", "winkelsensor"]
+  source: "ams AS5600 datasheet, Fig. 3 SOIC pin-out and pin description"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "SOIC-8", de: "SOIC-8"}}
+    - {param: "interface", text: {en: "I²C / PWM / analogue", de: "I²C / PWM / analog"}}
+  pins:
+    - {number: "1", name: "VDD5V", function: {en: "Supply input for 5 V mode", de: "Versorgungseingang für den 5-V-Betrieb"}, type: "power"}
+    - {number: "2", name: "VDD3V3", function: {en: "Regulator output or supply in 3.3 V mode", de: "Reglerausgang oder Versorgung im 3,3-V-Betrieb"}, type: "power"}
+    - {number: "3", name: "OUT", function: {en: "Analogue or PWM angle output", de: "Analoger oder PWM-Winkelausgang"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "PGO", function: {en: "Programming option selection", de: "Auswahl der Programmieroption"}, type: "signal"}
+    - {number: "6", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "7", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "8", name: "DIR", function: {en: "Counting direction, low for clockwise", de: "Zählrichtung, Low für Uhrzeigersinn"}, type: "signal"}
+
+- id: bno055
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Bosch BNO055", da: "Bosch BNO055", de: "Bosch BNO055", el: "Bosch BNO055", en: "Bosch BNO055", es: "Bosch BNO055", fr: "Bosch BNO055", hi: "Bosch BNO055", it: "Bosch BNO055", ja: "Bosch BNO055", nl: "Bosch BNO055", "no": "Bosch BNO055", pl: "Bosch BNO055", pt: "Bosch BNO055", sv: "Bosch BNO055", zh: "Bosch BNO055"}
+  doc: {en: "Nine-axis absolute orientation sensor with integrated sensor fusion. The top projection preserves the asymmetric groups of five and nine contacts.", de: "Neunachsiger Orientierungssensor mit integrierter Sensorfusion. In der Draufsicht sind die asymmetrischen Fünfer- und Neunergruppen der Kontakte erkennbar."}
+  notes: {en: "Pin 1 is on the left below the top row. PS1 and PS0 set the interface. In UART mode COM1 receives and COM0 transmits.", de: "Pin 1 liegt links unter der oberen Reihe. PS1 und PS0 wählen die Schnittstelle. Bei UART empfängt COM1 und COM0 sendet."}
+  tags: ["bno055", "bosch", "sensortec", "ahrs", "quaternion", "imu", "9dof", "sensorfusion"]
+  source: "Bosch Sensortec BNO055 rev. 1.8, Fig. 8 and Table 5-1 pp. 105–106"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: [null, "28", "27", "26", "25", "24", "23", "22", "21", "20", null]}, {pins: ["1", null, null, null, null, null, null, null, null, null, "19"]}, {pins: ["2", null, null, null, null, null, null, null, null, null, "18"]}, {pins: ["3", null, null, null, null, null, null, null, null, null, "17"]}, {pins: ["4", null, null, null, null, null, null, null, null, null, "16"]}, {pins: ["5", null, null, null, null, null, null, null, null, null, "15"]}, {pins: [null, "6", "7", "8", "9", "10", "11", "12", "13", "14", null]}]}
+  specs:
+    - {param: "type", text: {en: "LGA-28", de: "LGA-28"}}
+    - {param: "interface", text: {en: "I²C / HID-I²C / UART", de: "I²C / HID-I²C / UART"}}
+  pins:
+    - {number: "1", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "4", name: "/BOOT_LOAD", function: {en: "Select bootloader mode, active low", de: "Bootloader-Modus wählen, Low-aktiv"}, type: "signal"}
+    - {number: "5", name: "PS1", function: {en: "Interface protocol selection", de: "Auswahl des Schnittstellenprotokolls"}, type: "signal"}
+    - {number: "6", name: "PS0", function: {en: "Interface protocol selection", de: "Auswahl des Schnittstellenprotokolls"}, type: "signal"}
+    - {number: "7", name: "SWDIO", function: {en: "Serial Wire Debug data", de: "Daten der SWD-Schnittstelle"}, type: "data"}
+    - {number: "8", name: "SWCLK", function: {en: "Serial Wire Debug clock", de: "Takt der SWD-Schnittstelle"}, type: "signal"}
+    - {number: "9", name: "CAP", function: {en: "External capacitor connection", de: "Anschluss für externen Kondensator"}, type: "signal"}
+    - {number: "10", name: "BL_IND", function: {en: "Bootloader indication, leave open", de: "Bootloader-Anzeige, offen lassen"}, type: "nc"}
+    - {number: "11", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "12", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "13", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "14", name: "INT", function: {en: "Interrupt request", de: "Interruptanforderung"}, type: "signal"}
+    - {number: "15", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "16", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "17", name: "COM3/ADR", function: {en: "I²C address select or ground in UART and HID modes", de: "I²C-Adresse oder Masse bei UART- und HID-Betrieb"}, type: "signal"}
+    - {number: "18", name: "COM2", function: {en: "Tie to interface ground", de: "Mit Schnittstellenmasse verbinden"}, type: "ground"}
+    - {number: "19", name: "COM1/SCL/RX", function: {en: "I²C clock or UART receive data", de: "I²C-Takt oder UART-Empfangsdaten"}, type: "io"}
+    - {number: "20", name: "COM0/SDA/TX", function: {en: "I²C data or UART transmit data", de: "I²C-Daten oder UART-Sendedaten"}, type: "io"}
+    - {number: "21", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "22", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "23", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "24", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "25", name: "GNDIO", function: {en: "Interface ground", de: "Schnittstellenmasse"}, type: "ground"}
+    - {number: "26", name: "XOUT32", function: {en: "Optional 32 kHz crystal output", de: "Optionaler 32-kHz-Quarzausgang"}, type: "signal"}
+    - {number: "27", name: "XIN32", function: {en: "Optional 32 kHz crystal input", de: "Optionaler 32-kHz-Quarzeingang"}, type: "signal"}
+    - {number: "28", name: "VDDIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+
+- id: icm42688p
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TDK InvenSense ICM-42688-P", da: "TDK InvenSense ICM-42688-P", de: "TDK InvenSense ICM-42688-P", el: "TDK InvenSense ICM-42688-P", en: "TDK InvenSense ICM-42688-P", es: "TDK InvenSense ICM-42688-P", fr: "TDK InvenSense ICM-42688-P", hi: "TDK InvenSense ICM-42688-P", it: "TDK InvenSense ICM-42688-P", ja: "TDK InvenSense ICM-42688-P", nl: "TDK InvenSense ICM-42688-P", "no": "TDK InvenSense ICM-42688-P", pl: "TDK InvenSense ICM-42688-P", pt: "TDK InvenSense ICM-42688-P", sv: "TDK InvenSense ICM-42688-P", zh: "TDK InvenSense ICM-42688-P"}
+  doc: {en: "Low-noise gyroscope and accelerometer for six-axis motion tracking. The two short sides have three contacts each.", de: "Rauscharmer Drehraten- und Beschleunigungssensor für sechs Achsen. An den kurzen Gehäuseseiten liegen je drei Kontakte."}
+  notes: {en: "Unlike the other reserved pads, pad 7 must be grounded. AP_CS selects the serial interface.", de: "Das reservierte Pad 7 muss an Masse liegen. Bei den übrigen reservierten Pads ist das optional. AP_CS wählt die serielle Schnittstelle."}
+  tags: ["icm42688p", "icm42688", "icm-42688-p", "tdk", "invensense", "gyro", "accelerometer", "flight controller", "imu"]
+  source: "TDK InvenSense DS-000347, §4.1 Table 9 and Fig. 4 p. 19"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: [null, "14", "13", "12", null]}, {pins: ["1", null, null, null, "11"]}, {pins: ["2", null, null, null, "10"]}, {pins: ["3", null, null, null, "9"]}, {pins: ["4", null, null, null, "8"]}, {pins: [null, "5", "6", "7", null]}]}
+  specs:
+    - {param: "type", text: {en: "LGA-14", de: "LGA-14"}}
+    - {param: "interface", text: {en: "I³C / I²C / SPI", de: "I³C / I²C / SPI"}}
+  pins:
+    - {number: "1", name: "AP_SDO/AD0", function: {en: "SPI data out or I²C address bit", de: "SPI-Datenausgang oder I²C-Adressbit"}, type: "data"}
+    - {number: "2", name: "RESV", function: {en: "Reserved, leave open or ground", de: "Reserviert, offen lassen oder an Masse"}, type: "nc"}
+    - {number: "3", name: "RESV", function: {en: "Reserved, leave open or ground", de: "Reserviert, offen lassen oder an Masse"}, type: "nc"}
+    - {number: "4", name: "INT1/INT", function: {en: "Interrupt output 1 or combined interrupt", de: "Interruptausgang 1 oder Sammelinterrupt"}, type: "signal"}
+    - {number: "5", name: "VDDIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "RESV/GND", function: {en: "Reserved, connect to ground", de: "Reserviert, an Masse legen"}, type: "ground"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "9", name: "INT2/FSYNC/CLKIN", function: {en: "Interrupt 2, frame sync or external clock", de: "Interrupt 2, Bildsynchronisation oder externer Takt"}, type: "io"}
+    - {number: "10", name: "RESV", function: {en: "Reserved, leave open or ground", de: "Reserviert, offen lassen oder an Masse"}, type: "nc"}
+    - {number: "11", name: "RESV", function: {en: "Reserved, leave open or ground", de: "Reserviert, offen lassen oder an Masse"}, type: "nc"}
+    - {number: "12", name: "AP_CS", function: {en: "SPI chip select, high for I²C or I3C", de: "SPI-Chipauswahl, High für I²C oder I3C"}, type: "signal"}
+    - {number: "13", name: "AP_SCL/SCLK", function: {en: "I³C, I²C or SPI clock", de: "Takt für I³C, I²C oder SPI"}, type: "signal"}
+    - {number: "14", name: "AP_SDA/SDIO/SDI", function: {en: "Serial data for I³C, I²C or SPI", de: "Serielle Daten für I³C, I²C oder SPI"}, type: "data"}
+
+- id: qmc5883l
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "QST QMC5883L", da: "QST QMC5883L", de: "QST QMC5883L", el: "QST QMC5883L", en: "QST QMC5883L", es: "QST QMC5883L", fr: "QST QMC5883L", hi: "QST QMC5883L", it: "QST QMC5883L", ja: "QST QMC5883L", nl: "QST QMC5883L", "no": "QST QMC5883L", pl: "QST QMC5883L", pt: "QST QMC5883L", sv: "QST QMC5883L", zh: "QST QMC5883L"}
+  doc: {en: "Three-axis magnetic field sensor for digital compasses. SETP and SETC are the two terminals for the magnetic set/reset circuit.", de: "Dreiachsiger Magnetfeldsensor für digitale Kompasse. SETP und SETC bilden die Anschlüsse der magnetischen Set/Reset-Schaltung."}
+  notes: {en: "Connect S1 to VDDIO. Check the chip marking on GY-271 boards because the similar HMC5883L uses different registers and an alternate bus address.", de: "S1 gehört an VDDIO. Bei GY-271-Platinen die Chipbeschriftung prüfen, da der ähnliche HMC5883L andere Register und eine andere Busadresse nutzt."}
+  tags: ["qmc5883l", "qst", "gy-271", "kompass", "magnetometer", "compass"]
+  source: "QST QMC5883L datasheet, §3 Table 5 and package drawing"
+  shape: {type: "qfn", pins: 16}
+  specs:
+    - {param: "type", text: {en: "LGA-16", de: "LGA-16"}}
+    - {param: "interface", text: {en: "I²C · 0x0D", de: "I²C · 0x0D"}}
+  pins:
+    - {number: "1", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "2", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "4", name: "S1", function: {en: "Connect to VDDIO", de: "Mit VDDIO verbinden"}, type: "power"}
+    - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "SETP", function: {en: "Positive terminal of the set/reset capacitor", de: "Plusseite des Set/Reset-Kondensators"}, type: "signal"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "C1", function: {en: "Supply storage capacitor", de: "Pufferkondensator der Versorgung"}, type: "signal"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "SETC", function: {en: "Driver side of the set/reset capacitor", de: "Treiberseite des Set/Reset-Kondensators"}, type: "signal"}
+    - {number: "13", name: "VDDIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "14", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "15", name: "DRDY", function: {en: "Data ready indication", de: "Anzeige für bereitstehende Daten"}, type: "signal"}
+    - {number: "16", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+
+- id: aht20
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ASAIR AHT20", da: "ASAIR AHT20", de: "ASAIR AHT20", el: "ASAIR AHT20", en: "ASAIR AHT20", es: "ASAIR AHT20", fr: "ASAIR AHT20", hi: "ASAIR AHT20", it: "ASAIR AHT20", ja: "ASAIR AHT20", nl: "ASAIR AHT20", "no": "ASAIR AHT20", pl: "ASAIR AHT20", pt: "ASAIR AHT20", sv: "ASAIR AHT20", zh: "ASAIR AHT20"}
+  doc: {en: "Digital relative humidity and temperature sensor with a top opening over the sensing element.", de: "Digitaler Sensor für relative Feuchte und Temperatur mit einer Öffnung über dem Messelement."}
+  notes: {en: "Leave pads 1 and 6 floating. Keep the sensing opening clear of coating and flux.", de: "Pads 1 und 6 offen lassen. Die Sensoröffnung von Schutzlack und Flussmittel freihalten."}
+  tags: ["aht20", "asair", "aosong", "humidity", "thermometer", "luftfeuchte"]
+  source: "ASAIR AHT20 Technical Manual, Table 5 top view"
+  shape: {type: "soic", pins: 6}
+  specs:
+    - {param: "type", text: {en: "DFN-6", de: "DFN-6"}}
+    - {param: "interface", text: {en: "I²C · 0x38", de: "I²C · 0x38"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "2", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "4", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "NC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+
+- id: scd40
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Sensirion SCD40", da: "Sensirion SCD40", de: "Sensirion SCD40", el: "Sensirion SCD40", en: "Sensirion SCD40", es: "Sensirion SCD40", fr: "Sensirion SCD40", hi: "Sensirion SCD40", it: "Sensirion SCD40", ja: "Sensirion SCD40", nl: "Sensirion SCD40", "no": "Sensirion SCD40", pl: "Sensirion SCD40", pt: "Sensirion SCD40", sv: "Sensirion SCD40", zh: "Sensirion SCD40"}
+  doc: {en: "Photoacoustic CO₂ sensor. The cut corner of the white membrane marks pad 1. The four central ground lands share the number 21 and are distinguished here by A–D.", de: "Photoakustischer CO₂-Sensor. Die abgeschrägte Ecke der weißen Membran markiert Pad 1. Die vier mittleren Masseflächen tragen gemeinsam die Nummer 21 und hier zusätzlich die Kennungen A–D."}
+  notes: {en: "VDD and VDDH share the same supply. DNC contacts need isolated solder pads. Keep the membrane intact.", de: "VDD und VDDH nutzen dieselbe Versorgung. DNC-Kontakte benötigen elektrisch isolierte Lötflächen. Membran unversehrt lassen."}
+  tags: ["scd40", "scd41", "scd4x", "sensirion", "co2", "carbon dioxide", "kohlendioxid"]
+  source: "Sensirion SCD4x, Table 6 Pin assignment (top view) and §4.2 land pattern"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: [null, "20", "19", "18", "17", "16", null]}, {pins: ["1", null, null, null, null, null, "15"]}, {pins: ["2", null, "21A", null, "21B", null, "14"]}, {pins: ["3", null, null, null, null, null, "13"]}, {pins: ["4", null, "21C", null, "21D", null, "12"]}, {pins: ["5", null, null, null, null, null, "11"]}, {pins: [null, "6", "7", "8", "9", "10", null]}]}
+  specs:
+    - {param: "type", text: {en: "SCD4x · 10.1 × 10.1 mm", de: "SCD4x · 10,1 × 10,1 mm"}}
+    - {param: "interface", text: {en: "I²C · 0x62", de: "I²C · 0x62"}}
+  pins:
+    - {number: "1", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "2", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "3", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "4", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "5", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "9", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "10", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "11", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "12", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "13", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "14", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "15", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "16", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "17", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "18", name: "DNC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "19", name: "VDDH", function: {en: "Infrared emitter supply, same voltage as VDD", de: "Versorgung der IR-Quelle, gleiches Potenzial wie VDD"}, type: "power"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21A", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21B", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21C", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21D", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: sgp30
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Sensirion SGP30", da: "Sensirion SGP30", de: "Sensirion SGP30", el: "Sensirion SGP30", en: "Sensirion SGP30", es: "Sensirion SGP30", fr: "Sensirion SGP30", hi: "Sensirion SGP30", it: "Sensirion SGP30", ja: "Sensirion SGP30", nl: "Sensirion SGP30", "no": "Sensirion SGP30", pl: "Sensirion SGP30", pt: "Sensirion SGP30", sv: "Sensirion SGP30", zh: "Sensirion SGP30"}
+  doc: {en: "Heated metal-oxide gas sensor for total volatile organic compounds and calculated CO₂ equivalent.", de: "Beheizter Metalloxid-Gassensor für flüchtige organische Verbindungen und berechnetes CO₂-Äquivalent."}
+  notes: {en: "The bare sensor uses a 1.8 V supply. Connect R to ground. The central pad is internally connected to VSS.", de: "Der Sensorchip arbeitet mit 1,8 V. R gehört an Masse. Das mittlere Pad ist intern mit VSS verbunden."}
+  tags: ["sgp30", "sensirion", "air quality", "eco2", "tvoc", "luftqualität"]
+  source: "Sensirion SGP30 datasheet, Table 4 and application circuit"
+  shape: {type: "soic", pins: 6}
+  specs:
+    - {param: "type", text: {en: "DFN-6", de: "DFN-6"}}
+    - {param: "interface", text: {en: "I²C · 0x58", de: "I²C · 0x58"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "4", name: "R", function: {en: "No signal function, connect to ground", de: "Keine Signalfunktion, an Masse anschließen"}, type: "ground"}
+    - {number: "5", name: "VDDH", function: {en: "Heater supply", de: "Heizungsversorgung"}, type: "power"}
+    - {number: "6", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+
+- id: mlx90614
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Melexis MLX90614", da: "Melexis MLX90614", de: "Melexis MLX90614", el: "Melexis MLX90614", en: "Melexis MLX90614", es: "Melexis MLX90614", fr: "Melexis MLX90614", hi: "Melexis MLX90614", it: "Melexis MLX90614", ja: "Melexis MLX90614", nl: "Melexis MLX90614", "no": "Melexis MLX90614", pl: "Melexis MLX90614", pt: "Melexis MLX90614", sv: "Melexis MLX90614", zh: "Melexis MLX90614"}
+  doc: {en: "Non-contact infrared thermometer in a four-lead metal can. With the leads toward you and the tab at the top, SCL is at the upper right.", de: "Berührungsloses Infrarotthermometer im vierpoligen Metallgehäuse. Bei Blick auf die Anschlüsse und Lasche oben liegt SCL rechts oben."}
+  notes: {en: "The data contact can instead provide PWM. Check the full order code for the voltage variant and field of view.", de: "Der Datenkontakt kann alternativ PWM ausgeben. Die vollständige Bestellnummer bestimmt Spannungsvariante und Sichtfeld."}
+  tags: ["mlx90614", "melexis", "ir thermometer", "thermopile", "pyrometer", "gy-906"]
+  source: "Melexis MLX90614 datasheet, §2 Table 2 and Fig. 1 bottom view"
+  views: {plug: {en: "Bottom, leads facing you", de: "Unterseite mit Anschlüssen"}, socket: {en: "Top, optical window", de: "Oberseite mit Fenster"}}
+  shape: {type: "circular", drawn: "plug", contact: "round", key: 0, positions: [{pin: "1", angle: 45, radius: 0.59}, {pin: "2", angle: 135, radius: 0.59}, {pin: "3", angle: 225, radius: 0.59}, {pin: "4", angle: 315, radius: 0.59}]}
+  specs:
+    - {param: "type", text: {en: "TO-39", de: "TO-39"}}
+    - {param: "interface", text: {en: "SMBus / PWM", de: "SMBus / PWM"}}
+  pins:
+    - {number: "1", name: "SCL/Vz", function: {en: "SMBus clock, Zener function on Axx versions", de: "SMBus-Takt, Zenerfunktion bei Axx-Varianten"}, type: "signal"}
+    - {number: "2", name: "SDA/PWM", function: {en: "SMBus data or programmable PWM output", de: "SMBus-Daten oder programmierbarer PWM-Ausgang"}, type: "data"}
+    - {number: "3", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "4", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: apds9960
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Broadcom APDS-9960", da: "Broadcom APDS-9960", de: "Broadcom APDS-9960", el: "Broadcom APDS-9960", en: "Broadcom APDS-9960", es: "Broadcom APDS-9960", fr: "Broadcom APDS-9960", hi: "Broadcom APDS-9960", it: "Broadcom APDS-9960", ja: "Broadcom APDS-9960", nl: "Broadcom APDS-9960", "no": "Broadcom APDS-9960", pl: "Broadcom APDS-9960", pt: "Broadcom APDS-9960", sv: "Broadcom APDS-9960", zh: "Broadcom APDS-9960"}
+  doc: {en: "Proximity, gesture and colour sensor with integrated infrared emitter. With the large receiver window above the emitter, pad 1 is at the upper right in top view.", de: "Näherungs-, Gesten- und Farbsensor mit integriertem Infrarotsender. Liegt das große Empfangsfenster oberhalb des Senders, befindet sich Pad 1 in der Draufsicht rechts oben."}
+  notes: {en: "LDR is the LED current driver. LEDK and LEDA are the separate emitter connections. INT is an open-drain output.", de: "LDR ist der LED-Stromtreiber. LEDK und LEDA sind die separaten Anschlüsse des Senders. INT hat einen Open-Drain-Ausgang."}
+  tags: ["apds9960", "apds-9960", "broadcom", "avago", "gesture", "rgb", "proximity", "gesten"]
+  source: "Broadcom APDS-9960, I/O Pins Configuration p. 3 and Package Dimensions p. 35"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["8", null, "1"]}, {pins: ["7", null, "2"]}, {pins: ["6", null, "3"]}, {pins: ["5", null, "4"]}]}
+  specs:
+    - {param: "type", text: {en: "DFN-8", de: "DFN-8"}}
+    - {param: "interface", text: {en: "I²C · 0x39", de: "I²C · 0x39"}}
+  pins:
+    - {number: "1", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "2", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "3", name: "LDR", function: {en: "Constant current driver for the infrared LED", de: "Konstantstromtreiber für die IR-LED"}, type: "signal"}
+    - {number: "4", name: "LEDK", function: {en: "Infrared LED cathode", de: "Kathode der IR-LED"}, type: "signal"}
+    - {number: "5", name: "LEDA", function: {en: "Infrared LED anode", de: "Anode der IR-LED"}, type: "power"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "8", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: tcs34725
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ams TCS34725", da: "ams TCS34725", de: "ams TCS34725", el: "ams TCS34725", en: "ams TCS34725", es: "ams TCS34725", fr: "ams TCS34725", hi: "ams TCS34725", it: "ams TCS34725", ja: "ams TCS34725", nl: "ams TCS34725", "no": "ams TCS34725", pl: "ams TCS34725", pt: "ams TCS34725", sv: "ams TCS34725", zh: "ams TCS34725"}
+  doc: {en: "RGB colour sensor with clear channel, infrared filter and programmable interrupt. The optical window faces up.", de: "RGB-Farbsensor mit zusätzlichem Helligkeitskanal, Infrarotfilter und programmierbarem Interrupt. Das optische Fenster zeigt nach oben."}
+  notes: {en: "Pin 4 is unused. The INT output is active low and requires an external pull-up.", de: "Pin 4 bleibt frei. Der Low-aktive INT-Ausgang benötigt einen externen Pull-up."}
+  tags: ["tcs34725", "ams", "taos", "rgbc", "farbsensor", "color sensor"]
+  source: "ams TCS3472, Pin Assignment, Fig. 3 and pin description, p. 5"
+  shape: {type: "soic", pins: 6}
+  specs:
+    - {param: "type", text: {en: "FN-6", de: "FN-6"}}
+    - {param: "interface", text: {en: "I²C · 0x29", de: "I²C · 0x29"}}
+  pins:
+    - {number: "1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "NC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "5", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "6", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+
+- id: as3935
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ams AS3935 Franklin", da: "ams AS3935 Franklin", de: "ams AS3935 Franklin", el: "ams AS3935 Franklin", en: "ams AS3935 Franklin", es: "ams AS3935 Franklin", fr: "ams AS3935 Franklin", hi: "ams AS3935 Franklin", it: "ams AS3935 Franklin", ja: "ams AS3935 Franklin", nl: "ams AS3935 Franklin", "no": "ams AS3935 Franklin", pl: "ams AS3935 Franklin", pt: "ams AS3935 Franklin", sv: "ams AS3935 Franklin", zh: "ams AS3935 Franklin"}
+  doc: {en: "Lightning detector with a differential antenna input, selectable serial bus and interrupt output.", de: "Blitzdetektor mit differenziellem Antenneneingang, wählbarem seriellen Bus und Interruptausgang."}
+  notes: {en: "SI low selects SPI, high selects I²C. The exposed pad connects to ground. The antenna network requires tuning.", de: "SI auf Low wählt SPI, auf High I²C. Das Wärmeleitpad gehört an Masse. Der Antennenkreis muss abgestimmt werden."}
+  tags: ["as3935", "franklin", "lightning", "ams", "blitzdetektor", "wetterstation"]
+  source: "ams AS3935, Fig. 2 top view and Table 1 Pin Descriptions"
+  shape: {type: "qfn", pins: 16}
+  specs:
+    - {param: "type", text: {en: "MLPQ-16 · EP", de: "MLPQ-16 · EP"}}
+    - {param: "interface", text: {en: "SPI / I²C", de: "SPI / I²C"}}
+  pins:
+    - {number: "1", name: "ACG", function: {en: "AC reference capacitor", de: "Kondensator für die Wechselspannungsreferenz"}, type: "signal"}
+    - {number: "2", name: "INN", function: {en: "Antenna reference input", de: "Bezugseingang der Antenne"}, type: "signal"}
+    - {number: "3", name: "INP", function: {en: "Positive antenna input", de: "Positiver Antenneneingang"}, type: "signal"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "VREG", function: {en: "Regulated supply", de: "Geregelte Versorgung"}, type: "power"}
+    - {number: "7", name: "EN_VREG", function: {en: "Internal regulator enable", de: "Internen Regler freigeben"}, type: "signal"}
+    - {number: "8", name: "/CS", function: {en: "Chip select, active low", de: "Chipauswahl, Low-aktiv"}, type: "signal"}
+    - {number: "9", name: "SI", function: {en: "Interface selection, low for SPI, high for I²C", de: "Schnittstellenauswahl, Low für SPI, High für I²C"}, type: "signal"}
+    - {number: "10", name: "IRQ", function: {en: "Interrupt output", de: "Interruptausgang"}, type: "signal"}
+    - {number: "11", name: "I2CL/SCL", function: {en: "I²C or SPI clock", de: "I²C- oder SPI-Takt"}, type: "signal"}
+    - {number: "12", name: "MISO", function: {en: "SPI data from peripheral", de: "SPI-Daten von der Peripherie"}, type: "data"}
+    - {number: "13", name: "I2CD/MOSI", function: {en: "I²C data or SPI input", de: "I²C-Daten oder SPI-Eingang"}, type: "data"}
+    - {number: "14", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "15", name: "ADD0", function: {en: "I²C address selection", de: "Auswahl der I²C-Adresse"}, type: "signal"}
+    - {number: "16", name: "ADD1", function: {en: "I²C address selection", de: "Auswahl der I²C-Adresse"}, type: "signal"}
+
+- id: max30102
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Maxim MAX30102", da: "Maxim MAX30102", de: "Maxim MAX30102", el: "Maxim MAX30102", en: "Maxim MAX30102", es: "Maxim MAX30102", fr: "Maxim MAX30102", hi: "Maxim MAX30102", it: "Maxim MAX30102", ja: "Maxim MAX30102", nl: "Maxim MAX30102", "no": "Maxim MAX30102", pl: "Maxim MAX30102", pt: "Maxim MAX30102", sv: "Maxim MAX30102", zh: "Maxim MAX30102"}
+  doc: {en: "Reflective optical sensor with a photodiode and separate red and infrared emitters. In top view the detector is above the LED window.", de: "Optischer Reflexionssensor mit Fotodiode und getrennten roten und infraroten Emittern. In der Draufsicht sitzt der Detektor oberhalb des LED-Fensters."}
+  notes: {en: "VDD and VLED+ are different supply domains. PGND returns LED current. Retain the NC lands for mechanical support.", de: "VDD und VLED+ gehören zu unterschiedlichen Versorgungsbereichen. PGND führt den LED-Rückstrom. Die NC-Pads dienen auch der mechanischen Befestigung."}
+  tags: ["max30102", "maxim", "adi", "ppg", "pulse oximeter", "spo2", "pulssensor"]
+  source: "Maxim Integrated MAX30102, Pin Configuration and Pin Description p. 8"
+  shape: {type: "soic", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Optical module · 14 LGA", de: "Optisches Modul · LGA-14"}}
+    - {param: "interface", text: {en: "I²C · 0x57", de: "I²C · 0x57"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "2", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "3", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "4", name: "PGND", function: {en: "Power ground for LED driver", de: "Leistungsmasse des LED-Treibers"}, type: "ground"}
+    - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "9", name: "VLED+", function: {en: "LED anode supply", de: "Versorgung der LED-Anoden"}, type: "power"}
+    - {number: "10", name: "VLED+", function: {en: "LED anode supply", de: "Versorgung der LED-Anoden"}, type: "power"}
+    - {number: "11", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "/INT", function: {en: "Interrupt request, active low", de: "Interruptanforderung, Low-aktiv"}, type: "signal"}
+    - {number: "14", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: vs1053b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "VLSI Solution VS1053b", da: "VLSI Solution VS1053b", de: "VLSI Solution VS1053b", el: "VLSI Solution VS1053b", en: "VLSI Solution VS1053b", es: "VLSI Solution VS1053b", fr: "VLSI Solution VS1053b", hi: "VLSI Solution VS1053b", it: "VLSI Solution VS1053b", ja: "VLSI Solution VS1053b", nl: "VLSI Solution VS1053b", "no": "VLSI Solution VS1053b", pl: "VLSI Solution VS1053b", pt: "VLSI Solution VS1053b", sv: "VLSI Solution VS1053b", zh: "VLSI Solution VS1053b"}
+  doc: {en: "Audio codec for compressed playback, recording and MIDI synthesis. XCS selects the control bus and XDCS the audio stream.", de: "Audio-Codec für komprimierte Wiedergabe, Aufnahme und MIDI-Synthese. XCS wählt die Steuerung und XDCS den Audiostrom."}
+  notes: {en: "GBUF is the driven headphone return. Never short it to ground. Core, I/O and analogue power pins are identified separately.", de: "GBUF ist der aktiv getriebene Kopfhörerrückleiter und darf nicht an Masse liegen. Kern-, E/A- und Analogversorgung sind getrennt gekennzeichnet."}
+  tags: ["vs1053b", "vs1053", "vlsi", "mp3", "ogg", "midi", "aac", "codec"]
+  source: "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+  shape: {type: "qfp", pins: 48}
+  specs:
+    - {param: "type", text: {en: "LQFP-48", de: "LQFP-48"}}
+    - {param: "interface", text: {en: "SPI / I²S / MIDI", de: "SPI / I²S / MIDI"}}
+  pins:
+    - {number: "1", name: "MICP/LINE1", function: {en: "Positive microphone input or left line input", de: "Positiver Mikrofoneingang oder linker Line-Eingang"}, type: "signal"}
+    - {number: "2", name: "MICN", function: {en: "Negative differential microphone input", de: "Negativer differenzieller Mikrofoneingang"}, type: "signal"}
+    - {number: "3", name: "XRESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "4", name: "DGND0", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "5", name: "CVDD0", function: {en: "Digital core supply", de: "Versorgung des Digitalkerns"}, type: "power"}
+    - {number: "6", name: "IOVDD0", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "7", name: "CVDD1", function: {en: "Digital core supply", de: "Versorgung des Digitalkerns"}, type: "power"}
+    - {number: "8", name: "DREQ", function: {en: "Input buffer data request", de: "Datenanforderung des Eingangspuffers"}, type: "signal"}
+    - {number: "9", name: "GPIO2/DCLK", function: {en: "GPIO or serial audio input clock", de: "GPIO oder Takt des seriellen Audioeingangs"}, type: "io"}
+    - {number: "10", name: "GPIO3/SDATA", function: {en: "GPIO or serial audio data input", de: "GPIO oder serieller Audiodateneingang"}, type: "io"}
+    - {number: "11", name: "GPIO6/I2S_SCLK", function: {en: "GPIO or I²S bit clock", de: "GPIO oder I²S-Bittakt"}, type: "io"}
+    - {number: "12", name: "GPIO7/I2S_SDATA", function: {en: "GPIO or I²S data", de: "GPIO oder I²S-Daten"}, type: "io"}
+    - {number: "13", name: "XDCS/BSYNC", function: {en: "Data select or byte synchronisation", de: "Datenauswahl oder Bytesynchronisation"}, type: "signal"}
+    - {number: "14", name: "IOVDD1", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "15", name: "VCO", function: {en: "Test output for the internal oscillator", de: "Testausgang des internen Oszillators"}, type: "signal"}
+    - {number: "16", name: "DGND1", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "17", name: "XTALO", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "18", name: "XTALI", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "19", name: "IOVDD2", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "20", name: "DGND2", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "21", name: "DGND3", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "22", name: "DGND4", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "23", name: "XCS", function: {en: "Chip select, active low", de: "Chipauswahl, Low-aktiv"}, type: "signal"}
+    - {number: "24", name: "CVDD2", function: {en: "Digital core supply", de: "Versorgung des Digitalkerns"}, type: "power"}
+    - {number: "25", name: "GPIO5/I2S_MCLK", function: {en: "GPIO or I²S master clock", de: "GPIO oder I²S-Haupttakt"}, type: "io"}
+    - {number: "26", name: "RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "27", name: "TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "28", name: "SCLK", function: {en: "SPI clock", de: "SPI-Takt"}, type: "signal"}
+    - {number: "29", name: "SI", function: {en: "SPI data to peripheral", de: "SPI-Daten zur Peripherie"}, type: "data"}
+    - {number: "30", name: "SO", function: {en: "SPI data from peripheral", de: "SPI-Daten von der Peripherie"}, type: "data"}
+    - {number: "31", name: "CVDD3", function: {en: "Digital core supply", de: "Versorgung des Digitalkerns"}, type: "power"}
+    - {number: "32", name: "XTEST", function: {en: "Test input, tie to IOVDD", de: "Testeingang, an IOVDD legen"}, type: "power"}
+    - {number: "33", name: "GPIO0/SPIBOOT", function: {en: "GPIO or SPI boot selection", de: "GPIO oder SPI-Startauswahl"}, type: "io"}
+    - {number: "34", name: "GPIO1", function: {en: "Digital I/O 1", de: "Digitaler Ein- und Ausgang 1"}, type: "io"}
+    - {number: "35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "GPIO4/I2S_LROUT", function: {en: "GPIO or I²S word select", de: "GPIO oder I²S-Kanaltakt"}, type: "io"}
+    - {number: "37", name: "AGND0", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "38", name: "AVDD0", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "39", name: "RIGHT", function: {en: "Right audio output", de: "Rechter Audioausgang"}, type: "signal"}
+    - {number: "40", name: "AGND1", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "41", name: "AGND2", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "42", name: "GBUF", function: {en: "Headphone common buffer, never ground", de: "Gemeinsamer Kopfhörerpuffer, nicht an Masse legen"}, type: "signal"}
+    - {number: "43", name: "AVDD1", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "44", name: "RCAP", function: {en: "Reference voltage filter capacitor", de: "Filterkondensator der Referenzspannung"}, type: "signal"}
+    - {number: "45", name: "AVDD2", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "46", name: "LEFT", function: {en: "Left audio output", de: "Linker Audioausgang"}, type: "signal"}
+    - {number: "47", name: "AGND3", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "48", name: "LINE2", function: {en: "Right line input", de: "Rechter Line-Eingang"}, type: "signal"}
+
+- id: dw01a_fs8205a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Fortune DW01A + FS8205A", da: "Fortune DW01A + FS8205A", de: "Fortune DW01A + FS8205A", el: "Fortune DW01A + FS8205A", en: "Fortune DW01A + FS8205A", es: "Fortune DW01A + FS8205A", fr: "Fortune DW01A + FS8205A", hi: "Fortune DW01A + FS8205A", it: "Fortune DW01A + FS8205A", ja: "Fortune DW01A + FS8205A", nl: "Fortune DW01A + FS8205A", "no": "Fortune DW01A + FS8205A", pl: "Fortune DW01A + FS8205A", pt: "Fortune DW01A + FS8205A", sv: "Fortune DW01A + FS8205A", zh: "Fortune DW01A + FS8205A"}
+  doc: {en: "Separate top views of the protection IC at the left (D1–D6) and common-drain dual MOSFET at the right (F1–F8). Each package starts at its upper left.", de: "Getrennte Draufsichten des Schutz-ICs links (D1–D6) und des Doppel-MOSFETs mit gemeinsamem Drain rechts (F1–F8). Beide Gehäuse beginnen jeweils oben links."}
+  notes: {en: "The drawing identifies contacts, not a complete battery protection circuit. The FS8205A pinout applies to the eight-pin TSSOP version.", de: "Die Darstellung zeigt die Anschlüsse. Für eine vollständige Akkuschutzschaltung ist das Datenblatt erforderlich. Die Belegung des FS8205A gilt für TSSOP mit acht Pins."}
+  tags: ["dw01a_fs8205a", "dw01", "dw01a", "fs8205", "fs8205a", "8205a", "bms", "fortune", "li-ion", "akkuschutz"]
+  source: "Fortune Semiconductor DW01A §6 Pin Configuration and FS8205A §4 Pin Assignment"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["D1", null, "D6", null, "F1", null, "F8"]}, {pins: ["D2", null, "D5", null, "F2", null, "F7"]}, {pins: ["D3", null, "D4", null, "F3", null, "F6"]}, {pins: [null, null, null, null, "F4", null, "F5"]}]}
+  specs:
+    - {param: "type", text: {en: "SOT-23-6 + TSSOP-8", de: "SOT-23-6 + TSSOP-8"}}
+    - {param: "interface", text: {en: "1S Li-ion / LiPo", de: "1S Li-ion / LiPo"}}
+  pins:
+    - {number: "D1", name: "OD", function: {en: "Discharge MOSFET gate control", de: "Gate-Steuerung des Entlade-MOSFETs"}, type: "signal"}
+    - {number: "D2", name: "CS", function: {en: "Current sense and charger detection", de: "Strommessung und Ladegeräterkennung"}, type: "signal"}
+    - {number: "D3", name: "OC", function: {en: "Charge MOSFET gate control", de: "Gate-Steuerung des Lade-MOSFETs"}, type: "signal"}
+    - {number: "D4", name: "TD", function: {en: "Delay test input", de: "Testeingang für die Verzögerung"}, type: "signal"}
+    - {number: "D5", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "D6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "F1", name: "D12", function: {en: "Shared drain of both MOSFETs", de: "Gemeinsamer Drain beider MOSFETs"}, type: "power"}
+    - {number: "F2", name: "S1", function: {en: "Source of MOSFET 1", de: "Source von MOSFET 1"}, type: "power"}
+    - {number: "F3", name: "S1", function: {en: "Source of MOSFET 1", de: "Source von MOSFET 1"}, type: "power"}
+    - {number: "F4", name: "G1", function: {en: "Gate of MOSFET 1", de: "Gate von MOSFET 1"}, type: "signal"}
+    - {number: "F5", name: "G2", function: {en: "Gate of MOSFET 2", de: "Gate von MOSFET 2"}, type: "signal"}
+    - {number: "F6", name: "S2", function: {en: "Source of MOSFET 2", de: "Source von MOSFET 2"}, type: "power"}
+    - {number: "F7", name: "S2", function: {en: "Source of MOSFET 2", de: "Source von MOSFET 2"}, type: "power"}
+    - {number: "F8", name: "D12", function: {en: "Shared drain of both MOSFETs", de: "Gemeinsamer Drain beider MOSFETs"}, type: "power"}
+
+- id: ip5306
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Injoinic IP5306", da: "Injoinic IP5306", de: "Injoinic IP5306", el: "Injoinic IP5306", en: "Injoinic IP5306", es: "Injoinic IP5306", fr: "Injoinic IP5306", hi: "Injoinic IP5306", it: "Injoinic IP5306", ja: "Injoinic IP5306", nl: "Injoinic IP5306", "no": "Injoinic IP5306", pl: "Injoinic IP5306", pt: "Injoinic IP5306", sv: "Injoinic IP5306", zh: "Injoinic IP5306"}
+  doc: {en: "Single-cell power-bank controller with charger, boost converter and state-of-charge indicators.", de: "Powerbank-Controller für eine Zelle mit Ladefunktion, Aufwärtswandler und Ladestandsanzeige."}
+  notes: {en: "This map covers the base version with three LED pins. The exposed centre pad is ground. Check the suffix on I²C versions.", de: "Gezeigt ist die Grundversion mit drei LED-Pins. Die mittlere Wärmeleitfläche liegt an Masse. Bei I²C-Varianten die Endung prüfen."}
+  tags: ["ip5306", "injoinic", "powerbank", "power bank", "charger", "li-ion"]
+  source: "Injoinic IP5306, Fig. 2 and Pin Definition, p. 2"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "eSOP-8 · EP", de: "eSOP-8 · EP"}}
+    - {param: "interface", text: {en: "KEY / LED1–3", de: "KEY / LED1–3"}}
+  pins:
+    - {number: "1", name: "VIN", function: {en: "Supply input", de: "Versorgungseingang"}, type: "power"}
+    - {number: "2", name: "LED1", function: {en: "Battery level indicator 1", de: "Ladestandsanzeige 1"}, type: "signal"}
+    - {number: "3", name: "LED2", function: {en: "Battery level indicator 2", de: "Ladestandsanzeige 2"}, type: "signal"}
+    - {number: "4", name: "LED3", function: {en: "Battery level indicator 3", de: "Ladestandsanzeige 3"}, type: "signal"}
+    - {number: "5", name: "KEY", function: {en: "Power control key and flashlight function", de: "Bedientaste und Taschenlampenfunktion"}, type: "signal"}
+    - {number: "6", name: "BAT", function: {en: "Battery supply", de: "Batterieversorgung"}, type: "power"}
+    - {number: "7", name: "SW", function: {en: "Switching node at the inductor", de: "Schaltknoten der Spule"}, type: "signal"}
+    - {number: "8", name: "VOUT", function: {en: "Supply output", de: "Versorgungsausgang"}, type: "power"}
+
+- id: txb0108
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TI TXB0108PW", da: "TI TXB0108PW", de: "TI TXB0108PW", el: "TI TXB0108PW", en: "TI TXB0108PW", es: "TI TXB0108PW", fr: "TI TXB0108PW", hi: "TI TXB0108PW", it: "TI TXB0108PW", ja: "TI TXB0108PW", nl: "TI TXB0108PW", "no": "TI TXB0108PW", pl: "TI TXB0108PW", pt: "TI TXB0108PW", sv: "TI TXB0108PW", zh: "TI TXB0108PW"}
+  doc: {en: "Eight-channel level translator with automatic direction sensing. A1 through A8 correspond to B1 through B8.", de: "Achtkanal-Pegelwandler mit automatischer Richtungserkennung. A1 bis A8 gehören jeweils zu B1 bis B8."}
+  notes: {en: "VCCA must not exceed VCCB. OE is active high. The device is designed for push-pull signals.", de: "VCCA darf VCCB nicht übersteigen. OE ist High-aktiv. Der Baustein ist für Gegentaktsignale ausgelegt."}
+  tags: ["txb0108", "txb0108pw", "texas instruments", "level shifter", "pegelwandler"]
+  source: "Texas Instruments TXB0108, Pin Configuration and Functions, PW package"
+  shape: {type: "soic", pins: 20}
+  specs:
+    - {param: "type", text: {en: "TSSOP-20", de: "TSSOP-20"}}
+    - {param: "interface", text: {en: "8 × bidirectional", de: "8 × bidirektional"}}
+  pins:
+    - {number: "1", name: "A1", function: {en: "Bidirectional channel 1, side A", de: "Bidirektionaler Kanal 1, Seite A"}, type: "io"}
+    - {number: "2", name: "VCCA", function: {en: "Supply of port A", de: "Versorgung von Port A"}, type: "power"}
+    - {number: "3", name: "A2", function: {en: "Bidirectional channel 2, side A", de: "Bidirektionaler Kanal 2, Seite A"}, type: "io"}
+    - {number: "4", name: "A3", function: {en: "Bidirectional channel 3, side A", de: "Bidirektionaler Kanal 3, Seite A"}, type: "io"}
+    - {number: "5", name: "A4", function: {en: "Bidirectional channel 4, side A", de: "Bidirektionaler Kanal 4, Seite A"}, type: "io"}
+    - {number: "6", name: "A5", function: {en: "Bidirectional channel 5, side A", de: "Bidirektionaler Kanal 5, Seite A"}, type: "io"}
+    - {number: "7", name: "A6", function: {en: "Bidirectional channel 6, side A", de: "Bidirektionaler Kanal 6, Seite A"}, type: "io"}
+    - {number: "8", name: "A7", function: {en: "Bidirectional channel 7, side A", de: "Bidirektionaler Kanal 7, Seite A"}, type: "io"}
+    - {number: "9", name: "A8", function: {en: "Bidirectional channel 8, side A", de: "Bidirektionaler Kanal 8, Seite A"}, type: "io"}
+    - {number: "10", name: "OE", function: {en: "Output enable, referenced to VCCA", de: "Ausgangsfreigabe mit Bezug auf VCCA"}, type: "signal"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "B8", function: {en: "Bidirectional channel 8, side B", de: "Bidirektionaler Kanal 8, Seite B"}, type: "io"}
+    - {number: "13", name: "B7", function: {en: "Bidirectional channel 7, side B", de: "Bidirektionaler Kanal 7, Seite B"}, type: "io"}
+    - {number: "14", name: "B6", function: {en: "Bidirectional channel 6, side B", de: "Bidirektionaler Kanal 6, Seite B"}, type: "io"}
+    - {number: "15", name: "B5", function: {en: "Bidirectional channel 5, side B", de: "Bidirektionaler Kanal 5, Seite B"}, type: "io"}
+    - {number: "16", name: "B4", function: {en: "Bidirectional channel 4, side B", de: "Bidirektionaler Kanal 4, Seite B"}, type: "io"}
+    - {number: "17", name: "B3", function: {en: "Bidirectional channel 3, side B", de: "Bidirektionaler Kanal 3, Seite B"}, type: "io"}
+    - {number: "18", name: "B2", function: {en: "Bidirectional channel 2, side B", de: "Bidirektionaler Kanal 2, Seite B"}, type: "io"}
+    - {number: "19", name: "VCCB", function: {en: "Supply of port B", de: "Versorgung von Port B"}, type: "power"}
+    - {number: "20", name: "B1", function: {en: "Bidirectional channel 1, side B", de: "Bidirektionaler Kanal 1, Seite B"}, type: "io"}
+
+- id: max9814
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Maxim MAX9814", da: "Maxim MAX9814", de: "Maxim MAX9814", el: "Maxim MAX9814", en: "Maxim MAX9814", es: "Maxim MAX9814", fr: "Maxim MAX9814", hi: "Maxim MAX9814", it: "Maxim MAX9814", ja: "Maxim MAX9814", nl: "Maxim MAX9814", "no": "Maxim MAX9814", pl: "Maxim MAX9814", pt: "Maxim MAX9814", sv: "Maxim MAX9814", zh: "Maxim MAX9814"}
+  doc: {en: "Microphone preamplifier with automatic gain control and a low-noise bias supply. CT and A/R define its timing.", de: "Mikrofonvorverstärker mit automatischer Verstärkungsregelung und rauscharmer Vorspannung. CT und A/R bestimmen das Zeitverhalten."}
+  notes: {en: "Connect the unused pins 4 and 11 and the exposed pad to ground as specified. MICBIAS supplies the microphone, MICOUT carries the signal.", de: "Die unbenutzten Pins 4 und 11 sowie das Wärmeleitpad gehören laut Datenblatt an Masse. MICBIAS versorgt das Mikrofon, MICOUT führt das Signal."}
+  tags: ["max9814", "maxim", "adi", "agc", "mikrofon", "microphone preamp"]
+  source: "Maxim MAX9814, Pin Description p. 6 and TDFN-EP top view"
+  shape: {type: "soic", pins: 14}
+  specs:
+    - {param: "type", text: {en: "TDFN-14 · EP", de: "TDFN-14 · EP"}}
+    - {param: "interface", text: {en: "AGC · 40 / 50 / 60 dB", de: "AGC · 40 / 50 / 60 dB"}}
+  pins:
+    - {number: "1", name: "CT", function: {en: "Attack and release timing capacitor", de: "Zeitkondensator für Ansprech- und Abklingzeit"}, type: "signal"}
+    - {number: "2", name: "/SHDN", function: {en: "Shutdown, active low", de: "Abschaltung, Low-aktiv"}, type: "signal"}
+    - {number: "3", name: "CG", function: {en: "Amplifier offset correction capacitor", de: "Kondensator für die Offsetkorrektur"}, type: "signal"}
+    - {number: "4", name: "NC/GND", function: {en: "Unused, connect to ground", de: "Unbenutzt, an Masse legen"}, type: "ground"}
+    - {number: "5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "MICOUT", function: {en: "Amplified microphone output", de: "Verstärkter Mikrofonausgang"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "MICIN", function: {en: "Microphone signal input", de: "Mikrofonsignaleingang"}, type: "signal"}
+    - {number: "9", name: "A/R", function: {en: "Attack to release time ratio", de: "Verhältnis von Ansprech- zu Abklingzeit"}, type: "signal"}
+    - {number: "10", name: "GAIN", function: {en: "Maximum amplifier gain selection", de: "Auswahl der maximalen Verstärkung"}, type: "signal"}
+    - {number: "11", name: "NC/GND", function: {en: "Unused, connect to ground", de: "Unbenutzt, an Masse legen"}, type: "ground"}
+    - {number: "12", name: "BIAS", function: {en: "Amplifier bias bypass capacitor", de: "Stützkondensator der Verstärkervorspannung"}, type: "signal"}
+    - {number: "13", name: "MICBIAS", function: {en: "Microphone bias output", de: "Vorspannungsausgang für das Mikrofon"}, type: "power"}
+    - {number: "14", name: "TH", function: {en: "Gain control threshold", de: "Einsatzschwelle der Verstärkungsregelung"}, type: "signal"}
+
+- id: ft232h
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "FTDI FT232H · LQFP-48", da: "FTDI FT232H · LQFP-48", de: "FTDI FT232H · LQFP-48", el: "FTDI FT232H · LQFP-48", en: "FTDI FT232H · LQFP-48", es: "FTDI FT232H · LQFP-48", fr: "FTDI FT232H · LQFP-48", hi: "FTDI FT232H · LQFP-48", it: "FTDI FT232H · LQFP-48", ja: "FTDI FT232H · LQFP-48", nl: "FTDI FT232H · LQFP-48", "no": "FTDI FT232H · LQFP-48", pl: "FTDI FT232H · LQFP-48", pt: "FTDI FT232H · LQFP-48", sv: "FTDI FT232H · LQFP-48", zh: "FTDI FT232H · LQFP-48"}
+  doc: {en: "High-speed single-channel USB bridge. ADBUS and ACBUS functions depend on UART, FIFO, bit-bang or MPSSE mode.", de: "Einkanal-USB-Bridge für High-Speed. Die Funktionen von ADBUS und ACBUS richten sich nach UART-, FIFO-, Bit-Bang- oder MPSSE-Modus."}
+  notes: {en: "In MPSSE mode ADBUS0 is the clock, ADBUS1 is data out and ADBUS2 is data in. VCCA and VCORE must not supply external circuitry.", de: "Im MPSSE-Modus ist ADBUS0 der Takt, ADBUS1 der Datenausgang und ADBUS2 der Dateneingang. VCCA und VCORE dürfen keine externen Schaltungen versorgen."}
+  tags: ["ft232h", "ftdi", "ft232hl", "mpsse", "jtag", "spi", "i2c", "uart", "fifo"]
+  source: "FTDI FT232H datasheet, §3 Fig. 3.1 and Tables 3.1–3.3"
+  shape: {type: "qfp", pins: 48}
+  specs:
+    - {param: "type", text: {en: "LQFP-48", de: "LQFP-48"}}
+    - {param: "interface", text: {en: "USB 2.0 HS / MPSSE", de: "USB 2.0 HS / MPSSE"}}
+  pins:
+    - {number: "1", name: "OSCI", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "2", name: "OSCO", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "3", name: "VPHY", function: {en: "USB transceiver supply", de: "Versorgung des USB-Transceivers"}, type: "power"}
+    - {number: "4", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "5", name: "REF", function: {en: "Current reference resistor", de: "Stromreferenzwiderstand"}, type: "signal"}
+    - {number: "6", name: "DM", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "7", name: "DP", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "8", name: "VPLL", function: {en: "Phase-locked loop supply", de: "Versorgung der Phasenregelschleife"}, type: "power"}
+    - {number: "9", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "VCCIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "13", name: "ADBUS0", function: {en: "Multi-purpose data bus, bit 0", de: "Mehrzweck-Datenbus, Bit 0"}, type: "io"}
+    - {number: "14", name: "ADBUS1", function: {en: "Multi-purpose data bus, bit 1", de: "Mehrzweck-Datenbus, Bit 1"}, type: "io"}
+    - {number: "15", name: "ADBUS2", function: {en: "Multi-purpose data bus, bit 2", de: "Mehrzweck-Datenbus, Bit 2"}, type: "io"}
+    - {number: "16", name: "ADBUS3", function: {en: "Multi-purpose data bus, bit 3", de: "Mehrzweck-Datenbus, Bit 3"}, type: "io"}
+    - {number: "17", name: "ADBUS4", function: {en: "Multi-purpose data bus, bit 4", de: "Mehrzweck-Datenbus, Bit 4"}, type: "io"}
+    - {number: "18", name: "ADBUS5", function: {en: "Multi-purpose data bus, bit 5", de: "Mehrzweck-Datenbus, Bit 5"}, type: "io"}
+    - {number: "19", name: "ADBUS6", function: {en: "Multi-purpose data bus, bit 6", de: "Mehrzweck-Datenbus, Bit 6"}, type: "io"}
+    - {number: "20", name: "ADBUS7", function: {en: "Multi-purpose data bus, bit 7", de: "Mehrzweck-Datenbus, Bit 7"}, type: "io"}
+    - {number: "21", name: "ACBUS0", function: {en: "Multi-purpose control bus, bit 0", de: "Mehrzweck-Steuerbus, Bit 0"}, type: "io"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "VCCIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "25", name: "ACBUS1", function: {en: "Multi-purpose control bus, bit 1", de: "Mehrzweck-Steuerbus, Bit 1"}, type: "io"}
+    - {number: "26", name: "ACBUS2", function: {en: "Multi-purpose control bus, bit 2", de: "Mehrzweck-Steuerbus, Bit 2"}, type: "io"}
+    - {number: "27", name: "ACBUS3", function: {en: "Multi-purpose control bus, bit 3", de: "Mehrzweck-Steuerbus, Bit 3"}, type: "io"}
+    - {number: "28", name: "ACBUS4", function: {en: "Multi-purpose control bus, bit 4", de: "Mehrzweck-Steuerbus, Bit 4"}, type: "io"}
+    - {number: "29", name: "ACBUS5", function: {en: "Multi-purpose control bus, bit 5", de: "Mehrzweck-Steuerbus, Bit 5"}, type: "io"}
+    - {number: "30", name: "ACBUS6", function: {en: "Multi-purpose control bus, bit 6", de: "Mehrzweck-Steuerbus, Bit 6"}, type: "io"}
+    - {number: "31", name: "ACBUS7", function: {en: "Multi-purpose control bus, bit 7", de: "Mehrzweck-Steuerbus, Bit 7"}, type: "io"}
+    - {number: "32", name: "ACBUS8", function: {en: "Multi-purpose control bus, bit 8", de: "Mehrzweck-Steuerbus, Bit 8"}, type: "io"}
+    - {number: "33", name: "ACBUS9", function: {en: "Multi-purpose control bus, bit 9", de: "Mehrzweck-Steuerbus, Bit 9"}, type: "io"}
+    - {number: "34", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "37", name: "VCCA", function: {en: "Internal 1.8 V rail, no external loads", de: "Interne 1,8-V-Schiene, keine externen Lasten"}, type: "power"}
+    - {number: "38", name: "VCORE", function: {en: "Internal 1.8 V rail, no external loads", de: "Interne 1,8-V-Schiene, keine externen Lasten"}, type: "power"}
+    - {number: "39", name: "VCCD", function: {en: "3.3 V rail, input or output depending on VREGIN", de: "3,3-V-Schiene, je nach VREGIN Ein- oder Ausgang"}, type: "power"}
+    - {number: "40", name: "VREGIN", function: {en: "Regulator supply input", de: "Versorgungseingang des Reglers"}, type: "power"}
+    - {number: "41", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "42", name: "TEST", function: {en: "Test pin, ground in normal operation", de: "Testpin, im Normalbetrieb an Masse"}, type: "ground"}
+    - {number: "43", name: "EEDATA", function: {en: "External EEPROM data", de: "Daten des externen EEPROM"}, type: "data"}
+    - {number: "44", name: "EECLK", function: {en: "External EEPROM clock", de: "Takt des externen EEPROM"}, type: "signal"}
+    - {number: "45", name: "EECS", function: {en: "External EEPROM chip select", de: "Chipauswahl des externen EEPROM"}, type: "signal"}
+    - {number: "46", name: "VCCIO", function: {en: "I/O supply", de: "Versorgung der Ein- und Ausgänge"}, type: "power"}
+    - {number: "47", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "48", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: cy7c68013a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Cypress EZ-USB FX2LP · CY7C68013A", da: "Cypress EZ-USB FX2LP · CY7C68013A", de: "Cypress EZ-USB FX2LP · CY7C68013A", el: "Cypress EZ-USB FX2LP · CY7C68013A", en: "Cypress EZ-USB FX2LP · CY7C68013A", es: "Cypress EZ-USB FX2LP · CY7C68013A", fr: "Cypress EZ-USB FX2LP · CY7C68013A", hi: "Cypress EZ-USB FX2LP · CY7C68013A", it: "Cypress EZ-USB FX2LP · CY7C68013A", ja: "Cypress EZ-USB FX2LP · CY7C68013A", nl: "Cypress EZ-USB FX2LP · CY7C68013A", "no": "Cypress EZ-USB FX2LP · CY7C68013A", pl: "Cypress EZ-USB FX2LP · CY7C68013A", pt: "Cypress EZ-USB FX2LP · CY7C68013A", sv: "Cypress EZ-USB FX2LP · CY7C68013A", zh: "Cypress EZ-USB FX2LP · CY7C68013A"}
+  doc: {en: "8051-based USB controller with programmable parallel interface. Port B and port D form the low and high halves of the 16-bit FIFO bus.", de: "USB-Controller mit 8051-Kern und programmierbarer Parallelschnittstelle. Port B und Port D bilden die untere und obere Hälfte des 16-Bit-FIFO-Busses."}
+  notes: {en: "For the SSOP version, ground reserved pin 21. Several FIFO signals have programmable polarity. Check the package before using pin numbers.", de: "Beim SSOP gehört der reservierte Pin 21 an Masse. Mehrere FIFO-Signale haben programmierbare Polarität. Vor der Zuordnung die Gehäuseversion prüfen."}
+  tags: ["cy7c68013a", "fx2lp", "ez-usb", "cypress", "infineon", "sigrok", "logic analyzer", "8051"]
+  source: "Cypress CY7C68013A/14A, Fig. 3-4 56-pin SSOP and pin descriptions"
+  shape: {type: "soic", pins: 56}
+  specs:
+    - {param: "type", text: {en: "SSOP-56 · 56PVX", de: "SSOP-56 · 56PVX"}}
+    - {param: "interface", text: {en: "USB 2.0 HS / GPIF", de: "USB 2.0 HS / GPIF"}}
+  pins:
+    - {number: "1", name: "PD5/FD13", function: {en: "Port D or FIFO data bit 13", de: "Port D oder FIFO-Datenbit 13"}, type: "io"}
+    - {number: "2", name: "PD6/FD14", function: {en: "Port D or FIFO data bit 14", de: "Port D oder FIFO-Datenbit 14"}, type: "io"}
+    - {number: "3", name: "PD7/FD15", function: {en: "Port D or FIFO data bit 15", de: "Port D oder FIFO-Datenbit 15"}, type: "io"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "CLKOUT", function: {en: "Clock output", de: "Taktausgang"}, type: "signal"}
+    - {number: "6", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "RDY0/SLRD", function: {en: "Ready input 0 or slave FIFO read strobe", de: "Bereitschaft 0 oder Leseimpuls für Slave-FIFO"}, type: "signal"}
+    - {number: "9", name: "RDY1/SLWR", function: {en: "Ready input 1 or slave FIFO write strobe", de: "Bereitschaft 1 oder Schreibimpuls für Slave-FIFO"}, type: "signal"}
+    - {number: "10", name: "AVCC", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "11", name: "XTALOUT", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "12", name: "XTALIN", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "13", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "14", name: "AVCC", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "15", name: "D+", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "16", name: "D-", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "17", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "18", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "19", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "20", name: "IFCLK", function: {en: "Programmable FIFO interface clock", de: "Programmierbarer FIFO-Schnittstellentakt"}, type: "signal"}
+    - {number: "21", name: "RSVD/GND", function: {en: "Reserved, connect to ground", de: "Reserviert, an Masse legen"}, type: "ground"}
+    - {number: "22", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "23", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "24", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "25", name: "PB0/FD0", function: {en: "Port B or FIFO data bit 0", de: "Port B oder FIFO-Datenbit 0"}, type: "io"}
+    - {number: "26", name: "PB1/FD1", function: {en: "Port B or FIFO data bit 1", de: "Port B oder FIFO-Datenbit 1"}, type: "io"}
+    - {number: "27", name: "PB2/FD2", function: {en: "Port B or FIFO data bit 2", de: "Port B oder FIFO-Datenbit 2"}, type: "io"}
+    - {number: "28", name: "PB3/FD3", function: {en: "Port B or FIFO data bit 3", de: "Port B oder FIFO-Datenbit 3"}, type: "io"}
+    - {number: "29", name: "PB4/FD4", function: {en: "Port B or FIFO data bit 4", de: "Port B oder FIFO-Datenbit 4"}, type: "io"}
+    - {number: "30", name: "PB5/FD5", function: {en: "Port B or FIFO data bit 5", de: "Port B oder FIFO-Datenbit 5"}, type: "io"}
+    - {number: "31", name: "PB6/FD6", function: {en: "Port B or FIFO data bit 6", de: "Port B oder FIFO-Datenbit 6"}, type: "io"}
+    - {number: "32", name: "PB7/FD7", function: {en: "Port B or FIFO data bit 7", de: "Port B oder FIFO-Datenbit 7"}, type: "io"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "35", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "36", name: "CTL0/FLAGA", function: {en: "GPIF control or FIFO status flag", de: "GPIF-Steuerung oder FIFO-Statussignal"}, type: "signal"}
+    - {number: "37", name: "CTL1/FLAGB", function: {en: "GPIF control or FIFO status flag", de: "GPIF-Steuerung oder FIFO-Statussignal"}, type: "signal"}
+    - {number: "38", name: "CTL2/FLAGC", function: {en: "GPIF control or FIFO status flag", de: "GPIF-Steuerung oder FIFO-Statussignal"}, type: "signal"}
+    - {number: "39", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "40", name: "PA0/INT0", function: {en: "Port A or active-low interrupt", de: "Port A oder Low-aktiver Interrupt"}, type: "io"}
+    - {number: "41", name: "PA1/INT1", function: {en: "Port A or active-low interrupt", de: "Port A oder Low-aktiver Interrupt"}, type: "io"}
+    - {number: "42", name: "PA2/SLOE", function: {en: "Port A or slave FIFO output enable", de: "Port A oder Ausgangsfreigabe des Slave-FIFO"}, type: "io"}
+    - {number: "43", name: "PA3/WU2", function: {en: "Port A or second wake input", de: "Port A oder zweiter Weckeingang"}, type: "io"}
+    - {number: "44", name: "PA4/FIFOADR0", function: {en: "Port A or FIFO address", de: "Port A oder FIFO-Adresse"}, type: "io"}
+    - {number: "45", name: "PA5/FIFOADR1", function: {en: "Port A or FIFO address", de: "Port A oder FIFO-Adresse"}, type: "io"}
+    - {number: "46", name: "PA6/PKTEND", function: {en: "Port A or packet end", de: "Port A oder Paketende"}, type: "io"}
+    - {number: "47", name: "PA7/FLAGD/SLCS", function: {en: "Port A, FIFO flag D or slave select", de: "Port A, FIFO-Flag D oder Slave-Auswahl"}, type: "io"}
+    - {number: "48", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "49", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "50", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "51", name: "WAKEUP", function: {en: "Wake from suspend", de: "Aus Ruhezustand aufwecken"}, type: "signal"}
+    - {number: "52", name: "PD0/FD8", function: {en: "Port D or FIFO data bit 8", de: "Port D oder FIFO-Datenbit 8"}, type: "io"}
+    - {number: "53", name: "PD1/FD9", function: {en: "Port D or FIFO data bit 9", de: "Port D oder FIFO-Datenbit 9"}, type: "io"}
+    - {number: "54", name: "PD2/FD10", function: {en: "Port D or FIFO data bit 10", de: "Port D oder FIFO-Datenbit 10"}, type: "io"}
+    - {number: "55", name: "PD3/FD11", function: {en: "Port D or FIFO data bit 11", de: "Port D oder FIFO-Datenbit 11"}, type: "io"}
+    - {number: "56", name: "PD4/FD12", function: {en: "Port D or FIFO data bit 12", de: "Port D oder FIFO-Datenbit 12"}, type: "io"}
+
+- id: ice40up5k
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Lattice iCE40UP5K · SG48", da: "Lattice iCE40UP5K · SG48", de: "Lattice iCE40UP5K · SG48", el: "Lattice iCE40UP5K · SG48", en: "Lattice iCE40UP5K · SG48", es: "Lattice iCE40UP5K · SG48", fr: "Lattice iCE40UP5K · SG48", hi: "Lattice iCE40UP5K · SG48", it: "Lattice iCE40UP5K · SG48", ja: "Lattice iCE40UP5K · SG48", nl: "Lattice iCE40UP5K · SG48", "no": "Lattice iCE40UP5K · SG48", pl: "Lattice iCE40UP5K · SG48", pt: "Lattice iCE40UP5K · SG48", sv: "Lattice iCE40UP5K · SG48", zh: "Lattice iCE40UP5K · SG48"}
+  doc: {en: "UltraPlus FPGA in the 48-pin SG package. The pin names identify bank pads, global clock inputs and configuration functions.", de: "UltraPlus-FPGA im 48-poligen SG-Gehäuse. Die Pinnamen kennzeichnen Bankanschlüsse, globale Takteingänge und Konfigurationsfunktionen."}
+  notes: {en: "The unnumbered centre pad is the ground connection. Keep the configuration and I/O supply banks distinct. RGB0 to RGB2 can drive LEDs.", de: "Die unnummerierte Mittelfläche ist der Masseanschluss. Konfigurations- und E/A-Versorgungen getrennt beachten. RGB0 bis RGB2 können LEDs treiben."}
+  tags: ["ice40up5k", "ice40", "up5k", "ultraplus", "sg48", "lattice", "yosys", "nextpnr", "icebreaker"]
+  source: "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+  shape: {type: "qfn", pins: 48}
+  specs:
+    - {param: "type", text: {en: "QFN-48 · SG48", de: "QFN-48 · SG48"}}
+    - {param: "interface", text: {en: "SPI / FPGA I/O", de: "SPI / FPGA I/O"}}
+  pins:
+    - {number: "1", name: "VCCIO_2", function: {en: "Bank I/O supply", de: "E/A-Versorgung der Bank"}, type: "power"}
+    - {number: "2", name: "IOB_6A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "3", name: "IOB_9B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "4", name: "IOB_8A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "5", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "IOB_13B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "7", name: "CDONE", function: {en: "Configuration complete", de: "Konfiguration abgeschlossen"}, type: "signal"}
+    - {number: "8", name: "/CRESET", function: {en: "Configuration reset, active low", de: "Konfiguration zurücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "9", name: "IOB_16A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "10", name: "IOB_18A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "11", name: "IOB_20A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "12", name: "IOB_22A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "13", name: "IOB_24A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "14", name: "IOB_32A_SPI_SO", function: {en: "Configuration SPI or programmable I/O", de: "Konfigurations-SPI oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "15", name: "IOB_34A_SPI_SCK", function: {en: "Configuration SPI or programmable I/O", de: "Konfigurations-SPI oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "16", name: "IOB_35B_SPI_SS", function: {en: "Configuration SPI or programmable I/O", de: "Konfigurations-SPI oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "17", name: "IOB_33B_SPI_SI", function: {en: "Configuration SPI or programmable I/O", de: "Konfigurations-SPI oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "18", name: "IOB_31B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "19", name: "IOB_29B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "20", name: "IOB_25B_G3", function: {en: "Global clock or programmable I/O", de: "Globaler Takt oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "21", name: "IOB_23B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "22", name: "SPI_VCCIO1", function: {en: "Configuration bank supply", de: "Versorgung der Konfigurationsbank"}, type: "power"}
+    - {number: "23", name: "IOT_37A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "24", name: "VPP_2V5", function: {en: "Programming voltage rail", de: "Programmierversorgung"}, type: "power"}
+    - {number: "25", name: "IOT_36B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "26", name: "IOT_39A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "27", name: "IOT_38B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "28", name: "IOT_41A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "29", name: "VCCPLL", function: {en: "Phase-locked loop supply", de: "Versorgung der Phasenregelschleife"}, type: "power"}
+    - {number: "30", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "31", name: "IOT_42B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "32", name: "IOT_43A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "33", name: "VCCIO_0", function: {en: "Bank I/O supply", de: "E/A-Versorgung der Bank"}, type: "power"}
+    - {number: "34", name: "IOT_44B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "35", name: "IOT_46B_G0", function: {en: "Global clock or programmable I/O", de: "Globaler Takt oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "36", name: "IOT_48B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "37", name: "IOT_45A_G1", function: {en: "Global clock or programmable I/O", de: "Globaler Takt oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "38", name: "IOT_50B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "39", name: "RGB0", function: {en: "High-current LED driver output", de: "LED-Treiberausgang für hohen Strom"}, type: "signal"}
+    - {number: "40", name: "RGB1", function: {en: "High-current LED driver output", de: "LED-Treiberausgang für hohen Strom"}, type: "signal"}
+    - {number: "41", name: "RGB2", function: {en: "High-current LED driver output", de: "LED-Treiberausgang für hohen Strom"}, type: "signal"}
+    - {number: "42", name: "IOT_51A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "43", name: "IOT_49A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "44", name: "IOB_3B_G6", function: {en: "Global clock or programmable I/O", de: "Globaler Takt oder programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "45", name: "IOB_5B", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "46", name: "IOB_0A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "47", name: "IOB_2A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+    - {number: "48", name: "IOB_4A", function: {en: "Programmable I/O", de: "Programmierbarer E/A-Pin"}, type: "io"}
+
+- id: as3340
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ALFA RPAR AS3340 · VCO", da: "ALFA RPAR AS3340 · VCO", de: "ALFA RPAR AS3340 · VCO", el: "ALFA RPAR AS3340 · VCO", en: "ALFA RPAR AS3340 · VCO", es: "ALFA RPAR AS3340 · VCO", fr: "ALFA RPAR AS3340 · VCO", hi: "ALFA RPAR AS3340 · VCO", it: "ALFA RPAR AS3340 · VCO", ja: "ALFA RPAR AS3340 · VCO", nl: "ALFA RPAR AS3340 · VCO", "no": "ALFA RPAR AS3340 · VCO", pl: "ALFA RPAR AS3340 · VCO", pt: "ALFA RPAR AS3340 · VCO", sv: "ALFA RPAR AS3340 · VCO", zh: "ALFA RPAR AS3340 · VCO"}
+  doc: {en: "Voltage-controlled analogue synthesizer oscillator with separate pulse, sawtooth and triangle outputs and two synchronisation inputs.", de: "Spannungsgesteuerter analoger Synthesizer-Oszillator mit getrennten Impuls-, Sägezahn- und Dreieckausgängen sowie zwei Synchronisationseingängen."}
+  notes: {en: "Diagram for the 16-lead AS3340. The AS3340-HYB hybrid uses a different package and pin sequence.", de: "Gezeigt ist der 16-polige AS3340. Der Hybrid AS3340-HYB besitzt eine andere Bauform und Anschlussfolge."}
+  tags: ["as3340", "alfa rpar", "cem3340", "vco", "eurorack", "synth", "synthesizer"]
+  source: "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "PDIP-16", de: "PDIP-16"}}
+    - {param: "interface", text: {en: "VCO / PWM / FM", de: "VCO / PWM / FM"}}
+  pins:
+    - {number: "1", name: "SCALE1", function: {en: "Exponential scaling adjustment", de: "Abgleich der exponentiellen Skalierung"}, type: "signal"}
+    - {number: "2", name: "SCALE2", function: {en: "Exponential scaling adjustment", de: "Abgleich der exponentiellen Skalierung"}, type: "signal"}
+    - {number: "3", name: "VEE", function: {en: "Negative supply rail", de: "Negative Versorgung"}, type: "power"}
+    - {number: "4", name: "VP", function: {en: "Pulse output", de: "Impulsausgang"}, type: "signal"}
+    - {number: "5", name: "VPWM", function: {en: "Pulse width control voltage", de: "Steuerspannung für Pulsbreite"}, type: "signal"}
+    - {number: "6", name: "VHSI", function: {en: "Hard sync input", de: "Eingang für harte Synchronisation"}, type: "signal"}
+    - {number: "7", name: "VHFT", function: {en: "High-frequency tracking adjustment", de: "Abgleich bei hohen Frequenzen"}, type: "signal"}
+    - {number: "8", name: "VSO", function: {en: "Sawtooth output", de: "Sägezahnausgang"}, type: "signal"}
+    - {number: "9", name: "VSSI", function: {en: "Soft sync input", de: "Eingang für weiche Synchronisation"}, type: "signal"}
+    - {number: "10", name: "VTO", function: {en: "Triangle output", de: "Dreieckausgang"}, type: "signal"}
+    - {number: "11", name: "CAP", function: {en: "Oscillator timing capacitor", de: "Zeitbestimmender Oszillatorkondensator"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "VLFI", function: {en: "Linear frequency modulation", de: "Lineare Frequenzmodulation"}, type: "signal"}
+    - {number: "14", name: "VS", function: {en: "Scale control", de: "Skalierung"}, type: "signal"}
+    - {number: "15", name: "VFCI", function: {en: "Frequency control input", de: "Frequenzsteuereingang"}, type: "signal"}
+    - {number: "16", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: pt2399
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Princeton PT2399", da: "Princeton PT2399", de: "Princeton PT2399", el: "Princeton PT2399", en: "Princeton PT2399", es: "Princeton PT2399", fr: "Princeton PT2399", hi: "Princeton PT2399", it: "Princeton PT2399", ja: "Princeton PT2399", nl: "Princeton PT2399", "no": "Princeton PT2399", pl: "Princeton PT2399", pt: "Princeton PT2399", sv: "Princeton PT2399", zh: "Princeton PT2399"}
+  doc: {en: "Digital echo processor with analogue filters and internal memory. The clock output is adjacent to the delay control input.", de: "Digitaler Echoprozessor mit Analogfiltern und internem Speicher. Der Taktausgang liegt direkt neben dem Steuereingang für die Verzögerungszeit."}
+  notes: {en: "Pin 3 is analogue ground and pin 4 digital ground. Observe the filter pin order, which differs between the two low-pass stages.", de: "Pin 3 ist Analogmasse und Pin 4 Digitalmasse. Die Reihenfolge der Filteranschlüsse ist bei beiden Tiefpassstufen unterschiedlich."}
+  tags: ["pt2399", "ptc", "princeton", "delay", "effektpedal", "echo", "reverb"]
+  source: "Princeton Technology PT2399 Echo Processor, Pin Configuration and application circuit"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "DIP-16", de: "DIP-16"}}
+    - {param: "interface", text: {en: "Echo / Delay", de: "Echo / Delay"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "REF", function: {en: "Internal reference voltage", de: "Interne Referenzspannung"}, type: "power"}
+    - {number: "3", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "4", name: "DGND", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "5", name: "CLK_O", function: {en: "Clock output", de: "Taktausgang"}, type: "signal"}
+    - {number: "6", name: "VCO", function: {en: "Oscillator control for delay time", de: "Oszillatorsteuerung für die Verzögerungszeit"}, type: "signal"}
+    - {number: "7", name: "CC1", function: {en: "Modulator capacitor", de: "Modulatorkondensator"}, type: "signal"}
+    - {number: "8", name: "CC0", function: {en: "Modulator capacitor", de: "Modulatorkondensator"}, type: "signal"}
+    - {number: "9", name: "OP1-OUT", function: {en: "Internal amplifier output", de: "Interner Verstärkerausgang"}, type: "signal"}
+    - {number: "10", name: "OP1-IN", function: {en: "Internal amplifier input", de: "Interner Verstärkereingang"}, type: "signal"}
+    - {number: "11", name: "OP2-IN", function: {en: "Internal amplifier input", de: "Interner Verstärkereingang"}, type: "signal"}
+    - {number: "12", name: "OP2-OUT", function: {en: "Internal amplifier output", de: "Interner Verstärkerausgang"}, type: "signal"}
+    - {number: "13", name: "LPF2-IN", function: {en: "Low-pass filter input", de: "Eingang des Tiefpasses"}, type: "signal"}
+    - {number: "14", name: "LPF2-OUT", function: {en: "Low-pass filter output", de: "Ausgang des Tiefpasses"}, type: "signal"}
+    - {number: "15", name: "LPF1-OUT", function: {en: "Low-pass filter output", de: "Ausgang des Tiefpasses"}, type: "signal"}
+    - {number: "16", name: "LPF1-IN", function: {en: "Low-pass filter input", de: "Eingang des Tiefpasses"}, type: "signal"}
+
+- id: mn3207_mn3102
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Matsushita MN3207 + MN3102", da: "Matsushita MN3207 + MN3102", de: "Matsushita MN3207 + MN3102", el: "Matsushita MN3207 + MN3102", en: "Matsushita MN3207 + MN3102", es: "Matsushita MN3207 + MN3102", fr: "Matsushita MN3207 + MN3102", hi: "Matsushita MN3207 + MN3102", it: "Matsushita MN3207 + MN3102", ja: "Matsushita MN3207 + MN3102", nl: "Matsushita MN3207 + MN3102", "no": "Matsushita MN3207 + MN3102", pl: "Matsushita MN3207 + MN3102", pt: "Matsushita MN3207 + MN3102", sv: "Matsushita MN3207 + MN3102", zh: "Matsushita MN3207 + MN3102"}
+  doc: {en: "Analogue bucket-brigade delay line MN3207 at left (B1–B8) with its two-phase clock generator MN3102 at right (C1–C8). Both notches point up.", de: "Analoge Eimerkettenschaltung MN3207 links (B1–B8) und zugehöriger Zweiphasen-Taktgenerator MN3102 rechts (C1–C8). Beide Kerben zeigen nach oben."}
+  notes: {en: "The two chips have different supply and ground positions. CP1 and CP2 are inputs on the delay line and outputs on the clock generator.", de: "Die beiden Chips haben unterschiedliche Anschlüsse für Versorgung und Masse. CP1 und CP2 sind Eingänge der Verzögerungsleitung und Ausgänge des Taktgenerators."}
+  tags: ["mn3207_mn3102", "mn3207", "mn3102", "matsushita", "panasonic", "bbd", "bucket brigade", "analog delay", "chorus"]
+  source: "Matsushita MN3207 and MN3102 datasheets, p. 1 block and package drawings"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["B1", null, "B8", null, "C1", null, "C8"]}, {pins: ["B2", null, "B7", null, "C2", null, "C7"]}, {pins: ["B3", null, "B6", null, "C3", null, "C6"]}, {pins: ["B4", null, "B5", null, "C4", null, "C5"]}]}
+  specs:
+    - {param: "type", text: {en: "2 × DIP-8", de: "2 × DIP-8"}}
+    - {param: "interface", text: {en: "BBD · 1024 stages", de: "BBD · 1024 Stufen"}}
+  pins:
+    - {number: "B1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B2", name: "CP1", function: {en: "Clock input from driver", de: "Takteingang vom Treiber"}, type: "signal"}
+    - {number: "B3", name: "IN", function: {en: "Analogue signal input", de: "Analoger Signaleingang"}, type: "signal"}
+    - {number: "B4", name: "VGG", function: {en: "Delay line gate bias input", de: "Gate-Vorspannung der Verzögerungsleitung"}, type: "power"}
+    - {number: "B5", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "B6", name: "CP2", function: {en: "Clock input from driver", de: "Takteingang vom Treiber"}, type: "signal"}
+    - {number: "B7", name: "OUT1", function: {en: "Delayed analogue output", de: "Verzögerter Analogausgang"}, type: "signal"}
+    - {number: "B8", name: "OUT2", function: {en: "Delayed analogue output", de: "Verzögerter Analogausgang"}, type: "signal"}
+    - {number: "C1", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "C2", name: "CP1", function: {en: "Clock output to delay line", de: "Taktausgang zur Verzögerungsleitung"}, type: "signal"}
+    - {number: "C3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "C4", name: "CP2", function: {en: "Clock output to delay line", de: "Taktausgang zur Verzögerungsleitung"}, type: "signal"}
+    - {number: "C5", name: "OX3", function: {en: "Oscillator network connection", de: "Anschluss des Oszillatornetzwerks"}, type: "signal"}
+    - {number: "C6", name: "OX2", function: {en: "Oscillator network connection", de: "Anschluss des Oszillatornetzwerks"}, type: "signal"}
+    - {number: "C7", name: "OX1", function: {en: "Oscillator network connection", de: "Anschluss des Oszillatornetzwerks"}, type: "signal"}
+    - {number: "C8", name: "VGG", function: {en: "Gate bias output to delay line", de: "Ausgang der Gate-Vorspannung für die Verzögerungsleitung"}, type: "power"}
+
+- id: ad633
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Analog Devices AD633JN / AN", da: "Analog Devices AD633JN / AN", de: "Analog Devices AD633JN / AN", el: "Analog Devices AD633JN / AN", en: "Analog Devices AD633JN / AN", es: "Analog Devices AD633JN / AN", fr: "Analog Devices AD633JN / AN", hi: "Analog Devices AD633JN / AN", it: "Analog Devices AD633JN / AN", ja: "Analog Devices AD633JN / AN", nl: "Analog Devices AD633JN / AN", "no": "Analog Devices AD633JN / AN", pl: "Analog Devices AD633JN / AN", pt: "Analog Devices AD633JN / AN", sv: "Analog Devices AD633JN / AN", zh: "Analog Devices AD633JN / AN"}
+  doc: {en: "Four-quadrant analogue multiplier with differential X and Y inputs, summing input Z and output W.", de: "Analoger Vierquadranten-Multiplizierer mit differenziellen X- und Y-Eingängen, Summiereingang Z und Ausgang W."}
+  notes: {en: "PDIP pinout for JN and AN. The JR and AR surface-mount versions use a different assignment, even though both packages have eight leads.", de: "PDIP-Belegung für JN und AN. Die SMD-Versionen JR und AR haben trotz gleicher Anschlusszahl eine andere Belegung."}
+  tags: ["ad633", "ad633jn", "ad633an", "adi", "analog devices", "ringmodulator", "vca", "multiplizierer"]
+  source: "Analog Devices AD633, Fig. 2 and Table 4 8-lead PDIP, p. 5"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "PDIP-8", de: "PDIP-8"}}
+    - {param: "interface", text: {en: "X × Y / 10 V + Z", de: "X × Y / 10 V + Z"}}
+  pins:
+    - {number: "1", name: "X1", function: {en: "Non-inverting X input", de: "Nichtinvertierender X-Eingang"}, type: "signal"}
+    - {number: "2", name: "X2", function: {en: "Inverting X input", de: "Invertierender X-Eingang"}, type: "signal"}
+    - {number: "3", name: "Y1", function: {en: "Non-inverting Y input", de: "Nichtinvertierender Y-Eingang"}, type: "signal"}
+    - {number: "4", name: "Y2", function: {en: "Inverting Y input", de: "Invertierender Y-Eingang"}, type: "signal"}
+    - {number: "5", name: "-VS", function: {en: "Negative supply rail", de: "Negative Versorgung"}, type: "power"}
+    - {number: "6", name: "Z", function: {en: "Summing input", de: "Summiereingang"}, type: "signal"}
+    - {number: "7", name: "W", function: {en: "Product and sum output", de: "Produkt- und Summenausgang"}, type: "signal"}
+    - {number: "8", name: "+VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

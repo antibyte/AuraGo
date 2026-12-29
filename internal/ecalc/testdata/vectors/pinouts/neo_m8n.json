@@ -1,0 +1,72 @@
+{
+  "pinout": "neo_m8n",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 4,
+        "signal": 8,
+        "data": 4,
+        "power": 4,
+        "ground": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SAFEBOOT_N",
+          "type": "nc",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "2",
+          "name": "D_SEL",
+          "type": "signal",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "5",
+          "name": "USB_DM",
+          "type": "data",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "7",
+          "name": "VDD_USB",
+          "type": "power",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "13",
+          "name": "GND",
+          "type": "ground",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "number": "24",
+          "name": "GND",
+          "type": "ground",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LCC-24 · 12.2 × 16 mm",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        },
+        {
+          "param": "interface",
+          "text": "GNSS · UART / DDC / SPI / USB",
+          "ref": "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+        }
+      ]
+    }
+  ]
+}

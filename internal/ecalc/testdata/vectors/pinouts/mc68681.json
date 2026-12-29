@@ -1,0 +1,78 @@
+{
+  "pinout": "mc68681",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "io": 14,
+        "data": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RS1",
+          "type": "signal",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "2",
+          "name": "IP3",
+          "type": "io",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "10",
+          "name": "RXDB",
+          "type": "data",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "11",
+          "name": "TXDB",
+          "type": "data",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "21",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "31",
+          "name": "RXDA",
+          "type": "data",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Dual UART",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        },
+        {
+          "param": "interface",
+          "text": "68000 / UART",
+          "ref": "Motorola MC68681 Dual Asynchronous Receiver/Transmitter, section 6.1, DIP"
+        }
+      ]
+    }
+  ]
+}

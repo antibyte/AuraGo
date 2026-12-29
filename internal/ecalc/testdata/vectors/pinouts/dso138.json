@@ -1,0 +1,65 @@
+{
+  "pinout": "dso138",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "power": 3,
+        "ground": 3,
+        "data": 3
+      },
+      "pins": [
+        {
+          "number": "BNC",
+          "name": "IN",
+          "type": "signal",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "number": "DC",
+          "name": "DC_IN",
+          "type": "power",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "number": "J9.2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "number": "J5.1",
+          "name": "RX1",
+          "type": "data",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "number": "J5.2",
+          "name": "TX1",
+          "type": "data",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "number": "J6.4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DSO138 · 13803K / 13804K",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        },
+        {
+          "param": "interface",
+          "text": "BNC / DC / UART / SWD",
+          "ref": "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+        }
+      ]
+    }
+  ]
+}

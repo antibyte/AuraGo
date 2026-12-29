@@ -1,0 +1,177 @@
+{
+  "pinout": "ay38910",
+  "variants": [
+    {
+      "variant": "ay38910",
+      "counts": {
+        "ground": 1,
+        "nc": 4,
+        "signal": 9,
+        "io": 16,
+        "data": 9,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "3",
+          "name": "CH_B",
+          "type": "signal",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "6",
+          "name": "IOB7",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "11",
+          "name": "IOB2",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "20",
+          "name": "IOA1",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "21",
+          "name": "IOA0",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "25",
+          "name": "A8",
+          "type": "data",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "31",
+          "name": "DA6",
+          "type": "data",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable sound generator",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "param": "interface",
+          "text": "PSG / SSG",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        }
+      ]
+    },
+    {
+      "variant": "ym2149",
+      "counts": {
+        "ground": 1,
+        "nc": 3,
+        "signal": 10,
+        "io": 16,
+        "data": 9,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "3",
+          "name": "CH_B",
+          "type": "signal",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "6",
+          "name": "IOB7",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "11",
+          "name": "IOB2",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "20",
+          "name": "IOA1",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "21",
+          "name": "IOA0",
+          "type": "io",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "25",
+          "name": "A8",
+          "type": "data",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "31",
+          "name": "DA6",
+          "type": "data",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable sound generator",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        },
+        {
+          "param": "interface",
+          "text": "PSG / SSG",
+          "ref": "General Instrument AY-3-8910 Pin Configurations and Yamaha YM2149 Pin Layout"
+        }
+      ]
+    }
+  ]
+}

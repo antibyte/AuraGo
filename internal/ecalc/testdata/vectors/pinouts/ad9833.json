@@ -1,0 +1,59 @@
+{
+  "pinout": "ad9833",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "power": 2,
+        "ground": 2,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "COMP",
+          "type": "signal",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        },
+        {
+          "number": "2",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        },
+        {
+          "number": "4",
+          "name": "DGND",
+          "type": "ground",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        },
+        {
+          "number": "6",
+          "name": "SDATA",
+          "type": "data",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        },
+        {
+          "number": "10",
+          "name": "VOUT",
+          "type": "signal",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "MSOP-10 · RM-10",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        },
+        {
+          "param": "interface",
+          "text": "DDS / SPI",
+          "ref": "Analog Devices AD9833, pin function descriptions, p. 5"
+        }
+      ]
+    }
+  ]
+}

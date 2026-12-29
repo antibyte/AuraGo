@@ -1,0 +1,65 @@
+{
+  "pinout": "c64_datasette",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "power": 4,
+        "data": 4,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "number": "2",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "number": "4",
+          "name": "READ",
+          "type": "data",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "number": "6",
+          "name": "SENSE",
+          "type": "signal",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "number": "A",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "number": "F",
+          "name": "SENSE",
+          "type": "signal",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × 6 · 3.96 mm",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        },
+        {
+          "param": "interface",
+          "text": "C2N / 1530",
+          "ref": "Commodore 64 User’s Guide · Commodore port diagrams, cassette connector"
+        }
+      ]
+    }
+  ]
+}

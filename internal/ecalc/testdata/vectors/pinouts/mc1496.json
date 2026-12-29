@@ -1,0 +1,52 @@
+{
+  "pinout": "mc1496",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 9,
+        "nc": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SIG_A",
+          "type": "signal",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        },
+        {
+          "number": "7",
+          "name": "NC",
+          "type": "nc",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        },
+        {
+          "number": "8",
+          "name": "CARR_A",
+          "type": "signal",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        },
+        {
+          "number": "14",
+          "name": "VEE",
+          "type": "power",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SO-14",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        },
+        {
+          "param": "interface",
+          "text": "RF / LO",
+          "ref": "onsemi MC1496/D, pin connections and representative schematic"
+        }
+      ]
+    }
+  ]
+}

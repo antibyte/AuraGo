@@ -1,0 +1,90 @@
+{
+  "pinout": "vs1053b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 15,
+        "ground": 10,
+        "power": 11,
+        "io": 8,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MICP/LINE1",
+          "type": "signal",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "4",
+          "name": "DGND0",
+          "type": "ground",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "5",
+          "name": "CVDD0",
+          "type": "power",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "9",
+          "name": "GPIO2/DCLK",
+          "type": "io",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "13",
+          "name": "XDCS/BSYNC",
+          "type": "signal",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "24",
+          "name": "CVDD2",
+          "type": "power",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "25",
+          "name": "GPIO5/I2S_MCLK",
+          "type": "io",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "26",
+          "name": "RX",
+          "type": "data",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "37",
+          "name": "AGND0",
+          "type": "ground",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "number": "48",
+          "name": "LINE2",
+          "type": "signal",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LQFP-48",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        },
+        {
+          "param": "interface",
+          "text": "SPI / I²S / MIDI",
+          "ref": "VLSI Solution VS1053b datasheet, §5.1.1 LQFP-48 pp. 10–11"
+        }
+      ]
+    }
+  ]
+}

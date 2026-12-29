@@ -1,0 +1,83 @@
+{
+  "pinout": "isa_bus",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 45,
+        "data": 43,
+        "ground": 4,
+        "power": 6
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "/IOCHCK",
+          "type": "signal",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "A2",
+          "name": "SD7",
+          "type": "data",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "A25",
+          "name": "SA6",
+          "type": "data",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "B1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "B3",
+          "name": "+5V",
+          "type": "power",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "B18",
+          "name": "DRQ1",
+          "type": "signal",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "B19",
+          "name": "/REFRESH",
+          "type": "signal",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "C12",
+          "name": "SD9",
+          "type": "data",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "number": "D18",
+          "name": "GND",
+          "type": "ground",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2 × (31 + 18) · 2.54 mm",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        },
+        {
+          "param": "interface",
+          "text": "ISA / AT",
+          "ref": "IBM PC 300 Technical Information Manual, Appendix A, fig. 4, table 39"
+        }
+      ]
+    }
+  ]
+}

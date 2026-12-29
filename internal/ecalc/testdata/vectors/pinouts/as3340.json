@@ -1,0 +1,58 @@
+{
+  "pinout": "as3340",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SCALE1",
+          "type": "signal",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        },
+        {
+          "number": "3",
+          "name": "VEE",
+          "type": "power",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        },
+        {
+          "number": "9",
+          "name": "VSSI",
+          "type": "signal",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PDIP-16",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        },
+        {
+          "param": "interface",
+          "text": "VCO / PWM / FM",
+          "ref": "ALFA RPAR AS3340/AS3340A, Pin Information p. 2, PDIP-16"
+        }
+      ]
+    }
+  ]
+}

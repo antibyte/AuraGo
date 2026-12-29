@@ -1,0 +1,65 @@
+{
+  "pinout": "tda7294",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 6,
+        "nc": 3,
+        "power": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "STBY_GND",
+          "type": "ground",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "number": "2",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "number": "7",
+          "name": "+VS_SIG",
+          "type": "power",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "number": "8",
+          "name": "-VS_SIG",
+          "type": "power",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "number": "15",
+          "name": "-VS_PWR",
+          "type": "power",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Multiwatt15V",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        },
+        {
+          "param": "interface",
+          "text": "DMOS · Class AB",
+          "ref": "STMicroelectronics TDA7294, fig. 2, pin connection"
+        }
+      ]
+    }
+  ]
+}

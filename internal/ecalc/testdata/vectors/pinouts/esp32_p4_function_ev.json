@@ -1,0 +1,83 @@
+{
+  "pinout": "esp32_p4_function_ev",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 4,
+        "io": 23,
+        "ground": 8,
+        "nc": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "3",
+          "name": "GPIO7",
+          "type": "io",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "11",
+          "name": "GPIO21",
+          "type": "io",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "21",
+          "name": "GPIO2",
+          "type": "io",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "22",
+          "name": "NC/IO1",
+          "type": "nc",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "31",
+          "name": "GPIO26",
+          "type": "io",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "number": "40",
+          "name": "NC/IO45",
+          "type": "nc",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "v1.5.2 · J1",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        },
+        {
+          "param": "interface",
+          "text": "GPIO · 2 × 20",
+          "ref": "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+        }
+      ]
+    }
+  ]
+}

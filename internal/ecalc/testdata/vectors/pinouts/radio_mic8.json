@@ -1,0 +1,60 @@
+{
+  "pinout": "radio_mic8",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "power": 2,
+        "ground": 4,
+        "nc": 2,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "Y1",
+          "name": "UP",
+          "type": "signal",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        },
+        {
+          "number": "Y2",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        },
+        {
+          "number": "Y5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        },
+        {
+          "number": "K1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        },
+        {
+          "number": "K8",
+          "name": "DATA",
+          "type": "data",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-pin circular + 8P8C",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        },
+        {
+          "param": "interface",
+          "text": "MIC / PTT",
+          "ref": "Yaesu FT-847 Operating Manual, p. 5 · Kenwood TM-D710G instruction manual, p. 16"
+        }
+      ]
+    }
+  ]
+}

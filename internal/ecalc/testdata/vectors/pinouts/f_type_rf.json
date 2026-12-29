@@ -1,0 +1,39 @@
+{
+  "pinout": "f_type_rf",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Aliner F-type connector catalogue, jack and plug drawings"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Aliner F-type connector catalogue, jack and plug drawings"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "F · 3/8″-32",
+          "ref": "Aliner F-type connector catalogue, jack and plug drawings"
+        },
+        {
+          "param": "interface",
+          "text": "75 Ω",
+          "ref": "Aliner F-type connector catalogue, jack and plug drawings"
+        }
+      ]
+    }
+  ]
+}

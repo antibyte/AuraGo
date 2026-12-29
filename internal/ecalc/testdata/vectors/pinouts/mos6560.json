@@ -1,0 +1,78 @@
+{
+  "pinout": "mos6560",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 1,
+        "signal": 11,
+        "data": 26,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "2",
+          "name": "CHROMA",
+          "type": "signal",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "5",
+          "name": "DB11",
+          "type": "data",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "11",
+          "name": "DB5",
+          "type": "data",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "21",
+          "name": "A0",
+          "type": "data",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "31",
+          "name": "A10",
+          "type": "data",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and sound controller",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        },
+        {
+          "param": "interface",
+          "text": "VIC-20 / VC 20",
+          "ref": "MOS Technology 6560/6561 Video Interface Chip, pin diagram. VIC-20 Programmer’s Reference Guide"
+        }
+      ]
+    }
+  ]
+}

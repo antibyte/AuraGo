@@ -1,0 +1,45 @@
+{
+  "pinout": "stepper_28byj48",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+        },
+        {
+          "number": "3",
+          "name": "B′",
+          "type": "signal",
+          "ref": "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+        },
+        {
+          "number": "5",
+          "name": "+5V",
+          "type": "power",
+          "ref": "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "28BYJ-48 · 5 V",
+          "ref": "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+        },
+        {
+          "param": "interface",
+          "text": "5 × XH · unipolar",
+          "ref": "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "pinout": "atgm336h",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 3,
+        "data": 3,
+        "signal": 5,
+        "power": 3,
+        "nc": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "2",
+          "name": "TXD",
+          "type": "data",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "4",
+          "name": "1PPS",
+          "type": "signal",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "6",
+          "name": "VBAT",
+          "type": "power",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "7",
+          "name": "NC",
+          "type": "nc",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "number": "18",
+          "name": "RSVD",
+          "type": "nc",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "LCC-18",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        },
+        {
+          "param": "interface",
+          "text": "GNSS · NMEA 0183",
+          "ref": "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "pinout": "tda7088",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "MUTE",
+          "type": "signal",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        },
+        {
+          "number": "4",
+          "name": "VP",
+          "type": "power",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        },
+        {
+          "number": "9",
+          "name": "ViIF",
+          "type": "signal",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        },
+        {
+          "number": "16",
+          "name": "TUNE",
+          "type": "signal",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SO-16",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        },
+        {
+          "param": "interface",
+          "text": "FM / AFC",
+          "ref": "Philips TDA7088T, May 1996, pinning and fig. 2"
+        }
+      ]
+    }
+  ]
+}

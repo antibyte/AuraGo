@@ -1,0 +1,90 @@
+{
+  "pinout": "rak4631",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 8,
+        "ground": 9,
+        "data": 13,
+        "signal": 13,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBAT",
+          "type": "power",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "7",
+          "name": "USB+",
+          "type": "data",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "10",
+          "name": "SW1",
+          "type": "signal",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "13",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "24",
+          "name": "QSPI_DIO2",
+          "type": "data",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "25",
+          "name": "QSPI_CE",
+          "type": "signal",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "29",
+          "name": "IO1",
+          "type": "io",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "37",
+          "name": "IO5/NFC1",
+          "type": "io",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "number": "D5",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "20 × 30 mm · WisBlock Core",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        },
+        {
+          "param": "interface",
+          "text": "nRF52840 / SX1262",
+          "ref": "RAKwireless RAK4631 data sheet, WisConnector table, schematic J1 and J2"
+        }
+      ]
+    }
+  ]
+}

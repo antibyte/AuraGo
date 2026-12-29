@@ -1,0 +1,93 @@
+{
+  "pinout": "toslink_147",
+  "variants": [
+    {
+      "variant": "tx",
+      "counts": {
+        "data": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "F",
+          "name": "OPT",
+          "type": "data",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "number": "3",
+          "name": "IN",
+          "type": "data",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "JIS F05 · 147L",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "param": "interface",
+          "text": "S/PDIF",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        }
+      ]
+    },
+    {
+      "variant": "rx",
+      "counts": {
+        "data": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "F",
+          "name": "OPT",
+          "type": "data",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "number": "3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "JIS F05 · 147L",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        },
+        {
+          "param": "interface",
+          "text": "S/PDIF",
+          "ref": "Toshiba TOTX147L and TORX147L dimension drawings and pin connection tables, p. 1"
+        }
+      ]
+    }
+  ]
+}

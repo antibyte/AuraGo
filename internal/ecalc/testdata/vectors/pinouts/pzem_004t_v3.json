@@ -1,0 +1,59 @@
+{
+  "pinout": "pzem_004t_v3",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "power": 3,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "CT1",
+          "type": "signal",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        },
+        {
+          "number": "A3",
+          "name": "L",
+          "type": "power",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        },
+        {
+          "number": "U1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        },
+        {
+          "number": "U2",
+          "name": "TX",
+          "type": "data",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        },
+        {
+          "number": "U4",
+          "name": "5V",
+          "type": "power",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "V3.0 · 100 A · CT",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        },
+        {
+          "param": "interface",
+          "text": "Modbus RTU / TTL",
+          "ref": "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+        }
+      ]
+    }
+  ]
+}

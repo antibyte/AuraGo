@@ -1,0 +1,185 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: pzem_004t_v3
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Peacefair PZEM-004T V3.0 · 100 A", da: "Peacefair PZEM-004T V3.0 · 100 A", de: "Peacefair PZEM-004T V3.0 · 100 A", el: "Peacefair PZEM-004T V3.0 · 100 A", en: "Peacefair PZEM-004T V3.0 · 100 A", es: "Peacefair PZEM-004T V3.0 · 100 A", fr: "Peacefair PZEM-004T V3.0 · 100 A", hi: "Peacefair PZEM-004T V3.0 · 100 A", it: "Peacefair PZEM-004T V3.0 · 100 A", ja: "Peacefair PZEM-004T V3.0 · 100 A", nl: "Peacefair PZEM-004T V3.0 · 100 A", "no": "Peacefair PZEM-004T V3.0 · 100 A", pl: "Peacefair PZEM-004T V3.0 · 100 A", pt: "Peacefair PZEM-004T V3.0 · 100 A", sv: "Peacefair PZEM-004T V3.0 · 100 A", zh: "Peacefair PZEM-004T V3.0 · 100 A"}
+  doc: {en: "Version with external current transformer. Component side with the green terminal block at left and the white serial connector at right. Both groups are numbered here from top to bottom.", de: "Ausführung mit externem Stromwandler. Bauteilseite mit grüner Klemme links und weißer serieller Buchse rechts. Beide Gruppen sind hier von oben nach unten nummeriert."}
+  notes: {en: "Hazardous mains voltage. Only qualified personnel may work on the isolated, de-energised assembly. Follow the exact manufacturer drawing. The 10 A version uses a different current path.", de: "Lebensgefährliche Netzspannung. Arbeiten nur durch Elektrofachkräfte im freigeschalteten, spannungsfreien Zustand nach Herstellerunterlagen. Die 10-A-Version hat einen anderen Strompfad."}
+  tags: ["pzem_004t_v3", "peacefair", "pzem004t", "pzem 004t", "stromwandler", "energy meter", "modbus", "strommessung"]
+  source: "Peacefair, PZEM-004T V3.0 specification, 100 A transformer connection diagram p. 7"
+  shape: {type: "board", connector: "none", left: ["A1", "A2", "A3", "A4"], right: ["U1", "U2", "U3", "U4"]}
+  specs:
+    - {param: "type", text: {en: "V3.0 · 100 A · CT", de: "V3.0 · 100 A · CT"}}
+    - {param: "interface", text: {en: "Modbus RTU / TTL", de: "Modbus RTU / TTL"}}
+  pins:
+    - {number: "A1", name: "CT1", function: {en: "Current transformer secondary", de: "Sekundärkreis des Stromwandlers"}, type: "signal"}
+    - {number: "A2", name: "CT2", function: {en: "Current transformer secondary", de: "Sekundärkreis des Stromwandlers"}, type: "signal"}
+    - {number: "A3", name: "L", function: {en: "AC voltage measurement and supply, line in diagram", de: "Wechselspannungsmessung und Versorgung, Außenleiter im Schaltbild"}, type: "power"}
+    - {number: "A4", name: "N", function: {en: "AC voltage measurement and supply, neutral in diagram", de: "Wechselspannungsmessung und Versorgung, Neutralleiter im Schaltbild"}, type: "power"}
+    - {number: "U1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "U2", name: "TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "U3", name: "RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "U4", name: "5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+
+- id: tb6600_driver
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "TB6600 · 4 A STEP/DIR", da: "TB6600 · 4 A STEP/DIR", de: "TB6600 · 4 A STEP/DIR", el: "TB6600 · 4 A STEP/DIR", en: "TB6600 · 4 A STEP/DIR", es: "TB6600 · 4 A STEP/DIR", fr: "TB6600 · 4 A STEP/DIR", hi: "TB6600 · 4 A STEP/DIR", it: "TB6600 · 4 A STEP/DIR", ja: "TB6600 · 4 A STEP/DIR", nl: "TB6600 · 4 A STEP/DIR", "no": "TB6600 · 4 A STEP/DIR", pl: "TB6600 · 4 A STEP/DIR", pt: "TB6600 · 4 A STEP/DIR", sv: "TB6600 · 4 A STEP/DIR", zh: "TB6600 · 4 A STEP/DIR"}
+  doc: {en: "External CNC stepper drive with two six-way terminal blocks. With the label upright and the terminals toward you the motor and supply block is on the left.", de: "Externer CNC-Schrittmotortreiber mit zwei sechspoligen Klemmblöcken. Bei lesbarem Etikett und Klemmen zum Betrachter liegt der Motor- und Versorgungsblock links."}
+  notes: {en: "Local numbering runs from VCC to ENA− on the pictured 4 A version. Other enclosures reverse the order. Always check the terminal legend.", de: "Die lokale Nummerierung läuft bei der gezeigten 4-A-Version von VCC bis ENA−. Andere Gehäuse haben eine umgekehrte Reihenfolge. Klemmenbeschriftung prüfen."}
+  tags: ["tb6600_driver", "tb6600", "tb6600hg", "cnc", "stepper", "schrittmotortreiber", "nema23"]
+  source: "ElectroPeak, TB6600 4 A terminal photograph and pinout · Maker Group TB6600 V1.0 p. 3"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", null, "7", "8", "9", "10", "11", "12"]}
+  specs:
+    - {param: "type", text: {en: "4 A · 2 × 6", de: "4 A · 2 × 6"}}
+    - {param: "interface", text: {en: "PUL / DIR / ENA", de: "PUL / DIR / ENA"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Motor supply", de: "Motorversorgung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "A+", function: {en: "Motor coil A", de: "Motorwicklung A"}, type: "signal"}
+    - {number: "4", name: "A-", function: {en: "Motor coil A", de: "Motorwicklung A"}, type: "signal"}
+    - {number: "5", name: "B+", function: {en: "Motor coil B", de: "Motorwicklung B"}, type: "signal"}
+    - {number: "6", name: "B-", function: {en: "Motor coil B", de: "Motorwicklung B"}, type: "signal"}
+    - {number: "7", name: "PUL+", function: {en: "Optocoupler input for step pulses", de: "Optokopplereingang für Schrittimpulse"}, type: "signal"}
+    - {number: "8", name: "PUL-", function: {en: "Optocoupler input for step pulses", de: "Optokopplereingang für Schrittimpulse"}, type: "signal"}
+    - {number: "9", name: "DIR+", function: {en: "Optocoupler input for direction", de: "Optokopplereingang für Drehrichtung"}, type: "signal"}
+    - {number: "10", name: "DIR-", function: {en: "Optocoupler input for direction", de: "Optokopplereingang für Drehrichtung"}, type: "signal"}
+    - {number: "11", name: "ENA+", function: {en: "Optocoupler input for enable control", de: "Optokopplereingang für Freigabe"}, type: "signal"}
+    - {number: "12", name: "ENA-", function: {en: "Optocoupler input for enable control", de: "Optokopplereingang für Freigabe"}, type: "signal"}
+
+- id: stepper_28byj48
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "28BYJ-48 · 5 V", da: "28BYJ-48 · 5 V", de: "28BYJ-48 · 5 V", el: "28BYJ-48 · 5 V", en: "28BYJ-48 · 5 V", es: "28BYJ-48 · 5 V", fr: "28BYJ-48 · 5 V", hi: "28BYJ-48 · 5 V", it: "28BYJ-48 · 5 V", ja: "28BYJ-48 · 5 V", nl: "28BYJ-48 · 5 V", "no": "28BYJ-48 · 5 V", pl: "28BYJ-48 · 5 V", pt: "28BYJ-48 · 5 V", sv: "28BYJ-48 · 5 V", zh: "28BYJ-48 · 5 V"}
+  doc: {en: "Five-wire geared stepper motor. Contacts are listed by winding and lead colour, starting at the blue end of the cable.", de: "Fünfadriger Getriebeschrittmotor. Die Kontakte sind nach Wicklung und Aderfarbe vom blauen Kabelende aus aufgelistet."}
+  notes: {en: "Red is the common positive lead on this version. Blue pairs with yellow, pink with orange. Check lead order and rated voltage on replacements.", de: "Rot ist hier der gemeinsame Plusanschluss. Blau gehört zu Gelb und Rosa zu Orange. Bei Ersatzmotoren Aderfolge und Nennspannung prüfen."}
+  tags: ["stepper_28byj48", "28byj48", "28byj-48", "uln2003", "stepper", "getriebeschrittmotor", "arduino"]
+  source: "28BYJ-48 5 V winding and XHP-5 drawing via SparkFun · Components101, winding colours"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5"]}
+  specs:
+    - {param: "type", text: {en: "28BYJ-48 · 5 V", de: "28BYJ-48 · 5 V"}}
+    - {param: "interface", text: {en: "5 × XH · unipolar", de: "5 × XH · unipolar"}}
+  pins:
+    - {number: "1", name: "B", function: {en: "Blue lead, first half of winding B", de: "Blaue Ader, erste Hälfte der Wicklung B"}, type: "signal", wire: "blue"}
+    - {number: "2", name: "A", function: {en: "Pink lead, first half of winding A", de: "Rosa Ader, erste Hälfte der Wicklung A"}, type: "signal", wire: "pink"}
+    - {number: "3", name: "B′", function: {en: "Yellow lead, second half of winding B", de: "Gelbe Ader, zweite Hälfte der Wicklung B"}, type: "signal", wire: "yellow"}
+    - {number: "4", name: "A′", function: {en: "Orange lead, second half of winding A", de: "Orange Ader, zweite Hälfte der Wicklung A"}, type: "signal", wire: "orange"}
+    - {number: "5", name: "+5V", function: {en: "Red lead, common positive centre taps", de: "Rote Ader, gemeinsame positive Mittelanzapfungen"}, type: "power", wire: "red"}
+
+- id: sds011
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Nova Fitness SDS011", da: "Nova Fitness SDS011", de: "Nova Fitness SDS011", el: "Nova Fitness SDS011", en: "Nova Fitness SDS011", es: "Nova Fitness SDS011", fr: "Nova Fitness SDS011", hi: "Nova Fitness SDS011", it: "Nova Fitness SDS011", ja: "Nova Fitness SDS011", nl: "Nova Fitness SDS011", "no": "Nova Fitness SDS011", pl: "Nova Fitness SDS011", pt: "Nova Fitness SDS011", sv: "Nova Fitness SDS011", zh: "Nova Fitness SDS011"}
+  doc: {en: "Laser particle sensor. In the PCB drawing the connector sits near the lower right. The square contact at far right is pin 1, with TX on the opposite end.", de: "Laser-Feinstaubsensor. In der Platinenzeichnung sitzt die Leiste rechts unten. Der quadratische Kontakt ganz rechts ist Pin 1, TX liegt am anderen Ende."}
+  notes: {en: "Numbering follows the manufacturer. Pin 1 is marked CTL on some boards and is left open in the interface table. UART logic is 3.3 V.", de: "Die Zählung folgt dem Hersteller. Pin 1 trägt teils den Aufdruck CTL und bleibt laut Schnittstellentabelle offen. Der UART nutzt 3,3-V-Pegel."}
+  tags: ["sds011", "nova fitness", "pm2.5", "pm10", "feinstaub", "luftdaten", "particulate matter"]
+  source: "Nova Fitness SDS011, Interface specification and Basic dimensions, pp. 4–5 and 8"
+  shape: {type: "board", connector: "none", bottom: [null, null, null, null, null, null, null, null, null, "7", "6", "5", "4", "3", "2", "1"]}
+  specs:
+    - {param: "type", text: {en: "PM2.5 / PM10", de: "PM2.5 / PM10"}}
+    - {param: "interface", text: {en: "UART / PWM", de: "UART / PWM"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "Leave unconnected", de: "Unbeschaltet lassen"}, type: "nc"}
+    - {number: "2", name: "PM2.5", function: {en: "Pulse width output for PM2.5", de: "Pulsbreitenausgang für PM2,5"}, type: "signal"}
+    - {number: "3", name: "5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "4", name: "PM10", function: {en: "Pulse width output for PM10", de: "Pulsbreitenausgang für PM10"}, type: "signal"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "7", name: "TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+
+- id: mh_z19b
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Winsen MH-Z19B", da: "Winsen MH-Z19B", de: "Winsen MH-Z19B", el: "Winsen MH-Z19B", en: "Winsen MH-Z19B", es: "Winsen MH-Z19B", fr: "Winsen MH-Z19B", hi: "Winsen MH-Z19B", it: "Winsen MH-Z19B", ja: "Winsen MH-Z19B", nl: "Winsen MH-Z19B", "no": "Winsen MH-Z19B", pl: "Winsen MH-Z19B", pt: "Winsen MH-Z19B", sv: "Winsen MH-Z19B", zh: "Winsen MH-Z19B"}
+  doc: {en: "Infrared CO₂ module, solder side facing up. The green PCB shows five contacts on the left and four on the right, with Vin at the lower right.", de: "Infrarot-CO₂-Modul mit Blick auf die Lötseite. Auf der grünen Platine liegen links fünf und rechts vier Kontakte, Vin sitzt rechts unten."}
+  notes: {en: "This is the nine-pad version. Leave Vo, SR and AOT open according to the pictured revision. HD can initiate calibration. The seven-way cable socket has its own numbering.", de: "Dies ist die Ausführung mit neun Pads. Vo, SR und AOT laut gezeigter Revision offen lassen. HD kann eine Kalibrierung auslösen. Die siebenpolige Kabelbuchse ist separat nummeriert."}
+  tags: ["mh_z19b", "winsen", "mh-z19b", "mhz19b", "mh z19", "ndir", "co2", "co2-ampel"]
+  source: "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+  shape: {type: "board", connector: "none", left: ["5", "4", "3", "2", "1"], right: [null, "9", "8", "7", "6"]}
+  specs:
+    - {param: "type", text: {en: "NDIR · 5 + 4", de: "NDIR · 5 + 4"}}
+    - {param: "interface", text: {en: "UART / PWM", de: "UART / PWM"}}
+  pins:
+    - {number: "1", name: "Vo", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "2", name: "Rx", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "3", name: "Tx", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "4", name: "SR", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "5", name: "HD", function: {en: "Low-active zero calibration input", de: "Low-aktiver Eingang für Nullpunktkalibrierung"}, type: "signal"}
+    - {number: "6", name: "Vin", function: {en: "Supply input", de: "Versorgungseingang"}, type: "power"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "AOT", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "9", name: "PWM", function: {en: "Pulse width output for CO₂ concentration", de: "Pulsbreitenausgang für CO₂-Konzentration"}, type: "signal"}
+
+- id: pms5003
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Plantower PMS5003", da: "Plantower PMS5003", de: "Plantower PMS5003", el: "Plantower PMS5003", en: "Plantower PMS5003", es: "Plantower PMS5003", fr: "Plantower PMS5003", hi: "Plantower PMS5003", it: "Plantower PMS5003", ja: "Plantower PMS5003", nl: "Plantower PMS5003", "no": "Plantower PMS5003", pl: "Plantower PMS5003", pt: "Plantower PMS5003", sv: "Plantower PMS5003", zh: "Plantower PMS5003"}
+  doc: {en: "Laser particle counter. Look into the recessed connector with the socket to the left of the enclosure centre. Pin 1 is at the right end of the socket.", de: "Laser-Partikelzähler. Blick in die versenkte Buchse links der Gehäusemitte. Pin 1 liegt am rechten Buchsenende."}
+  notes: {en: "The fan uses the 5 V supply while RX, TX, SET and RESET use 3.3 V logic. SET low selects sleep mode.", de: "Der Lüfter nutzt die 5-V-Versorgung, RX, TX, SET und RESET arbeiten mit 3,3-V-Pegeln. SET auf Low schaltet in den Schlafmodus."}
+  tags: ["pms5003", "plantower", "pm2.5", "pm10", "dust", "feinstaub", "luftdaten"]
+  source: "Plantower PMS5003 Series Data Manual V2.3, Fig. 2 and Pin Definition p. 4"
+  shape: {type: "board", connector: "none", bottom: ["8", "7", "6", "5", "4", "3", "2", "1", null, null, null, null, null, null, null, null, null]}
+  specs:
+    - {param: "type", text: {en: "PM1.0 / PM2.5 / PM10", de: "PM1.0 / PM2.5 / PM10"}}
+    - {param: "interface", text: {en: "UART · 3.3 V", de: "UART · 3,3 V"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "SET", function: {en: "Sleep control, active low", de: "Ruhemodus, Low-aktiv"}, type: "signal"}
+    - {number: "4", name: "RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "5", name: "TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "6", name: "/RESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: isd1820_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ISD1820 · Voice recorder", da: "ISD1820 · Voice recorder", de: "ISD1820 · Sprachrecorder", el: "ISD1820 · Voice recorder", en: "ISD1820 · Voice recorder", es: "ISD1820 · Voice recorder", fr: "ISD1820 · Voice recorder", hi: "ISD1820 · Voice recorder", it: "ISD1820 · Voice recorder", ja: "ISD1820 · Voice recorder", nl: "ISD1820 · Voice recorder", "no": "ISD1820 · Voice recorder", pl: "ISD1820 · Voice recorder", pt: "ISD1820 · Voice recorder", sv: "ISD1820 · Voice recorder", zh: "ISD1820 · Voice recorder"}
+  doc: {en: "Blue voice recorder board, with the three buttons at the bottom. P1 is on the right, with VCC at the top. A and B label the two speaker terminals at the left.", de: "Blaue Sprachrecorder-Platine mit drei Tasten unten. P1 sitzt rechts, VCC liegt oben. A und B kennzeichnen die zwei Lautsprecherklemmen links."}
+  notes: {en: "The loudspeaker connects across both outputs. Neither terminal is ground. PLAYE starts playback on an edge, PLAYL follows the level.", de: "Der Lautsprecher liegt zwischen beiden Ausgängen. Keine der Klemmen ist Masse. PLAYE startet bei einer Flanke, PLAYL folgt dem Pegel."}
+  tags: ["isd1820_module", "isd1820", "isd1820p", "chipcorder", "nuvoton", "voice recorder", "sprachaufnahme"]
+  source: "EIModule ISD1820 Module Manual, §2 P1 schematic and board photo · ISD1820 Voice Record Module guide"
+  shape: {type: "board", connector: "none", left: [null, null, "A", "B", null], inner: [{label: "P1", rows: [{pins: ["1", "2"]}, {pins: ["3", "4"]}, {pins: ["5", "6"]}, {pins: ["7", "8"]}, {pins: ["9", "10"]}]}]}
+  specs:
+    - {param: "type", text: {en: "ISD1820P · 2 × 5", de: "ISD1820P · 2 × 5"}}
+    - {param: "interface", text: {en: "REC / PLAYE / PLAYL", de: "REC / PLAYE / PLAYL"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "LED", function: {en: "Recording indicator output", de: "Anzeigeausgang für die Aufnahme"}, type: "signal"}
+    - {number: "4", name: "REC", function: {en: "Record while high", de: "Aufnahme bei High"}, type: "signal"}
+    - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "PLAYE", function: {en: "Start playback on rising edge", de: "Wiedergabe bei steigender Flanke starten"}, type: "signal"}
+    - {number: "7", name: "FT", function: {en: "Microphone feed-through control", de: "Mikrofonsignal durchschalten"}, type: "signal"}
+    - {number: "8", name: "PLAYL", function: {en: "Play while high", de: "Wiedergabe bei High"}, type: "signal"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A", name: "SPK_A", function: {en: "Bridge amplifier output to loudspeaker", de: "Brückenausgang zum Lautsprecher"}, type: "signal"}
+    - {number: "B", name: "SPK_B", function: {en: "Bridge amplifier output to loudspeaker", de: "Brückenausgang zum Lautsprecher"}, type: "signal"}
+
+- id: ttp223_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "TTP223B · Touch", da: "TTP223B · Touch", de: "TTP223B · Touch", el: "TTP223B · Touch", en: "TTP223B · Touch", es: "TTP223B · Touch", fr: "TTP223B · Touch", hi: "TTP223B · Touch", it: "TTP223B · Touch", ja: "TTP223B · Touch", nl: "TTP223B · Touch", "no": "TTP223B · Touch", pl: "TTP223B · Touch", pt: "TTP223B · Touch", sv: "TTP223B · Touch", zh: "TTP223B · Touch"}
+  doc: {en: "Red single-channel capacitive touch board. Component side with the three holes on the left and option pads A and B beside them.", de: "Rotes kapazitives Ein-Kanal-Touchmodul. Bauteilseite mit den drei Bohrungen links und den Lötbrücken A und B daneben."}
+  notes: {en: "The middle pad marked I/O is an output. A changes its active level and B selects momentary or toggle operation. The touch electrode is on the other side.", de: "Das mittlere Pad I/O ist ein Ausgang. A ändert den aktiven Pegel und B wählt Tast- oder Umschaltbetrieb. Die Berührungsfläche liegt auf der Rückseite."}
+  tags: ["ttp223_module", "ttp223", "ttp223b", "ttp223-ba6", "tontouch", "capacitive", "touch sensor", "taster"]
+  source: "TTP223B 1-Touch Capacitive Sensor Module, Mechanical Dimension and Schematic pp. 2–3"
+  shape: {type: "board", connector: "none", left: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "14.7 × 11 mm", de: "14,7 × 11 mm"}}
+    - {param: "interface", text: {en: "Digital OUT", de: "Digital OUT"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "I/O", function: {en: "Logic output from the touch sensor", de: "Logikausgang des Berührungssensors"}, type: "signal"}
+    - {number: "3", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}

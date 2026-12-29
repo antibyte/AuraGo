@@ -1,0 +1,257 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: esp32_h2_devkitm_1
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Espressif ESP32-H2-DevKitM-1", da: "Espressif ESP32-H2-DevKitM-1", de: "Espressif ESP32-H2-DevKitM-1", el: "Espressif ESP32-H2-DevKitM-1", en: "Espressif ESP32-H2-DevKitM-1", es: "Espressif ESP32-H2-DevKitM-1", fr: "Espressif ESP32-H2-DevKitM-1", hi: "Espressif ESP32-H2-DevKitM-1", it: "Espressif ESP32-H2-DevKitM-1", ja: "Espressif ESP32-H2-DevKitM-1", nl: "Espressif ESP32-H2-DevKitM-1", "no": "Espressif ESP32-H2-DevKitM-1", pl: "Espressif ESP32-H2-DevKitM-1", pt: "Espressif ESP32-H2-DevKitM-1", sv: "Espressif ESP32-H2-DevKitM-1", zh: "Espressif ESP32-H2-DevKitM-1"}
+  doc: {en: "Expansion headers of the RISC-V development kit for Thread and Zigbee. With both USB-C ports facing down, J1 is on the left and J3 on the right.", de: "Erweiterungsleisten des RISC-V-Entwicklungsboards für Thread und Zigbee. Bei unten liegenden USB-C-Buchsen ist J1 links und J3 rechts."}
+  notes: {en: "The first digit denotes the header. IO13 and IO14 are used by the low-frequency crystal in the default configuration. IO8 also drives the RGB LED.", de: "Die erste Ziffer steht für die Leiste. IO13 und IO14 sind ab Werk mit dem Uhrenquarz belegt. IO8 steuert auch die RGB-LED."}
+  tags: ["esp32_h2_devkitm_1", "esp32-h2", "h2 mini", "espressif", "matter", "thread", "zigbee", "ble", "risc-v", "devkit"]
+  source: "Espressif, ESP32-H2-DevKitM-1 User Guide, Header Block J1 and J3"
+  shape: {type: "board", connector: "bottom", left: ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15"], right: ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]}
+  specs:
+    - {param: "type", text: {en: "ESP32-H2-MINI-1", de: "ESP32-H2-MINI-1"}}
+    - {param: "interface", text: {en: "802.15.4 / BLE / USB", de: "802.15.4 / BLE / USB"}}
+  pins:
+    - {number: "1.1", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "1.2", name: "RST", function: {en: "ESP32 chip enable and reset", de: "Chipfreigabe und Reset des ESP32"}, type: "signal"}
+    - {number: "1.3", name: "GPIO0", function: {en: "Digital I/O 0", de: "Digitaler Ein- und Ausgang 0"}, type: "io"}
+    - {number: "1.4", name: "GPIO1", function: {en: "Digital I/O 1", de: "Digitaler Ein- und Ausgang 1"}, type: "io"}
+    - {number: "1.5", name: "GPIO2", function: {en: "Digital I/O 2", de: "Digitaler Ein- und Ausgang 2"}, type: "io"}
+    - {number: "1.6", name: "GPIO3", function: {en: "Digital I/O 3", de: "Digitaler Ein- und Ausgang 3"}, type: "io"}
+    - {number: "1.7", name: "IO13/XTAL+", function: {en: "32.768 kHz crystal, GPIO unavailable with the crystal fitted", de: "32,768-kHz-Quarz, GPIO bei bestücktem Quarz nicht verfügbar"}, type: "signal"}
+    - {number: "1.8", name: "IO14/XTAL-", function: {en: "32.768 kHz crystal, GPIO unavailable with the crystal fitted", de: "32,768-kHz-Quarz, GPIO bei bestücktem Quarz nicht verfügbar"}, type: "signal"}
+    - {number: "1.9", name: "GPIO4", function: {en: "Digital I/O 4", de: "Digitaler Ein- und Ausgang 4"}, type: "io"}
+    - {number: "1.10", name: "GPIO5", function: {en: "Digital I/O 5", de: "Digitaler Ein- und Ausgang 5"}, type: "io"}
+    - {number: "1.11", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "1.12", name: "VBAT", function: {en: "Battery supply", de: "Batterieversorgung"}, type: "power"}
+    - {number: "1.13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "1.14", name: "+5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "1.15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3.1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3.2", name: "IO24/TX", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "3.3", name: "IO23/RX", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "3.4", name: "GPIO10", function: {en: "Digital I/O 10", de: "Digitaler Ein- und Ausgang 10"}, type: "io"}
+    - {number: "3.5", name: "GPIO11", function: {en: "Digital I/O 11", de: "Digitaler Ein- und Ausgang 11"}, type: "io"}
+    - {number: "3.6", name: "GPIO25", function: {en: "Digital I/O 25", de: "Digitaler Ein- und Ausgang 25"}, type: "io"}
+    - {number: "3.7", name: "GPIO12", function: {en: "Digital I/O 12", de: "Digitaler Ein- und Ausgang 12"}, type: "io"}
+    - {number: "3.8", name: "IO8/RGB", function: {en: "On-board LED and GPIO", de: "LED auf der Platine und GPIO"}, type: "io"}
+    - {number: "3.9", name: "GPIO22", function: {en: "Digital I/O 22", de: "Digitaler Ein- und Ausgang 22"}, type: "io"}
+    - {number: "3.10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3.11", name: "IO9/BOOT", function: {en: "Boot strap and button input", de: "Startkonfiguration und Tasteneingang"}, type: "io"}
+    - {number: "3.12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3.13", name: "IO27/D+", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "3.14", name: "IO26/D-", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "3.15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: esp32_p4_function_ev
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Espressif ESP32-P4-Function-EV-Board · J1", da: "Espressif ESP32-P4-Function-EV-Board · J1", de: "Espressif ESP32-P4-Function-EV-Board · J1", el: "Espressif ESP32-P4-Function-EV-Board · J1", en: "Espressif ESP32-P4-Function-EV-Board · J1", es: "Espressif ESP32-P4-Function-EV-Board · J1", fr: "Espressif ESP32-P4-Function-EV-Board · J1", hi: "Espressif ESP32-P4-Function-EV-Board · J1", it: "Espressif ESP32-P4-Function-EV-Board · J1", ja: "Espressif ESP32-P4-Function-EV-Board · J1", nl: "Espressif ESP32-P4-Function-EV-Board · J1", "no": "Espressif ESP32-P4-Function-EV-Board · J1", pl: "Espressif ESP32-P4-Function-EV-Board · J1", pt: "Espressif ESP32-P4-Function-EV-Board · J1", sv: "Espressif ESP32-P4-Function-EV-Board · J1", zh: "Espressif ESP32-P4-Function-EV-Board · J1"}
+  doc: {en: "Expansion header on the upper edge of the original ESP32-P4 evaluation board. Viewed from above with the Ethernet port at lower right, pin 1 is at lower left on J1.", de: "Erweiterungsleiste an der Oberkante des ursprünglichen ESP32-P4-Evaluierungsboards. Bei Ethernet unten rechts liegt Pin 1 links unten an J1."}
+  notes: {en: "The unpopulated links for IO1, IO0 and IO45 are marked NC. The two rows run from left to right with even pin numbers at the outside edge.", de: "Die ab Werk offenen Verbindungen für IO1, IO0 und IO45 sind mit NC markiert. Beide Reihen laufen von links nach rechts, gerade Nummern liegen am Platinenrand."}
+  tags: ["esp32_p4_function_ev", "esp32-p4", "ev board", "espressif", "p4 function", "risc-v", "mipi", "csi", "dsi", "j1"]
+  source: "Espressif, ESP32-P4-Function-EV-Board v1.5.2, J1 header and annotated assembly drawing"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "square", drawn: "plug", rows: [{pins: ["2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24", "26", "28", "30", "32", "34", "36", "38", "40"]}, {pins: ["1", "3", "5", "7", "9", "11", "13", "15", "17", "19", "21", "23", "25", "27", "29", "31", "33", "35", "37", "39"]}]}
+  specs:
+    - {param: "type", text: {en: "v1.5.2 · J1", de: "v1.5.2 · J1"}}
+    - {param: "interface", text: {en: "GPIO · 2 × 20", de: "GPIO · 2 × 20"}}
+  pins:
+    - {number: "1", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "2", name: "5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "3", name: "GPIO7", function: {en: "Digital I/O 7", de: "Digitaler Ein- und Ausgang 7"}, type: "io"}
+    - {number: "4", name: "5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "5", name: "GPIO8", function: {en: "Digital I/O 8", de: "Digitaler Ein- und Ausgang 8"}, type: "io"}
+    - {number: "6", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "7", name: "GPIO23", function: {en: "Digital I/O 23", de: "Digitaler Ein- und Ausgang 23"}, type: "io"}
+    - {number: "8", name: "GPIO37", function: {en: "Digital I/O 37", de: "Digitaler Ein- und Ausgang 37"}, type: "io"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "GPIO38", function: {en: "Digital I/O 38", de: "Digitaler Ein- und Ausgang 38"}, type: "io"}
+    - {number: "11", name: "GPIO21", function: {en: "Digital I/O 21", de: "Digitaler Ein- und Ausgang 21"}, type: "io"}
+    - {number: "12", name: "GPIO22", function: {en: "Digital I/O 22", de: "Digitaler Ein- und Ausgang 22"}, type: "io"}
+    - {number: "13", name: "GPIO20", function: {en: "Digital I/O 20", de: "Digitaler Ein- und Ausgang 20"}, type: "io"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "GPIO6", function: {en: "Digital I/O 6", de: "Digitaler Ein- und Ausgang 6"}, type: "io"}
+    - {number: "16", name: "GPIO5", function: {en: "Digital I/O 5", de: "Digitaler Ein- und Ausgang 5"}, type: "io"}
+    - {number: "17", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "18", name: "GPIO4", function: {en: "Digital I/O 4", de: "Digitaler Ein- und Ausgang 4"}, type: "io"}
+    - {number: "19", name: "GPIO3", function: {en: "Digital I/O 3", de: "Digitaler Ein- und Ausgang 3"}, type: "io"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "GPIO2", function: {en: "Digital I/O 2", de: "Digitaler Ein- und Ausgang 2"}, type: "io"}
+    - {number: "22", name: "NC/IO1", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "23", name: "NC/IO0", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "24", name: "GPIO36", function: {en: "Digital I/O 36", de: "Digitaler Ein- und Ausgang 36"}, type: "io"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "GPIO32", function: {en: "Digital I/O 32", de: "Digitaler Ein- und Ausgang 32"}, type: "io"}
+    - {number: "27", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "28", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "29", name: "GPIO33", function: {en: "Digital I/O 33", de: "Digitaler Ein- und Ausgang 33"}, type: "io"}
+    - {number: "30", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "31", name: "GPIO26", function: {en: "Digital I/O 26", de: "Digitaler Ein- und Ausgang 26"}, type: "io"}
+    - {number: "32", name: "GPIO54", function: {en: "Digital I/O 54", de: "Digitaler Ein- und Ausgang 54"}, type: "io"}
+    - {number: "33", name: "GPIO48", function: {en: "Digital I/O 48", de: "Digitaler Ein- und Ausgang 48"}, type: "io"}
+    - {number: "34", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "35", name: "GPIO53", function: {en: "Digital I/O 53", de: "Digitaler Ein- und Ausgang 53"}, type: "io"}
+    - {number: "36", name: "GPIO46", function: {en: "Digital I/O 46", de: "Digitaler Ein- und Ausgang 46"}, type: "io"}
+    - {number: "37", name: "GPIO47", function: {en: "Digital I/O 47", de: "Digitaler Ein- und Ausgang 47"}, type: "io"}
+    - {number: "38", name: "GPIO27", function: {en: "Digital I/O 27", de: "Digitaler Ein- und Ausgang 27"}, type: "io"}
+    - {number: "39", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "40", name: "NC/IO45", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: milkv_duo
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Milk-V Duo · CV1800B", da: "Milk-V Duo · CV1800B", de: "Milk-V Duo · CV1800B", el: "Milk-V Duo · CV1800B", en: "Milk-V Duo · CV1800B", es: "Milk-V Duo · CV1800B", fr: "Milk-V Duo · CV1800B", hi: "Milk-V Duo · CV1800B", it: "Milk-V Duo · CV1800B", ja: "Milk-V Duo · CV1800B", nl: "Milk-V Duo · CV1800B", "no": "Milk-V Duo · CV1800B", pl: "Milk-V Duo · CV1800B", pt: "Milk-V Duo · CV1800B", sv: "Milk-V Duo · CV1800B", zh: "Milk-V Duo · CV1800B"}
+  doc: {en: "Edge pads of the original Linux Duo. With USB-C at the top, pin 1 is upper left and pin 40 upper right.", de: "Randkontakte des ursprünglichen Linux-Boards Duo. Bei USB-C oben liegt Pin 1 oben links und Pin 40 oben rechts."}
+  notes: {en: "GP numbers are the board labels. GP26 and GP27 use a 1.8 V ADC domain. Pads 34 and 35 have no signal assigned in the pin map.", de: "Die GP-Nummern entsprechen dem Platinenaufdruck. GP26 und GP27 liegen im 1,8-V-ADC-Bereich. Den Pads 34 und 35 ist im Belegungsplan kein Signal zugewiesen."}
+  tags: ["milkv_duo", "milk-v", "milk v duo", "milkv", "cv1800b", "risc-v", "linux", "pico"]
+  source: "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+  shape: {type: "board", connector: "top", left: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"], right: ["40", "39", "38", "37", "36", "35", "34", "33", "32", "31", "30", "29", "28", "27", "26", "25", "24", "23", "22", "21"]}
+  specs:
+    - {param: "type", text: {en: "CV1800B · 64 MB", de: "CV1800B · 64 MB"}}
+    - {param: "interface", text: {en: "GPIO / ADC / UART", de: "GPIO / ADC / UART"}}
+  pins:
+    - {number: "1", name: "GP0", function: {en: "Board GPIO 0", de: "GPIO 0 der Platine"}, type: "io"}
+    - {number: "2", name: "GP1", function: {en: "Board GPIO 1", de: "GPIO 1 der Platine"}, type: "io"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GP2", function: {en: "Board GPIO 2", de: "GPIO 2 der Platine"}, type: "io"}
+    - {number: "5", name: "GP3", function: {en: "Board GPIO 3", de: "GPIO 3 der Platine"}, type: "io"}
+    - {number: "6", name: "GP4", function: {en: "Board GPIO 4", de: "GPIO 4 der Platine"}, type: "io"}
+    - {number: "7", name: "GP5", function: {en: "Board GPIO 5", de: "GPIO 5 der Platine"}, type: "io"}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "GP6", function: {en: "Board GPIO 6", de: "GPIO 6 der Platine"}, type: "io"}
+    - {number: "10", name: "GP7", function: {en: "Board GPIO 7", de: "GPIO 7 der Platine"}, type: "io"}
+    - {number: "11", name: "GP8", function: {en: "Board GPIO 8", de: "GPIO 8 der Platine"}, type: "io"}
+    - {number: "12", name: "GP9", function: {en: "Board GPIO 9", de: "GPIO 9 der Platine"}, type: "io"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "GP10", function: {en: "Board GPIO 10", de: "GPIO 10 der Platine"}, type: "io"}
+    - {number: "15", name: "GP11", function: {en: "Board GPIO 11", de: "GPIO 11 der Platine"}, type: "io"}
+    - {number: "16", name: "GP12", function: {en: "Board GPIO 12", de: "GPIO 12 der Platine"}, type: "io"}
+    - {number: "17", name: "GP13", function: {en: "Board GPIO 13", de: "GPIO 13 der Platine"}, type: "io"}
+    - {number: "18", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "19", name: "GP14", function: {en: "Board GPIO 14", de: "GPIO 14 der Platine"}, type: "io"}
+    - {number: "20", name: "GP15", function: {en: "Board GPIO 15", de: "GPIO 15 der Platine"}, type: "io"}
+    - {number: "21", name: "GP16", function: {en: "Board GPIO 16", de: "GPIO 16 der Platine"}, type: "io"}
+    - {number: "22", name: "GP17", function: {en: "Board GPIO 17", de: "GPIO 17 der Platine"}, type: "io"}
+    - {number: "23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "24", name: "GP18", function: {en: "Board GPIO 18", de: "GPIO 18 der Platine"}, type: "io"}
+    - {number: "25", name: "GP19", function: {en: "Board GPIO 19", de: "GPIO 19 der Platine"}, type: "io"}
+    - {number: "26", name: "GP20", function: {en: "Board GPIO 20", de: "GPIO 20 der Platine"}, type: "io"}
+    - {number: "27", name: "GP21", function: {en: "Board GPIO 21", de: "GPIO 21 der Platine"}, type: "io"}
+    - {number: "28", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "29", name: "GP22", function: {en: "Board GPIO 22", de: "GPIO 22 der Platine"}, type: "io"}
+    - {number: "30", name: "RUN", function: {en: "Processor reset and run control", de: "Reset und Startfreigabe des Prozessors"}, type: "signal"}
+    - {number: "31", name: "GP26/ADC1", function: {en: "Analogue input, 1.8 V domain", de: "Analogeingang der 1,8-V-Domäne"}, type: "signal"}
+    - {number: "32", name: "GP27/ADC2", function: {en: "Analogue input, 1.8 V domain", de: "Analogeingang der 1,8-V-Domäne"}, type: "signal"}
+    - {number: "33", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "34", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "35", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "36", name: "3V3_OUT", function: {en: "Regulated 3.3 V output", de: "Geregelter 3,3-V-Ausgang"}, type: "power"}
+    - {number: "37", name: "3V3_EN", function: {en: "Regulator enable", de: "Freigabe des Spannungsreglers"}, type: "signal"}
+    - {number: "38", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "39", name: "VSYS", function: {en: "System power rail", de: "Systemversorgung"}, type: "power"}
+    - {number: "40", name: "VBUS", function: {en: "USB bus supply", de: "USB-Busversorgung"}, type: "power"}
+
+- id: nrf52840_dongle
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Nordic nRF52840 Dongle · PCA10059", da: "Nordic nRF52840 Dongle · PCA10059", de: "Nordic nRF52840 Dongle · PCA10059", el: "Nordic nRF52840 Dongle · PCA10059", en: "Nordic nRF52840 Dongle · PCA10059", es: "Nordic nRF52840 Dongle · PCA10059", fr: "Nordic nRF52840 Dongle · PCA10059", hi: "Nordic nRF52840 Dongle · PCA10059", it: "Nordic nRF52840 Dongle · PCA10059", ja: "Nordic nRF52840 Dongle · PCA10059", nl: "Nordic nRF52840 Dongle · PCA10059", "no": "Nordic nRF52840 Dongle · PCA10059", pl: "Nordic nRF52840 Dongle · PCA10059", pt: "Nordic nRF52840 Dongle · PCA10059", sv: "Nordic nRF52840 Dongle · PCA10059", zh: "Nordic nRF52840 Dongle · PCA10059"}
+  doc: {en: "Castellated GPIO, supply and debug pads with the antenna on the left and USB contacts on the right. T marks the upper edge and B the lower edge, both left to right.", de: "Halbbohrungen für GPIO, Versorgung und Debug bei Antenne links und USB-Kontakten rechts. T bezeichnet die obere, B die untere Kante, jeweils von links nach rechts."}
+  notes: {en: "The two SWD contacts sit on the narrower USB neck. VDD OUT is a regulated output in the default USB-powered configuration.", de: "Die beiden SWD-Kontakte sitzen am schmalen USB-Hals. VDD OUT ist bei werkseitiger USB-Versorgung ein geregelter Ausgang."}
+  tags: ["nrf52840_dongle", "nordic", "nrf52840", "pca10059", "bluetooth", "thread", "ble", "zigbee", "dongle", "swd"]
+  source: "Nordic Semiconductor, nRF52840 Dongle User Guide v1.1, §6.3 Fig. 6"
+  shape: {type: "board", connector: "right", top: ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", null, "T11"], bottom: ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", null, "B11"]}
+  specs:
+    - {param: "type", text: {en: "PCA10059", de: "PCA10059"}}
+    - {param: "interface", text: {en: "BLE / 802.15.4 / USB", de: "BLE / 802.15.4 / USB"}}
+  pins:
+    - {number: "T1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "T2", name: "P0.10", function: {en: "Port 0, GPIO 10", de: "Port 0, GPIO 10"}, type: "io"}
+    - {number: "T3", name: "P0.09", function: {en: "Port 0, GPIO 9", de: "Port 0, GPIO 9"}, type: "io"}
+    - {number: "T4", name: "P1.00", function: {en: "Port 1, GPIO 0", de: "Port 1, GPIO 0"}, type: "io"}
+    - {number: "T5", name: "P0.24", function: {en: "Port 0, GPIO 24", de: "Port 0, GPIO 24"}, type: "io"}
+    - {number: "T6", name: "P0.22", function: {en: "Port 0, GPIO 22", de: "Port 0, GPIO 22"}, type: "io"}
+    - {number: "T7", name: "P0.20", function: {en: "Port 0, GPIO 20", de: "Port 0, GPIO 20"}, type: "io"}
+    - {number: "T8", name: "P0.17", function: {en: "Port 0, GPIO 17", de: "Port 0, GPIO 17"}, type: "io"}
+    - {number: "T9", name: "P0.15", function: {en: "Port 0, GPIO 15", de: "Port 0, GPIO 15"}, type: "io"}
+    - {number: "T10", name: "P0.13", function: {en: "Port 0, GPIO 13", de: "Port 0, GPIO 13"}, type: "io"}
+    - {number: "T11", name: "SWDIO", function: {en: "Serial Wire Debug data", de: "Daten der SWD-Schnittstelle"}, type: "data"}
+    - {number: "B1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B2", name: "P1.10", function: {en: "Port 1, GPIO 10", de: "Port 1, GPIO 10"}, type: "io"}
+    - {number: "B3", name: "P1.13", function: {en: "Port 1, GPIO 13", de: "Port 1, GPIO 13"}, type: "io"}
+    - {number: "B4", name: "P1.15", function: {en: "Port 1, GPIO 15", de: "Port 1, GPIO 15"}, type: "io"}
+    - {number: "B5", name: "P0.02", function: {en: "Port 0, GPIO 2", de: "Port 0, GPIO 2"}, type: "io"}
+    - {number: "B6", name: "P0.29", function: {en: "Port 0, GPIO 29", de: "Port 0, GPIO 29"}, type: "io"}
+    - {number: "B7", name: "P0.31", function: {en: "Port 0, GPIO 31", de: "Port 0, GPIO 31"}, type: "io"}
+    - {number: "B8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "B9", name: "VDD_OUT", function: {en: "Output of the on-board regulator in the factory configuration", de: "Ausgang des internen Reglers bei Werksbestückung"}, type: "power"}
+    - {number: "B10", name: "VBUS", function: {en: "USB bus supply", de: "USB-Busversorgung"}, type: "power"}
+    - {number: "B11", name: "SWCLK", function: {en: "Serial Wire Debug clock", de: "Takt der SWD-Schnittstelle"}, type: "signal"}
+
+- id: tang_nano_9k
+  kind: pinout
+  category: pinouts
+  group: boards
+  name: {cs: "Sipeed Tang Nano 9K", da: "Sipeed Tang Nano 9K", de: "Sipeed Tang Nano 9K", el: "Sipeed Tang Nano 9K", en: "Sipeed Tang Nano 9K", es: "Sipeed Tang Nano 9K", fr: "Sipeed Tang Nano 9K", hi: "Sipeed Tang Nano 9K", it: "Sipeed Tang Nano 9K", ja: "Sipeed Tang Nano 9K", nl: "Sipeed Tang Nano 9K", "no": "Sipeed Tang Nano 9K", pl: "Sipeed Tang Nano 9K", pt: "Sipeed Tang Nano 9K", sv: "Sipeed Tang Nano 9K", zh: "Sipeed Tang Nano 9K"}
+  doc: {en: "FPGA board with USB-C at the top and HDMI at the bottom. J5 runs down the left and J6 down the right. The signal number identifies the FPGA package pin.", de: "FPGA-Board mit USB-C oben und HDMI unten. J5 verläuft links und J6 rechts von oben nach unten. Die Signalnummer bezeichnet den Gehäusepin des FPGA."}
+  notes: {en: "J6.2 through J6.9 use 1.8 V I/O. Other signal pads use 3.3 V. The 5 V contact is a supply. Display and card signals are shared.", de: "J6.2 bis J6.9 nutzen 1,8-V-Logik. Die übrigen Signalpads arbeiten mit 3,3 V. Der 5-V-Kontakt dient der Versorgung. Display und Karte nutzen einige Leitungen mit."}
+  tags: ["tang_nano_9k", "sipeed", "tang nano 9k", "gw1nr", "gw1nr-9", "gowin", "fpga", "hdmi"]
+  source: "Sipeed Tang Nano 9K schematic 3672, sheet 2 J5/J6 · Sipeed Wiki · KMUTNB connector map"
+  shape: {type: "board", connector: "top", left: ["5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8", "5.9", "5.10", "5.11", "5.12", "5.13", "5.14", "5.15", "5.16", "5.17", "5.18", "5.19", "5.20", "5.21", "5.22", "5.23", "5.24"], right: ["6.1", "6.2", "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "6.9", "6.10", "6.11", "6.12", "6.13", "6.14", "6.15", "6.16", "6.17", "6.18", "6.19", "6.20", "6.21", "6.22", "6.23", "6.24"]}
+  specs:
+    - {param: "type", text: {en: "GW1NR-9 · 3672", de: "GW1NR-9 · 3672"}}
+    - {param: "interface", text: {en: "J5 / J6 · 2 × 24", de: "J5 / J6 · 2 × 24"}}
+  pins:
+    - {number: "5.1", name: "38/SD_CS", function: {en: "FPGA I/O shared with microSD, 3.3 V", de: "FPGA-E/A, gemeinsam mit microSD, 3,3 V"}, type: "io"}
+    - {number: "5.2", name: "37/SD_MOSI", function: {en: "FPGA I/O shared with microSD, 3.3 V", de: "FPGA-E/A, gemeinsam mit microSD, 3,3 V"}, type: "io"}
+    - {number: "5.3", name: "36/SD_SCK", function: {en: "FPGA I/O shared with microSD, 3.3 V", de: "FPGA-E/A, gemeinsam mit microSD, 3,3 V"}, type: "io"}
+    - {number: "5.4", name: "39/SD_MISO", function: {en: "FPGA I/O shared with microSD, 3.3 V", de: "FPGA-E/A, gemeinsam mit microSD, 3,3 V"}, type: "io"}
+    - {number: "5.5", name: "25", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.6", name: "26", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.7", name: "27", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.8", name: "28", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.9", name: "29", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.10", name: "30", function: {en: "FPGA I/O, 3.3 V", de: "FPGA-E/A, 3,3 V"}, type: "io"}
+    - {number: "5.11", name: "33/DE", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.12", name: "34/VS", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.13", name: "40/HS", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.14", name: "35/CLK", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.15", name: "41/B7", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.16", name: "42/B6", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.17", name: "51/B5", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.18", name: "53/B4", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.19", name: "54/B3", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.20", name: "55/G7", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.21", name: "56/G6", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.22", name: "57/G5", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "5.23", name: "68/CK-", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "5.24", name: "69/CK+", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.1", name: "63/INIT", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.2", name: "86/BL/1V8", function: {en: "FPGA I/O shared with the display, 1.8 V", de: "FPGA-E/A, gemeinsam mit dem Display, 1,8 V"}, type: "io"}
+    - {number: "6.3", name: "85/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.4", name: "84/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.5", name: "83/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.6", name: "82/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.7", name: "81/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.8", name: "80/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.9", name: "79/1V8", function: {en: "FPGA I/O, 1.8 V", de: "FPGA-E/A, 1,8 V"}, type: "io"}
+    - {number: "6.10", name: "77/MOSI", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.11", name: "76/SCK", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.12", name: "75/D2+", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.13", name: "74/D2-", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.14", name: "73/D1+", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.15", name: "72/D1-", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.16", name: "71/D0+", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.17", name: "70/D0-", function: {en: "FPGA I/O shared with HDMI, 3.3 V", de: "FPGA-E/A, gemeinsam mit HDMI, 3,3 V"}, type: "io"}
+    - {number: "6.18", name: "5V", function: {en: "+5 V supply", de: "+5-V-Versorgung"}, type: "power"}
+    - {number: "6.19", name: "48/LCD_CS", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.20", name: "49/LCD_RS", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.21", name: "31/INIT", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.22", name: "32/INIT", function: {en: "FPGA I/O shared with the display, 3.3 V", de: "FPGA-E/A, gemeinsam mit dem Display, 3,3 V"}, type: "io"}
+    - {number: "6.23", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6.24", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}

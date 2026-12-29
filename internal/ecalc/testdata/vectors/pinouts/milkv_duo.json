@@ -1,0 +1,90 @@
+{
+  "pinout": "milkv_duo",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 23,
+        "ground": 8,
+        "signal": 4,
+        "nc": 2,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GP0",
+          "type": "io",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "11",
+          "name": "GP8",
+          "type": "io",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "20",
+          "name": "GP15",
+          "type": "io",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "21",
+          "name": "GP16",
+          "type": "io",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "30",
+          "name": "RUN",
+          "type": "signal",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "31",
+          "name": "GP26/ADC1",
+          "type": "signal",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "34",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "36",
+          "name": "3V3_OUT",
+          "type": "power",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "number": "40",
+          "name": "VBUS",
+          "type": "power",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CV1800B · 64 MB",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        },
+        {
+          "param": "interface",
+          "text": "GPIO / ADC / UART",
+          "ref": "Milk-V Duo hardware reference and Duo Pin Multiplexing, original CV1800B"
+        }
+      ]
+    }
+  ]
+}

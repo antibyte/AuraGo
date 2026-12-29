@@ -1,0 +1,77 @@
+{
+  "pinout": "z80180",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 28,
+        "data": 33,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "2",
+          "name": "XTAL",
+          "type": "signal",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "13",
+          "name": "A0",
+          "type": "data",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "17",
+          "name": "A4",
+          "type": "data",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "33",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "49",
+          "name": "RXA1",
+          "type": "data",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "number": "64",
+          "name": "PHI",
+          "type": "signal",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "Z180",
+          "ref": "Zilog Z80180 Microprocessor Unit PS014004, figure 2 and Pin Descriptions"
+        }
+      ]
+    }
+  ]
+}

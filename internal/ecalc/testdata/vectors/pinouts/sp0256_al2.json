@@ -1,0 +1,83 @@
+{
+  "pinout": "sp0256_al2",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 14,
+        "power": 2,
+        "data": 10
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "2",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "7",
+          "name": "VDD",
+          "type": "power",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "8",
+          "name": "SBY",
+          "type": "signal",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "10",
+          "name": "A8",
+          "type": "data",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "14",
+          "name": "A5",
+          "type": "data",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "15",
+          "name": "A4",
+          "type": "data",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "22",
+          "name": "TEST",
+          "type": "ground",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "number": "28",
+          "name": "OSC2",
+          "type": "signal",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Speech processor",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        },
+        {
+          "param": "interface",
+          "text": "Allophone ROM",
+          "ref": "General Instrument SP0256-AL2, Archer 276-1784, Pin Configuration and Pin Functions"
+        }
+      ]
+    }
+  ]
+}

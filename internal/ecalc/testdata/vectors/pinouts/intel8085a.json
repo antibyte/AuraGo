@@ -1,0 +1,71 @@
+{
+  "pinout": "intel8085a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 20,
+        "data": 18,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "X1",
+          "type": "signal",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "4",
+          "name": "SOD",
+          "type": "data",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "11",
+          "name": "/INTA",
+          "type": "signal",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "21",
+          "name": "A8",
+          "type": "data",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "31",
+          "name": "/WR",
+          "type": "signal",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-85",
+          "ref": "Intel 8085AH data sheet 231718-001, figure 2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "ncr5380",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 18,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D0",
+          "type": "data",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "12",
+          "name": "/SEL",
+          "type": "signal",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "20",
+          "name": "/REQ",
+          "type": "signal",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "21",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "31",
+          "name": "VDD",
+          "type": "power",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "number": "40",
+          "name": "D1",
+          "type": "data",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SCSI controller",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        },
+        {
+          "param": "interface",
+          "text": "SCSI-1",
+          "ref": "NCR 5380 / 53C80 SCSI Interface Chip Design Manual, sections 1 and 4, NCR 5380 DIP"
+        }
+      ]
+    }
+  ]
+}

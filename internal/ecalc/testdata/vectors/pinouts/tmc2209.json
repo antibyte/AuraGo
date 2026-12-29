@@ -1,0 +1,84 @@
+{
+  "pinout": "tmc2209",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 18,
+        "ground": 2,
+        "power": 6,
+        "data": 1,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OB2",
+          "type": "signal",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "6",
+          "name": "VCP",
+          "type": "power",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "8",
+          "name": "5VOUT",
+          "type": "power",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "14",
+          "name": "PDN_UART",
+          "type": "data",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "15",
+          "name": "VCC_IO",
+          "type": "power",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "22",
+          "name": "VS",
+          "type": "power",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "25",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "number": "28",
+          "name": "VS",
+          "type": "power",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "QFN-28 · EP",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        },
+        {
+          "param": "interface",
+          "text": "STEP / DIR / UART",
+          "ref": "Trinamic TMC2209 datasheet, §2 pin assignments pp. 9–10"
+        }
+      ]
+    }
+  ]
+}

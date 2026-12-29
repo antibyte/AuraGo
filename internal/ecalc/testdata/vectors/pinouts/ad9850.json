@@ -1,0 +1,83 @@
+{
+  "pinout": "ad9850",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "ground": 4,
+        "power": 4,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D3",
+          "type": "data",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "5",
+          "name": "DGND",
+          "type": "ground",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "6",
+          "name": "DVDD",
+          "type": "power",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "7",
+          "name": "W_CLK",
+          "type": "signal",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "8",
+          "name": "FQ_UD",
+          "type": "signal",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "14",
+          "name": "QOUT",
+          "type": "signal",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "15",
+          "name": "VINN",
+          "type": "signal",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "22",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "number": "28",
+          "name": "D4",
+          "type": "data",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SSOP-28 · RS-28",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        },
+        {
+          "param": "interface",
+          "text": "DDS · 125 MSPS",
+          "ref": "Analog Devices AD9850, pin configuration and function descriptions"
+        }
+      ]
+    }
+  ]
+}

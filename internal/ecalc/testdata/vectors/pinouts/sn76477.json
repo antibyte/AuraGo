@@ -1,0 +1,70 @@
+{
+  "pinout": "sn76477",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 25,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ENV1",
+          "type": "signal",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "8",
+          "name": "AD_C",
+          "type": "signal",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "15",
+          "name": "VREG",
+          "type": "power",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "22",
+          "name": "VCO_SEL",
+          "type": "signal",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "number": "28",
+          "name": "ENV2",
+          "type": "signal",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Analogue sound generator",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        },
+        {
+          "param": "interface",
+          "text": "VCO / SLF",
+          "ref": "TI SN76477 Complex Sound Generator, N or NF package, top view"
+        }
+      ]
+    }
+  ]
+}

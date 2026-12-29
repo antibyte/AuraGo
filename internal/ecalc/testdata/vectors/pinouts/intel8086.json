@@ -1,0 +1,293 @@
+{
+  "pinout": "intel8086",
+  "variants": [
+    {
+      "variant": "i8086_min",
+      "counts": {
+        "ground": 2,
+        "data": 20,
+        "signal": 17,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "2",
+          "name": "AD14",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "11",
+          "name": "AD5",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "17",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "21",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "31",
+          "name": "HOLD",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "param": "interface",
+          "text": "x86",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ]
+    },
+    {
+      "variant": "i8086_max",
+      "counts": {
+        "ground": 2,
+        "data": 20,
+        "signal": 17,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "2",
+          "name": "AD14",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "11",
+          "name": "AD5",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "17",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "21",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "31",
+          "name": "/RQ/GT0",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "param": "interface",
+          "text": "x86",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ]
+    },
+    {
+      "variant": "i8088_min",
+      "counts": {
+        "ground": 2,
+        "data": 20,
+        "signal": 17,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "2",
+          "name": "A14",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "11",
+          "name": "AD5",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "17",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "21",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "31",
+          "name": "HOLD",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "param": "interface",
+          "text": "x86",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ]
+    },
+    {
+      "variant": "i8088_max",
+      "counts": {
+        "ground": 2,
+        "data": 20,
+        "signal": 17,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "2",
+          "name": "A14",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "11",
+          "name": "AD5",
+          "type": "data",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "17",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "21",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "31",
+          "name": "/RQ/GT0",
+          "type": "signal",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit processor",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        },
+        {
+          "param": "interface",
+          "text": "x86",
+          "ref": "Intel 8086 Family User’s Manual, 8086 pin configuration and table 4-1. Intel 8088 data sheet 231456-006, fig. 2"
+        }
+      ]
+    }
+  ]
+}

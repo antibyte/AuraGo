@@ -1,0 +1,76 @@
+{
+  "pinout": "ice40up5k",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 7,
+        "io": 36,
+        "signal": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCCIO_2",
+          "type": "power",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "2",
+          "name": "IOB_6A",
+          "type": "io",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "7",
+          "name": "CDONE",
+          "type": "signal",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "13",
+          "name": "IOB_24A",
+          "type": "io",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "24",
+          "name": "VPP_2V5",
+          "type": "power",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "25",
+          "name": "IOT_36B",
+          "type": "io",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "37",
+          "name": "IOT_45A_G1",
+          "type": "io",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "number": "48",
+          "name": "IOB_4A",
+          "type": "io",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "QFN-48 · SG48",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        },
+        {
+          "param": "interface",
+          "text": "SPI / FPGA I/O",
+          "ref": "Lattice iCE40 UltraPlus family datasheet and UltraPlus Breakout Board schematic, iCE40UP5K SG48 p. 27"
+        }
+      ]
+    }
+  ]
+}

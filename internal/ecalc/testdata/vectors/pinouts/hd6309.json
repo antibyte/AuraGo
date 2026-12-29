@@ -1,0 +1,83 @@
+{
+  "pinout": "hd6309",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 14,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "2",
+          "name": "/NMI",
+          "type": "signal",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "8",
+          "name": "A0",
+          "type": "data",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "11",
+          "name": "A3",
+          "type": "data",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "20",
+          "name": "A12",
+          "type": "data",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "21",
+          "name": "A13",
+          "type": "data",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "31",
+          "name": "D0",
+          "type": "data",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "number": "40",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        },
+        {
+          "param": "interface",
+          "text": "6809E",
+          "ref": "Hitachi HD63B09E / HD63C09E, Pin Arrangement, DP-40 top view"
+        }
+      ]
+    }
+  ]
+}

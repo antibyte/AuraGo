@@ -1,0 +1,66 @@
+{
+  "pinout": "mh_z19b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 3,
+        "data": 2,
+        "signal": 2,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Vo",
+          "type": "nc",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "number": "2",
+          "name": "Rx",
+          "type": "data",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "number": "5",
+          "name": "HD",
+          "type": "signal",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "number": "6",
+          "name": "Vin",
+          "type": "power",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "number": "9",
+          "name": "PWM",
+          "type": "signal",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "NDIR · 5 + 4",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        },
+        {
+          "param": "interface",
+          "text": "UART / PWM",
+          "ref": "Winsen MH-Z19B User Manual, Pins connection type, p. 2 · eMariete, solder side and pin diagrams"
+        }
+      ]
+    }
+  ]
+}

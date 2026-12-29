@@ -1,0 +1,342 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: ade1_sbl1
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Mini-Circuits ADE-1+ / SBL-1+", da: "Mini-Circuits ADE-1+ / SBL-1+", de: "Mini-Circuits ADE-1+ / SBL-1+", el: "Mini-Circuits ADE-1+ / SBL-1+", en: "Mini-Circuits ADE-1+ / SBL-1+", es: "Mini-Circuits ADE-1+ / SBL-1+", fr: "Mini-Circuits ADE-1+ / SBL-1+", hi: "Mini-Circuits ADE-1+ / SBL-1+", it: "Mini-Circuits ADE-1+ / SBL-1+", ja: "Mini-Circuits ADE-1+ / SBL-1+", nl: "Mini-Circuits ADE-1+ / SBL-1+", "no": "Mini-Circuits ADE-1+ / SBL-1+", pl: "Mini-Circuits ADE-1+ / SBL-1+", pt: "Mini-Circuits ADE-1+ / SBL-1+", sv: "Mini-Circuits ADE-1+ / SBL-1+", zh: "Mini-Circuits ADE-1+ / SBL-1+"}
+  doc: {en: "Two double-balanced diode mixers. A denotes the surface-mount ADE-1+ and S the through-hole SBL-1+.", de: "Zwei doppelt symmetrische Diodenmischer. A steht für den SMD-Mischer ADE-1+, S für den bedrahteten SBL-1+."}
+  notes: {en: "The dot identifies A1. The M in the SBL marking is above S2. Join S3 and S4 externally for the IF port.", de: "Der Punkt markiert A1. Das M der SBL-Beschriftung steht über S2. Für den ZF-Anschluss S3 und S4 extern verbinden."}
+  tags: ["ade1_sbl1", "mini-circuits", "ade-1", "sbl-1", "ade1", "sbl1", "dbm", "ringmischer", "mixer"]
+  source: "Mini-Circuits ADE-1+ and SBL-1+, outline drawings and pin connections"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["A6", "A5", "A4", null, null, "S2", "S4", "S6", "S8"]}, {pins: ["A1", "A2", "A3", null, null, "S1", "S3", "S5", "S7"]}]}
+  specs:
+    - {param: "type", text: {en: "CD636 / A01", de: "CD636 / A01"}}
+    - {param: "interface", text: {en: "DBM · +7 dBm LO", de: "DBM · +7 dBm LO"}}
+  pins:
+    - {number: "A1", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "A2", name: "IF", function: {en: "Intermediate frequency port", de: "Zwischenfrequenzanschluss"}, type: "signal"}
+    - {number: "A3", name: "RF", function: {en: "Radio frequency port", de: "Hochfrequenzanschluss"}, type: "signal"}
+    - {number: "A4", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "A5", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "A6", name: "LO", function: {en: "Local oscillator drive", de: "Ansteuerung vom Lokaloszillator"}, type: "signal"}
+    - {number: "S1", name: "RF", function: {en: "Radio frequency port", de: "Hochfrequenzanschluss"}, type: "signal"}
+    - {number: "S2", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "S3", name: "IF", function: {en: "Intermediate frequency port", de: "Zwischenfrequenzanschluss"}, type: "signal"}
+    - {number: "S4", name: "IF", function: {en: "Intermediate frequency port", de: "Zwischenfrequenzanschluss"}, type: "signal"}
+    - {number: "S5", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "S6", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "S7", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "S8", name: "LO", function: {en: "Local oscillator drive", de: "Ansteuerung vom Lokaloszillator"}, type: "signal"}
+
+- id: rtl_sdr_v3
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "RTL-SDR Blog V3 · RTL2832U / R820T2", da: "RTL-SDR Blog V3 · RTL2832U / R820T2", de: "RTL-SDR Blog V3 · RTL2832U / R820T2", el: "RTL-SDR Blog V3 · RTL2832U / R820T2", en: "RTL-SDR Blog V3 · RTL2832U / R820T2", es: "RTL-SDR Blog V3 · RTL2832U / R820T2", fr: "RTL-SDR Blog V3 · RTL2832U / R820T2", hi: "RTL-SDR Blog V3 · RTL2832U / R820T2", it: "RTL-SDR Blog V3 · RTL2832U / R820T2", ja: "RTL-SDR Blog V3 · RTL2832U / R820T2", nl: "RTL-SDR Blog V3 · RTL2832U / R820T2", "no": "RTL-SDR Blog V3 · RTL2832U / R820T2", pl: "RTL-SDR Blog V3 · RTL2832U / R820T2", pt: "RTL-SDR Blog V3 · RTL2832U / R820T2", sv: "RTL-SDR Blog V3 · RTL2832U / R820T2", zh: "RTL-SDR Blog V3 · RTL2832U / R820T2"}
+  doc: {en: "External connections of the V3 receiver. With the label upright the SMA antenna socket is at the left and the USB-A plug is at the right.", de: "Außenanschlüsse des V3-Empfängers. Bei lesbarem Aufdruck sitzt links die SMA-Antennenbuchse und rechts der USB-A-Stecker."}
+  notes: {en: "The SMA centre may carry DC when the software bias tee is enabled. Check this before attaching test equipment.", de: "Bei eingeschalteter Phantomspeisung kann am SMA-Innenleiter Gleichspannung anliegen. Vor Anschluss von Messgeräten prüfen."}
+  tags: ["rtl_sdr_v3", "rtl-sdr", "rtlsdr", "rtl2832u", "r820t2", "blog v3", "dvb-t", "sdr stick"]
+  source: "RTL-SDR Blog V3 datasheet, board overview and bias tee"
+  shape: {type: "board", connector: "none", left: ["RF"], right: ["USB"]}
+  specs:
+    - {param: "type", text: {en: "RTL2832U + R820T2", de: "RTL2832U + R820T2"}}
+    - {param: "interface", text: {en: "SMA / USB 2.0", de: "SMA / USB 2.0"}}
+  pins:
+    - {number: "RF", name: "SMA", function: {en: "Antenna input, SMA socket", de: "Antenneneingang, SMA-Buchse"}, type: "signal"}
+    - {number: "USB", name: "USB-A", function: {en: "USB-A host connection for receiver data and power", de: "USB-A-Anschluss für Empfangsdaten und Stromversorgung"}, type: "data"}
+
+- id: hackrf_one
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Great Scott Gadgets · HackRF One", da: "Great Scott Gadgets · HackRF One", de: "Great Scott Gadgets · HackRF One", el: "Great Scott Gadgets · HackRF One", en: "Great Scott Gadgets · HackRF One", es: "Great Scott Gadgets · HackRF One", fr: "Great Scott Gadgets · HackRF One", hi: "Great Scott Gadgets · HackRF One", it: "Great Scott Gadgets · HackRF One", ja: "Great Scott Gadgets · HackRF One", nl: "Great Scott Gadgets · HackRF One", "no": "Great Scott Gadgets · HackRF One", pl: "Great Scott Gadgets · HackRF One", pt: "Great Scott Gadgets · HackRF One", sv: "Great Scott Gadgets · HackRF One", zh: "Great Scott Gadgets · HackRF One"}
+  doc: {en: "External ports of the half-duplex SDR with the antenna at the left. Clock out is closer to USB than clock in.", de: "Außenanschlüsse des Halbduplex-SDR mit Antenne links. Der Taktausgang liegt näher an USB als der Takteingang."}
+  notes: {en: "The two clock ports use a 10 MHz reference. CLKIN expects a 3.3 V square wave. Only P4 is the antenna port.", de: "Die Taktanschlüsse nutzen 10 MHz Referenzfrequenz. CLKIN erwartet ein 3,3-V-Rechtecksignal. Nur P4 ist der Antennenanschluss."}
+  tags: ["hackrf_one", "hackrf", "hackrf one", "sdr", "gnuradio", "clkout", "clkin"]
+  source: "Great Scott Gadgets, HackRF One specifications, external clock interface and PCB P2/P4/P16"
+  shape: {type: "board", connector: "none", left: [null, null, "P4"], right: ["USB", "P2", "P16"]}
+  specs:
+    - {param: "type", text: {en: "HackRF One", de: "HackRF One"}}
+    - {param: "interface", text: {en: "SMA / USB 2.0", de: "SMA / USB 2.0"}}
+  pins:
+    - {number: "P4", name: "ANT", function: {en: "Half-duplex RF input or output, SMA socket", de: "HF-Ein- oder -Ausgang im Halbduplexbetrieb, SMA-Buchse"}, type: "signal"}
+    - {number: "USB", name: "MICRO-B", function: {en: "Micro-USB 2.0 data and power", de: "Micro-USB 2.0 für Daten und Stromversorgung"}, type: "data"}
+    - {number: "P2", name: "CLKOUT", function: {en: "10 MHz clock output for synchronisation", de: "10-MHz-Taktausgang zur Synchronisation"}, type: "signal"}
+    - {number: "P16", name: "CLKIN", function: {en: "External 10 MHz clock input", de: "Externer 10-MHz-Takteingang"}, type: "signal"}
+
+- id: adalm_pluto
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Analog Devices ADALM-PLUTO · PlutoSDR", da: "Analog Devices ADALM-PLUTO · PlutoSDR", de: "Analog Devices ADALM-PLUTO · PlutoSDR", el: "Analog Devices ADALM-PLUTO · PlutoSDR", en: "Analog Devices ADALM-PLUTO · PlutoSDR", es: "Analog Devices ADALM-PLUTO · PlutoSDR", fr: "Analog Devices ADALM-PLUTO · PlutoSDR", hi: "Analog Devices ADALM-PLUTO · PlutoSDR", it: "Analog Devices ADALM-PLUTO · PlutoSDR", ja: "Analog Devices ADALM-PLUTO · PlutoSDR", nl: "Analog Devices ADALM-PLUTO · PlutoSDR", "no": "Analog Devices ADALM-PLUTO · PlutoSDR", pl: "Analog Devices ADALM-PLUTO · PlutoSDR", pt: "Analog Devices ADALM-PLUTO · PlutoSDR", sv: "Analog Devices ADALM-PLUTO · PlutoSDR", zh: "Analog Devices ADALM-PLUTO · PlutoSDR"}
+  doc: {en: "External ports of the enclosed learning module, with the two antenna sockets along the top edge.", de: "Außenanschlüsse des Lernmoduls im Gehäuse mit den beiden Antennenbuchsen entlang der oberen Kante."}
+  notes: {en: "Use the centre Micro-USB connector for data. The socket beside it is a separate power input. This map excludes internal test connectors.", de: "Der mittlere Micro-USB-Anschluss überträgt Daten. Daneben sitzt ein separater Versorgungseingang. Interne Prüfanschlüsse sind hier ausgeklammert."}
+  tags: ["adalm_pluto", "adi", "plutosdr", "adalm pluto", "sdr", "ad9363", "zynq"]
+  source: "Analog Devices, PlutoSDR hardware, Connectors · Software-Defined Radio for Engineers, hardware overview"
+  shape: {type: "board", connector: "none", top: ["TX", null, "RX"], bottom: [null, "USB", "PWR"]}
+  specs:
+    - {param: "type", text: {en: "AD9363 / Zynq", de: "AD9363 / Zynq"}}
+    - {param: "interface", text: {en: "SMA / USB OTG", de: "SMA / USB OTG"}}
+  pins:
+    - {number: "TX", name: "TX", function: {en: "Transmitter output, SMA socket", de: "Sendeausgang, SMA-Buchse"}, type: "signal"}
+    - {number: "RX", name: "RX", function: {en: "Receiver input, SMA socket", de: "Empfangseingang, SMA-Buchse"}, type: "signal"}
+    - {number: "USB", name: "USB_OTG", function: {en: "Micro-USB 2.0 data and power", de: "Micro-USB 2.0 für Daten und Stromversorgung"}, type: "data"}
+    - {number: "PWR", name: "PWR", function: {en: "Auxiliary Micro-USB power only", de: "Zusätzlicher Micro-USB-Anschluss nur zur Stromversorgung"}, type: "power"}
+
+- id: nanovna_h
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "NanoVNA-H · 2.8″", da: "NanoVNA-H · 2.8″", de: "NanoVNA-H · 2,8″", el: "NanoVNA-H · 2.8″", en: "NanoVNA-H · 2.8″", es: "NanoVNA-H · 2.8″", fr: "NanoVNA-H · 2.8″", hi: "NanoVNA-H · 2.8″", it: "NanoVNA-H · 2.8″", ja: "NanoVNA-H · 2.8″", nl: "NanoVNA-H · 2.8″", "no": "NanoVNA-H · 2.8″", pl: "NanoVNA-H · 2.8″", pt: "NanoVNA-H · 2.8″", sv: "NanoVNA-H · 2.8″", zh: "NanoVNA-H · 2.8″"}
+  doc: {en: "External connectors of the H model with display facing up. CH0 is the upper SMA socket and CH1 the lower one.", de: "Außenanschlüsse der H-Version mit Blick auf das Display. CH0 liegt an der oberen SMA-Buchse und CH1 an der unteren."}
+  notes: {en: "Use CH0 for one-port calibration. A transmission measurement runs from CH0 through the device under test to CH1.", de: "Die Eintorkalibrierung erfolgt an CH0. Für die Transmissionsmessung verläuft der Signalweg von CH0 durch den Prüfling zu CH1."}
+  tags: ["nanovna_h", "nanovna", "vna", "s11", "s21", "vektornetzwerkanalysator", "antenne"]
+  source: "NanoVNA project · G. Kraus, NanoVNA-H, ch. 1, equipment and controls"
+  shape: {type: "board", connector: "none", left: ["CH0", null, "CH1"], top: ["USB"]}
+  specs:
+    - {param: "type", text: {en: "VNA · 2 ports", de: "VNA · 2 Ports"}}
+    - {param: "interface", text: {en: "SMA / USB-C", de: "SMA / USB-C"}}
+  pins:
+    - {number: "CH0", name: "CH0/S11", function: {en: "Source and reflection measurement (S11)", de: "Quelle und Reflexionsmessung (S11)"}, type: "signal"}
+    - {number: "CH1", name: "CH1/S21", function: {en: "Transmission measurement input (S21)", de: "Eingang zur Transmissionsmessung (S21)"}, type: "signal"}
+    - {number: "USB", name: "USB-C", function: {en: "USB-C for charging and serial communication", de: "USB-C zum Laden und zur seriellen Kommunikation"}, type: "data"}
+
+- id: tinysa_basic
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "tinySA · Basic", da: "tinySA · Basic", de: "tinySA · Basic", el: "tinySA · Basic", en: "tinySA · Basic", es: "tinySA · Basic", fr: "tinySA · Basic", hi: "tinySA · Basic", it: "tinySA · Basic", ja: "tinySA · Basic", nl: "tinySA · Basic", "no": "tinySA · Basic", pl: "tinySA · Basic", pt: "tinySA · Basic", sv: "tinySA · Basic", zh: "tinySA · Basic"}
+  doc: {en: "Original two-port tinySA. On the display side HIGH is above LOW along the left edge.", de: "Ursprünglicher tinySA mit zwei HF-Anschlüssen. Bei Blick auf das Display liegt links HIGH über LOW."}
+  notes: {en: "The selected mode determines which port is active and whether it is an input or output. The Ultra uses different port labels.", de: "Die Betriebsart bestimmt den aktiven Port und die Signalrichtung. Die Ultra-Version hat andere Anschlussbezeichnungen."}
+  tags: ["tinysa_basic", "tinysa", "tiny sa", "basic", "spectrum analyzer", "hf generator", "emv"]
+  source: "tinySA official specifications · WBØNPN, Tiny Spectrum Analyzer, slide 7 · OV/EDR TinySA description"
+  shape: {type: "board", connector: "none", left: ["HIGH", null, "LOW"], top: ["USB"]}
+  specs:
+    - {param: "type", text: {en: "Spectrum analyser", de: "Spektrumanalysator"}}
+    - {param: "interface", text: {en: "SMA / USB-C", de: "SMA / USB-C"}}
+  pins:
+    - {number: "HIGH", name: "HIGH", function: {en: "High-band input or generator output", de: "Eingang oder Generatorausgang für das obere Band"}, type: "signal"}
+    - {number: "LOW", name: "LOW", function: {en: "Low-band input or generator output", de: "Eingang oder Generatorausgang für das untere Band"}, type: "signal"}
+    - {number: "USB", name: "USB-C", function: {en: "USB-C for charging and serial communication", de: "USB-C zum Laden und zur seriellen Kommunikation"}, type: "data"}
+
+- id: neo_m8n
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "u-blox NEO-M8N", da: "u-blox NEO-M8N", de: "u-blox NEO-M8N", el: "u-blox NEO-M8N", en: "u-blox NEO-M8N", es: "u-blox NEO-M8N", fr: "u-blox NEO-M8N", hi: "u-blox NEO-M8N", it: "u-blox NEO-M8N", ja: "u-blox NEO-M8N", nl: "u-blox NEO-M8N", "no": "u-blox NEO-M8N", pl: "u-blox NEO-M8N", pt: "u-blox NEO-M8N", sv: "u-blox NEO-M8N", zh: "u-blox NEO-M8N"}
+  doc: {en: "Shielded NEO-M8N receiver module. In the manufacturer top view pad 1 is at the lower right.", de: "Abgeschirmtes NEO-M8N-Empfängermodul. In der Hersteller-Draufsicht liegt Pad 1 unten rechts."}
+  notes: {en: "D_SEL high or open enables UART and DDC. Pull it low to use SPI on 18–21. This is the bare module without a carrier board.", de: "D_SEL auf High oder offen wählt UART und DDC. Low schaltet 18–21 auf SPI. Gezeigt ist das Modul ohne Trägerplatine."}
+  tags: ["neo_m8n", "ublox", "neo-m8n", "gps", "glonass", "gnss", "beidou", "galileo"]
+  source: "u-blox NEO-M8, UBX-15031086, section 2.1, NEO-M8N column"
+  shape: {type: "board", connector: "none", left: ["13", "14", "15", "16", "17", null, "18", "19", "20", "21", "22", "23", "24"], right: ["12", "11", "10", "9", "8", null, "7", "6", "5", "4", "3", "2", "1"]}
+  specs:
+    - {param: "type", text: {en: "LCC-24 · 12.2 × 16 mm", de: "LCC-24 · 12,2 × 16 mm"}}
+    - {param: "interface", text: {en: "GNSS · UART / DDC / SPI / USB", de: "GNSS · UART / DDC / SPI / USB"}}
+  pins:
+    - {number: "1", name: "SAFEBOOT_N", function: {en: "Service mode, leave open", de: "Servicemodus, offen lassen"}, type: "nc"}
+    - {number: "2", name: "D_SEL", function: {en: "Select UART and DDC or SPI", de: "UART und DDC oder SPI wählen"}, type: "signal"}
+    - {number: "3", name: "TIMEPULSE", function: {en: "Precision time pulse", de: "Präziser Zeitimpuls"}, type: "signal"}
+    - {number: "4", name: "EXTINT", function: {en: "External interrupt input", de: "Externer Interrupteingang"}, type: "signal"}
+    - {number: "5", name: "USB_DM", function: {en: "USB negative data line", de: "Negative USB-Datenleitung"}, type: "data"}
+    - {number: "6", name: "USB_DP", function: {en: "USB positive data line", de: "Positive USB-Datenleitung"}, type: "data"}
+    - {number: "7", name: "VDD_USB", function: {en: "USB interface supply", de: "Versorgung der USB-Schnittstelle"}, type: "power"}
+    - {number: "8", name: "RESET_N", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "9", name: "VCC_RF", function: {en: "RF section supply output", de: "Versorgungsausgang für die HF-Stufe"}, type: "power"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "RF_IN", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "LNA_EN", function: {en: "Antenna amplifier enable", de: "Antennenverstärker freigeben"}, type: "signal"}
+    - {number: "15", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "16", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "17", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "18", name: "SDA/CS", function: {en: "DDC data or SPI chip select", de: "DDC-Daten oder SPI-Auswahl"}, type: "signal"}
+    - {number: "19", name: "SCL/SCK", function: {en: "DDC or SPI clock", de: "Takt für DDC oder SPI"}, type: "signal"}
+    - {number: "20", name: "TXD/MISO", function: {en: "UART transmit or SPI data output", de: "UART-Sendedaten oder SPI-Datenausgang"}, type: "data"}
+    - {number: "21", name: "RXD/MOSI", function: {en: "UART receive or SPI data input", de: "UART-Empfangsdaten oder SPI-Dateneingang"}, type: "data"}
+    - {number: "22", name: "V_BCKP", function: {en: "Backup supply for retained data and clock", de: "Pufferversorgung für Daten und Uhr"}, type: "power"}
+    - {number: "23", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "24", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: atgm336h
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "ZhongKe ATGM336H-5N", da: "ZhongKe ATGM336H-5N", de: "ZhongKe ATGM336H-5N", el: "ZhongKe ATGM336H-5N", en: "ZhongKe ATGM336H-5N", es: "ZhongKe ATGM336H-5N", fr: "ZhongKe ATGM336H-5N", hi: "ZhongKe ATGM336H-5N", it: "ZhongKe ATGM336H-5N", ja: "ZhongKe ATGM336H-5N", nl: "ZhongKe ATGM336H-5N", "no": "ZhongKe ATGM336H-5N", pl: "ZhongKe ATGM336H-5N", pt: "ZhongKe ATGM336H-5N", sv: "ZhongKe ATGM336H-5N", zh: "ZhongKe ATGM336H-5N"}
+  doc: {en: "Compact satellite navigation receiver. The antenna signal enters at 11 between two ground pads.", de: "Kompakter Satellitennavigationsempfänger. Der Antenneneingang 11 liegt zwischen zwei Massepads."}
+  notes: {en: "VCC_RF is an output. Leave the reserved pads and the unused two-wire bus pads open as specified for the 5N.", de: "VCC_RF ist ein Ausgang. Reservierte Pads und ungenutzte Kontakte des Zweidrahtbusses beim 5N nach Herstellervorgabe offen lassen."}
+  tags: ["atgm336h", "atgm336h-5n", "zhongke", "gps", "bds", "beidou", "gnss", "aprs"]
+  source: "ZhongKe Microelectronics ATGM336H-5N User Manual, sections 2.3 and 2.4"
+  shape: {type: "board", connector: "none", left: ["10", "11", "12", "13", "14", "15", "16", "17", "18"], right: ["9", "8", "7", "6", "5", "4", "3", "2", "1"]}
+  specs:
+    - {param: "type", text: {en: "LCC-18", de: "LCC-18"}}
+    - {param: "interface", text: {en: "GNSS · NMEA 0183", de: "GNSS · NMEA 0183"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "TXD", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "3", name: "RXD", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "4", name: "1PPS", function: {en: "Precision time pulse", de: "Präziser Zeitimpuls"}, type: "signal"}
+    - {number: "5", name: "ON/OFF", function: {en: "Pull low for shutdown", de: "Zum Abschalten auf Low ziehen"}, type: "signal"}
+    - {number: "6", name: "VBAT", function: {en: "Battery supply", de: "Batterieversorgung"}, type: "power"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "9", name: "nRESET", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "10", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "11", name: "RF_IN", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "14", name: "VCC_RF", function: {en: "RF section supply output", de: "Versorgungsausgang für die HF-Stufe"}, type: "power"}
+    - {number: "15", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+    - {number: "16", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "17", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+    - {number: "18", name: "RSVD", function: {en: "Reserved", de: "Reserviert"}, type: "nc"}
+
+- id: hc12
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "HC-12 · 433 MHz", da: "HC-12 · 433 MHz", de: "HC-12 · 433 MHz", el: "HC-12 · 433 MHz", en: "HC-12 · 433 MHz", es: "HC-12 · 433 MHz", fr: "HC-12 · 433 MHz", hi: "HC-12 · 433 MHz", it: "HC-12 · 433 MHz", ja: "HC-12 · 433 MHz", nl: "HC-12 · 433 MHz", "no": "HC-12 · 433 MHz", pl: "HC-12 · 433 MHz", pt: "HC-12 · 433 MHz", sv: "HC-12 · 433 MHz", zh: "HC-12 · 433 MHz"}
+  doc: {en: "Serial radio with the five host contacts to the left and antenna end to the right. The spring antenna eyelet is part of contact 6.", de: "Serielles Funkmodul mit fünf Hostkontakten links und Antennenbereich rechts. Das Lötauge der Federantenne gehört zu Kontakt 6."}
+  notes: {en: "SET is active low. The small coaxial connector and spring antenna pad share the antenna path. Pin 9 is a mechanical pad.", de: "SET ist Low-aktiv. Miniatur-Koaxbuchse und Federantennenpad teilen sich den Antennenpfad. Pin 9 dient der Befestigung."}
+  tags: ["hc12", "hc-12", "si4463", "uart", "telemetrie", "at commands"]
+  source: "HC-12 Wireless Serial Port Communication Module, Product Dimensions and Definition of Pins, p. 3"
+  shape: {type: "board", connector: "none", left: ["1", "2", "3", "4", "5"], right: ["7", "6", "8", null, "9"]}
+  specs:
+    - {param: "type", text: {en: "27.4 × 13.2 mm", de: "27,4 × 13,2 mm"}}
+    - {param: "interface", text: {en: "UART · 433 MHz", de: "UART · 433 MHz"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "RXD", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "4", name: "TXD", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "5", name: "SET", function: {en: "Select configuration mode, active low", de: "Konfigurationsmodus wählen, Low-aktiv"}, type: "signal"}
+    - {number: "6", name: "ANT", function: {en: "Antenna feed", de: "Antennenspeisepunkt"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "9", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: e22_400m30s
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "EBYTE E22-400M30S", da: "EBYTE E22-400M30S", de: "EBYTE E22-400M30S", el: "EBYTE E22-400M30S", en: "EBYTE E22-400M30S", es: "EBYTE E22-400M30S", fr: "EBYTE E22-400M30S", hi: "EBYTE E22-400M30S", it: "EBYTE E22-400M30S", ja: "EBYTE E22-400M30S", nl: "EBYTE E22-400M30S", "no": "EBYTE E22-400M30S", pl: "EBYTE E22-400M30S", pt: "EBYTE E22-400M30S", sv: "EBYTE E22-400M30S", zh: "EBYTE E22-400M30S"}
+  doc: {en: "Shielded LoRa radio with a separate RF front end. The coax socket is at lower left and antenna pad 21 beside it.", de: "Geschirmtes LoRa-Modul mit separater HF-Stufe. Die Koaxbuchse sitzt unten links neben Antennenpad 21."}
+  notes: {en: "RXEN and TXEN select the RF path. This M-series device uses SPI. UART-based E22 versions have different pins.", de: "RXEN und TXEN wählen den HF-Pfad. Diese M-Ausführung arbeitet über SPI. E22-Varianten mit UART haben andere Anschlüsse."}
+  tags: ["e22_400m30s", "ebyte", "e22-400m30s", "sx1268", "lora", "433 mhz"]
+  source: "Chengdu Ebyte E22-400M30S, section 3, size and pin definition"
+  shape: {type: "board", connector: "none", left: ["12", "13", "14", "15", "16", "17", "18", "19", null, null, "20", "21", "22"], right: ["11", "10", "9", "8", "7", "6", "5", "4", null, null, "3", "2", "1"]}
+  specs:
+    - {param: "type", text: {en: "24 × 38.5 mm", de: "24 × 38,5 mm"}}
+    - {param: "interface", text: {en: "SX1268 · SPI", de: "SX1268 · SPI"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "RXEN", function: {en: "Enable receive path", de: "Empfangspfad aktivieren"}, type: "signal"}
+    - {number: "7", name: "TXEN", function: {en: "Enable transmit path", de: "Sendepfad aktivieren"}, type: "signal"}
+    - {number: "8", name: "DIO2", function: {en: "Configurable radio control line", de: "Konfigurierbare Steuerleitung des Funkchips"}, type: "io"}
+    - {number: "9", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "10", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "11", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "DIO1", function: {en: "Configurable radio control line", de: "Konfigurierbare Steuerleitung des Funkchips"}, type: "io"}
+    - {number: "14", name: "BUSY", function: {en: "Busy indication", de: "Belegtsignal"}, type: "signal"}
+    - {number: "15", name: "NRST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "16", name: "MISO", function: {en: "SPI data from peripheral", de: "SPI-Daten von der Peripherie"}, type: "data"}
+    - {number: "17", name: "MOSI", function: {en: "SPI data to peripheral", de: "SPI-Daten zur Peripherie"}, type: "data"}
+    - {number: "18", name: "SCK", function: {en: "SPI clock", de: "SPI-Takt"}, type: "signal"}
+    - {number: "19", name: "NSS", function: {en: "Active-low SPI chip select", de: "Low-aktive SPI-Bausteinauswahl"}, type: "signal"}
+    - {number: "20", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "21", name: "ANT", function: {en: "Antenna feed", de: "Antennenspeisepunkt"}, type: "signal"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: ad9850_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "AD9850 · DDS module HC-SR08", da: "AD9850 · DDS module HC-SR08", de: "AD9850 · DDS-Modul HC-SR08", el: "AD9850 · DDS module HC-SR08", en: "AD9850 · DDS module HC-SR08", es: "AD9850 · DDS module HC-SR08", fr: "AD9850 · DDS module HC-SR08", hi: "AD9850 · DDS module HC-SR08", it: "AD9850 · DDS module HC-SR08", ja: "AD9850 · DDS module HC-SR08", nl: "AD9850 · DDS module HC-SR08", "no": "AD9850 · DDS module HC-SR08", pl: "AD9850 · DDS module HC-SR08", pt: "AD9850 · DDS module HC-SR08", sv: "AD9850 · DDS module HC-SR08", zh: "AD9850 · DDS module HC-SR08"}
+  doc: {en: "Blue AD9850 carrier with the comparator trim at the top and the oscillator can at the bottom. L and R count down each side.", de: "Blauer AD9850-Träger mit Komparatortrimmer oben und Oszillator unten. L und R zählen an beiden Seiten nach unten."}
+  notes: {en: "ZOUT is the analogue pair. QOUT is the comparator pair. The serial data input shares D7 on this board.", de: "ZOUT ist das analoge Ausgangspaar, QOUT das Komparatorpaar. Der serielle Dateneingang teilt sich auf diesem Board D7."}
+  tags: ["ad9850_module", "ad9850", "dds", "125mhz", "vfo", "hc-sr08", "signalgenerator", "modul"]
+  source: "HC-SR08 DDS module manual · AD9850 annotated carrier drawing · Analog Devices AD9850"
+  shape: {type: "board", connector: "none", left: ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10"], right: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]}
+  specs:
+    - {param: "type", text: {en: "2 × 10 · 125 MHz", de: "2 × 10 · 125 MHz"}}
+    - {param: "interface", text: {en: "DDS · Serial / parallel", de: "DDS · Seriell / parallel"}}
+  pins:
+    - {number: "L1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "L2", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "L3", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "L4", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "L5", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+    - {number: "L6", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "L7", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "L8", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "L9", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "L10", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "R1", name: "ZOUT2", function: {en: "Filtered DDS analogue output", de: "Gefilterter analoger DDS-Ausgang"}, type: "signal"}
+    - {number: "R2", name: "ZOUT1", function: {en: "Filtered DDS analogue output", de: "Gefilterter analoger DDS-Ausgang"}, type: "signal"}
+    - {number: "R3", name: "QOUT2", function: {en: "Comparator square-wave output", de: "Rechteckausgang des Komparators"}, type: "signal"}
+    - {number: "R4", name: "QOUT1", function: {en: "Comparator square-wave output", de: "Rechteckausgang des Komparators"}, type: "signal"}
+    - {number: "R5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "R6", name: "RESET", function: {en: "Reset input", de: "Rücksetzeingang"}, type: "signal"}
+    - {number: "R7", name: "DATA", function: {en: "Serial tuning data on D7", de: "Serielle Einstelldaten über D7"}, type: "data"}
+    - {number: "R8", name: "FQ_UD", function: {en: "Apply buffered frequency word", de: "Gepuffertes Frequenzwort übernehmen"}, type: "signal"}
+    - {number: "R9", name: "W_CLK", function: {en: "DDS word load clock", de: "Übernahmetakt für DDS-Daten"}, type: "signal"}
+    - {number: "R10", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ad9833_module
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "AD9833 · DDS / PGA module", da: "AD9833 · DDS / PGA module", de: "AD9833 · DDS-/PGA-Modul", el: "AD9833 · DDS / PGA module", en: "AD9833 · DDS / PGA module", es: "AD9833 · DDS / PGA module", fr: "AD9833 · DDS / PGA module", hi: "AD9833 · DDS / PGA module", it: "AD9833 · DDS / PGA module", ja: "AD9833 · DDS / PGA module", nl: "AD9833 · DDS / PGA module", "no": "AD9833 · DDS / PGA module", pl: "AD9833 · DDS / PGA module", pt: "AD9833 · DDS / PGA module", sv: "AD9833 · DDS / PGA module", zh: "AD9833 · DDS / PGA module"}
+  doc: {en: "Green breakout with a six-pin control strip and two pairs of output pads. Orient the SMA end up.", de: "Grünes Breakout mit sechspoliger Steuerleiste und zwei Ausgangspaaren. Das SMA-Ende zeigt nach oben."}
+  notes: {en: "CS addresses the digital potentiometer and FSY selects the DDS. The PGA pad provides the adjusted output. VOUT is the direct signal.", de: "CS adressiert das Digitalpotentiometer und FSY den DDS. Am PGA-Pad liegt das einstellbare Signal an. VOUT führt das direkte Signal."}
+  tags: ["ad9833_module", "ad9833", "dds", "mcp41010", "ad8051", "pga", "spi", "modul", "signal generator"]
+  source: "TronicsBench, AD9833 breakout module schematic and connector table · Analog Devices AD9833"
+  shape: {type: "board", connector: "none", top: ["A1", "A2", null, "A3", "A4"], bottom: ["1", "2", "3", "4", "5", "6"]}
+  specs:
+    - {param: "type", text: {en: "AD9833 / MCP41010 / AD8051", de: "AD9833 / MCP41010 / AD8051"}}
+    - {param: "interface", text: {en: "SPI · 25 MHz", de: "SPI · 25 MHz"}}
+  pins:
+    - {number: "1", name: "CS", function: {en: "Digital potentiometer chip select", de: "Chipauswahl des Digitalpotentiometers"}, type: "signal"}
+    - {number: "2", name: "DAT", function: {en: "SPI data to peripheral", de: "SPI-Daten zur Peripherie"}, type: "data"}
+    - {number: "3", name: "CLK", function: {en: "SPI clock", de: "SPI-Takt"}, type: "signal"}
+    - {number: "4", name: "FSY", function: {en: "Serial frame select for AD9833", de: "Rahmenauswahl des AD9833"}, type: "signal"}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "6", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "A1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "A2", name: "PGA", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "A3", name: "VOUT", function: {en: "Waveform output", de: "Signalausgang"}, type: "signal"}
+    - {number: "A4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+
+- id: dso138
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "JYE Tech DSO138 · 13803K / 13804K", da: "JYE Tech DSO138 · 13803K / 13804K", de: "JYE Tech DSO138 · 13803K / 13804K", el: "JYE Tech DSO138 · 13803K / 13804K", en: "JYE Tech DSO138 · 13803K / 13804K", es: "JYE Tech DSO138 · 13803K / 13804K", fr: "JYE Tech DSO138 · 13803K / 13804K", hi: "JYE Tech DSO138 · 13803K / 13804K", it: "JYE Tech DSO138 · 13803K / 13804K", ja: "JYE Tech DSO138 · 13803K / 13804K", nl: "JYE Tech DSO138 · 13803K / 13804K", "no": "JYE Tech DSO138 · 13803K / 13804K", pl: "JYE Tech DSO138 · 13803K / 13804K", pt: "JYE Tech DSO138 · 13803K / 13804K", sv: "JYE Tech DSO138 · 13803K / 13804K", zh: "JYE Tech DSO138 · 13803K / 13804K"}
+  doc: {en: "Oscilloscope kit with the probe input at top left. The map includes the test loop, both power inputs and the optional service headers.", de: "Oszilloskopbausatz mit Tastkopfeingang oben links. Gezeigt sind Prüfschleife, beide Versorgungseingänge und die optionalen Serviceleisten."}
+  notes: {en: "Follow the pin-1 markings for J5 and J6. J9 and the centre-positive DC jack share one input. The probe return is common ground.", de: "Bei J5 und J6 die Pin-1-Markierung beachten. J9 und die Hohlbuchse mit Plus innen teilen sich einen Eingang. Die Tastkopfmasse ist mit der Schaltungsmasse verbunden."}
+  tags: ["dso138", "jyetech", "oscilloscope", "oszilloskop", "stm32", "13803k", "13804k", "kit"]
+  source: "JYE Tech DSO138 13803K / 13804K user manual, controls and circuit diagram, sheets 3–4"
+  shape: {type: "board", connector: "none", top: ["BNC", null, "TEST", null, "DC", "J9.1", "J9.2"], inner: [{label: "J5 · UART", rows: [{pins: ["J5.1", "J5.2", "J5.3"]}]}, {label: "J6 · SWD", rows: [{pins: ["J6.1", "J6.2", "J6.3", "J6.4"]}]}]}
+  specs:
+    - {param: "type", text: {en: "DSO138 · 13803K / 13804K", de: "DSO138 · 13803K / 13804K"}}
+    - {param: "interface", text: {en: "BNC / DC / UART / SWD", de: "BNC / DC / UART / SWD"}}
+  pins:
+    - {number: "BNC", name: "IN", function: {en: "Probe centre contact, analogue input", de: "Tastkopf-Mittelkontakt, Analogeingang"}, type: "signal"}
+    - {number: "TEST", name: "TEST", function: {en: "Probe compensation signal", de: "Prüfsignal zur Tastkopfkompensation"}, type: "signal"}
+    - {number: "DC", name: "DC_IN", function: {en: "DC input, centre positive", de: "Gleichspannungseingang, Plus innen"}, type: "power"}
+    - {number: "J9.1", name: "DC+", function: {en: "Supply input", de: "Versorgungseingang"}, type: "power"}
+    - {number: "J9.2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "J5.1", name: "RX1", function: {en: "UART receive data", de: "UART-Empfangsdaten"}, type: "data"}
+    - {number: "J5.2", name: "TX1", function: {en: "UART transmit data", de: "UART-Sendedaten"}, type: "data"}
+    - {number: "J5.3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "J6.1", name: "3V3", function: {en: "3.3 V supply", de: "3,3-V-Versorgung"}, type: "power"}
+    - {number: "J6.2", name: "SWDIO", function: {en: "Serial Wire Debug data", de: "Daten der SWD-Schnittstelle"}, type: "data"}
+    - {number: "J6.3", name: "SWCLK", function: {en: "Serial Wire Debug clock", de: "Takt der SWD-Schnittstelle"}, type: "signal"}
+    - {number: "J6.4", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}

@@ -1,0 +1,65 @@
+{
+  "pinout": "mc1350",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "power": 1,
+        "nc": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OUT-",
+          "type": "signal",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "number": "5",
+          "name": "AGC",
+          "type": "signal",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "number": "8",
+          "name": "OUT+",
+          "type": "signal",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-8",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        },
+        {
+          "param": "interface",
+          "text": "IF / AGC",
+          "ref": "Motorola MC1350, figs. 1 and 4"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "pinout": "type_n_rf",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "Amphenol, Type N connector catalogue · RF Industries N series"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "Amphenol, Type N connector catalogue · RF Industries N series"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "N · 5/8″-24",
+          "ref": "Amphenol, Type N connector catalogue · RF Industries N series"
+        },
+        {
+          "param": "interface",
+          "text": "Coaxial",
+          "ref": "Amphenol, Type N connector catalogue · RF Industries N series"
+        }
+      ]
+    }
+  ]
+}

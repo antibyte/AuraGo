@@ -1,0 +1,83 @@
+{
+  "pinout": "mc68020",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 64,
+        "ground": 13,
+        "power": 10,
+        "signal": 27
+      },
+      "pins": [
+        {
+          "number": "N1",
+          "name": "D31",
+          "type": "data",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "N7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "N8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "M1",
+          "name": "/DS",
+          "type": "signal",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "L3",
+          "name": "D30",
+          "type": "data",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "G3",
+          "name": "/DBEN",
+          "type": "signal",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "G11",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "C11",
+          "name": "A9",
+          "type": "data",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "number": "A13",
+          "name": "A8",
+          "type": "data",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processor",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        },
+        {
+          "param": "interface",
+          "text": "68020",
+          "ref": "Motorola MC68020UM, sections 11.2.1–11.2.3, RC and RP packages"
+        }
+      ]
+    }
+  ]
+}

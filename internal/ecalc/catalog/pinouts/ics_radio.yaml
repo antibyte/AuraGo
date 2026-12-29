@@ -1,0 +1,699 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: sa612a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "NXP SA612A / NE602 · SO-8", da: "NXP SA612A / NE602 · SO-8", de: "NXP SA612A / NE602 · SO-8", el: "NXP SA612A / NE602 · SO-8", en: "NXP SA612A / NE602 · SO-8", es: "NXP SA612A / NE602 · SO-8", fr: "NXP SA612A / NE602 · SO-8", hi: "NXP SA612A / NE602 · SO-8", it: "NXP SA612A / NE602 · SO-8", ja: "NXP SA612A / NE602 · SO-8", nl: "NXP SA612A / NE602 · SO-8", "no": "NXP SA612A / NE602 · SO-8", pl: "NXP SA612A / NE602 · SO-8", pt: "NXP SA612A / NE602 · SO-8", sv: "NXP SA612A / NE602 · SO-8", zh: "NXP SA612A / NE602 · SO-8"}
+  doc: {en: "Double-balanced Gilbert-cell mixer with a local oscillator and two IF outputs.", de: "Doppelt symmetrischer Gilbert-Zellen-Mischer mit Lokaloszillator und zwei ZF-Ausgängen."}
+  notes: {en: "The drawing follows the SA612A SO-8. Check package and operating limits when replacing an NE602 or NE612.", de: "Die Zeichnung gilt für den SA612A im SO-8. Beim Ersatz eines NE602 oder NE612 Gehäuse und Betriebsgrenzen abgleichen."}
+  tags: ["sa612a", "sa612", "ne602", "ne602a", "ne612", "sa602", "gilbert", "qrp", "mixer", "mischer"]
+  source: "NXP SA612A, rev. 3, fig. 2 and table 3"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "SO-8 · SOT96-1", de: "SO-8 · SOT96-1"}}
+    - {param: "interface", text: {en: "RF / LO / IF", de: "RF / LO / IF"}}
+  pins:
+    - {number: "1", name: "IN_A", function: {en: "Balanced radio frequency input", de: "Symmetrischer Hochfrequenzeingang"}, type: "signal"}
+    - {number: "2", name: "IN_B", function: {en: "Balanced radio frequency input", de: "Symmetrischer Hochfrequenzeingang"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "OUT_A", function: {en: "Mixer output", de: "Mischerausgang"}, type: "signal"}
+    - {number: "5", name: "OUT_B", function: {en: "Mixer output", de: "Mischerausgang"}, type: "signal"}
+    - {number: "6", name: "OSC_B", function: {en: "Local oscillator base input", de: "Basiseingang des Lokaloszillators"}, type: "signal"}
+    - {number: "7", name: "OSC_E", function: {en: "Local oscillator emitter", de: "Emitter des Lokaloszillators"}, type: "signal"}
+    - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: mc1350
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Motorola MC1350P · DIP-8", da: "Motorola MC1350P · DIP-8", de: "Motorola MC1350P · DIP-8", el: "Motorola MC1350P · DIP-8", en: "Motorola MC1350P · DIP-8", es: "Motorola MC1350P · DIP-8", fr: "Motorola MC1350P · DIP-8", hi: "Motorola MC1350P · DIP-8", it: "Motorola MC1350P · DIP-8", ja: "Motorola MC1350P · DIP-8", nl: "Motorola MC1350P · DIP-8", "no": "Motorola MC1350P · DIP-8", pl: "Motorola MC1350P · DIP-8", pt: "Motorola MC1350P · DIP-8", sv: "Motorola MC1350P · DIP-8", zh: "Motorola MC1350P · DIP-8"}
+  doc: {en: "Gain-controlled intermediate frequency amplifier with differential input and output stages.", de: "Regelbarer Zwischenfrequenzverstärker mit differenziellen Ein- und Ausgangsstufen."}
+  notes: {en: "The two output collectors use an external DC feed. The gain control voltage is applied at pin 5.", de: "Beide Ausgangskollektoren benötigen eine externe Gleichstromspeisung. Die Regelspannung liegt an Pin 5."}
+  tags: ["mc1350", "mc1350p", "onsemi", "agc", "zf verstärker", "if amplifier"]
+  source: "Motorola MC1350, figs. 1 and 4"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "DIP-8", de: "DIP-8"}}
+    - {param: "interface", text: {en: "IF / AGC", de: "IF / AGC"}}
+  pins:
+    - {number: "1", name: "OUT-", function: {en: "Tuned IF output collector", de: "Kollektor des abgestimmten ZF-Ausgangs"}, type: "signal"}
+    - {number: "2", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "4", name: "IN-", function: {en: "Differential IF input", de: "Differenzieller ZF-Eingang"}, type: "signal"}
+    - {number: "5", name: "AGC", function: {en: "Automatic gain control input", de: "Eingang für die automatische Verstärkungsregelung"}, type: "signal"}
+    - {number: "6", name: "IN+", function: {en: "Differential IF input", de: "Differenzieller ZF-Eingang"}, type: "signal"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "OUT+", function: {en: "Tuned IF output collector", de: "Kollektor des abgestimmten ZF-Ausgangs"}, type: "signal"}
+
+- id: mc1496
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "onsemi MC1496 · SO-14", da: "onsemi MC1496 · SO-14", de: "onsemi MC1496 · SO-14", el: "onsemi MC1496 · SO-14", en: "onsemi MC1496 · SO-14", es: "onsemi MC1496 · SO-14", fr: "onsemi MC1496 · SO-14", hi: "onsemi MC1496 · SO-14", it: "onsemi MC1496 · SO-14", ja: "onsemi MC1496 · SO-14", nl: "onsemi MC1496 · SO-14", "no": "onsemi MC1496 · SO-14", pl: "onsemi MC1496 · SO-14", pt: "onsemi MC1496 · SO-14", sv: "onsemi MC1496 · SO-14", zh: "onsemi MC1496 · SO-14"}
+  doc: {en: "Balanced modulator and product detector with separate differential carrier and signal ports.", de: "Symmetrischer Modulator und Produktdetektor mit getrennten differenziellen Eingängen für Träger und Signal."}
+  notes: {en: "The resistor between pins 2 and 3 sets the signal-stage gain. Both outputs require external loads.", de: "Der Widerstand zwischen 2 und 3 bestimmt die Verstärkung der Signalstufe. Beide Ausgänge benötigen externe Lasten."}
+  tags: ["mc1496", "motorola", "mc1496d", "mc1596", "ssb", "modulator", "demodulator"]
+  source: "onsemi MC1496/D, pin connections and representative schematic"
+  shape: {type: "soic", pins: 14}
+  specs:
+    - {param: "type", text: {en: "SO-14", de: "SO-14"}}
+    - {param: "interface", text: {en: "RF / LO", de: "RF / LO"}}
+  pins:
+    - {number: "1", name: "SIG_A", function: {en: "Differential signal input", de: "Differenzieller Signaleingang"}, type: "signal"}
+    - {number: "2", name: "GAIN1", function: {en: "Emitter gain setting resistor", de: "Widerstand zur Einstellung der Emitterverstärkung"}, type: "signal"}
+    - {number: "3", name: "GAIN2", function: {en: "Emitter gain setting resistor", de: "Widerstand zur Einstellung der Emitterverstärkung"}, type: "signal"}
+    - {number: "4", name: "SIG_B", function: {en: "Differential signal input", de: "Differenzieller Signaleingang"}, type: "signal"}
+    - {number: "5", name: "BIAS", function: {en: "Bias network", de: "Arbeitspunkteinstellung"}, type: "signal"}
+    - {number: "6", name: "OUT_A", function: {en: "Balanced modulator output", de: "Symmetrischer Modulatorausgang"}, type: "signal"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "CARR_A", function: {en: "Balanced carrier input", de: "Symmetrischer Trägereingang"}, type: "signal"}
+    - {number: "9", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "10", name: "CARR_B", function: {en: "Balanced carrier input", de: "Symmetrischer Trägereingang"}, type: "signal"}
+    - {number: "11", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "12", name: "OUT_B", function: {en: "Balanced modulator output", de: "Symmetrischer Modulatorausgang"}, type: "signal"}
+    - {number: "13", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "14", name: "VEE", function: {en: "Negative supply", de: "Negative Versorgung"}, type: "power"}
+
+- id: mc3361
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Motorola MC3361BP · DIP-16", da: "Motorola MC3361BP · DIP-16", de: "Motorola MC3361BP · DIP-16", el: "Motorola MC3361BP · DIP-16", en: "Motorola MC3361BP · DIP-16", es: "Motorola MC3361BP · DIP-16", fr: "Motorola MC3361BP · DIP-16", hi: "Motorola MC3361BP · DIP-16", it: "Motorola MC3361BP · DIP-16", ja: "Motorola MC3361BP · DIP-16", nl: "Motorola MC3361BP · DIP-16", "no": "Motorola MC3361BP · DIP-16", pl: "Motorola MC3361BP · DIP-16", pt: "Motorola MC3361BP · DIP-16", sv: "Motorola MC3361BP · DIP-16", zh: "Motorola MC3361BP · DIP-16"}
+  doc: {en: "Narrowband FM receiver stage combining mixer, IF limiter, quadrature detector and squelch.", de: "Schmalband-FM-Empfangsstufe mit Mischer, ZF-Begrenzer, Quadraturdetektor und Rauschsperre."}
+  notes: {en: "The ceramic IF filter normally goes between 3 and 5. Pin 8 is the quadrature network connection.", de: "Das keramische ZF-Filter liegt üblicherweise zwischen 3 und 5. An 8 sitzt der Quadraturkreis."}
+  tags: ["mc3361", "mc3361b", "onsemi", "nbfm", "455 khz", "squelch", "fm zf"]
+  source: "Motorola MC3361B, pin connections and application circuit"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "DIP-16", de: "DIP-16"}}
+    - {param: "interface", text: {en: "NBFM / IF", de: "NBFM / IF"}}
+  pins:
+    - {number: "1", name: "OSC1", function: {en: "Local oscillator resonator", de: "Resonator des Lokaloszillators"}, type: "signal"}
+    - {number: "2", name: "OSC2", function: {en: "Local oscillator resonator", de: "Resonator des Lokaloszillators"}, type: "signal"}
+    - {number: "3", name: "MIX_OUT", function: {en: "Mixer output", de: "Mischerausgang"}, type: "signal"}
+    - {number: "4", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "LIM_IN", function: {en: "IF limiter input", de: "Eingang des ZF-Begrenzers"}, type: "signal"}
+    - {number: "6", name: "BYP1", function: {en: "Bypass capacitor", de: "Abblockkondensator"}, type: "signal"}
+    - {number: "7", name: "BYP2", function: {en: "Bypass capacitor", de: "Abblockkondensator"}, type: "signal"}
+    - {number: "8", name: "QUAD", function: {en: "Quadrature detector resonator", de: "Resonator des Quadraturdetektors"}, type: "signal"}
+    - {number: "9", name: "DEMOD", function: {en: "Demodulated signal output", de: "Ausgang des demodulierten Signals"}, type: "signal"}
+    - {number: "10", name: "FIL_IN", function: {en: "Active filter input", de: "Eingang des aktiven Filters"}, type: "signal"}
+    - {number: "11", name: "FIL_OUT", function: {en: "Active filter output", de: "Ausgang des aktiven Filters"}, type: "signal"}
+    - {number: "12", name: "SQL", function: {en: "Squelch input", de: "Eingang der Rauschsperre"}, type: "signal"}
+    - {number: "13", name: "SCAN", function: {en: "Scan control", de: "Suchlaufsteuerung"}, type: "signal"}
+    - {number: "14", name: "MUTE_SW", function: {en: "Audio muting switch", de: "Schalter zur Stummschaltung"}, type: "signal"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "MIX_IN", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+
+- id: lm565
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM565CN · DIP-14", da: "LM565CN · DIP-14", de: "LM565CN · DIP-14", el: "LM565CN · DIP-14", en: "LM565CN · DIP-14", es: "LM565CN · DIP-14", fr: "LM565CN · DIP-14", hi: "LM565CN · DIP-14", it: "LM565CN · DIP-14", ja: "LM565CN · DIP-14", nl: "LM565CN · DIP-14", "no": "LM565CN · DIP-14", pl: "LM565CN · DIP-14", pt: "LM565CN · DIP-14", sv: "LM565CN · DIP-14", zh: "LM565CN · DIP-14"}
+  doc: {en: "Analogue phase-locked loop with an externally accessible oscillator and phase detector.", de: "Analoge Phasenregelschleife mit separat zugänglichem Oszillator und Phasendetektor."}
+  notes: {en: "A basic loop returns pin 4 to 5. The ten-lead metal package uses a different drawing.", de: "Bei der einfachen Schleife führt Pin 4 zu 5 zurück. Für das zehnpolige Metallgehäuse gilt eine andere Zeichnung."}
+  tags: ["lm565", "ti", "national semiconductor", "lm565c", "pll", "ne565", "tone decoder"]
+  source: "National Semiconductor LM565/LM565C, connection diagram N14A"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "DIP-14 · N14A", de: "DIP-14 · N14A"}}
+    - {param: "interface", text: {en: "PLL / VCO", de: "PLL / VCO"}}
+  pins:
+    - {number: "1", name: "V-", function: {en: "Negative supply", de: "Negative Versorgung"}, type: "power"}
+    - {number: "2", name: "IN_A", function: {en: "Phase detector signal input", de: "Signaleingang des Phasendetektors"}, type: "signal"}
+    - {number: "3", name: "IN_B", function: {en: "Phase detector signal input", de: "Signaleingang des Phasendetektors"}, type: "signal"}
+    - {number: "4", name: "VCO_OUT", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "5", name: "PD_IN", function: {en: "Phase detector feedback input", de: "Rückkopplung zum Phasendetektor"}, type: "signal"}
+    - {number: "6", name: "VREF", function: {en: "Reference voltage", de: "Referenzspannung"}, type: "power"}
+    - {number: "7", name: "VCO_CTL", function: {en: "Loop filter and oscillator control voltage", de: "Schleifenfilter und Steuerspannung des Oszillators"}, type: "signal"}
+    - {number: "8", name: "RT", function: {en: "Frequency-setting resistor", de: "Frequenzbestimmender Widerstand"}, type: "signal"}
+    - {number: "9", name: "CT", function: {en: "Frequency-setting capacitor", de: "Frequenzbestimmender Kondensator"}, type: "signal"}
+    - {number: "10", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "11", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "12", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "13", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "14", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: tda7000
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Philips TDA7000 · DIP-18", da: "Philips TDA7000 · DIP-18", de: "Philips TDA7000 · DIP-18", el: "Philips TDA7000 · DIP-18", en: "Philips TDA7000 · DIP-18", es: "Philips TDA7000 · DIP-18", fr: "Philips TDA7000 · DIP-18", hi: "Philips TDA7000 · DIP-18", it: "Philips TDA7000 · DIP-18", ja: "Philips TDA7000 · DIP-18", nl: "Philips TDA7000 · DIP-18", "no": "Philips TDA7000 · DIP-18", pl: "Philips TDA7000 · DIP-18", pt: "Philips TDA7000 · DIP-18", sv: "Philips TDA7000 · DIP-18", zh: "Philips TDA7000 · DIP-18"}
+  doc: {en: "Low-IF FM radio with active filters, noise muting and a frequency-locked feedback loop.", de: "UKW-Radio mit niedriger ZF, aktiven Filtern, Rauschsperre und Frequenzregelschleife."}
+  notes: {en: "The oscillator coil connects between 5 and 6. The two antenna input contacts are 13 and 14.", de: "Die Oszillatorspule liegt zwischen 5 und 6. Die beiden Antennenanschlüsse sind 13 und 14."}
+  tags: ["tda7000", "philips", "ukw", "fm receiver", "radio", "empfänger"]
+  source: "Philips TDA7000, May 1992, figs. 1 and 5"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "DIP-18", de: "DIP-18"}}
+    - {param: "interface", text: {en: "FM / FLL", de: "FM / FLL"}}
+  pins:
+    - {number: "1", name: "MUTE_CAP", function: {en: "Muting time constant", de: "Zeitkonstante der Stummschaltung"}, type: "signal"}
+    - {number: "2", name: "AF_OUT", function: {en: "Audio frequency output", de: "Niederfrequenzausgang"}, type: "signal"}
+    - {number: "3", name: "NOISE_CAP", function: {en: "Noise generator bypass", de: "Abblockung des Rauschgenerators"}, type: "signal"}
+    - {number: "4", name: "LOOP", function: {en: "Audio feedback loop filter", de: "Filter der Audio-Regelschleife"}, type: "signal"}
+    - {number: "5", name: "VP", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "LO_TANK", function: {en: "Local oscillator tuned circuit", de: "Schwingkreis des Lokaloszillators"}, type: "signal"}
+    - {number: "7", name: "C_IF1", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "8", name: "C_IF2", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "9", name: "C_IF3", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "10", name: "C_IF4", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "11", name: "C_IF5", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "12", name: "C_IF6", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "13", name: "RF1", function: {en: "Balanced radio frequency input", de: "Symmetrischer Hochfrequenzeingang"}, type: "signal"}
+    - {number: "14", name: "RF2", function: {en: "Balanced radio frequency input", de: "Symmetrischer Hochfrequenzeingang"}, type: "signal"}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "16", name: "LIM_OUT", function: {en: "Limiting amplifier output", de: "Ausgang des Begrenzerverstärkers"}, type: "signal"}
+    - {number: "17", name: "DET_CAP", function: {en: "All-pass phase shift capacitor", de: "Kondensator zur Phasendrehung im Allpass"}, type: "signal"}
+    - {number: "18", name: "CORR_CAP", function: {en: "Correlator capacitor", de: "Korrelatorkondensator"}, type: "signal"}
+
+- id: tda7088
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Philips TDA7088T · SO-16", da: "Philips TDA7088T · SO-16", de: "Philips TDA7088T · SO-16", el: "Philips TDA7088T · SO-16", en: "Philips TDA7088T · SO-16", es: "Philips TDA7088T · SO-16", fr: "Philips TDA7088T · SO-16", hi: "Philips TDA7088T · SO-16", it: "Philips TDA7088T · SO-16", ja: "Philips TDA7088T · SO-16", nl: "Philips TDA7088T · SO-16", "no": "Philips TDA7088T · SO-16", pl: "Philips TDA7088T · SO-16", pt: "Philips TDA7088T · SO-16", sv: "Philips TDA7088T · SO-16", zh: "Philips TDA7088T · SO-16"}
+  doc: {en: "Battery FM receiver with electronic tuning and search control.", de: "Batteriebetriebener UKW-Empfänger mit elektronischer Abstimmung und Sendersuchlauf."}
+  notes: {en: "The tuning voltage leaves pin 16. Pin 15 is shared by the all-pass filter and the search input.", de: "Die Abstimmspannung liegt an Pin 16. Pin 15 gehört zum Allpassfilter und zum Suchlaufeingang."}
+  tags: ["tda7088", "nxp", "tda7088t", "scan", "ukw", "taschenradio", "suchlauf"]
+  source: "Philips TDA7088T, May 1996, pinning and fig. 2"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "SO-16", de: "SO-16"}}
+    - {param: "interface", text: {en: "FM / AFC", de: "FM / AFC"}}
+  pins:
+    - {number: "1", name: "MUTE", function: {en: "Muting control output", de: "Ausgang der Stummschaltung"}, type: "signal"}
+    - {number: "2", name: "VoAF", function: {en: "Audio frequency output", de: "Niederfrequenzausgang"}, type: "signal"}
+    - {number: "3", name: "LOOP", function: {en: "Audio feedback loop filter", de: "Filter der Audio-Regelschleife"}, type: "signal"}
+    - {number: "4", name: "VP", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "OSC", function: {en: "Local oscillator tuned circuit", de: "Schwingkreis des Lokaloszillators"}, type: "signal"}
+    - {number: "6", name: "IFFB", function: {en: "Intermediate frequency feedback", de: "Rückkopplung der Zwischenfrequenz"}, type: "signal"}
+    - {number: "7", name: "CLP1", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "8", name: "VoIF", function: {en: "Intermediate frequency output", de: "Zwischenfrequenzausgang"}, type: "signal"}
+    - {number: "9", name: "ViIF", function: {en: "IF limiter input", de: "Eingang des ZF-Begrenzers"}, type: "signal"}
+    - {number: "10", name: "CLP2", function: {en: "IF filter capacitor", de: "Kondensator des ZF-Filters"}, type: "signal"}
+    - {number: "11", name: "RF1", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+    - {number: "12", name: "RF2", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+    - {number: "13", name: "CLIM", function: {en: "Limiter offset compensation", de: "Offsetabgleich des Begrenzers"}, type: "signal"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "CAP", function: {en: "All-pass phase shift capacitor", de: "Kondensator zur Phasendrehung im Allpass"}, type: "signal"}
+    - {number: "16", name: "TUNE", function: {en: "Tuning and automatic frequency control output", de: "Abstimm- und AFC-Ausgang"}, type: "signal"}
+
+- id: zn414
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ZN414Z / MK484 / TA7642 · TO-92", da: "ZN414Z / MK484 / TA7642 · TO-92", de: "ZN414Z / MK484 / TA7642 · TO-92", el: "ZN414Z / MK484 / TA7642 · TO-92", en: "ZN414Z / MK484 / TA7642 · TO-92", es: "ZN414Z / MK484 / TA7642 · TO-92", fr: "ZN414Z / MK484 / TA7642 · TO-92", hi: "ZN414Z / MK484 / TA7642 · TO-92", it: "ZN414Z / MK484 / TA7642 · TO-92", ja: "ZN414Z / MK484 / TA7642 · TO-92", nl: "ZN414Z / MK484 / TA7642 · TO-92", "no": "ZN414Z / MK484 / TA7642 · TO-92", pl: "ZN414Z / MK484 / TA7642 · TO-92", pt: "ZN414Z / MK484 / TA7642 · TO-92", sv: "ZN414Z / MK484 / TA7642 · TO-92", zh: "ZN414Z / MK484 / TA7642 · TO-92"}
+  doc: {en: "Three-lead AM receiver with detection and gain control. The output lead also accepts the DC feed.", de: "Dreibeiniger AM-Empfänger mit Demodulation und Verstärkungsregelung. Der Ausgang dient zugleich der Gleichstromspeisung."}
+  notes: {en: "Positions count from left to right with the flat face toward you and the leads down. Ferranti ZN414Z and the pictured replacements have swapped outer leads. Verify the manufacturer.", de: "Positionen von links nach rechts bei zugewandter flacher Seite und Beinen nach unten. Beim Ferranti ZN414Z und den gezeigten Ersatztypen sind die Außenanschlüsse vertauscht. Hersteller prüfen."}
+  tags: ["zn414", "ferranti", "zn414z", "mk484", "ta7642", "am radio", "mittelwelle", "trf"]
+  source: "Ferranti ZN414Z, outline p. 12 · Jaycar addendum · SM0VPO MK-484 · TA7642 radio IC"
+  shape: {type: "to", package: "to92", pins: ["1", "2", "3"]}
+  specs:
+    - {param: "type", text: {en: "TO-92", de: "TO-92"}}
+    - {param: "interface", text: {en: "AM · TRF", de: "AM · TRF"}}
+  variants:
+    - id: zn414z
+      name: {en: "Ferranti ZN414Z", de: "Ferranti ZN414Z"}
+      pins:
+        - {number: "1", name: "OUT/VCC", function: {en: "Audio output and DC feed via load resistor", de: "Audioausgang mit Gleichstromspeisung über Lastwiderstand"}, type: "signal"}
+        - {number: "2", name: "IN", function: {en: "AM antenna input", de: "AM-Antenneneingang"}, type: "signal"}
+        - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - id: mk484
+      name: {en: "MK484", de: "MK484"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "IN", function: {en: "AM antenna input", de: "AM-Antenneneingang"}, type: "signal"}
+        - {number: "3", name: "OUT/VCC", function: {en: "Audio output and DC feed via load resistor", de: "Audioausgang mit Gleichstromspeisung über Lastwiderstand"}, type: "signal"}
+    - id: ta7642
+      name: {en: "TA7642", de: "TA7642"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "IN", function: {en: "AM antenna input", de: "AM-Antenneneingang"}, type: "signal"}
+        - {number: "3", name: "OUT/VCC", function: {en: "Audio output and DC feed via load resistor", de: "Audioausgang mit Gleichstromspeisung über Lastwiderstand"}, type: "signal"}
+
+- id: uln2204
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Sprague ULN2204A · DIP-16", da: "Sprague ULN2204A · DIP-16", de: "Sprague ULN2204A · DIP-16", el: "Sprague ULN2204A · DIP-16", en: "Sprague ULN2204A · DIP-16", es: "Sprague ULN2204A · DIP-16", fr: "Sprague ULN2204A · DIP-16", hi: "Sprague ULN2204A · DIP-16", it: "Sprague ULN2204A · DIP-16", ja: "Sprague ULN2204A · DIP-16", nl: "Sprague ULN2204A · DIP-16", "no": "Sprague ULN2204A · DIP-16", pl: "Sprague ULN2204A · DIP-16", pt: "Sprague ULN2204A · DIP-16", sv: "Sprague ULN2204A · DIP-16", zh: "Sprague ULN2204A · DIP-16"}
+  doc: {en: "AM receiver, FM intermediate-frequency chain and audio amplifier in a single package.", de: "AM-Empfänger, FM-Zwischenfrequenzstufe und Audioverstärker in einem Gehäuse."}
+  notes: {en: "The front end for receiving VHF FM is external. Pin 3 is the low-level return and 11 the power amplifier return.", de: "Für UKW ist eine externe Vorstufe erforderlich. Pin 3 ist die Kleinsignalmasse und 11 die Masse der Endstufe."}
+  tags: ["uln2204", "sprague", "uln2204a", "am fm", "radio", "receiver"]
+  source: "Sprague ULN2204A AM/FM Radio System, drawing PS-007"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "DIP-16", de: "DIP-16"}}
+    - {param: "interface", text: {en: "AM / FM IF", de: "AM / FM IF"}}
+  pins:
+    - {number: "1", name: "IF_DEC", function: {en: "IF decoupling capacitor", de: "Abblockkondensator der ZF-Stufe"}, type: "signal"}
+    - {number: "2", name: "IF_IN", function: {en: "Intermediate frequency input", de: "Zwischenfrequenzeingang"}, type: "signal"}
+    - {number: "3", name: "LGND", function: {en: "Low-level signal ground", de: "Masse für Kleinsignale"}, type: "ground"}
+    - {number: "4", name: "AM_IF", function: {en: "AM mixer IF output", de: "ZF-Ausgang des AM-Mischers"}, type: "signal"}
+    - {number: "5", name: "OSC", function: {en: "Local oscillator tuned circuit", de: "Schwingkreis des Lokaloszillators"}, type: "signal"}
+    - {number: "6", name: "AM_IN", function: {en: "AM antenna input", de: "AM-Antenneneingang"}, type: "signal"}
+    - {number: "7", name: "RF_DEC", function: {en: "RF decoupling capacitor", de: "Abblockkondensator der HF-Stufe"}, type: "signal"}
+    - {number: "8", name: "DET_OUT", function: {en: "Demodulated signal output", de: "Ausgang des demodulierten Signals"}, type: "signal"}
+    - {number: "9", name: "AF_IN", function: {en: "Audio amplifier input", de: "Eingang des NF-Verstärkers"}, type: "signal"}
+    - {number: "10", name: "AF_DEC", function: {en: "Audio decoupling capacitor", de: "Abblockkondensator der NF-Stufe"}, type: "signal"}
+    - {number: "11", name: "PGND", function: {en: "Power stage ground", de: "Masse der Leistungsstufe"}, type: "ground"}
+    - {number: "12", name: "AF_OUT", function: {en: "Audio frequency output", de: "Niederfrequenzausgang"}, type: "signal"}
+    - {number: "13", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "14", name: "DET_IN", function: {en: "Detector input", de: "Detektoreingang"}, type: "signal"}
+    - {number: "15", name: "IF_OUT", function: {en: "Intermediate frequency output", de: "Zwischenfrequenzausgang"}, type: "signal"}
+    - {number: "16", name: "AGC/AFC", function: {en: "AM gain, AGC or FM frequency correction", de: "AM-Verstärkung, AGC oder FM-Frequenzkorrektur"}, type: "signal"}
+
+- id: xr2206
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Exar XR-2206 · DIP-16", da: "Exar XR-2206 · DIP-16", de: "Exar XR-2206 · DIP-16", el: "Exar XR-2206 · DIP-16", en: "Exar XR-2206 · DIP-16", es: "Exar XR-2206 · DIP-16", fr: "Exar XR-2206 · DIP-16", hi: "Exar XR-2206 · DIP-16", it: "Exar XR-2206 · DIP-16", ja: "Exar XR-2206 · DIP-16", nl: "Exar XR-2206 · DIP-16", "no": "Exar XR-2206 · DIP-16", pl: "Exar XR-2206 · DIP-16", pt: "Exar XR-2206 · DIP-16", sv: "Exar XR-2206 · DIP-16", zh: "Exar XR-2206 · DIP-16"}
+  doc: {en: "Function generator with a sine or triangle output and a separate synchronisation output.", de: "Funktionsgenerator mit Sinus- oder Dreieckausgang und separatem Synchronausgang."}
+  notes: {en: "The timing capacitor connects across 5 and 6. FSKI switches between the two timing resistor inputs.", de: "Der Zeitkondensator liegt zwischen 5 und 6. FSKI schaltet zwischen den beiden Zeitwiderständen um."}
+  tags: ["xr2206", "exar", "xr-2206", "function generator", "funktionsgenerator", "wobbler"]
+  source: "Exar XR-2206, pin configuration and description, p. 3"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "DIP-16", de: "DIP-16"}}
+    - {param: "interface", text: {en: "VCO / AM / FSK", de: "VCO / AM / FSK"}}
+  pins:
+    - {number: "1", name: "AMSI", function: {en: "Amplitude modulation input", de: "Eingang zur Amplitudenmodulation"}, type: "signal"}
+    - {number: "2", name: "STO", function: {en: "Sine or triangle output", de: "Sinus- oder Dreieckausgang"}, type: "signal"}
+    - {number: "3", name: "MO", function: {en: "Multiplier output", de: "Multipliziererausgang"}, type: "signal"}
+    - {number: "4", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "5", name: "TC1", function: {en: "Frequency-setting capacitor", de: "Frequenzbestimmender Kondensator"}, type: "signal"}
+    - {number: "6", name: "TC2", function: {en: "Frequency-setting capacitor", de: "Frequenzbestimmender Kondensator"}, type: "signal"}
+    - {number: "7", name: "TR1", function: {en: "Frequency-setting resistor", de: "Frequenzbestimmender Widerstand"}, type: "signal"}
+    - {number: "8", name: "TR2", function: {en: "Frequency-setting resistor", de: "Frequenzbestimmender Widerstand"}, type: "signal"}
+    - {number: "9", name: "FSKI", function: {en: "Select timing resistor for frequency shift", de: "Zeitwiderstand für Frequenzumtastung wählen"}, type: "signal"}
+    - {number: "10", name: "BIAS", function: {en: "Bias network", de: "Arbeitspunkteinstellung"}, type: "signal"}
+    - {number: "11", name: "SYNCO", function: {en: "Synchronisation output", de: "Synchronausgang"}, type: "signal"}
+    - {number: "12", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "13", name: "WAVE1", function: {en: "Sine shaping adjustment", de: "Sinusform abgleichen"}, type: "signal"}
+    - {number: "14", name: "WAVE2", function: {en: "Sine shaping adjustment", de: "Sinusform abgleichen"}, type: "signal"}
+    - {number: "15", name: "SYMA1", function: {en: "Waveform symmetry trim", de: "Symmetrie der Kurvenform abgleichen"}, type: "signal"}
+    - {number: "16", name: "SYMA2", function: {en: "Waveform symmetry trim", de: "Symmetrie der Kurvenform abgleichen"}, type: "signal"}
+
+- id: ba1404
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ROHM BA1404 · DIP-18", da: "ROHM BA1404 · DIP-18", de: "ROHM BA1404 · DIP-18", el: "ROHM BA1404 · DIP-18", en: "ROHM BA1404 · DIP-18", es: "ROHM BA1404 · DIP-18", fr: "ROHM BA1404 · DIP-18", hi: "ROHM BA1404 · DIP-18", it: "ROHM BA1404 · DIP-18", ja: "ROHM BA1404 · DIP-18", nl: "ROHM BA1404 · DIP-18", "no": "ROHM BA1404 · DIP-18", pl: "ROHM BA1404 · DIP-18", pt: "ROHM BA1404 · DIP-18", sv: "ROHM BA1404 · DIP-18", zh: "ROHM BA1404 · DIP-18"}
+  doc: {en: "FM stereo modulator with pilot generation, multiplex output and an RF buffer.", de: "UKW-Stereomodulator mit Pilottonerzeugung, Multiplexausgang und HF-Puffer."}
+  notes: {en: "Audio and RF have separate ground pins. The 38 kHz reference uses pins 5 and 6.", de: "NF und HF haben eigene Massekontakte. Die 38-kHz-Referenz nutzt 5 und 6."}
+  tags: ["ba1404", "rohm", "fm stereo", "transmitter", "stereosender", "mpx"]
+  source: "ROHM BA1404 / BA1404F, block diagram and table 1"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "DIP-18", de: "DIP-18"}}
+    - {param: "interface", text: {en: "Stereo MPX / FM", de: "Stereo MPX / FM"}}
+  pins:
+    - {number: "1", name: "RIN", function: {en: "Audio input channel", de: "Eingang des Audiokanals"}, type: "signal"}
+    - {number: "2", name: "AF_BIAS", function: {en: "Audio preamplifier bypass", de: "Abblockung des NF-Vorverstärkers"}, type: "signal"}
+    - {number: "3", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "4", name: "OSC_BIAS", function: {en: "Stereo oscillator bypass", de: "Abblockung des Stereo-Oszillators"}, type: "signal"}
+    - {number: "5", name: "X38A", function: {en: "38 kHz crystal connection", de: "Anschluss des 38-kHz-Quarzes"}, type: "signal"}
+    - {number: "6", name: "X38B", function: {en: "38 kHz crystal connection", de: "Anschluss des 38-kHz-Quarzes"}, type: "signal"}
+    - {number: "7", name: "RF_OUT", function: {en: "Radio frequency output", de: "Hochfrequenzausgang"}, type: "signal"}
+    - {number: "8", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "9", name: "RF_BYP", function: {en: "RF oscillator bypass", de: "Abblockung des HF-Oszillators"}, type: "signal"}
+    - {number: "10", name: "RF_OSC", function: {en: "RF oscillator tuned circuit", de: "Schwingkreis des HF-Oszillators"}, type: "signal"}
+    - {number: "11", name: "VREF", function: {en: "Reference voltage", de: "Referenzspannung"}, type: "power"}
+    - {number: "12", name: "MOD_IN", function: {en: "Modulation input", de: "Modulationseingang"}, type: "signal"}
+    - {number: "13", name: "PILOT", function: {en: "Pilot tone output", de: "Pilottonausgang"}, type: "signal"}
+    - {number: "14", name: "MPX", function: {en: "Stereo multiplex output", de: "Stereo-Multiplexausgang"}, type: "signal"}
+    - {number: "15", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "16", name: "BAL1", function: {en: "Stereo modulator balance", de: "Abgleich des Stereo-Modulators"}, type: "signal"}
+    - {number: "17", name: "BAL2", function: {en: "Stereo modulator balance", de: "Abgleich des Stereo-Modulators"}, type: "signal"}
+    - {number: "18", name: "LIN", function: {en: "Audio input channel", de: "Eingang des Audiokanals"}, type: "signal"}
+
+- id: mt8870
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Zarlink MT8870DE · DIP-18", da: "Zarlink MT8870DE · DIP-18", de: "Zarlink MT8870DE · DIP-18", el: "Zarlink MT8870DE · DIP-18", en: "Zarlink MT8870DE · DIP-18", es: "Zarlink MT8870DE · DIP-18", fr: "Zarlink MT8870DE · DIP-18", hi: "Zarlink MT8870DE · DIP-18", it: "Zarlink MT8870DE · DIP-18", ja: "Zarlink MT8870DE · DIP-18", nl: "Zarlink MT8870DE · DIP-18", "no": "Zarlink MT8870DE · DIP-18", pl: "Zarlink MT8870DE · DIP-18", pt: "Zarlink MT8870DE · DIP-18", sv: "Zarlink MT8870DE · DIP-18", zh: "Zarlink MT8870DE · DIP-18"}
+  doc: {en: "Tone-pair decoder for telephone keypads, with a latched four-bit parallel output.", de: "Tonpaar-Decoder für Telefontastaturen mit gespeichertem parallelem Vier-Bit-Ausgang."}
+  notes: {en: "Read Q1–Q4 when StD confirms a valid code and TOE enables the outputs. The SSOP-20 is numbered differently.", de: "Q1–Q4 auslesen, wenn StD einen gültigen Code meldet und TOE die Ausgänge freigibt. Die Zählung beim SSOP-20 weicht ab."}
+  tags: ["mt8870", "mitel", "zarlink", "mt8870d", "dtmf", "mfv", "decoder", "telefon"]
+  source: "Zarlink MT8870D / MT8870D-1, fig. 2 and pin description, 18-pin version"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "DIP-18", de: "DIP-18"}}
+    - {param: "interface", text: {en: "DTMF / 4 bit", de: "DTMF / 4 bit"}}
+  pins:
+    - {number: "1", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: "signal"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "GS", function: {en: "Input amplifier gain feedback", de: "Gegenkopplung des Eingangsverstärkers"}, type: "signal"}
+    - {number: "4", name: "VREF", function: {en: "Reference voltage", de: "Referenzspannung"}, type: "power"}
+    - {number: "5", name: "INH", function: {en: "Inhibit A to D digit decoding", de: "Dekodierung der Zeichen A bis D sperren"}, type: "signal"}
+    - {number: "6", name: "PWDN", function: {en: "Power-down control", de: "Steuerung des Ruhezustands"}, type: "signal"}
+    - {number: "7", name: "OSC1", function: {en: "Oscillator input", de: "Oszillatoreingang"}, type: "signal"}
+    - {number: "8", name: "OSC2", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: "signal"}
+    - {number: "9", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "TOE", function: {en: "Three-state data output enable", de: "Freigabe der Tristate-Datenausgänge"}, type: "signal"}
+    - {number: "11", name: "Q1", function: {en: "Decoded digit bit 1 (Q1 is the LSB)", de: "Bit 1 des dekodierten Zeichens (Q1 ist das LSB)"}, type: "data"}
+    - {number: "12", name: "Q2", function: {en: "Decoded digit bit 2 (Q1 is the LSB)", de: "Bit 2 des dekodierten Zeichens (Q1 ist das LSB)"}, type: "data"}
+    - {number: "13", name: "Q3", function: {en: "Decoded digit bit 3 (Q1 is the LSB)", de: "Bit 3 des dekodierten Zeichens (Q1 ist das LSB)"}, type: "data"}
+    - {number: "14", name: "Q4", function: {en: "Decoded digit bit 4 (Q1 is the LSB)", de: "Bit 4 des dekodierten Zeichens (Q1 ist das LSB)"}, type: "data"}
+    - {number: "15", name: "StD", function: {en: "Valid code latched", de: "Gültigen Code übernommen"}, type: "signal"}
+    - {number: "16", name: "ESt", function: {en: "Early tone detection", de: "Früherkennung des Tons"}, type: "signal"}
+    - {number: "17", name: "St/GT", function: {en: "Steering input and guard-time output", de: "Steuereingang und Ausgang der Schutzzeit"}, type: "signal"}
+    - {number: "18", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ad9850
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Analog Devices AD9850 · SSOP-28", da: "Analog Devices AD9850 · SSOP-28", de: "Analog Devices AD9850 · SSOP-28", el: "Analog Devices AD9850 · SSOP-28", en: "Analog Devices AD9850 · SSOP-28", es: "Analog Devices AD9850 · SSOP-28", fr: "Analog Devices AD9850 · SSOP-28", hi: "Analog Devices AD9850 · SSOP-28", it: "Analog Devices AD9850 · SSOP-28", ja: "Analog Devices AD9850 · SSOP-28", nl: "Analog Devices AD9850 · SSOP-28", "no": "Analog Devices AD9850 · SSOP-28", pl: "Analog Devices AD9850 · SSOP-28", pt: "Analog Devices AD9850 · SSOP-28", sv: "Analog Devices AD9850 · SSOP-28", zh: "Analog Devices AD9850 · SSOP-28"}
+  doc: {en: "Direct digital synthesizer with a ten-bit DAC and an independent high-speed comparator.", de: "Direkter digitaler Synthesizer mit Zehn-Bit-DAC und unabhängigem schnellem Komparator."}
+  notes: {en: "Serial programming uses D7 at pin 25. The two current outputs and the comparator inputs are separate nodes.", de: "Für serielle Programmierung dient D7 an Pin 25. Die beiden Stromausgänge und Komparatoreingänge sind getrennte Anschlüsse."}
+  tags: ["ad9850", "adi", "ad9850brs", "dds", "synthesizer", "vfo", "signalgenerator"]
+  source: "Analog Devices AD9850, pin configuration and function descriptions"
+  shape: {type: "soic", pins: 28}
+  specs:
+    - {param: "type", text: {en: "SSOP-28 · RS-28", de: "SSOP-28 · RS-28"}}
+    - {param: "interface", text: {en: "DDS · 125 MSPS", de: "DDS · 125 MSPS"}}
+  pins:
+    - {number: "1", name: "D3", function: {en: "Data bit 3", de: "Datenbit 3"}, type: "data"}
+    - {number: "2", name: "D2", function: {en: "Data bit 2", de: "Datenbit 2"}, type: "data"}
+    - {number: "3", name: "D1", function: {en: "Data bit 1", de: "Datenbit 1"}, type: "data"}
+    - {number: "4", name: "D0", function: {en: "Data bit 0", de: "Datenbit 0"}, type: "data"}
+    - {number: "5", name: "DGND", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "6", name: "DVDD", function: {en: "Digital supply", de: "Digitalversorgung"}, type: "power"}
+    - {number: "7", name: "W_CLK", function: {en: "DDS word load clock", de: "Übernahmetakt für DDS-Daten"}, type: "signal"}
+    - {number: "8", name: "FQ_UD", function: {en: "Apply buffered frequency word", de: "Gepuffertes Frequenzwort übernehmen"}, type: "signal"}
+    - {number: "9", name: "CLKIN", function: {en: "Clock input", de: "Takteingang"}, type: "signal"}
+    - {number: "10", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "11", name: "AVDD", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "12", name: "RSET", function: {en: "Set DAC full-scale current", de: "Vollaussteuerstrom des DAC einstellen"}, type: "signal"}
+    - {number: "13", name: "QOUTB", function: {en: "Complementary comparator output", de: "Komplementärer Komparatorausgang"}, type: "signal"}
+    - {number: "14", name: "QOUT", function: {en: "Complementary comparator output", de: "Komplementärer Komparatorausgang"}, type: "signal"}
+    - {number: "15", name: "VINN", function: {en: "Comparator input", de: "Komparatoreingang"}, type: "signal"}
+    - {number: "16", name: "VINP", function: {en: "Comparator input", de: "Komparatoreingang"}, type: "signal"}
+    - {number: "17", name: "DACBL", function: {en: "DAC bias decoupling", de: "Abblockung der DAC-Vorspannung"}, type: "signal"}
+    - {number: "18", name: "AVDD", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "19", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "20", name: "IOUTB", function: {en: "Complementary DAC current output", de: "Komplementärer DAC-Stromausgang"}, type: "signal"}
+    - {number: "21", name: "IOUT", function: {en: "Complementary DAC current output", de: "Komplementärer DAC-Stromausgang"}, type: "signal"}
+    - {number: "22", name: "RESET", function: {en: "Reset input", de: "Rücksetzeingang"}, type: "signal"}
+    - {number: "23", name: "DVDD", function: {en: "Digital supply", de: "Digitalversorgung"}, type: "power"}
+    - {number: "24", name: "DGND", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "25", name: "D7", function: {en: "Data bit 7", de: "Datenbit 7"}, type: "data"}
+    - {number: "26", name: "D6", function: {en: "Data bit 6", de: "Datenbit 6"}, type: "data"}
+    - {number: "27", name: "D5", function: {en: "Data bit 5", de: "Datenbit 5"}, type: "data"}
+    - {number: "28", name: "D4", function: {en: "Data bit 4", de: "Datenbit 4"}, type: "data"}
+
+- id: ad9833
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Analog Devices AD9833 · MSOP-10", da: "Analog Devices AD9833 · MSOP-10", de: "Analog Devices AD9833 · MSOP-10", el: "Analog Devices AD9833 · MSOP-10", en: "Analog Devices AD9833 · MSOP-10", es: "Analog Devices AD9833 · MSOP-10", fr: "Analog Devices AD9833 · MSOP-10", hi: "Analog Devices AD9833 · MSOP-10", it: "Analog Devices AD9833 · MSOP-10", ja: "Analog Devices AD9833 · MSOP-10", nl: "Analog Devices AD9833 · MSOP-10", "no": "Analog Devices AD9833 · MSOP-10", pl: "Analog Devices AD9833 · MSOP-10", pt: "Analog Devices AD9833 · MSOP-10", sv: "Analog Devices AD9833 · MSOP-10", zh: "Analog Devices AD9833 · MSOP-10"}
+  doc: {en: "Serially programmed sine, triangle and square-wave generator with a 28-bit frequency word.", de: "Seriell programmierter Sinus-, Dreieck- und Rechteckgenerator mit 28-Bit-Frequenzwort."}
+  notes: {en: "Pin 3 is the internal regulator node. Its bypass connection depends on VDD. Pin 1 bypasses the DAC bias.", de: "Pin 3 gehört zum internen Regler. Seine Beschaltung hängt von VDD ab. Pin 1 dient der Abblockung der DAC-Vorspannung."}
+  tags: ["ad9833", "adi", "ad9833brm", "dds", "spi", "vfo", "funktionsgenerator"]
+  source: "Analog Devices AD9833, pin function descriptions, p. 5"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "MSOP-10 · RM-10", de: "MSOP-10 · RM-10"}}
+    - {param: "interface", text: {en: "DDS / SPI", de: "DDS / SPI"}}
+  pins:
+    - {number: "1", name: "COMP", function: {en: "DAC bias decoupling", de: "Abblockung der DAC-Vorspannung"}, type: "signal"}
+    - {number: "2", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "3", name: "CAP/2.5V", function: {en: "Internal regulator bypass", de: "Abblockung des internen Reglers"}, type: "power"}
+    - {number: "4", name: "DGND", function: {en: "Digital ground", de: "Digitalmasse"}, type: "ground"}
+    - {number: "5", name: "MCLK", function: {en: "Master clock input", de: "Haupttakteingang"}, type: "signal"}
+    - {number: "6", name: "SDATA", function: {en: "Serial programming data", de: "Serielle Programmierdaten"}, type: "data"}
+    - {number: "7", name: "SCLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: "signal"}
+    - {number: "8", name: "/FSYNC", function: {en: "Active-low serial frame select", de: "Low-aktive Auswahl des Datenrahmens"}, type: "signal"}
+    - {number: "9", name: "AGND", function: {en: "Analogue ground", de: "Analogmasse"}, type: "ground"}
+    - {number: "10", name: "VOUT", function: {en: "Waveform output", de: "Signalausgang"}, type: "signal"}
+
+- id: si4735
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Skyworks Si4735-D60-GU · SSOP-24", da: "Skyworks Si4735-D60-GU · SSOP-24", de: "Skyworks Si4735-D60-GU · SSOP-24", el: "Skyworks Si4735-D60-GU · SSOP-24", en: "Skyworks Si4735-D60-GU · SSOP-24", es: "Skyworks Si4735-D60-GU · SSOP-24", fr: "Skyworks Si4735-D60-GU · SSOP-24", hi: "Skyworks Si4735-D60-GU · SSOP-24", it: "Skyworks Si4735-D60-GU · SSOP-24", ja: "Skyworks Si4735-D60-GU · SSOP-24", nl: "Skyworks Si4735-D60-GU · SSOP-24", "no": "Skyworks Si4735-D60-GU · SSOP-24", pl: "Skyworks Si4735-D60-GU · SSOP-24", pt: "Skyworks Si4735-D60-GU · SSOP-24", sv: "Skyworks Si4735-D60-GU · SSOP-24", zh: "Skyworks Si4735-D60-GU · SSOP-24"}
+  doc: {en: "Multiband broadcast receiver with analogue and digital audio output. This is the 24-lead GU package.", de: "Mehrband-Rundfunkempfänger mit analoger und digitaler Audioausgabe im 24-poligen GU-Gehäuse."}
+  notes: {en: "Leave 6 and 7 open. Skyworks specifies ground for 10 and 11 despite the NC label. The GM package has a different pin map.", de: "6 und 7 offen lassen. Skyworks schreibt für 10 und 11 trotz NC-Beschriftung Masse vor. Die GM-Bauform hat eine andere Belegung."}
+  tags: ["si4735", "silicon labs", "si4735d60", "si4735-d60", "pu2clr", "kurzwelle", "radio", "ssb"]
+  source: "Skyworks Si4730/31/34/35-D60, rev. 1.2, section 5.2"
+  shape: {type: "soic", pins: 24}
+  specs:
+    - {param: "type", text: {en: "SSOP-24 · GU", de: "SSOP-24 · GU"}}
+    - {param: "interface", text: {en: "AM / SW / LW / FM · DSP", de: "AM / SW / LW / FM · DSP"}}
+  pins:
+    - {number: "1", name: "DOUT", function: {en: "Digital audio data output", de: "Digitaler Audiodatenausgang"}, type: "data"}
+    - {number: "2", name: "DFS", function: {en: "Digital audio frame sync", de: "Rahmensynchronisation der digitalen Audiodaten"}, type: "signal"}
+    - {number: "3", name: "GPO3/DCLK", function: {en: "General output or audio bit clock", de: "Allgemeiner Ausgang oder Audio-Bittakt"}, type: "io"}
+    - {number: "4", name: "GPO2/INT", function: {en: "General output or interrupt", de: "Allgemeiner Ausgang oder Interrupt"}, type: "io"}
+    - {number: "5", name: "GPO1", function: {en: "General output", de: "Allgemeiner Ausgang"}, type: "io"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "8", name: "FMI", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+    - {number: "9", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - {number: "10", name: "NC/GND", function: {en: "Unused pin, tie to ground", de: "Ungenutzten Kontakt an Masse legen"}, type: "ground"}
+    - {number: "11", name: "NC/GND", function: {en: "Unused pin, tie to ground", de: "Ungenutzten Kontakt an Masse legen"}, type: "ground"}
+    - {number: "12", name: "AMI", function: {en: "AM antenna input", de: "AM-Antenneneingang"}, type: "signal"}
+    - {number: "13", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "15", name: "/RST", function: {en: "Reset, active low", de: "Rücksetzen, Low-aktiv"}, type: "signal"}
+    - {number: "16", name: "/SEN", function: {en: "Serial interface enable", de: "Freigabe der seriellen Schnittstelle"}, type: "signal"}
+    - {number: "17", name: "SCLK", function: {en: "Serial clock", de: "Serieller Takt"}, type: "signal"}
+    - {number: "18", name: "SDIO", function: {en: "Bidirectional serial data", de: "Bidirektionale serielle Daten"}, type: "data"}
+    - {number: "19", name: "RCLK", function: {en: "External reference clock", de: "Externer Referenztakt"}, type: "signal"}
+    - {number: "20", name: "VD", function: {en: "Digital supply", de: "Digitalversorgung"}, type: "power"}
+    - {number: "21", name: "VA", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "22", name: "DBYP", function: {en: "Bypass capacitor", de: "Abblockkondensator"}, type: "signal"}
+    - {number: "23", name: "ROUT/DOUT", function: {en: "Analogue output or digital audio line", de: "Analogausgang oder digitale Audioleitung"}, type: "signal"}
+    - {number: "24", name: "LOUT/DFS", function: {en: "Analogue output or digital audio line", de: "Analogausgang oder digitale Audioleitung"}, type: "signal"}
+
+- id: si570
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Skyworks Si570 · XO", da: "Skyworks Si570 · XO", de: "Skyworks Si570 · XO", el: "Skyworks Si570 · XO", en: "Skyworks Si570 · XO", es: "Skyworks Si570 · XO", fr: "Skyworks Si570 · XO", hi: "Skyworks Si570 · XO", it: "Skyworks Si570 · XO", ja: "Skyworks Si570 · XO", nl: "Skyworks Si570 · XO", "no": "Skyworks Si570 · XO", pl: "Skyworks Si570 · XO", pt: "Skyworks Si570 · XO", sv: "Skyworks Si570 · XO", zh: "Skyworks Si570 · XO"}
+  doc: {en: "Programmable crystal oscillator. Pads 7 and 8 sit between the two side rows.", de: "Programmierbarer Quarzoszillator. Pads 7 und 8 liegen zwischen den beiden seitlichen Reihen."}
+  notes: {en: "The order code defines the output standard and enable polarity. Leave CLK− open for the single-ended CMOS version.", de: "Der Bestellcode bestimmt Ausgangsstandard und Freigabepolarität. Bei der unsymmetrischen CMOS-Ausführung CLK− offen lassen."}
+  tags: ["si570", "silabs", "silicon labs", "oscillator", "vfo", "sdr", "oszillator"]
+  source: "Skyworks Si570/571, section 5, table 14"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "7", "6"]}, {pins: ["2", null, "5"]}, {pins: ["3", "8", "4"]}]}
+  specs:
+    - {param: "type", text: {en: "7 × 5 mm · 8 pads", de: "7 × 5 mm · 8 Pads"}}
+    - {param: "interface", text: {en: "I²C · XO", de: "I²C · XO"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "2", name: "OE", function: {en: "Output enable", de: "Ausgangsfreigabe"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "CLK+", function: {en: "Differential clock output", de: "Differenzieller Taktausgang"}, type: "signal"}
+    - {number: "5", name: "CLK-", function: {en: "Differential clock output", de: "Differenzieller Taktausgang"}, type: "signal"}
+    - {number: "6", name: "VDD", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "7", name: "SDA", function: {en: "I²C serial data", de: "Serielle I²C-Daten"}, type: "data"}
+    - {number: "8", name: "SCL", function: {en: "I²C serial clock", de: "Serieller I²C-Takt"}, type: "signal"}
+
+- id: ad8307
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Analog Devices AD8307 · DIP-8", da: "Analog Devices AD8307 · DIP-8", de: "Analog Devices AD8307 · DIP-8", el: "Analog Devices AD8307 · DIP-8", en: "Analog Devices AD8307 · DIP-8", es: "Analog Devices AD8307 · DIP-8", fr: "Analog Devices AD8307 · DIP-8", hi: "Analog Devices AD8307 · DIP-8", it: "Analog Devices AD8307 · DIP-8", ja: "Analog Devices AD8307 · DIP-8", nl: "Analog Devices AD8307 · DIP-8", "no": "Analog Devices AD8307 · DIP-8", pl: "Analog Devices AD8307 · DIP-8", pt: "Analog Devices AD8307 · DIP-8", sv: "Analog Devices AD8307 · DIP-8", zh: "Analog Devices AD8307 · DIP-8"}
+  doc: {en: "Logarithmic detector for RF level and power measurements, with differential input.", de: "Logarithmischer Detektor für HF-Pegel- und Leistungsmessung mit differenziellem Eingang."}
+  notes: {en: "Pin 5 adjusts the intercept. Pin 3 compensates input offset. The level voltage is on pin 4.", de: "Pin 5 dient dem Achsenabschnitt, Pin 3 der Offsetkompensation. Die Pegelspannung liegt an 4 an."}
+  tags: ["ad8307", "adi", "rssi", "log amp", "s-meter", "power meter", "hf pegel"]
+  source: "Analog Devices AD8307, pin function descriptions, p. 3"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "DIP-8 · N-8", de: "DIP-8 · N-8"}}
+    - {param: "interface", text: {en: "DC–500 MHz", de: "DC–500 MHz"}}
+  pins:
+    - {number: "1", name: "INM", function: {en: "Differential signal input", de: "Differenzieller Signaleingang"}, type: "signal"}
+    - {number: "2", name: "COM", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "OFS", function: {en: "Offset adjustment capacitor", de: "Kondensator für den Offsetabgleich"}, type: "signal"}
+    - {number: "4", name: "OUT", function: {en: "Logarithmic detector voltage", de: "Logarithmische Detektorspannung"}, type: "signal"}
+    - {number: "5", name: "INT", function: {en: "Log intercept adjustment", de: "Abgleich des logarithmischen Achsenabschnitts"}, type: "signal"}
+    - {number: "6", name: "ENB", function: {en: "Enable input", de: "Freigabeeingang"}, type: "signal"}
+    - {number: "7", name: "VPS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "8", name: "INP", function: {en: "Differential signal input", de: "Differenzieller Signaleingang"}, type: "signal"}
+
+- id: lm3886
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TI LM3886T · TO-220-11", da: "TI LM3886T · TO-220-11", de: "TI LM3886T · TO-220-11", el: "TI LM3886T · TO-220-11", en: "TI LM3886T · TO-220-11", es: "TI LM3886T · TO-220-11", fr: "TI LM3886T · TO-220-11", hi: "TI LM3886T · TO-220-11", it: "TI LM3886T · TO-220-11", ja: "TI LM3886T · TO-220-11", nl: "TI LM3886T · TO-220-11", "no": "TI LM3886T · TO-220-11", pl: "TI LM3886T · TO-220-11", pt: "TI LM3886T · TO-220-11", sv: "TI LM3886T · TO-220-11", zh: "TI LM3886T · TO-220-11"}
+  doc: {en: "Audio power amplifier with two positive supply leads and a dedicated mute input.", de: "Audio-Leistungsverstärker mit zwei positiven Versorgungsanschlüssen und separater Stummschaltung."}
+  notes: {en: "Front view, leads down. The exposed tab of the T version is connected to V−. The TF version has an insulated mounting surface.", de: "Frontansicht mit Beinen nach unten. Die offene Kühlfahne der T-Version liegt an V−. Die TF-Version hat eine isolierte Montagefläche."}
+  tags: ["lm3886", "national", "texas instruments", "lm3886tf", "gainclone", "audio", "endstufe"]
+  source: "Texas Instruments LM3886, SNAS091C, connection diagram and typical application"
+  views: {plug: {en: "Front, lettering visible", de: "Vorderseite mit Aufdruck"}, socket: {en: "Back, mounting face", de: "Rückseite mit Montagefläche"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]}]}
+  specs:
+    - {param: "type", text: {en: "NDJ · 11 leads", de: "NDJ · 11 Anschlüsse"}}
+    - {param: "interface", text: {en: "Class AB", de: "Klasse AB"}}
+  pins:
+    - {number: "1", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "2", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "3", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "4", name: "V-", function: {en: "Negative supply", de: "Negative Versorgung"}, type: "power"}
+    - {number: "5", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "7", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "8", name: "MUTE", function: {en: "Mute control", de: "Stummschaltung"}, type: "signal"}
+    - {number: "9", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "10", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: "signal"}
+    - {number: "11", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+
+- id: tda7294
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ST TDA7294 · Multiwatt15", da: "ST TDA7294 · Multiwatt15", de: "ST TDA7294 · Multiwatt15", el: "ST TDA7294 · Multiwatt15", en: "ST TDA7294 · Multiwatt15", es: "ST TDA7294 · Multiwatt15", fr: "ST TDA7294 · Multiwatt15", hi: "ST TDA7294 · Multiwatt15", it: "ST TDA7294 · Multiwatt15", ja: "ST TDA7294 · Multiwatt15", nl: "ST TDA7294 · Multiwatt15", "no": "ST TDA7294 · Multiwatt15", pl: "ST TDA7294 · Multiwatt15", pt: "ST TDA7294 · Multiwatt15", sv: "ST TDA7294 · Multiwatt15", zh: "ST TDA7294 · Multiwatt15"}
+  doc: {en: "DMOS audio amplifier with separate supplies for the signal and output stages.", de: "DMOS-Audioverstärker mit getrennten Versorgungsanschlüssen für Signalstufe und Endstufe."}
+  notes: {en: "Read from the marked face with leads down. The tab is connected to −VS. Standby and mute have separate controls.", de: "Aufdruck zum Betrachter, Anschlüsse unten. Die Kühlfahne liegt an −VS. Standby und Stummschaltung haben getrennte Eingänge."}
+  tags: ["tda7294", "st", "multiwatt", "dmos", "hifi", "verstärker", "audio"]
+  source: "STMicroelectronics TDA7294, fig. 2, pin connection"
+  views: {plug: {en: "Front, lettering visible", de: "Vorderseite mit Aufdruck"}, socket: {en: "Back, mounting face", de: "Rückseite mit Montagefläche"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]}]}
+  specs:
+    - {param: "type", text: {en: "Multiwatt15V", de: "Multiwatt15V"}}
+    - {param: "interface", text: {en: "DMOS · Class AB", de: "DMOS · Klasse AB"}}
+  pins:
+    - {number: "1", name: "STBY_GND", function: {en: "Standby return", de: "Masse der Standby-Schaltung"}, type: "ground"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: "signal"}
+    - {number: "4", name: "SGND", function: {en: "Signal ground", de: "Signalmasse"}, type: "ground"}
+    - {number: "5", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "6", name: "BOOT", function: {en: "Bootstrap capacitor", de: "Bootstrap-Kondensator"}, type: "signal"}
+    - {number: "7", name: "+VS_SIG", function: {en: "Signal stage supply", de: "Versorgung der Signalstufe"}, type: "power"}
+    - {number: "8", name: "-VS_SIG", function: {en: "Signal stage supply", de: "Versorgung der Signalstufe"}, type: "power"}
+    - {number: "9", name: "STBY", function: {en: "Standby control", de: "Standby-Steuerung"}, type: "signal"}
+    - {number: "10", name: "MUTE", function: {en: "Mute control", de: "Stummschaltung"}, type: "signal"}
+    - {number: "11", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "12", name: "NC", function: {en: "No connection", de: "Nicht verbunden"}, type: "nc"}
+    - {number: "13", name: "+VS_PWR", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+    - {number: "14", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "15", name: "-VS_PWR", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+
+- id: tpa3116d2
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TI TPA3116D2 · HTSSOP-32", da: "TI TPA3116D2 · HTSSOP-32", de: "TI TPA3116D2 · HTSSOP-32", el: "TI TPA3116D2 · HTSSOP-32", en: "TI TPA3116D2 · HTSSOP-32", es: "TI TPA3116D2 · HTSSOP-32", fr: "TI TPA3116D2 · HTSSOP-32", hi: "TI TPA3116D2 · HTSSOP-32", it: "TI TPA3116D2 · HTSSOP-32", ja: "TI TPA3116D2 · HTSSOP-32", nl: "TI TPA3116D2 · HTSSOP-32", "no": "TI TPA3116D2 · HTSSOP-32", pl: "TI TPA3116D2 · HTSSOP-32", pt: "TI TPA3116D2 · HTSSOP-32", sv: "TI TPA3116D2 · HTSSOP-32", zh: "TI TPA3116D2 · HTSSOP-32"}
+  doc: {en: "Stereo switching amplifier with two full bridges and selectable modulation.", de: "Stereo-Schaltverstärker mit zwei Vollbrücken und wählbarer Modulation."}
+  notes: {en: "Both speaker terminals of each bridge are driven. The top PowerPAD (33) is additional to the 32 leads. TI specifies GND or floating for the pad.", de: "Beide Lautsprecherklemmen jeder Brücke sind aktiv. Zusätzlich zu den 32 Beinen gibt es oben das PowerPAD (33). TI nennt dafür Masse oder offen."}
+  tags: ["tpa3116d2", "ti", "tpa3116", "powerpad", "btl", "klasse d", "class d", "audio"]
+  source: "Texas Instruments TPA3116D2, SLOS708G, pin functions, p. 4"
+  shape: {type: "soic", pins: 32}
+  specs:
+    - {param: "type", text: {en: "HTSSOP-32 · DAD", de: "HTSSOP-32 · DAD"}}
+    - {param: "interface", text: {en: "Class D · BTL / PBTL", de: "Klasse D · BTL / PBTL"}}
+  pins:
+    - {number: "1", name: "MODSEL", function: {en: "Modulation mode selection", de: "Wahl des Modulationsverfahrens"}, type: "signal"}
+    - {number: "2", name: "SDZ", function: {en: "Shutdown, active low", de: "Abschaltung, Low-aktiv"}, type: "signal"}
+    - {number: "3", name: "FAULTZ", function: {en: "Open-drain fault output", de: "Open-Drain-Fehlerausgang"}, type: "signal"}
+    - {number: "4", name: "RINP", function: {en: "Right audio input", de: "Rechter Audioeingang"}, type: "signal"}
+    - {number: "5", name: "RINN", function: {en: "Right audio input", de: "Rechter Audioeingang"}, type: "signal"}
+    - {number: "6", name: "PLIMIT", function: {en: "Output power limit setting", de: "Einstellung der Leistungsbegrenzung"}, type: "signal"}
+    - {number: "7", name: "GVDD", function: {en: "Internal gate driver supply bypass", de: "Abblockung der internen Treiberversorgung"}, type: "power"}
+    - {number: "8", name: "GAIN/SLV", function: {en: "Gain and sync role setting", de: "Verstärkung und Synchronisationsrolle einstellen"}, type: "signal"}
+    - {number: "9", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "10", name: "LINP", function: {en: "Left audio input", de: "Linker Audioeingang"}, type: "signal"}
+    - {number: "11", name: "LINN", function: {en: "Left audio input", de: "Linker Audioeingang"}, type: "signal"}
+    - {number: "12", name: "MUTE", function: {en: "Mute control", de: "Stummschaltung"}, type: "signal"}
+    - {number: "13", name: "AM2", function: {en: "Switching frequency selection", de: "Auswahl der Schaltfrequenz"}, type: "signal"}
+    - {number: "14", name: "AM1", function: {en: "Switching frequency selection", de: "Auswahl der Schaltfrequenz"}, type: "signal"}
+    - {number: "15", name: "AM0", function: {en: "Switching frequency selection", de: "Auswahl der Schaltfrequenz"}, type: "signal"}
+    - {number: "16", name: "SYNC", function: {en: "Amplifier clock synchronisation", de: "Taktsynchronisation der Verstärker"}, type: "signal"}
+    - {number: "17", name: "AVCC", function: {en: "Analogue supply", de: "Analogversorgung"}, type: "power"}
+    - {number: "18", name: "PVCC", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+    - {number: "19", name: "PVCC", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+    - {number: "20", name: "BSNL", function: {en: "Bootstrap capacitor, left bridge", de: "Bootstrap-Kondensator der linken Brücke"}, type: "signal"}
+    - {number: "21", name: "OUTNL", function: {en: "Left bridge output", de: "Ausgang der linken Brücke"}, type: "signal"}
+    - {number: "22", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "23", name: "OUTPL", function: {en: "Left bridge output", de: "Ausgang der linken Brücke"}, type: "signal"}
+    - {number: "24", name: "BSPL", function: {en: "Bootstrap capacitor, left bridge", de: "Bootstrap-Kondensator der linken Brücke"}, type: "signal"}
+    - {number: "25", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "26", name: "BSNR", function: {en: "Bootstrap capacitor, right bridge", de: "Bootstrap-Kondensator der rechten Brücke"}, type: "signal"}
+    - {number: "27", name: "OUTNR", function: {en: "Right bridge output", de: "Ausgang der rechten Brücke"}, type: "signal"}
+    - {number: "28", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "29", name: "OUTPR", function: {en: "Right bridge output", de: "Ausgang der rechten Brücke"}, type: "signal"}
+    - {number: "30", name: "BSPR", function: {en: "Bootstrap capacitor, right bridge", de: "Bootstrap-Kondensator der rechten Brücke"}, type: "signal"}
+    - {number: "31", name: "PVCC", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+    - {number: "32", name: "PVCC", function: {en: "Output stage supply", de: "Versorgung der Endstufe"}, type: "power"}
+
+- id: tda2003
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ST TDA2003A · Pentawatt V", da: "ST TDA2003A · Pentawatt V", de: "ST TDA2003A · Pentawatt V", el: "ST TDA2003A · Pentawatt V", en: "ST TDA2003A · Pentawatt V", es: "ST TDA2003A · Pentawatt V", fr: "ST TDA2003A · Pentawatt V", hi: "ST TDA2003A · Pentawatt V", it: "ST TDA2003A · Pentawatt V", ja: "ST TDA2003A · Pentawatt V", nl: "ST TDA2003A · Pentawatt V", "no": "ST TDA2003A · Pentawatt V", pl: "ST TDA2003A · Pentawatt V", pt: "ST TDA2003A · Pentawatt V", sv: "ST TDA2003A · Pentawatt V", zh: "ST TDA2003A · Pentawatt V"}
+  doc: {en: "Five-lead audio power amplifier for single-supply receivers and car radios.", de: "Fünfpoliger Audio-Leistungsverstärker für Empfänger und Autoradios mit einfacher Versorgung."}
+  notes: {en: "Face the printed side with the leads down. Pin 3 is the common return and pin 4 drives the load coupling network.", de: "Aufdruck nach vorn, Beine nach unten. Pin 3 ist die gemeinsame Masse, Pin 4 treibt das Koppelnetzwerk der Last."}
+  tags: ["tda2003", "st", "tda2003a", "pentawatt", "car radio", "autoradio", "nf"]
+  source: "STMicroelectronics TDA2003A, pin connection, Pentawatt V"
+  shape: {type: "to", package: "to220", pins: ["1", "2", "3", "4", "5"]}
+  specs:
+    - {param: "type", text: {en: "Pentawatt V", de: "Pentawatt V"}}
+    - {param: "interface", text: {en: "Audio · Class AB", de: "Audio · Klasse AB"}}
+  pins:
+    - {number: "1", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: "signal"}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: "signal"}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "4", name: "OUT", function: {en: "Amplifier output", de: "Verstärkerausgang"}, type: "signal"}
+    - {number: "5", name: "+VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: "power"}
+
+- id: ca3046
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Intersil CA3046 · DIP-14", da: "Intersil CA3046 · DIP-14", de: "Intersil CA3046 · DIP-14", el: "Intersil CA3046 · DIP-14", en: "Intersil CA3046 · DIP-14", es: "Intersil CA3046 · DIP-14", fr: "Intersil CA3046 · DIP-14", hi: "Intersil CA3046 · DIP-14", it: "Intersil CA3046 · DIP-14", ja: "Intersil CA3046 · DIP-14", nl: "Intersil CA3046 · DIP-14", "no": "Intersil CA3046 · DIP-14", pl: "Intersil CA3046 · DIP-14", pt: "Intersil CA3046 · DIP-14", sv: "Intersil CA3046 · DIP-14", zh: "Intersil CA3046 · DIP-14"}
+  doc: {en: "Five-transistor array with a matched differential pair sharing pin 3 and three further NPN transistors.", de: "Fünffach-Transistorarray mit einem abgeglichenen Differenzpaar an Pin 3 und drei weiteren NPN-Transistoren."}
+  notes: {en: "Emitter 5 at pin 13 is also the substrate. Keep it at the most negative circuit potential.", de: "Emitter 5 an Pin 13 ist zugleich das Substrat. Diesen Kontakt auf dem niedrigsten Schaltungspotential halten."}
+  tags: ["ca3046", "intersil", "rca", "transistor array", "differential pair", "transistorarray"]
+  source: "Intersil CA3046, top-view pinout, p. 1"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "DIP-14", de: "DIP-14"}}
+    - {param: "interface", text: {en: "5 × NPN", de: "5 × NPN"}}
+  pins:
+    - {number: "1", name: "C1", function: {en: "Collector Q1", de: "Kollektor Q1"}, type: "signal"}
+    - {number: "2", name: "B1", function: {en: "Base Q1", de: "Basis Q1"}, type: "signal"}
+    - {number: "3", name: "E1/E2", function: {en: "Common emitter of Q1 and Q2", de: "Gemeinsamer Emitter von Q1 und Q2"}, type: "signal"}
+    - {number: "4", name: "B2", function: {en: "Base Q2", de: "Basis Q2"}, type: "signal"}
+    - {number: "5", name: "C2", function: {en: "Collector Q2", de: "Kollektor Q2"}, type: "signal"}
+    - {number: "6", name: "B3", function: {en: "Base Q3", de: "Basis Q3"}, type: "signal"}
+    - {number: "7", name: "E3", function: {en: "Emitter Q3", de: "Emitter Q3"}, type: "signal"}
+    - {number: "8", name: "C3", function: {en: "Collector Q3", de: "Kollektor Q3"}, type: "signal"}
+    - {number: "9", name: "B4", function: {en: "Base Q4", de: "Basis Q4"}, type: "signal"}
+    - {number: "10", name: "E4", function: {en: "Emitter Q4", de: "Emitter Q4"}, type: "signal"}
+    - {number: "11", name: "C4", function: {en: "Collector Q4", de: "Kollektor Q4"}, type: "signal"}
+    - {number: "12", name: "B5", function: {en: "Base Q5", de: "Basis Q5"}, type: "signal"}
+    - {number: "13", name: "E5/SUB", function: {en: "Emitter Q5 and substrate", de: "Emitter Q5 und Substrat"}, type: "signal"}
+    - {number: "14", name: "C5", function: {en: "Collector Q5", de: "Kollektor Q5"}, type: "signal"}
+
+- id: mar6_era3
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "Mini-Circuits MAR-6SM+ / ERA-3SM+", da: "Mini-Circuits MAR-6SM+ / ERA-3SM+", de: "Mini-Circuits MAR-6SM+ / ERA-3SM+", el: "Mini-Circuits MAR-6SM+ / ERA-3SM+", en: "Mini-Circuits MAR-6SM+ / ERA-3SM+", es: "Mini-Circuits MAR-6SM+ / ERA-3SM+", fr: "Mini-Circuits MAR-6SM+ / ERA-3SM+", hi: "Mini-Circuits MAR-6SM+ / ERA-3SM+", it: "Mini-Circuits MAR-6SM+ / ERA-3SM+", ja: "Mini-Circuits MAR-6SM+ / ERA-3SM+", nl: "Mini-Circuits MAR-6SM+ / ERA-3SM+", "no": "Mini-Circuits MAR-6SM+ / ERA-3SM+", pl: "Mini-Circuits MAR-6SM+ / ERA-3SM+", pt: "Mini-Circuits MAR-6SM+ / ERA-3SM+", sv: "Mini-Circuits MAR-6SM+ / ERA-3SM+", zh: "Mini-Circuits MAR-6SM+ / ERA-3SM+"}
+  doc: {en: "Four-terminal broadband amplifier in a cross-lead package. The marked input lead is at the bottom.", de: "Vierpoliger Breitbandverstärker im Kreuzgehäuse. Der markierte Eingang liegt unten."}
+  notes: {en: "Pin 3 carries the DC feed and the amplified signal. Use the bias data of the selected type and short paths to RF ground.", de: "Pin 3 führt Speisung und verstärktes Signal. Die Arbeitspunktdaten des gewählten Typs beachten und HF-Masse kurz anbinden."}
+  tags: ["mar6_era3", "minicircuits", "mar-6", "mar6", "era-3", "era3", "mmic", "rf", "lna", "hf verstärker"]
+  source: "Mini-Circuits MAR-6SM+ and ERA-3SM+, simplified schematic and pin description"
+  views: {plug: {en: "Top view", de: "Draufsicht"}, socket: {en: "Bottom view", de: "Unteransicht"}}
+  shape: {type: "circular", drawn: "plug", contact: "blade", key: null, positions: [{pin: "1", angle: 180, radius: 0.8}, {pin: "2", angle: 90, radius: 0.8}, {pin: "3", angle: 0, radius: 0.8}, {pin: "4", angle: 270, radius: 0.8}]}
+  specs:
+    - {param: "type", text: {en: "Micro-X", de: "Micro-X"}}
+    - {param: "interface", text: {en: "MMIC · 50 Ω", de: "MMIC · 50 Ω"}}
+  variants:
+    - id: mar6
+      name: {en: "MAR-6SM+", de: "MAR-6SM+"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+        - {number: "2", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+        - {number: "3", name: "OUT/DC", function: {en: "RF output and DC bias input", de: "HF-Ausgang mit Gleichstromspeisung"}, type: "signal"}
+        - {number: "4", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+    - id: era3
+      name: {en: "ERA-3SM+", de: "ERA-3SM+"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Radio frequency input", de: "Hochfrequenzeingang"}, type: "signal"}
+        - {number: "2", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}
+        - {number: "3", name: "OUT/DC", function: {en: "RF output and DC bias input", de: "HF-Ausgang mit Gleichstromspeisung"}, type: "signal"}
+        - {number: "4", name: "RFGND", function: {en: "RF ground", de: "HF-Masse"}, type: "ground"}

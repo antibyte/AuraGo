@@ -1,0 +1,77 @@
+{
+  "pinout": "at27c256r",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "data": 23,
+        "ground": 1,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VPP",
+          "type": "power",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "2",
+          "name": "A12",
+          "type": "data",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "8",
+          "name": "A2",
+          "type": "data",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "15",
+          "name": "O3",
+          "type": "data",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "20",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "22",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "OTP EPROM",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        },
+        {
+          "param": "interface",
+          "text": "32 K × 8 Bit",
+          "ref": "Atmel AT27C256R, Pin Configurations, PDIP top view"
+        }
+      ]
+    }
+  ]
+}

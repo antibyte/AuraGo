@@ -1,0 +1,44 @@
+{
+  "pinout": "jst_xh_4",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "io",
+          "ref": "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+        },
+        {
+          "number": "3",
+          "name": "3",
+          "type": "io",
+          "ref": "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "type": "io",
+          "ref": "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2.50 mm · XHP-4",
+          "ref": "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+        },
+        {
+          "param": "interface",
+          "text": "Crimp",
+          "ref": "JST XH series, housing XHP-4 and top-entry header drawings pp. 2–3"
+        }
+      ]
+    }
+  ]
+}

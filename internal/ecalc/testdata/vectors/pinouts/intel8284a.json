@@ -1,0 +1,52 @@
+{
+  "pinout": "intel8284a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CSYNC",
+          "type": "signal",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        },
+        {
+          "number": "10",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        },
+        {
+          "number": "18",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Clock generator",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        },
+        {
+          "param": "interface",
+          "text": "8086 / 8088",
+          "ref": "Intel 8284A Clock Generator and Driver, figure 2"
+        }
+      ]
+    }
+  ]
+}

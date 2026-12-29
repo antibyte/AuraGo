@@ -1,0 +1,58 @@
+{
+  "pinout": "mc3361",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OSC1",
+          "type": "signal",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        },
+        {
+          "number": "9",
+          "name": "DEMOD",
+          "type": "signal",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        },
+        {
+          "number": "16",
+          "name": "MIX_IN",
+          "type": "signal",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DIP-16",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        },
+        {
+          "param": "interface",
+          "text": "NBFM / IF",
+          "ref": "Motorola MC3361B, pin connections and application circuit"
+        }
+      ]
+    }
+  ]
+}

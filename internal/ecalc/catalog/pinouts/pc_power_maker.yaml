@@ -1,0 +1,45 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: amass_xt60_xt30
+  kind: pinout
+  category: pinouts
+  group: pc_power
+  name: {cs: "AMASS XT60 / XT30", da: "AMASS XT60 / XT30", de: "AMASS XT60 / XT30", el: "AMASS XT60 / XT30", en: "AMASS XT60 / XT30", es: "AMASS XT60 / XT30", fr: "AMASS XT60 / XT30", hi: "AMASS XT60 / XT30", it: "AMASS XT60 / XT30", ja: "AMASS XT60 / XT30", nl: "AMASS XT60 / XT30", "no": "AMASS XT60 / XT30", pl: "AMASS XT60 / XT30", pt: "AMASS XT60 / XT30", sv: "AMASS XT60 / XT30", zh: "AMASS XT60 / XT30"}
+  doc: {en: "Polarised two-pole battery connectors. In both mating views the chamfered end points up. The flat end is positive and the chamfered end negative.", de: "Verpolgeschützte zweipolige Akkuverbinder. In beiden Steckansichten zeigt das abgeschrägte Ende nach oben. Am flachen Ende liegt Plus und am abgeschrägten Ende Minus."}
+  notes: {en: "The numbers are position references. Check the moulded + and − marks on both housings. XT30 and XT60 are different sizes.", de: "Die Nummern dienen der Orientierung. Eingeprägte Zeichen + und − auf beiden Gehäusen prüfen. XT30 und XT60 sind unterschiedlich groß."}
+  tags: ["amass_xt60_xt30", "amass", "xt60", "xt60h", "xt30", "xt30u", "lipo", "akku", "battery", "rc"]
+  source: "AMASS XT60H-F dimension drawing and XT30U connector manual, marked polarity"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "round", drawn: "plug", rows: [{pins: ["1"]}, {pins: ["2"]}]}
+  specs:
+    - {param: "type", text: {en: "XT60H / XT30U", de: "XT60H / XT30U"}}
+    - {param: "interface", text: {en: "DC", de: "DC"}}
+  variants:
+    - id: xt60
+      name: {en: "XT60H", de: "XT60H"}
+      pins:
+        - {number: "1", name: "−", function: {en: "Negative battery connection", de: "Minuspol des Akkus"}, type: "power"}
+        - {number: "2", name: "+", function: {en: "Positive battery connection", de: "Pluspol des Akkus"}, type: "power"}
+    - id: xt30
+      name: {en: "XT30U", de: "XT30U"}
+      pins:
+        - {number: "1", name: "−", function: {en: "Negative battery connection", de: "Minuspol des Akkus"}, type: "power"}
+        - {number: "2", name: "+", function: {en: "Positive battery connection", de: "Pluspol des Akkus"}, type: "power"}
+
+- id: deans_t_plug
+  kind: pinout
+  category: pinouts
+  group: pc_power
+  name: {cs: "Deans Ultra Plug · T-Plug", da: "Deans Ultra Plug · T-Plug", de: "Deans Ultra Plug · T-Plug", el: "Deans Ultra Plug · T-Plug", en: "Deans Ultra Plug · T-Plug", es: "Deans Ultra Plug · T-Plug", fr: "Deans Ultra Plug · T-Plug", hi: "Deans Ultra Plug · T-Plug", it: "Deans Ultra Plug · T-Plug", ja: "Deans Ultra Plug · T-Plug", nl: "Deans Ultra Plug · T-Plug", "no": "Deans Ultra Plug · T-Plug", pl: "Deans Ultra Plug · T-Plug", pt: "Deans Ultra Plug · T-Plug", sv: "Deans Ultra Plug · T-Plug", zh: "Deans Ultra Plug · T-Plug"}
+  doc: {en: "Two flat contacts at right angles. With the T upright the horizontal blade is the conventional positive contact and the vertical blade is negative.", de: "Zwei rechtwinklig angeordnete Flachkontakte. Beim aufrechten T ist der waagerechte Kontakt üblicherweise Plus und der senkrechte Kontakt Minus."}
+  notes: {en: "The numbering is local. Verify actual polarity on the battery and device. The smaller Micro Deans family uses a different geometry.", de: "Die Nummerierung gilt für diese Zeichnung. Tatsächliche Polung von Akku und Gerät prüfen. Die kleinere Micro-Deans-Familie hat eine andere Geometrie."}
+  tags: ["deans_t_plug", "deans", "ultra plug", "t-plug", "rc", "lipo", "t stecker", "akku", "modellbau"]
+  source: "Harbor Soaring Society, Plane Rap October 2009, p. 12 Wire and Connector Polarity · Câbles et connecteurs p. 7"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "rows", outline: "rect", contact: "blade", drawn: "plug", rows: [{pins: ["1"]}, {pins: ["2"]}]}
+  specs:
+    - {param: "type", text: {en: "T-Plug", de: "T-Plug"}}
+    - {param: "interface", text: {en: "DC", de: "DC"}}
+  pins:
+    - {number: "1", name: "+", function: {en: "Positive battery connection", de: "Pluspol des Akkus"}, type: "power"}
+    - {number: "2", name: "−", function: {en: "Negative battery connection", de: "Minuspol des Akkus"}, type: "power"}

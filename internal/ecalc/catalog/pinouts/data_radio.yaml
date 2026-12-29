@@ -1,0 +1,117 @@
+# Evidence and drawing orientation: documentation/ecalc-sources/pinouts/.
+
+- id: bnc
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "BNC · Bayonet", da: "BNC · Bayonet", de: "BNC · Bajonett", el: "BNC · Bayonet", en: "BNC · Bayonet", es: "BNC · Bayonet", fr: "BNC · Bayonet", hi: "BNC · Bayonet", it: "BNC · Bayonet", ja: "BNC · Bayonet", nl: "BNC · Bayonet", "no": "BNC · Bayonet", pl: "BNC · Bayonet", pt: "BNC · Bayonet", sv: "BNC · Bayonet", zh: "BNC · Bayonet"}
+  doc: {en: "Coaxial instrument connector with two bayonet lugs on the jack and a rotating locking collar on the plug.", de: "Koaxialer Messanschluss mit zwei Bajonettzapfen an der Buchse und drehbarer Verriegelung am Stecker."}
+  notes: {en: "The same electrical contact roles apply to 75 Ω video versions. Match cable and connector impedance.", de: "Die 75-Ω-Videoausführung hat dieselben Kontaktfunktionen. Impedanz von Kabel und Verbinder aufeinander abstimmen."}
+  tags: ["bnc", "bayonet", "bajonett", "coax", "koax", "oszilloskop", "rf", "scope"]
+  source: "RF Industries, Coax Connector Solutions, BNC series"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "BNC · 50 Ω", de: "BNC · 50 Ω"}}
+    - {param: "interface", text: {en: "Coaxial", de: "Koaxial"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+
+- id: pl259_so239
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "UHF · PL-259 / SO-239", da: "UHF · PL-259 / SO-239", de: "UHF · PL-259 / SO-239", el: "UHF · PL-259 / SO-239", en: "UHF · PL-259 / SO-239", es: "UHF · PL-259 / SO-239", fr: "UHF · PL-259 / SO-239", hi: "UHF · PL-259 / SO-239", it: "UHF · PL-259 / SO-239", ja: "UHF · PL-259 / SO-239", nl: "UHF · PL-259 / SO-239", "no": "UHF · PL-259 / SO-239", pl: "UHF · PL-259 / SO-239", pt: "UHF · PL-259 / SO-239", sv: "UHF · PL-259 / SO-239", zh: "UHF · PL-259 / SO-239"}
+  doc: {en: "Threaded amateur radio connector pair. PL-259 is the cable plug and SO-239 the panel jack.", de: "Verschraubtes Koaxialpaar im Amateurfunk. PL-259 bezeichnet den Kabelstecker und SO-239 die Einbaubuchse."}
+  notes: {en: "The long centre pin carries RF. The threaded body connects the cable braid to the chassis.", de: "Der lange Mittelstift führt das HF-Signal. Der Gewindekörper verbindet das Kabelgeflecht mit dem Gehäuse."}
+  tags: ["pl259_so239", "so239", "pl259", "pl-259", "so-239", "uhf", "amateurfunk", "koax", "antenne"]
+  source: "Amphenol RF 083-1SP and 83-1R · RF Industries UHF connector drawings"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "UHF · 5/8″-24", de: "UHF · 5/8″-24"}}
+    - {param: "interface", text: {en: "Coaxial", de: "Koaxial"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+
+- id: type_n_rf
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Type N · 50 Ω", da: "Type N · 50 Ω", de: "N-Steckverbinder · 50 Ω", el: "Type N · 50 Ω", en: "Type N · 50 Ω", es: "Type N · 50 Ω", fr: "Type N · 50 Ω", hi: "Type N · 50 Ω", it: "Type N · 50 Ω", ja: "Type N · 50 Ω", nl: "Type N · 50 Ω", "no": "Type N · 50 Ω", pl: "Type N · 50 Ω", pt: "Type N · 50 Ω", sv: "Type N · 50 Ω", zh: "Type N · 50 Ω"}
+  doc: {en: "Threaded type N connector for antennas, outdoor feed lines and RF instruments. Shown in the 50 Ω version.", de: "N-Schraubverbinder für Antennen, Außenleitungen und HF-Messgeräte. Gezeigt ist die 50-Ω-Ausführung."}
+  notes: {en: "The centre contact diameter differs between the 50 Ω and 75 Ω families. Avoid mixing them.", de: "Der Durchmesser des Innenkontakts unterscheidet sich bei 50 und 75 Ω. Nur passende Ausführungen verbinden."}
+  tags: ["type_n_rf", "type n", "n type", "n-stecker", "koax", "coax", "antenna", "rf"]
+  source: "Amphenol, Type N connector catalogue · RF Industries N series"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "N · 5/8″-24", de: "N · 5/8″-24"}}
+    - {param: "interface", text: {en: "Coaxial", de: "Koaxial"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+
+- id: sma_rp_sma
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "SMA / RP-SMA", da: "SMA / RP-SMA", de: "SMA / RP-SMA", el: "SMA / RP-SMA", en: "SMA / RP-SMA", es: "SMA / RP-SMA", fr: "SMA / RP-SMA", hi: "SMA / RP-SMA", it: "SMA / RP-SMA", ja: "SMA / RP-SMA", nl: "SMA / RP-SMA", "no": "SMA / RP-SMA", pl: "SMA / RP-SMA", pt: "SMA / RP-SMA", sv: "SMA / RP-SMA", zh: "SMA / RP-SMA"}
+  doc: {en: "Compact screw connector for antennas and RF boards. The threaded coupling determines the plug and jack designation.", de: "Kompakter Schraubanschluss für Antennen und HF-Platinen. Die Gewindekupplung bestimmt die Zuordnung als Stecker oder Buchse."}
+  notes: {en: "SMA plugs have a centre pin. RP-SMA plugs have a centre socket. Reversing the contact does not change the electrical function.", de: "Der SMA-Stecker hat einen Mittelstift, der RP-SMA-Stecker eine mittige Kontaktbuchse. Die elektrische Funktion bleibt gleich."}
+  tags: ["sma_rp_sma", "sma", "rp-sma", "rpsma", "reverse polarity", "antenne", "rf", "koax", "wlan"]
+  source: "Campbell Scientific, The Ins and Outs of RF Connectors · RF Industries SMA drawings"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "SMA · 1/4″-36", de: "SMA · 1/4″-36"}}
+    - {param: "interface", text: {en: "50 Ω", de: "50 Ω"}}
+  variants:
+    - id: sma
+      name: {en: "SMA", de: "SMA"}
+      pins:
+        - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+        - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+    - id: rp
+      name: {en: "RP-SMA", de: "RP-SMA"}
+      pins:
+        - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+        - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+
+- id: u_fl
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "Hirose U.FL · Micro coax", da: "Hirose U.FL · Micro coax", de: "Hirose U.FL · Mikrokoax", el: "Hirose U.FL · Micro coax", en: "Hirose U.FL · Micro coax", es: "Hirose U.FL · Micro coax", fr: "Hirose U.FL · Micro coax", hi: "Hirose U.FL · Micro coax", it: "Hirose U.FL · Micro coax", ja: "Hirose U.FL · Micro coax", nl: "Hirose U.FL · Micro coax", "no": "Hirose U.FL · Micro coax", pl: "Hirose U.FL · Micro coax", pt: "Hirose U.FL · Micro coax", sv: "Hirose U.FL · Micro coax", zh: "Hirose U.FL · Micro coax"}
+  doc: {en: "Miniature snap-on antenna cable and surface-mount receptacle. The board receptacle contains the centre pin.", de: "Miniatur-Antennenkabel mit aufrastender SMD-Buchse. Der Mittelstift sitzt im Platinenanschluss."}
+  notes: {en: "The exposed mounting tabs share the shield. Check the exact mating series on cables sold under IPEX or IPX names.", de: "Die äußeren Lötlaschen gehören zum Schirm. Bei Kabeln mit der Handelsbezeichnung IPEX oder IPX die genaue Steckserie prüfen."}
+  tags: ["u_fl", "u.fl", "ufl", "hirose", "ipex", "ipx", "mhf", "antenna", "wifi", "esp32"]
+  source: "Hirose U.FL series catalogue, U.FL-R-SMT and mating plug · Campbell Scientific, RF connectors"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "U.FL-R-SMT", de: "U.FL-R-SMT"}}
+    - {param: "interface", text: {en: "50 Ω", de: "50 Ω"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}
+
+- id: f_type_rf
+  kind: pinout
+  category: pinouts
+  group: data
+  name: {cs: "F connector · TV / SAT", da: "F connector · TV / SAT", de: "F-Steckverbinder · TV / SAT", el: "F connector · TV / SAT", en: "F connector · TV / SAT", es: "F connector · TV / SAT", fr: "F connector · TV / SAT", hi: "F connector · TV / SAT", it: "F connector · TV / SAT", ja: "F connector · TV / SAT", nl: "F connector · TV / SAT", "no": "F connector · TV / SAT", pl: "F connector · TV / SAT", pt: "F connector · TV / SAT", sv: "F connector · TV / SAT", zh: "F connector · TV / SAT"}
+  doc: {en: "Threaded 75 Ω connection used for satellite, cable television and cable modems. A solid cable core often forms the plug pin.", de: "Verschraubter 75-Ω-Anschluss für Satellit, Kabelfernsehen und Kabelmodems. Oft dient die massive Kabelseele als Mittelstift."}
+  notes: {en: "Satellite receivers may feed the LNB through the centre conductor. Switch off the feed before assembly.", de: "Satellitenreceiver können das LNB über den Innenleiter versorgen. Vor der Montage die Speisung abschalten."}
+  tags: ["f_type_rf", "f type", "f-stecker", "sat", "tv", "lnb", "koax", "coax", "dvb-s"]
+  source: "Aliner F-type connector catalogue, jack and plug drawings"
+  views: {plug: {en: "Plug, mating face", de: "Stecker, Steckseite"}, socket: {en: "Socket, mating face", de: "Buchse, Steckseite"}}
+  shape: {type: "circular", drawn: "socket", contact: "round", key: null, positions: [{pin: "1", angle: 0, radius: 0}, {pin: "2", angle: 145, radius: 0.9}]}
+  specs:
+    - {param: "type", text: {en: "F · 3/8″-32", de: "F · 3/8″-32"}}
+    - {param: "interface", text: {en: "75 Ω", de: "75 Ω"}}
+  pins:
+    - {number: "1", name: "RF", function: {en: "RF centre contact", de: "HF-Innenleiter"}, type: "signal"}
+    - {number: "2", name: "SHIELD", function: {en: "Coaxial outer contact and return", de: "Koaxialer Außenleiter und Rückleitung"}, type: "ground"}

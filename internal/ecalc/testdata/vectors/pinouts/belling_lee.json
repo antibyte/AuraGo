@@ -1,0 +1,39 @@
+{
+  "pinout": "belling_lee",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RF",
+          "type": "signal",
+          "ref": "IEC 61169-2, type 9.52 coaxial connectors · Belling-Lee catalogue"
+        },
+        {
+          "number": "2",
+          "name": "SHIELD",
+          "type": "ground",
+          "ref": "IEC 61169-2, type 9.52 coaxial connectors · Belling-Lee catalogue"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "IEC 61169-2",
+          "ref": "IEC 61169-2, type 9.52 coaxial connectors · Belling-Lee catalogue"
+        },
+        {
+          "param": "interface",
+          "text": "75 Ω",
+          "ref": "IEC 61169-2, type 9.52 coaxial connectors · Belling-Lee catalogue"
+        }
+      ]
+    }
+  ]
+}

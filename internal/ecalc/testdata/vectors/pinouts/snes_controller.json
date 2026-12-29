@@ -1,0 +1,115 @@
+{
+  "pinout": "snes_controller",
+  "variants": [
+    {
+      "variant": "p1",
+      "counts": {
+        "power": 1,
+        "signal": 2,
+        "data": 2,
+        "io": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "2",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "4",
+          "name": "D0",
+          "type": "data",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "6",
+          "name": "IO_D6",
+          "type": "io",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SNES · 4 + 3",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "param": "interface",
+          "text": "JOYOUT / JOYSER",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        }
+      ]
+    },
+    {
+      "variant": "p2",
+      "counts": {
+        "power": 1,
+        "signal": 2,
+        "data": 2,
+        "io": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "2",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "4",
+          "name": "D0",
+          "type": "data",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "6",
+          "name": "IO_D7",
+          "type": "io",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "SNES · 4 + 3",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        },
+        {
+          "param": "interface",
+          "text": "JOYOUT / JOYSER",
+          "ref": "SNESdev Wiki, Controller connector · NESdev, Super NES"
+        }
+      ]
+    }
+  ]
+}
