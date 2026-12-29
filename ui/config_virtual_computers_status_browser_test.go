@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVirtualComputersStatusSummaryBrowser(t *testing.T) {
@@ -78,5 +79,87 @@ func TestVirtualComputersStatusSummaryBrowser(t *testing.T) {
 	}
 	if strings.Contains(preflight, "English prerequisite warning") {
 		t.Fatal("preflight summary exposed the unlocalized server message")
+	}
+}
+
+func TestConfigVirtualComputersAgentControlGateFeedbackBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	origin := configRefreshFixtureOriginWith(t, "de", false, func(cfg map[string]any) {
+		cfg["virtual_computers"].(map[string]any)["enabled"] = true
+	})
+	page := browser.MustPage(origin + "/config#overview").Timeout(45 * time.Second)
+	defer func() {
+		page.MustEval(dropConfigUnloadGuard)
+		page.MustClose()
+	}()
+	openConfigSection(t, page, "virtual_computers")
+
+	selector := `#content .toggle[data-path="virtual_computers.agent_control.enabled"]`
+	if page.MustEval(`selector => document.querySelector(selector)?.classList.contains('on')`, selector).Bool() {
+		t.Fatal("fixture must start with agent control disabled")
+	}
+	page.MustEval(`() => {
+		window.__configPutCalls = [];
+		window.__configPutResponse = {status: 400, body: {error: 'tools.virtual_computers must be enabled before agent control'}};
+		const nativeFetch = window.fetch.bind(window);
+		window.fetch = (input, init = {}) => {
+			const requestURL = new URL(typeof input === 'string' ? input : input.url, location.href);
+			const method = String(init.method || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase();
+			if (requestURL.pathname === '/api/config' && method === 'PUT') {
+				window.__configPutCalls.push({body: init.body || ''});
+				return Promise.resolve(new Response(JSON.stringify(window.__configPutResponse.body), {
+					status: window.__configPutResponse.status,
+					headers: {'Content-Type': 'application/json'}
+				}));
+			}
+			return nativeFetch(input, init);
+		};
+	}`)
+	clickConfigSwitch(page, selector)
+	waitForJSBool(t, page, `() => !document.getElementById('btnSave').disabled`)
+	page.MustElement("#btnSave").MustClick()
+	waitForJSBool(t, page, `() => document.getElementById('saveStatus').textContent.includes('Agenten-Tool für Virtuelle Computer')`)
+
+	patch := page.MustEval(`() => JSON.stringify(JSON.parse(window.__configPutCalls[0].body))`).String()
+	if !page.MustEval(`() => {
+		const patch = JSON.parse(window.__configPutCalls[0].body);
+		return Object.keys(patch).length === 1 &&
+			Object.keys(patch.virtual_computers || {}).length === 1 &&
+			Object.keys(patch.virtual_computers.agent_control || {}).length === 1 &&
+			patch.virtual_computers.agent_control.enabled === true;
+	}`).Bool() {
+		t.Fatalf("agent-control toggle did not send only its exact config patch: %s", patch)
+	}
+	feedback := page.MustEval(`() => document.getElementById('saveStatus').textContent`).String()
+	if strings.Contains(feedback, "virtual_computers must be enabled") || strings.Contains(feedback, "<") {
+		t.Fatalf("known gate failure exposed backend text: %q", feedback)
+	}
+
+	if !page.MustEval(`() => {
+		const cases = [
+			[{code: 'workspace_compatibility_unverified', message: 'private detail'}, 'config.virtual_computers.workspace_compatibility_unverified'],
+			[{code: 'control_plane_repair_required', message: 'private detail'}, 'config.virtual_computers.gate_setup_not_verified'],
+			[{code: 'workspace_agent_upgrade_required', message: 'private detail'}, 'config.virtual_computers.gate_workspace_upgrade_required'],
+			[{error: 'agent control must be enabled before native applications'}, 'config.virtual_computers.gate_native_apps_requires_agent_control'],
+			[{error: 'virtual_computers must be enabled before agent control'}, 'config.virtual_computers.gate_agent_control_requires_virtual_computers'],
+			[{error: 'tools.virtual_computers must be enabled before agent control'}, 'config.virtual_computers.gate_agent_control_requires_tool'],
+			[{error: 'boringd URL is not configured'}, 'config.virtual_computers.gate_agent_control_requires_boringd_url']
+		];
+		return cases.every(([result, key]) => configSaveErrorText(result) === t(key));
+	}`).Bool() {
+		t.Fatal("a recognized VM gate response did not map to its localized safe message")
+	}
+
+	page.MustEval(`() => {
+		window.__configPutResponse = {status: 400, body: {
+			error: '<img src=x onerror=window.__configInjected=true>',
+			message: '<svg onload=window.__configInjected=true>'
+		}};
+	}`)
+	page.MustElement("#btnSave").MustClick()
+	waitForJSBool(t, page, `() => window.__configPutCalls.length === 2 && document.getElementById('saveStatus').textContent.includes(t('config.save_bar.error'))`)
+	if page.MustEval(`() => !!document.querySelector('#saveStatus img, #saveStatus svg') || window.__configInjected === true || /<(?:img|svg)\b/i.test(document.getElementById('saveStatus').textContent)`).Bool() {
+		t.Fatal("unrecognized backend error was rendered or interpreted as HTML")
 	}
 }
