@@ -26,10 +26,11 @@
                 }
                 if (toggles.has(id)) button.setAttribute('aria-pressed', String(button.classList.contains('selected')));
             }
-            const volume = main.querySelector('#volume input');
-            if (volume) {
-                volume.title = t('desktop.audio_player_volume');
-                volume.setAttribute('aria-label', volume.title);
+            for (const [selector, key] of [['#volume input', 'audio_player_volume'], ['#balance', 'winamp_balance'], ['#position', 'audio_player_seek']]) {
+                const slider = main.querySelector(selector);
+                if (!slider) continue;
+                slider.title = t('desktop.' + key);
+                slider.setAttribute('aria-label', slider.title);
             }
         };
         update();
@@ -117,6 +118,9 @@
                 if (event.repeat) return;
                 const child = item.querySelector(':scope > ul > li:not(.hr)');
                 if (child) {
+                    for (const other of item.parentElement.querySelectorAll(':scope > li[aria-expanded="true"]')) {
+                        if (other !== item) other.setAttribute('aria-expanded', 'false');
+                    }
                     item.setAttribute('aria-expanded', 'true');
                     control(child).focus();
                 } else if (key !== 'ArrowRight') control(item).click();

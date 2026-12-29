@@ -815,11 +815,12 @@
         if (current.unsubscribeControls) {
             try { current.unsubscribeControls(); } catch (_) {}
         }
-        if (!options || !options.fromWebampClose) {
-            if (current.instance && typeof current.instance.dispose === 'function') {
-                try { current.instance.dispose(); } catch (_) {}
-            }
-        }
+        const dispose = () => {
+            try { current.instance?.dispose?.(); } catch (_) {}
+        };
+        // Finish Webamp's own close dispatch before unmounting its portal and audio graph.
+        if (options?.fromWebampClose) queueMicrotask(dispose);
+        else dispose();
         state.webampMusic = null;
         notifyWebampMediaSessionStopped();
         const host = $('vd-webamp-host');
@@ -912,6 +913,7 @@
     }
 
     async function launchStandaloneWebamp(context) {
+        await window.AuraDesktopModules.loadAppAssets('music-player');
         const folder = normalizeDesktopPath((context && context.path) || 'Music') || 'Music';
         const tracks = await scanWebampTracks(folder);
         await ensureWebampMusic(tracks, '', { notifyEmpty: true });

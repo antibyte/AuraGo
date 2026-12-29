@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "Balanse mellom venstre og høyre kanal",
   "codeStudio.searchHidden": "Søketreff er skjult",
   "codeStudio.searchReadableOnly": "Søkte bare i lesbare filer",
   "codeStudio.searchNoReadableHit": "Ingen treff i lesbare filer",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "Søk i denne mappen",
   "codeStudio.searchInText": "Søk etter «{{text}}» i teksten i alle filer",
   "codeStudio.searchInclude": "Bare i, for eksempel *.go",
-  "codeStudio.searchLimit": "De første {{count}} treffene. Avgrens søket for å se resten.",
+  "codeStudio.searchLimit": "Ufullstendig søk · Viste treff: {{count}}",
   "codeStudio.searchNext": "Neste søketreff",
   "codeStudio.searchNothing": "Fant ingenting for «{{query}}»",
   "codeStudio.searchOpenResult": "Åpne",

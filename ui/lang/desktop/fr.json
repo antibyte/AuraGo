@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "Balance stéréo",
   "codeStudio.searchHidden": "Des résultats ont été masqués",
   "codeStudio.searchReadableOnly": "Recherche limitée aux fichiers lisibles",
   "codeStudio.searchNoReadableHit": "Aucun résultat dans les fichiers lisibles",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "Rechercher dans ce dossier",
   "codeStudio.searchInText": "Rechercher « {{text}} » dans le texte de tous les fichiers",
   "codeStudio.searchInclude": "Uniquement dans, par exemple *.go",
-  "codeStudio.searchLimit": "Les {{count}} premiers résultats. Affinez la recherche pour voir le reste.",
+  "codeStudio.searchLimit": "Recherche incomplète · Résultats affichés : {{count}}",
   "codeStudio.searchNext": "Résultat suivant",
   "codeStudio.searchNothing": "Aucun résultat pour « {{query}} »",
   "codeStudio.searchOpenResult": "Ouvrir",

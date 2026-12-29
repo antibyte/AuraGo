@@ -182,7 +182,7 @@
         else if (state.searchPerformed && count) {
             text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
                 : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
-            if (state.searchLimited) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
+            if (state.searchLimited) text = tr('codeStudio.searchLimit', 'Incomplete search · Results shown: {{count}}', { count: formatNumber(count) });
             if (state.searchUnreadable) text += ' · ' + tr('codeStudio.searchReadableOnly', 'Only readable files were searched');
         }
         setText(element, text);

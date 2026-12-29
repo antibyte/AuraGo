@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "左右声道平衡",
   "codeStudio.searchHidden": "部分匹配结果已隐藏",
   "codeStudio.searchReadableOnly": "仅搜索了可读取的文件",
   "codeStudio.searchNoReadableHit": "可读取的文件中没有匹配项",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "在此文件夹中搜索",
   "codeStudio.searchInText": "在所有文件的文本中搜索“{{text}}”",
   "codeStudio.searchInclude": "仅包含，例如 *.go",
-  "codeStudio.searchLimit": "显示前 {{count}} 个结果。缩小搜索范围即可查看其余结果。",
+  "codeStudio.searchLimit": "搜索未完成 · 已显示 {{count}} 个结果",
   "codeStudio.searchNext": "下一个搜索结果",
   "codeStudio.searchNothing": "未找到与“{{query}}”相符的内容",
   "codeStudio.searchOpenResult": "打开",

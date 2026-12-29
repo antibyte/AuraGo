@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "Ισορροπία αριστερού και δεξιού καναλιού",
   "codeStudio.searchHidden": "Έχουν αποκρυφτεί αποτελέσματα",
   "codeStudio.searchReadableOnly": "Η αναζήτηση έγινε μόνο σε αναγνώσιμα αρχεία",
   "codeStudio.searchNoReadableHit": "Δεν βρέθηκαν αποτελέσματα στα αναγνώσιμα αρχεία",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "Αναζήτηση σε αυτόν τον φάκελο",
   "codeStudio.searchInText": "Αναζήτηση του «{{text}}» στο κείμενο όλων των αρχείων",
   "codeStudio.searchInclude": "Μόνο σε, για παράδειγμα *.go",
-  "codeStudio.searchLimit": "Τα πρώτα {{count}} αποτελέσματα. Περιόρισε την αναζήτηση για να δεις τα υπόλοιπα.",
+  "codeStudio.searchLimit": "Η αναζήτηση δεν ολοκληρώθηκε · Εμφανίζονται {{count}} αποτελέσματα",
   "codeStudio.searchNext": "Επόμενο αποτέλεσμα αναζήτησης",
   "codeStudio.searchNothing": "Δεν βρέθηκε τίποτα για «{{query}}»",
   "codeStudio.searchOpenResult": "Άνοιγμα",

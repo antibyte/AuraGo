@@ -36,7 +36,7 @@ func TestDesktopWinampKeyboardHelpLocales(t *testing.T) {
 		if err := json.Unmarshal(data, &words); err != nil {
 			t.Fatalf("parse %s locale: %v", locale, err)
 		}
-		for _, key := range []string{"desktop.winamp_menu", "desktop.winamp_equalizer"} {
+		for _, key := range []string{"desktop.winamp_menu", "desktop.winamp_equalizer", "desktop.winamp_balance"} {
 			if strings.TrimSpace(words[key]) == "" || locale != "en" && words[key] == english[key] {
 				t.Errorf("%s locale needs its own %s", locale, key)
 			}
@@ -52,18 +52,20 @@ func TestDesktopWinampKeyboardHelpLocales(t *testing.T) {
 
 func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 	t.Helper()
-	page.MustEval(`async clip=>{
-		await AuraDesktopModules.loadAppAssets('music-player');
-		const base=window.fetch;
-		window.fetch=(url,options)=>{
-			if(!String(url).startsWith('/api/desktop/files?path=Music'))return base(url,options);
-			window.fetch=base;
-			return Promise.resolve(reply({files:[{type:'file',name:'silence.wav',path:'Music/silence.wav',web_path:clip}]}));
-		};
-		aurora.openApp('music-player');
-	}`, "data:audio/wav;base64,"+base64.StdEncoding.EncodeToString(auraSagaFixtureWAV()))
 	const main = "#webamp #main-window "
-	page.Timeout(15 * time.Second).MustElement(main + "#play")
+	open := func() {
+		page.MustEval(`clip=>{
+			const base=window.fetch;
+			window.fetch=(url,options)=>{
+				if(!String(url).startsWith('/api/desktop/files?path=Music'))return base(url,options);
+				window.fetch=base;
+				return Promise.resolve(reply({files:[{type:'file',name:'silence.wav',path:'Music/silence.wav',web_path:clip}]}));
+			};
+			aurora.openApp('music-player');
+		}`, "data:audio/wav;base64,"+base64.StdEncoding.EncodeToString(auraSagaFixtureWAV()))
+		page.Timeout(15 * time.Second).MustElement(main + "#play")
+	}
+	open()
 	if missing := page.MustEval(`()=>['option','close','play','pause','stop','previous','next','shuffle','repeat','equalizer-button','playlist-button'].filter(id=>{
 		const b=document.querySelector('#webamp #main-window #'+id);
 		return !b||b.tabIndex!==0||b.getAttribute('role')!=='button'||!b.getAttribute('aria-label');
@@ -77,6 +79,11 @@ func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 		t.Fatalf("expected one activation per key, got %q", got)
 	}
 	volume := page.MustElement(main + "#volume input")
+	for id, want := range map[string]string{"balance": "Stereo-Balance", "position": "Spulen"} {
+		if label := page.MustElement(main + "#" + id).MustAttribute("aria-label"); label == nil || *label != want {
+			t.Errorf("standalone Winamp %s has no localized name", id)
+		}
+	}
 	if label := volume.MustAttribute("aria-label"); label == nil || *label != "Lautstärke" {
 		t.Fatal("standalone Winamp slider has no localized name")
 	}
@@ -95,6 +102,7 @@ func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 		page.Keyboard.MustType(input.Space)
 		page.Timeout(3*time.Second).MustWait(`id=>!!document.querySelector('#webamp #'+id+'-window')&&document.activeElement.getAttribute('aria-pressed')==='true'`, id)
 	}
+	page.Mouse.MustMoveTo(1, 1)
 	option := page.MustElement(main + "#option")
 	option.MustFocus()
 	if expanded := option.MustAttribute("aria-expanded"); expanded == nil || *expanded != "false" {
@@ -104,8 +112,16 @@ func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 	const openMenu = `()=>document.querySelector('#webamp #option').getAttribute('aria-expanded')==='true'&&!!document.activeElement.closest('#webamp-context-menu')`
 	const closedMenu = `()=>!document.querySelector('#webamp-context-menu .context-menu')&&document.activeElement.id==='option'&&document.activeElement.getAttribute('aria-expanded')==='false'`
 	page.Timeout(3 * time.Second).MustWait(openMenu)
+	const inSubmenu = `()=>{const list=document.activeElement.closest('#webamp-context-menu li.parent[aria-expanded="true"] > ul');return !!list?.getClientRects().length&&getComputedStyle(list).visibility==='visible'}`
+	page.Keyboard.MustType(input.ArrowDown, input.ArrowRight)
+	if !page.MustEval(inSubmenu).Bool() {
+		t.Fatalf("standalone Winamp submenu hidden after keyboard navigation without preloading the app stylesheet")
+	}
+	page.Keyboard.MustType(input.Escape)
+	page.Timeout(3 * time.Second).MustWait(closedMenu)
+	page.Keyboard.MustType(input.Enter)
+	page.Timeout(3 * time.Second).MustWait(openMenu)
 	page.Keyboard.MustType(input.Tab, input.Enter)
-	const inSubmenu = `()=>!!document.activeElement.closest('#webamp-context-menu li.parent[aria-expanded="true"] > ul')`
 	page.Timeout(3 * time.Second).MustWait(inSubmenu)
 	page.Keyboard.MustType(input.ArrowLeft)
 	page.Timeout(3 * time.Second).MustWait(`()=>document.activeElement.matches('#webamp-context-menu li.parent[aria-expanded="false"]')&&!document.activeElement.querySelector('ul').getClientRects().length`)
@@ -115,8 +131,13 @@ func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 	page.Timeout(3 * time.Second).MustWait(closedMenu)
 	option.MustClick()
 	page.Timeout(3 * time.Second).MustWait(openMenu)
+	page.MustElement(`#webamp-context-menu li[aria-label="Skins"]`).MustHover()
+	page.Timeout(3 * time.Second).MustWait(`()=>!!document.querySelector('#webamp-context-menu li[aria-label="Skins"][aria-expanded="true"] > ul')?.getClientRects().length`)
 	page.Keyboard.MustType(input.ArrowDown, input.ArrowRight)
 	page.Timeout(3 * time.Second).MustWait(inSubmenu)
+	if !page.MustEval(`()=>document.activeElement.closest('li.parent').parentElement.querySelectorAll(':scope > li[aria-expanded="true"]').length===1`).Bool() {
+		t.Fatal("keyboard navigation left a different submenu open under the pointer")
+	}
 	page.Keyboard.MustType(input.Escape)
 	page.Timeout(3 * time.Second).MustWait(closedMenu)
 	option.MustClick()
@@ -125,7 +146,15 @@ func verifyStandaloneWebampKeyboard(t *testing.T, page *rod.Page) {
 	page.Timeout(3 * time.Second).MustWait(`()=>!document.querySelector('#webamp-context-menu .context-menu')&&document.querySelector('#webamp #option').getAttribute('aria-expanded')==='false'`)
 	page.MustElement(main + "#close").MustFocus()
 	page.Keyboard.MustType(input.Enter)
-	page.Timeout(5 * time.Second).MustWait(`()=>!aurora.state.webampMusic&&!document.getElementById('vd-webamp-host')`)
+	const disposed = `()=>!aurora.state.webampMusic&&!document.getElementById('vd-webamp-host')&&!document.querySelector('#webamp, #webamp-context-menu')`
+	page.Timeout(5 * time.Second).MustWait(disposed)
+	open()
+	if !page.MustEval(`()=>document.querySelectorAll('#webamp').length===1&&document.querySelectorAll('#webamp #main-window [role="button"][aria-label]').length===11`).Bool() {
+		t.Fatal("standalone Winamp reopened without its named controls")
+	}
+	page.MustElement(main + "#close").MustFocus()
+	page.Keyboard.MustType(input.Enter)
+	page.Timeout(5 * time.Second).MustWait(disposed)
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}

@@ -33652,10 +33652,11 @@ if (appId === 'pixel') {
                 }
                 if (toggles.has(id)) button.setAttribute('aria-pressed', String(button.classList.contains('selected')));
             }
-            const volume = main.querySelector('#volume input');
-            if (volume) {
-                volume.title = t('desktop.audio_player_volume');
-                volume.setAttribute('aria-label', volume.title);
+            for (const [selector, key] of [['#volume input', 'audio_player_volume'], ['#balance', 'winamp_balance'], ['#position', 'audio_player_seek']]) {
+                const slider = main.querySelector(selector);
+                if (!slider) continue;
+                slider.title = t('desktop.' + key);
+                slider.setAttribute('aria-label', slider.title);
             }
         };
         update();
@@ -33743,6 +33744,9 @@ if (appId === 'pixel') {
                 if (event.repeat) return;
                 const child = item.querySelector(':scope > ul > li:not(.hr)');
                 if (child) {
+                    for (const other of item.parentElement.querySelectorAll(':scope > li[aria-expanded="true"]')) {
+                        if (other !== item) other.setAttribute('aria-expanded', 'false');
+                    }
                     item.setAttribute('aria-expanded', 'true');
                     control(child).focus();
                 } else if (key !== 'ArrowRight') control(item).click();
@@ -34576,11 +34580,12 @@ if (appId === 'pixel') {
         if (current.unsubscribeControls) {
             try { current.unsubscribeControls(); } catch (_) {}
         }
-        if (!options || !options.fromWebampClose) {
-            if (current.instance && typeof current.instance.dispose === 'function') {
-                try { current.instance.dispose(); } catch (_) {}
-            }
-        }
+        const dispose = () => {
+            try { current.instance?.dispose?.(); } catch (_) {}
+        };
+        // Finish Webamp's own close dispatch before unmounting its portal and audio graph.
+        if (options?.fromWebampClose) queueMicrotask(dispose);
+        else dispose();
         state.webampMusic = null;
         notifyWebampMediaSessionStopped();
         const host = $('vd-webamp-host');
@@ -34673,6 +34678,7 @@ if (appId === 'pixel') {
     }
 
     async function launchStandaloneWebamp(context) {
+        await window.AuraDesktopModules.loadAppAssets('music-player');
         const folder = normalizeDesktopPath((context && context.path) || 'Music') || 'Music';
         const tracks = await scanWebampTracks(folder);
         await ensureWebampMusic(tracks, '', { notifyEmpty: true });

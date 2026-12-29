@@ -42,7 +42,7 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
                 if(q==='denied')return json({code:'permission_denied',error:'Permission denied: private folder.'},400);
                 const unreadable=q.startsWith('partial')&&query.get('allow_partial')==='true';
                 const count=q==='many'?1800:q==='empty'||q==='partial-none'||q==='partial-filtered'?0:3;
-                return json({status:'ok',unreadable,truncated:q==='partial-cut',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
+                return json({status:'ok',unreadable,truncated:q==='partial-cut'||q==='cut',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
             }
             if(path==='/api/code-studio/history')return json({status:'ok',enabled:true,versions:[]});
             if(path==='/api/code-studio/history/restore'){lab.restored.push(JSON.parse(options.body));return json({status:'ok'});}
@@ -120,6 +120,8 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         await show('partial-filtered');
         const limited=note(), combined=limited!==noHits&&csState().searchTruncated&&csState().searchUnreadable&&/account|Konto/i.test(limited);
         form.elements.include.value='';
+        await show('cut');
+        const cut=summary(), incomplete=csState().searchTruncated&&!csState().searchUnreadable&&/\b3\b/.test(cut)&&/Incomplete search|Suche unvollständig/i.test(cut);
         await show('partial-cut');
         const mixed=summary();
         await show('partial');
@@ -137,8 +139,8 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         const clear=!csState().searchUnreadable&&!csState().searchTruncated&&!summary()&&note()!==noHits;
         return {ok:!denied.includes('private folder')&&!denied.includes('desktop:read')&&/account|Konto/i.test(denied)
                 &&distinct&&/readable files|lesbaren Dateien/i.test(noHits)&&/readable files|lesbare Dateien/i.test(partial)&&visible&&blocked&&clear
-                &&combined&&mixed!==partial&&/readable files|lesbare Dateien/i.test(mixed)&&removed,
-            denied,noHits,partial,visible,blocked,clear,limited,mixed,hidden,removed};
+                &&incomplete&&combined&&mixed!==partial&&/readable files|lesbare Dateien/i.test(mixed)&&removed,
+            denied,noHits,partial,visible,blocked,clear,limited,mixed,cut,hidden,removed};
     }`)
 
 	// 1800 hits in 600 files are 2400 rows.

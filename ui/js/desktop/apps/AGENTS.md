@@ -8080,7 +8080,8 @@ Verification (System World):
   focus to its toggle. Position the mobile sidebar and backdrop within the app
   content so the window titlebar cannot cover the first category. Opening the
   sidebar focuses the first visible and enabled category, skipping hidden catalog
-  entries. Verify the real shell path with
+  entries. Reduced motion must not defer visibility on the navigation list
+  while focus enters the sidebar. Verify the real shell path with
   `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SETTINGS_SIDEBAR_FOCUS=1 go test -p 2 -count=1 ./ui -run '^TestDesktopAuroraBrowser$'`.
   Loaded lazily
   by `module-loader.js`. Exposes
@@ -8282,9 +8283,10 @@ Verification (System World):
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
   Webamp's own menu can still toggle the mode. `openApp('music-player')`
-  starts the standalone player. `webamp-keyboard.js` binds names, focus and
-  keyboard actions to the portal's controls after rendering and releases
-  bindings on disposal.
+  loads the player styles through the app loader before starting the standalone
+  player. `webamp-keyboard.js` binds names, focus and keyboard actions to
+  the portal's controls, including all three main sliders. Dispose the player
+  after its own close event so a second start has one portal and fresh bindings.
   Mirror expansion of its separate menu portal for clicks and keyboard
   navigation. Escape must return focus to the menu button.
   Keep the Webamp skin and vendored library unchanged. The separate

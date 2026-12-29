@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "स्टीरियो संतुलन",
   "codeStudio.searchHidden": "कुछ परिणाम छिपाए गए हैं",
   "codeStudio.searchReadableOnly": "केवल पढ़ने योग्य फ़ाइलों में खोज की गई",
   "codeStudio.searchNoReadableHit": "पढ़ने योग्य फ़ाइलों में कोई मिलान नहीं मिला",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "इस फ़ोल्डर में खोजें",
   "codeStudio.searchInText": "सभी फ़ाइलों के टेक्स्ट में “{{text}}” खोजें",
   "codeStudio.searchInclude": "केवल इनमें, जैसे *.go",
-  "codeStudio.searchLimit": "पहले {{count}} परिणाम। बाकी देखने के लिए खोज को सीमित करें।",
+  "codeStudio.searchLimit": "खोज अधूरी है · दिखाए गए परिणाम: {{count}}",
   "codeStudio.searchNext": "अगला खोज परिणाम",
   "codeStudio.searchNothing": "“{{query}}” के लिए कुछ नहीं मिला",
   "codeStudio.searchOpenResult": "खोलें",

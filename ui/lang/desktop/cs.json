@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "Vyvážení levého a pravého kanálu",
   "codeStudio.searchHidden": "Některé výsledky jsou skryté",
   "codeStudio.searchReadableOnly": "Prohledány pouze čitelné soubory",
   "codeStudio.searchNoReadableHit": "V čitelných souborech nejsou žádné shody",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "Hledat v této složce",
   "codeStudio.searchInText": "Hledat „{{text}}“ v textu všech souborů",
   "codeStudio.searchInclude": "Zahrnout, například *.go",
-  "codeStudio.searchLimit": "Prvních {{count}} výsledků. Zpřesni hledání a uvidíš i zbytek.",
+  "codeStudio.searchLimit": "Vyhledávání není úplné · Počet zobrazených výsledků: {{count}}",
   "codeStudio.searchNext": "Další výsledek hledání",
   "codeStudio.searchNothing": "Pro „{{query}}“ se nic nenašlo",
   "codeStudio.searchOpenResult": "Otevřít",

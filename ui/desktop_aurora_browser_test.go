@@ -245,6 +245,7 @@ func TestDesktopAuroraBrowser(t *testing.T) {
 			})
 		}
 	}
+	verifyDesktopSettingsSidebarFocus(t, page)
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}
@@ -340,5 +341,21 @@ func verifyDesktopSettingsSidebarFocus(t *testing.T, page *rod.Page) {
 	}`)
 	openWithMouse()
 	assertFirstVisibleNavFocused("search with first category hidden")
+	page.Keyboard.MustType(input.Escape)
+
+	// The reduced-motion rule used to transition inherited visibility on the nav list.
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`async()=>{
+		fixtureCloseAll();
+		aurora.state.bootstrap.settings['windows.animations']=true;
+		fixtureTheme('organic');
+		await fixtureOpen('settings');
+	}`)
+	openWithMouse()
+	assertFirstVisibleNavFocused("reduced motion")
+	page.Keyboard.MustType(input.Escape, input.Enter)
+	assertFirstVisibleNavFocused("reduced motion Enter")
 	page.Keyboard.MustType(input.Escape)
 }

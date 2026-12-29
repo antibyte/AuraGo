@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "Balans kanałów stereo",
   "codeStudio.searchHidden": "Ukryto wyniki wyszukiwania",
   "codeStudio.searchReadableOnly": "Przeszukano tylko pliki dostępne do odczytu",
   "codeStudio.searchNoReadableHit": "Brak wyników w plikach dostępnych do odczytu",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "Szukaj w tym folderze",
   "codeStudio.searchInText": "Szukaj „{{text}}” w tekście wszystkich plików",
   "codeStudio.searchInclude": "Tylko w, na przykład *.go",
-  "codeStudio.searchLimit": "To pierwsze wyniki ({{count}}). Zawęź wyszukiwanie, aby zobaczyć resztę.",
+  "codeStudio.searchLimit": "Wyszukiwanie niepełne · Liczba wyświetlonych wyników: {{count}}",
   "codeStudio.searchNext": "Następny wynik wyszukiwania",
   "codeStudio.searchNothing": "Nic nie znaleziono dla „{{query}}”",
   "codeStudio.searchOpenResult": "Otwórz",

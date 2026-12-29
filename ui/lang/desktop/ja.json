@@ -1,4 +1,5 @@
 {
+  "desktop.winamp_balance": "左右の音量バランス",
   "codeStudio.searchHidden": "検索結果が非表示になっています",
   "codeStudio.searchReadableOnly": "読み取り可能なファイルのみを検索しました",
   "codeStudio.searchNoReadableHit": "読み取り可能なファイルに一致する項目はありません",
@@ -4403,7 +4404,7 @@
   "codeStudio.searchInFolder": "このフォルダー内を検索",
   "codeStudio.searchInText": "全ファイルのテキストから「{{text}}」を検索",
   "codeStudio.searchInclude": "対象（例: *.go）",
-  "codeStudio.searchLimit": "最初の {{count}} 件の結果です。残りを見るには検索条件を絞り込んでください。",
+  "codeStudio.searchLimit": "検索は未完了です · 表示中の結果は {{count}} 件です",
   "codeStudio.searchNext": "次の検索結果",
   "codeStudio.searchNothing": "「{{query}}」に一致するものはありません",
   "codeStudio.searchOpenResult": "開く",

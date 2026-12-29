@@ -737,6 +737,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    /* The shell's short transitions must not delay inherited visibility during focus transfer. */
+    .vd-settings-nav-list {
+        transition-property: none;
+    }
+
     .vd-screensaver-card {
         transition: none;
     }
