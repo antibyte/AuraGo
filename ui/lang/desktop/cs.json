@@ -13438,6 +13438,7 @@
   "videoStudio.projectStorageFull": "Tento projekt dosáhl limitu úložiště. Odstraň média nebo použij jiný projekt.",
   "videoStudio.generatedImportFailed": "Vygenerovaný klip se nepodařilo přidat do tohoto projektu.",
   "videoStudio.generationStatusUnknown": "Poskytovatel může požadavek stále zpracovávat. Kontrola stavu AuraGo načte pouze uloženou úlohu, poskytovatele nekontaktuje ani nespustí nový placený požadavek. Před opakováním si ověř stav u poskytovatele.",
+  "videoStudio.generationUnknownCostWarning": "Poskytovatel může pro tento projekt stále zpracovávat jiný klip. Další generování může znamenat další poplatek. Než budete pokračovat, zkontrolujte níže uložený stav úlohy v AuraGo.",
   "videoStudio.generationStatusUnknownLabel": "Stav poskytovatele neznámý",
   "videoStudio.generationStatusCheck": "Zkontrolovat stav AuraGo",
   "videoStudio.generationStatusChecked": "Stav AuraGo zkontrolován v {{time}}",

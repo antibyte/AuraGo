@@ -362,8 +362,20 @@
 .vs-job-succeeded .vs-job-state { color: var(--vs-ok); }
 .vs-job-failed .vs-job-state { color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
 .vs-app .vs-job .vs-job-error { grid-column: 1 / 3; margin-top: 4px; color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
+.vs-job-uncertain .vs-job-state, .vs-app .vs-job .vs-job-uncertain-note { color: var(--vs-warn); }
+.vs-app .vs-job .vs-job-uncertain-note { grid-column: 1 / 3; margin-top: 4px; }
 .vs-job-status-check { grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .vs-job-status-check .vs-text-button { max-width: 100%; min-height: 32px; text-align: left; }
+.vs-ai-status-warning { margin: 0 0 14px; padding: 12px; border: 1px solid color-mix(in srgb, var(--vs-warn) 45%, var(--vs-border)); border-radius: var(--vs-card-radius); background: color-mix(in srgb, var(--vs-warn) 10%, var(--vs-side)); }
+.vs-ai-status-warning[hidden] { display: none; }
+.vs-ai-status-warning h3 { margin: 0 0 5px; color: var(--vs-warn); font-size: var(--vs-fs-lg); font-weight: 650; }
+.vs-ai-status-warning p { margin: 0; color: var(--vs-text); font-size: var(--vs-fs-sm); line-height: 1.45; }
+.vs-ai-status-jobs { display: grid; gap: 7px; margin-top: 10px; }
+.vs-ai-status-job { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 12px; min-width: 0; padding-top: 7px; border-top: 1px solid var(--vs-border); }
+.vs-ai-status-id { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; color: var(--vs-text); font-size: var(--vs-fs-xs); font-variant-numeric: tabular-nums; }
+.vs-ai-status-detail { display: flex; flex: 1 1 190px; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 3px 12px; min-width: 0; }
+.vs-ai-status-detail small { color: var(--vs-muted); font-size: var(--vs-fs-xs); }
+.vs-ai-status-detail .vs-text-button { min-height: 32px; text-align: right; }
 .vs-job-bar { grid-column: 1 / 3; height: 3px; margin-top: 8px; border-radius: 1.5px; background: var(--vs-track); overflow: hidden; }
 .vs-job-bar i { display: block; height: 100%; background: var(--vs-accent); transition: width .2s linear; }
 
