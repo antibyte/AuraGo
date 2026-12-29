@@ -666,10 +666,7 @@ function wireWindow(win, id) {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
                 setWindowMaximized(item, false);
-                win.style.left = b.left + 'px';
-                win.style.top = b.top + 'px';
-                win.style.width = b.width + 'px';
-                win.style.height = b.height + 'px';
+                applyResize(win, 'se', b, 0, 0);
                 item.snapped = '';
                 item.restoreBounds = null;
             } else {
