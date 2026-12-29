@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Werkruimte",
   "desktop.fm.zip_created": "ZIP-archief gemaakt.",
   "desktop.fm.zip_extracted": "ZIP-archief uitgepakt.",
+  "desktop.fm.archive_destination_exists": "Er bestaat al een bestand met dezelfde naam. Kies een andere map om het archief uit te pakken.",
   "desktop.folder": "Map",
   "desktop.forward": "Vooruit",
   "desktop.gallery_copy_link": "Link kopiëren",

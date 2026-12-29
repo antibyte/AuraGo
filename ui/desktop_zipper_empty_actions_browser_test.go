@@ -16,7 +16,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             }
             throw new Error('timed out waiting for zipper action');
         };
-        const mount = (picker, apiOverride, initialPath) => {
+        const mount = (picker, apiOverride, initialPath, saveFileDialog) => {
             const host = document.createElement('div');
             document.body.append(host);
             const calls = [];
@@ -29,6 +29,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
                 esc: value => String(value == null ? '' : value),
                 iconMarkup: () => '',
                 notify: value => notices.push(value),
+                saveFileDialog,
                 openFileDialog: async options => {
                     pickerCalls.push(options);
                     return picker(options);
@@ -75,6 +76,9 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             throw new Error('an implicit folder must list only its direct children');
         }
 
+        const updated = [];
+        const original = window.FileManager;
+        window.FileManager = {refreshLocalDirectory: async dest => { updated.push(dest); throw new Error('listing unavailable'); }};
         const here = mount(() => ({path: 'Documents/demo.zip'}));
         here.host.querySelector('[data-action="extract-here"]').click();
         await waitFor(() => here.calls.some(call => call.method === 'POST'));
@@ -96,6 +100,23 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         const toPost = to.calls.find(call => call.method === 'POST');
         if (toPost.body.path !== 'Documents/other.zip' || toPost.body.dest !== 'Documents/extracted') {
             throw new Error('extract to did not continue with the selected archive and destination');
+        }
+        const saved = [];
+        window.FileManager = {refreshLocalFileMetadata: async path => saved.push(path)};
+        let saveOptions;
+        const pack = mount(() => ({paths: ['Documents/input.txt']}), async url => url === '/api/desktop/archive'
+            ? {path: 'Documents/data (1).zip'} : {entries: [], format: 'zip'}, '', options => {
+                saveOptions = options;
+                return {path: 'Documents/data.zip', overwrite: true};
+            });
+        pack.host.querySelector('[data-action="new-archive"]').click();
+        await waitFor(() => pack.calls.some(call => call.url.startsWith('/api/desktop/archive/list')));
+        if (saveOptions.confirmOverwrite !== false || saved.join('|') !== 'Documents/data (1).zip' || pack.host.querySelector('.zipper-path').textContent !== saved[0]) {
+            throw new Error('conflict handling must open and refresh only the saved copy, with one overwrite decision');
+        }
+        window.FileManager = original;
+        if (updated.join('|') !== 'Documents|Documents/extracted' || to.host.querySelector('[data-status]').textContent !== 'zipper.extracted') {
+            throw new Error('successful extraction must refresh its directory even if a listing is unavailable');
         }
         if (!to.pickerCalls.some(options => options.mode === 'select-folder')) throw new Error('extract to skipped destination selection');
 
@@ -150,7 +171,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             throw new Error('stale archive listing replaced the current selection or started extraction');
         }
 
-        for (const fixture of [empty, folders, here, to, pending, canceled, failed, broken, switching]) {
+        for (const fixture of [empty, folders, pack, here, to, pending, canceled, failed, broken, switching]) {
             window.ZipperApp.dispose(fixture.id);
             fixture.host.remove();
         }

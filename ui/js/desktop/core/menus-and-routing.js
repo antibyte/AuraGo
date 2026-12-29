@@ -209,6 +209,7 @@
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.saved') });
             await refreshDesktopAfterFileChange();
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             showDesktopNotification({ title: t('desktop.notification'), message: err.message || String(err) });
         }
     }
@@ -219,7 +220,7 @@
         if (!extractHere) {
             const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
             if (!choice || choice.canceled || typeof choice.path !== 'string') return;
-            dest = choice.path;
+            dest = choice.path || '.';
         }
         try {
             await api('/api/desktop/extract', {

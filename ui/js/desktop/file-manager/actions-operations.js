@@ -909,27 +909,19 @@
             return;
         }
         if (e.key === 'Escape') {
+            // Menus can register their document handler after the file manager.
+            if (document.querySelector('.fm-context-menu, .vd-context-menu:not(.vd-context-menu-closing)')) return;
             if (fm.renamePath) {
                 cancelRename();
                 return;
             }
-            if (fm.searchQuery) {
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
-                return;
-            }
-            if (fm.selectedPaths.size) {
-                clearSelection();
-                renderAll();
-                return;
-            }
             const searchBar = root.querySelector('[data-fm-search]');
-            if (searchBar && !searchBar.hidden) {
-                searchBar.hidden = true;
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
+            if (searchBar && !searchBar.hidden && (fm.searchQuery || searchBar.contains(activeElement) || !fm.selectedPaths.size)) {
+                e.preventDefault();
+                toggleSearch();
+            } else if (fm.selectedPaths.size) {
+                clearSelection();
+                updateSelectionDOM();
             }
             return;
         }

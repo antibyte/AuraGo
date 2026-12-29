@@ -254,17 +254,17 @@ html,body{margin:0;padding:12px;background:#1a1a1a;color:white;font:14px sans-se
 <div id="one" class="fm-test-host"></div><div id="two" class="fm-test-host"></div>
 <script>
 window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
-window.fmTest={menus:{},delayPath:'',pending:[],calls:[],moves:[],renamePatch:false,patchFailure:false,holdPatch:false,pendingPatches:[],failNextReadPath:'',rename:null,notifications:[],files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6}];if(path==='Documents/Loading')return [{path:'Documents/Loading/late-left.txt',name:'late-left.txt',type:'file',size:1}];const files=[
+window.fmTest={menus:{},delayPath:'',pending:[],calls:[],moves:[],renamePatch:false,patchFailure:false,holdPatch:false,pendingPatches:[],failNextReadPath:'',rename:null,extraName:'',notifications:[],files(path){if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6}];if(path==='Documents/Loading')return [{path:'Documents/Loading/late-left.txt',name:'late-left.txt',type:'file',size:1}];const files=[
 {path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12},
 {path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:20},
 {path:'Documents/gamma.md',name:'gamma.md',type:'file',size:8},
-...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];return fmTest.rename?files.map(file=>file.path===fmTest.rename.old_path?{...file,path:fmTest.rename.new_path,name:fmTest.rename.new_path.split('/').pop()}:file):files;}};
-window.api=async (url,options={})=>{if(options.method==='PATCH'){const body=JSON.parse(options.body);fmTest.moves.push(body);if(fmTest.patchFailure){fmTest.patchFailure=false;fmTest.renamePatch=false;throw new Error('forced rename PATCH failure');}const finish=()=>{if(fmTest.renamePatch){fmTest.rename=body;fmTest.renamePatch=false;}return {path:body.new_path};};if(fmTest.holdPatch&&fmTest.renamePatch)return new Promise(resolve=>fmTest.pendingPatches.push(()=>resolve(finish())));return finish();}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files:fmTest.files(path)})}));}fmTest.calls.push(path);if(fmTest.failNextReadPath&&path===fmTest.failNextReadPath){fmTest.failNextReadPath='';throw new Error('forced metadata read failure');}return {files:fmTest.files(path)};}return {};};
+...Array.from({length:60},(_,index)=>{const name='zitem-'+String(index).padStart(2,'0')+'.txt';return {path:'Documents/'+name,name,type:'file',size:index+1};})];if(fmTest.extraName)files.push({path:'Documents/'+fmTest.extraName,name:fmTest.extraName,type:'file',size:7});return fmTest.rename?files.map(file=>file.path===fmTest.rename.old_path?{...file,path:fmTest.rename.new_path,name:fmTest.rename.new_path.split('/').pop()}:file):files;}};
+window.api=async (url,options={})=>{if(options.method==='PATCH'){const body=JSON.parse(options.body);fmTest.moves.push(body);if(fmTest.patchFailure){fmTest.patchFailure=false;fmTest.renamePatch=false;throw new Error('forced rename PATCH failure');}const finish=()=>{if(fmTest.renamePatch){fmTest.rename=body;fmTest.renamePatch=false;}return {path:body.new_path};};if(fmTest.holdPatch&&fmTest.renamePatch)return new Promise(resolve=>fmTest.pendingPatches.push(()=>resolve(finish())));return finish();}const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';if(path===fmTest.delayPath){fmTest.delayPath='';const files=fmTest.files(path);return new Promise(resolve=>fmTest.pending.push({resolve:()=>resolve({files})}));}fmTest.calls.push(path);if(fmTest.failNextReadPath&&path===fmTest.failNextReadPath){fmTest.failNextReadPath='';throw new Error('forced metadata read failure');}return {files:fmTest.files(path)};}return {};};
 window.t=(key,values)=>key+(values?' '+JSON.stringify(values):'');window.esc=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.iconMarkup=()=>'';window.iconForFile=()=>'';window.iconForDirectory=()=>'';window.showNotification=()=>{};window.isReadonly=()=>false;window.maxFileSize=()=>0;window.formatDate=value=>String(value||'');window.fmtBytes=value=>String(value||0)+' B';
 </script><script src="/fm.js"></script><script>
 const callbacks=id=>({directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,fmtBytes:window.fmtBytes,iconMarkup:window.iconMarkup,
-iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(windowId,menus){fmTest.menus[windowId]=menus;},clearWindowMenus(){},showNotification:notice=>fmTest.notifications.push(notice),showContextMenu(){},openFileDialog:async()=>({canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths});
+iconForFile:window.iconForFile,iconForDirectory:window.iconForDirectory,setWindowMenus(windowId,menus){fmTest.menus[windowId]=menus;},clearWindowMenus(){},showNotification:notice=>fmTest.notifications.push(notice),openFileDialog:async()=>({canceled:true}),restoreFromTrash:async paths=>paths,moveToTrash:async paths=>paths});
 FileManager.render(document.querySelector('#one'),'fm-one','Documents',callbacks('fm-one'));
 FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks('fm-two'));
 </script>`, string(css))
@@ -279,6 +279,61 @@ FileManager.render(document.querySelector('#two'),'fm-two','Documents',callbacks
 	t.Cleanup(func() { page.Close() })
 	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
 	return page
+}
+
+func TestFileManagerToolbarKeyboardAndMenuEscapeBrowser(t *testing.T) {
+	page := fileManagerSplitPage(t)
+	waitForJSBool(t, page, `() => !!document.querySelector('#one [data-path="Documents/alpha.txt"]')`)
+	page.MustEval(`() => {
+		window.control = action => document.querySelector('#one [data-action="'+action+'"]');
+		control('toggle-split').focus();
+	}`)
+	press := func(key input.Key) {
+		t.Helper()
+		if err := page.Keyboard.Press(key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	press(input.Enter)
+	if !page.MustEval(`() => document.querySelectorAll('#one .fm-pane').length===2 && document.activeElement===control('toggle-split')`).Bool() {
+		t.Error("opening split view lost keyboard focus")
+	}
+	page.MustEval(`()=>{document.querySelector('#one').style.width='390px'}`)
+	waitForJSBool(t, page, `()=>document.querySelectorAll('#one .fm-pane').length===1`)
+	page.MustEval(`()=>control('toggle-split').focus()`)
+	press(input.Enter)
+	if !page.MustEval(`()=>control('toggle-split').disabled && document.activeElement===control('toggle-preview')`).Bool() {
+		t.Error("closing a suspended split did not focus the adjacent enabled control")
+	}
+	page.MustEval(`()=>{control('search-toggle').click(); control('search-clear').focus()}`)
+	press(input.Enter)
+	if !page.MustEval(`()=>document.activeElement===control('search-toggle')`).Bool() {
+		t.Error("clearing search left focus outside the toolbar")
+	}
+	page.MustEval(`()=>{control('search-toggle').click()}`)
+	press(input.Escape)
+	if !page.MustEval(`()=>document.activeElement===control('search-toggle') && document.querySelector('#one [data-fm-search]').hidden`).Bool() {
+		t.Error("Escape in an empty search did not return to the search button")
+	}
+	page.MustEval(`async()=>{
+		control('search-toggle').click();
+		const field=document.querySelector('#one .fm-search-input');
+		field.value='alpha';field.dispatchEvent(new Event('input',{bubbles:true}));
+		const row=document.querySelector('#one [data-path="Documents/alpha.txt"]');
+		row.focus();
+		row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+		await new Promise(resolve=>requestAnimationFrame(resolve));
+	}`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('.fm-context-menu')`)
+	press(input.Escape)
+	waitForJSBool(t, page, `()=>!document.querySelector('.fm-context-menu')`)
+	if !page.MustEval(`()=>document.querySelector('#one .fm-search-input').value==='alpha' && document.activeElement.matches('#one [data-path="Documents/alpha.txt"].selected') && !__errors.length`).Bool() {
+		t.Error("dismissing the context menu also changed the search, selection or focus")
+	}
+	press(input.Escape)
+	if !page.MustEval(`()=>document.activeElement===control('search-toggle') && document.querySelector('#one [data-fm-search]').hidden && !!document.querySelector('#one [data-path="Documents/alpha.txt"].selected')`).Bool() {
+		t.Error("a second Escape did not dismiss only the filter")
+	}
 }
 
 func TestFileManagerResponsiveSplitAndPreviewFocusBrowser(t *testing.T) {
@@ -738,6 +793,90 @@ for(const side of ['left','right']){
   const date=root().querySelector('.fm-pane[data-pane="'+side+'"] [data-path="Documents/alpha.txt"] .fm-col-date')?.textContent;
   if(date!==dateText('2026-12-28T04:00:00Z'))throw Error('late same-folder refresh replaced the newest '+side+' pane metadata: '+date);
 }
+if(__errors.length)throw Error(__errors.join('\n'));
+}`)
+}
+
+func TestFileManagerMetadataRefreshInvalidatesPendingNavigationAndRendersSwitchedPaneBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := fileManagerSplitPage(t)
+	page.MustEval(`async()=>{
+const root=id=>document.querySelector('#'+id+' .file-manager');
+const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for listing refresh: '+JSON.stringify({pending:fmTest.pending.length,one:root('one')?.innerText,two:root('two')?.innerText,errors:__errors}));};
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+await until(()=>root('one')?.querySelector('[data-path="Documents/alpha.txt"]')&&root('two')?.querySelector('[data-path="Documents/alpha.txt"]'));
+
+fmTest.delayPath='Documents';
+FileManager.navigateTo('fm-one','Documents');
+await until(()=>fmTest.pending.length===1);
+fmTest.extraName='refresh-race.txt';
+await FileManager.refreshLocalDirectory('Documents');
+await until(()=>root('one')?.querySelector('[data-path="Documents/refresh-race.txt"]'));
+if(root('one').querySelector('.fm-loading'))throw Error('successful metadata refresh left the pending navigation spinner active');
+fmTest.pending[0].resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
+if(!root('one').querySelector('[data-path="Documents/refresh-race.txt"]'))throw Error('a delayed pre-refresh navigation replaced the newer listing');
+
+click(root('one').querySelector('[data-action="toggle-split"]'));
+await until(()=>root('one')?.querySelector('.fm-pane[data-pane="left"] [data-path="Documents/refresh-race.txt"]')&&root('one')?.querySelector('.fm-pane[data-pane="right"] [data-path="Documents/refresh-race.txt"]'));
+click(root('one').querySelector('.fm-pane[data-pane="right"]'));
+click(root('one').querySelector('[data-action="search-toggle"]'));
+let search=root('one').querySelector('.fm-search-input');
+search.value='pane-refresh';search.dispatchEvent(new Event('input',{bubbles:true}));
+await until(()=>root('one')?.querySelectorAll('.fm-pane[data-pane="right"] [data-path]').length===0);
+click(root('one').querySelector('.fm-pane[data-pane="left"]'));
+await until(()=>root('one')?.querySelector('.fm-pane[data-pane="left"].active'));
+fmTest.extraName='pane-refresh.txt';
+fmTest.delayPath='Documents';
+const switchedRefreshIndex=fmTest.pending.length;
+const switchedRefresh=FileManager.refreshLocalDirectory('Documents');
+await until(()=>fmTest.pending.length===switchedRefreshIndex+1);
+click(root('one').querySelector('.fm-pane[data-pane="right"]'));
+await until(()=>root('one')?.querySelector('.fm-pane[data-pane="right"].active'));
+search=root('one').querySelector('.fm-search-input');
+if(search.value!=='pane-refresh')throw Error('switching to the pending pane lost its filter');
+search.value='.txt';search.dispatchEvent(new Event('input',{bubbles:true}));
+const activeRow=()=>root('one').querySelector('.fm-pane.active [data-path="Documents/alpha.txt"]');
+click(activeRow());
+if(!activeRow().classList.contains('selected'))throw Error('selection before refresh failed');
+fmTest.pending[switchedRefreshIndex].resolve();
+await switchedRefresh;
+if(search.value!=='.txt'||!activeRow()?.classList.contains('selected'))throw Error('delayed refresh reverted the new filter or selection of the switched pane');
+if(!root('one').querySelector('.fm-pane[data-pane="right"].active [data-path="Documents/pane-refresh.txt"]'))throw Error('refresh response updated the pane model but not the newly active pane DOM');
+if(!root('one').querySelector('.fm-pane[data-pane="left"] [data-path="Documents/pane-refresh.txt"]'))throw Error('refresh did not update the matching inactive pane');
+
+fmTest.delayPath='Documents';
+const failedNavigationIndex=fmTest.pending.length;
+FileManager.navigateTo('fm-one','Documents');
+await until(()=>fmTest.pending.length===failedNavigationIndex+1&&root('one')?.querySelector('.fm-pane.active .fm-loading'));
+fmTest.failNextReadPath='Documents';
+let failure='';
+try{await FileManager.refreshLocalDirectory('Documents');}catch(error){failure=error.message;}
+if(failure!=='forced metadata read failure')throw Error('failed metadata refresh did not preserve its error result: '+failure);
+const loadFailures=()=>fmTest.notifications.filter(n=>n.type==='error'&&n.message===window.t('desktop.fm.error_load',{})).length;
+if(loadFailures()!==1)throw Error('active navigation failure must show one localized load error');
+if(root('one').querySelector('.fm-pane.active .fm-loading'))throw Error('failed metadata refresh left an invalidated navigation spinner active');
+fmTest.pending[failedNavigationIndex].resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
+if(root('one').querySelector('.fm-pane.active .fm-loading'))throw Error('late navigation response revived loading after metadata failure');
+
+const inactiveIndex=fmTest.pending.length;
+fmTest.delayPath='Documents/Loading';
+FileManager.navigateTo('fm-one','Documents/Loading');
+await until(()=>fmTest.pending.length===inactiveIndex+1&&root('one')?.querySelector('.fm-pane[data-pane="right"] .fm-loading'));
+click(root('one').querySelector('.fm-pane[data-pane="left"]'));
+await until(()=>root('one')?.querySelector('.fm-pane[data-pane="left"].active'));
+fmTest.failNextReadPath='Documents/Loading';
+failure='';
+try{await FileManager.refreshLocalDirectory('Documents/Loading');}catch(error){failure=error.message;}
+if(failure!=='forced metadata read failure')throw Error('inactive failed refresh did not preserve its error result');
+fmTest.pending[inactiveIndex].resolve();
+await new Promise(resolve=>setTimeout(resolve,0));
+if(!root('one').querySelector('.fm-pane[data-pane="left"].active [data-path="Documents/pane-refresh.txt"]'))throw Error('failed refresh replaced the other pane');
+click(root('one').querySelector('.fm-pane[data-pane="right"]'));
+await until(()=>root('one')?.querySelector('.fm-pane[data-pane="right"].active'));
+if(root('one').querySelector('.fm-loading,[data-path="Documents/Loading/late-left.txt"]'))throw Error('stale inactive listing or spinner returned');
+if(loadFailures()!==2)throw Error('inactive navigation failure must show one localized load error');
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }

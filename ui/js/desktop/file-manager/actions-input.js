@@ -173,9 +173,6 @@
                 applyFilter();
                 renderFileContent();
             });
-            searchInput.addEventListener('keydown', e => {
-                if (e.key === 'Escape') { fm.searchQuery = ''; applyFilter(); renderAll(); }
-            });
         }
 
         attachMainAreaEvents(root, true);
@@ -308,8 +305,7 @@
         else if (action === 'up') goUp();
         else if (action === 'view-grid') { fm.viewMode = 'grid'; savePreferences(); renderAll(); }
         else if (action === 'view-list') { fm.viewMode = 'list'; savePreferences(); renderAll(); }
-        else if (action === 'search-toggle') { toggleSearch(); }
-        else if (action === 'search-clear') { fm.searchQuery = ''; applyFilter(); renderAll(); }
+        else if (action === 'search-toggle' || action === 'search-clear') toggleSearch();
         else if (action === 'refresh') refresh();
         else if (action === 'upload') uploadFiles();
         else if (action === 'new-file') createNewFile();
@@ -364,6 +360,7 @@
             fm.searchQuery = '';
             applyFilter();
             renderAll();
+            fm.host.querySelector('.fm-toolbar [data-action="search-toggle"]')?.focus({ preventScroll: true });
         }
     }
 
@@ -471,7 +468,7 @@
         if (!fm.selectedPaths.has(path)) {
             clearSelection();
             addSelection(path);
-            renderFileContent();
+            updateSelectionDOM();
         }
         const hasClipboard = hasSharedFileClipboard();
         const items = [

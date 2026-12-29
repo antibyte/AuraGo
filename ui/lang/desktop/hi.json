@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "कार्यक्षेत्र",
   "desktop.fm.zip_created": "ZIP बन गया।",
   "desktop.fm.zip_extracted": "ZIP निकाला गया।",
+  "desktop.fm.archive_destination_exists": "इसी नाम की फ़ाइल पहले से मौजूद है। फ़ाइलें निकालने के लिए कोई दूसरा फ़ोल्डर चुनें।",
   "desktop.folder": "फ़ोल्डर",
   "desktop.forward": "आगे",
   "desktop.gallery_copy_link": "लिंक कॉपी करें",

@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Area di lavoro",
   "desktop.fm.zip_created": "Archivio ZIP creato.",
   "desktop.fm.zip_extracted": "Archivio ZIP estratto.",
+  "desktop.fm.archive_destination_exists": "Esiste già un file con lo stesso nome. Scegli un’altra cartella per l’estrazione.",
   "desktop.folder": "Cartella",
   "desktop.forward": "Avanti",
   "desktop.gallery_copy_link": "Copia link",

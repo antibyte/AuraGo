@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "工作区",
   "desktop.fm.zip_created": "已创建 ZIP。",
   "desktop.fm.zip_extracted": "已解压 ZIP。",
+  "desktop.fm.archive_destination_exists": "已存在同名文件。请选择其他文件夹解压。",
   "desktop.folder": "文件夹",
   "desktop.forward": "前进",
   "desktop.gallery_copy_link": "复制链接",

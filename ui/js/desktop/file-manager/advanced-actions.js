@@ -191,19 +191,20 @@
         
         try {
             withInstance(instance, () => showNotification({ type: 'info', message: t('desktop.fm.copy_progress') }));
-            await api('/api/desktop/archive', {
+            const saved = await api('/api/desktop/archive', {
                 method: 'POST',
                 body: JSON.stringify({
                     paths: selected.map(f => f.path),
                     dest: destPath
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_created') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_created') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalFileMetadata(saved?.path || destPath).catch(() => {});
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
     }
@@ -214,7 +215,7 @@
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
         if (!zipPath) return;
-        let dest = currentPath;
+        let dest = currentPath || '.';
         if (!extractHere) {
             const dialogs = window.AuraDesktopFileDialogs;
             let chosen = '';
@@ -237,11 +238,11 @@
                     dest: dest
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalDirectory(dest).catch(() => {});
         } catch (err) {
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }

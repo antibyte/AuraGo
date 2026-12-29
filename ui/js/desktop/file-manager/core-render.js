@@ -726,6 +726,10 @@
         }
         fm.splitViewSuspended = false;
         renderAll();
+        const toolbar = fm.host?.querySelector('.fm-toolbar');
+        const target = toolbar?.querySelector('[data-action="toggle-split"]:enabled')
+            || toolbar?.querySelector('[data-action="toggle-preview"]');
+        target?.focus({ preventScroll: true });
     }
 
     function saveActivePaneState() {

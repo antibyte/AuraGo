@@ -328,7 +328,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   and selection together, including after closing split view. A single tab
   action must run once after any number of pane changes. Narrow windows collapse the navigation
   rail, open previews as a full-width returnable view and disable split view
-  below the two-pane minimum. File tabs use one roving tab stop with arrow-key
+  below the two-pane minimum. Closing a search returns focus to its toolbar
+  button. Toggling split view focuses its control or the adjacent preview
+  button if the split control becomes disabled. Escape dismisses only the
+  open context menu before it can affect the filter or selection. Verify
+  `TestFileManagerToolbarKeyboardAndMenuEscapeBrowser`.
+  File tabs use one roving tab stop with arrow-key
   navigation and named close/new controls. Properties use a native modal dialog
   that contains focus and returns it to its opener. Verify these paths with
   `TestFileManagerSelectionPreviewTabsAndTrashBrowser`.
@@ -355,8 +360,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Save As and reopen, with create-only rename.
 
 - File Manager paste, archive, extract and batch rename retain their originating
-  instance and captured paths across dialogs and requests. Late results cannot
-  repaint another window; confirmed receipts still reach shared history after
+  instance and captured paths across dialogs and requests. After workspace folder creation,
+  packing or extraction, update open local views of the affected directory, preserving their
+  filters and selections. A failed view refresh cannot undo a successful filesystem action.
+  Other folders and remote views stay untouched. Archive creation uses the shared
+  conflict dialog with the returned version. Preserve compound tar extensions in copies.
+  Verify `TestDesktopArchiveConflictBrowser` and `TestDesktopFilePickerBrowser`.
+  Confirmed receipts still reach shared history after
   their originating window closes. Shared cut completion clears
   only the clipboard object it started with; a newer clipboard survives. Verify
   `TestFileManagerAsyncActionsStayWithOriginBrowser`,

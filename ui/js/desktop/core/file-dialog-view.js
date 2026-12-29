@@ -740,6 +740,7 @@
             const target = fileDialogStyleJoin(path, name, source.style);
             try {
                 await source.mkdir(target);
+                if (source.workspace) window.FileManager?.refreshLocalFileMetadata?.(target).catch(() => {});
                 if (destroyed) return;
                 await refresh();
                 const folder = entries.find(entry => entry.path === target);

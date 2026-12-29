@@ -8555,7 +8555,10 @@ Verification (System World):
   responses cannot replace a newer archive. `desktopIsArchiveFile`,
   `fileManagerIsArchive` and `isOpenableArchive` share one extension pattern;
   bookshelf formats still win. `ui/img/zipper-logo.webp` is a transparent
-  ImageGen logo loaded through the versioned asset helper. `ui/css/zipper.css`
+  ImageGen logo loaded through the versioned asset helper. Ask about archive replacements
+  through the versioned write conflict only. Open the returned copy path and refresh matching
+  local File Manager views after packing or extraction. Cancellation keeps the previous status.
+  Verify `TestDesktopZipperExtractWithoutArchiveBrowser`. `ui/css/zipper.css`
   centers it behind the independently scrolling archive list, below the header
   and empty message. It dims when entries are visible. Keep the image
   decorative and pointer-transparent.

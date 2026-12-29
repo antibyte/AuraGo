@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Arbetsyta",
   "desktop.fm.zip_created": "ZIP-arkiv skapat.",
   "desktop.fm.zip_extracted": "ZIP-arkiv packat upp.",
+  "desktop.fm.archive_destination_exists": "Det finns redan en fil med samma namn. Välj en annan mapp att packa upp arkivet i.",
   "desktop.folder": "Mapp",
   "desktop.forward": "Framåt",
   "desktop.gallery_copy_link": "Kopiera länk",

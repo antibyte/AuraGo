@@ -266,7 +266,7 @@ func TestFilesSwappedForPipesBlockNothing(t *testing.T) {
 	defer pinned.Close()
 
 	for what, fn := range map[string]func() error{
-		"packing": func() error { _, err := svc.collectArchiveSources(ctx, root, []string{name}); return err },
+		"packing": func() error { _, err := svc.collectArchiveSources(ctx, root, []string{name}, nil); return err },
 		"saving over it": func() error {
 			state, err := svc.streamFileState(ctx, root, name, path, 1<<20)
 			if err == nil && !state.Exists {

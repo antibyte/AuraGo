@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Χώρος εργασίας",
   "desktop.fm.zip_created": "Το αρχείο ZIP δημιουργήθηκε.",
   "desktop.fm.zip_extracted": "Το αρχείο ZIP αποσυμπιέστηκε.",
+  "desktop.fm.archive_destination_exists": "Υπάρχει ήδη αρχείο με το ίδιο όνομα. Επίλεξε άλλο φάκελο για την αποσυμπίεση.",
   "desktop.folder": "Φάκελος",
   "desktop.forward": "Εμπρός",
   "desktop.gallery_copy_link": "Αντιγραφή συνδέσμου",

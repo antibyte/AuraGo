@@ -1161,6 +1161,7 @@
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
+                    : body.code === 'archive_destination_exists' ? t('desktop.fm.archive_destination_exists')
                     : body.code === 'file_undo_limit' ? t('desktop.file_history_limit') : body.error || body.message || ('HTTP ' + resp.status);
                 const err = new Error(message);
                 err.body = body;

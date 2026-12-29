@@ -508,8 +508,7 @@
             return dialogs && typeof dialogs.open === 'function' ? options => dialogs.open(options) : null;
         }
 
-        // Returns the chosen archive path, or '' when cancelled. The dialog asks about overwriting
-        // an existing file (the archive endpoint replaces it silently), so nothing asks twice.
+        // The archive write asks about replacement against the current destination version.
         async function chooseArchiveDestination(initialDir, defaultName) {
             const save = pickerSave();
             if (!save) {
@@ -523,6 +522,7 @@
                 initialPath: initialDir,
                 defaultName: defaultName,
                 defaultExtension: '.zip',
+                confirmOverwrite: false,
                 forceExtension: true,
                 filters: [{ label: t('desktop.file_dialog_zip'), extensions: ['zip'] }]
             });
@@ -555,19 +555,26 @@
             const defaultDir = dirName(cleanPaths[0]) || 'Documents';
             const dest = await chooseArchiveDestination(defaultDir, defaultArchiveName(cleanPaths));
             if (!dest) return false;
+            const previousStatus = statusNode.textContent;
             setStatus(t('zipper.creating'));
             try {
-                await api('/api/desktop/archive', {
+                const saved = await api('/api/desktop/archive', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ paths: cleanPaths, dest: dest })
                 });
+                const path = saved?.path || dest;
+                window.FileManager?.refreshLocalFileMetadata?.(path).catch(() => {});
                 setStatus(t('zipper.created'));
                 notify({ type: 'success', message: t('zipper.created') });
                 if (typeof ctx.loadBootstrap === 'function') await ctx.loadBootstrap();
-                await openZipPath(dest);
+                await openZipPath(path);
                 return true;
             } catch (err) {
+                if (err?.name === 'AbortError') {
+                    setStatus(previousStatus);
+                    return false;
+                }
                 setStatus(t('zipper.error_create'));
                 notify({ type: 'error', message: err.message || String(err) });
                 return false;
@@ -606,6 +613,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ path: path, dest: dest })
                 });
+                window.FileManager?.refreshLocalDirectory?.(dest).catch(() => {});
                 if (state.disposed || zipPath !== path || revision !== state.loadRevision) return;
                 setStatus(t('zipper.extracted'));
                 notify({ type: 'success', message: t('zipper.extracted') });

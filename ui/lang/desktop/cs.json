@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Pracovní prostor",
   "desktop.fm.zip_created": "Archiv ZIP byl vytvořen.",
   "desktop.fm.zip_extracted": "Archiv ZIP byl rozbalen.",
+  "desktop.fm.archive_destination_exists": "Cílový soubor už existuje. Pro rozbalení vyber jinou složku.",
   "desktop.folder": "Složka",
   "desktop.forward": "Vpřed",
   "desktop.gallery_copy_link": "Kopírovat odkaz",

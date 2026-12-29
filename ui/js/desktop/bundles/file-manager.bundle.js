@@ -731,6 +731,10 @@
         }
         fm.splitViewSuspended = false;
         renderAll();
+        const toolbar = fm.host?.querySelector('.fm-toolbar');
+        const target = toolbar?.querySelector('[data-action="toggle-split"]:enabled')
+            || toolbar?.querySelector('[data-action="toggle-preview"]');
+        target?.focus({ preventScroll: true });
     }
 
     function saveActivePaneState() {
@@ -1696,9 +1700,6 @@
                 applyFilter();
                 renderFileContent();
             });
-            searchInput.addEventListener('keydown', e => {
-                if (e.key === 'Escape') { fm.searchQuery = ''; applyFilter(); renderAll(); }
-            });
         }
 
         attachMainAreaEvents(root, true);
@@ -1831,8 +1832,7 @@
         else if (action === 'up') goUp();
         else if (action === 'view-grid') { fm.viewMode = 'grid'; savePreferences(); renderAll(); }
         else if (action === 'view-list') { fm.viewMode = 'list'; savePreferences(); renderAll(); }
-        else if (action === 'search-toggle') { toggleSearch(); }
-        else if (action === 'search-clear') { fm.searchQuery = ''; applyFilter(); renderAll(); }
+        else if (action === 'search-toggle' || action === 'search-clear') toggleSearch();
         else if (action === 'refresh') refresh();
         else if (action === 'upload') uploadFiles();
         else if (action === 'new-file') createNewFile();
@@ -1887,6 +1887,7 @@
             fm.searchQuery = '';
             applyFilter();
             renderAll();
+            fm.host.querySelector('.fm-toolbar [data-action="search-toggle"]')?.focus({ preventScroll: true });
         }
     }
 
@@ -1994,7 +1995,7 @@
         if (!fm.selectedPaths.has(path)) {
             clearSelection();
             addSelection(path);
-            renderFileContent();
+            updateSelectionDOM();
         }
         const hasClipboard = hasSharedFileClipboard();
         const items = [
@@ -3448,27 +3449,19 @@
             return;
         }
         if (e.key === 'Escape') {
+            // Menus can register their document handler after the file manager.
+            if (document.querySelector('.fm-context-menu, .vd-context-menu:not(.vd-context-menu-closing)')) return;
             if (fm.renamePath) {
                 cancelRename();
                 return;
             }
-            if (fm.searchQuery) {
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
-                return;
-            }
-            if (fm.selectedPaths.size) {
-                clearSelection();
-                renderAll();
-                return;
-            }
             const searchBar = root.querySelector('[data-fm-search]');
-            if (searchBar && !searchBar.hidden) {
-                searchBar.hidden = true;
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
+            if (searchBar && !searchBar.hidden && (fm.searchQuery || searchBar.contains(activeElement) || !fm.selectedPaths.size)) {
+                e.preventDefault();
+                toggleSearch();
+            } else if (fm.selectedPaths.size) {
+                clearSelection();
+                updateSelectionDOM();
             }
             return;
         }
@@ -4180,19 +4173,20 @@
 
         try {
             withInstance(instance, () => showNotification({ type: 'info', message: t('desktop.fm.copy_progress') }));
-            await api('/api/desktop/archive', {
+            const saved = await api('/api/desktop/archive', {
                 method: 'POST',
                 body: JSON.stringify({
                     paths: selected.map(f => f.path),
                     dest: destPath
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_created') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_created') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalFileMetadata(saved?.path || destPath).catch(() => {});
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
     }
@@ -4203,7 +4197,7 @@
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
         if (!zipPath) return;
-        let dest = currentPath;
+        let dest = currentPath || '.';
         if (!extractHere) {
             const dialogs = window.AuraDesktopFileDialogs;
             let chosen = '';
@@ -4226,11 +4220,11 @@
                     dest: dest
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalDirectory(dest).catch(() => {});
         } catch (err) {
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
@@ -4961,16 +4955,31 @@
 
     async function refreshLocalFileMetadata(path, renameInput = null) {
         const target = normalizeFmPath(path);
-        const slash = target.lastIndexOf('/');
         if (!target) return;
+        const slash = target.lastIndexOf('/');
         const directory = slash < 0 ? '' : target.slice(0, slash);
-        const matches = view => view && !isRemote(view) && normalizeFmPath(view.currentPath) === directory;
+        return refreshLocalDirectory(directory, target, renameInput);
+    }
+
+    async function refreshLocalDirectory(path, target = '', renameInput = null) {
+        const normalizeDirectory = value => {
+            const normalized = normalizeFmPath(value);
+            return normalized === '.' ? '' : normalized;
+        };
+        const directory = normalizeDirectory(path);
+        const matches = view => view && !isRemote(view) && normalizeDirectory(view.currentPath) === directory;
         const pending = [...instances.values()];
         let firstError = null;
         for (const instance of pending) {
             if (!isLiveInstance(instance) || typeof instance.callbacks?.api !== 'function') continue;
             if (!matches(instance) && ![instance.leftPane, instance.rightPane].some(matches)) continue;
             const refreshKey = directory;
+            if (matches(instance) && instance.loading) {
+                // Invalidate a listing requested before this change, even for the same path.
+                instance.navigationGeneration++;
+                const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+                if (matches(activePane)) activePane.navigationGeneration = instance.navigationGeneration;
+            }
             const navigationGeneration = instance.navigationGeneration;
             const paneGenerations = new Map(
                 [instance.leftPane, instance.rightPane]
@@ -4981,19 +4990,38 @@
             const refreshToken = {};
             refreshes.set(refreshKey, refreshToken);
             instance.fileMetadataRefreshes = refreshes;
-            let result;
+            let result, failure;
             try {
                 result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
             } catch (error) {
-                if (instance.fileMetadataRefreshes?.get(refreshKey) === refreshToken) refreshes.delete(refreshKey);
-                firstError ||= error;
-                continue;
+                failure = error;
             }
             if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
             refreshes.delete(refreshKey);
-            const currentMatches = matches(instance) && instance.navigationGeneration === navigationGeneration;
             const panes = [instance.leftPane, instance.rightPane].filter(pane => matches(pane) && pane.navigationGeneration === paneGenerations.get(pane));
+            const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+            // A pane switch changes the window generation, but the live filter belongs to the new active pane.
+            const currentMatches = matches(instance) && (instance.navigationGeneration === navigationGeneration || panes.includes(activePane));
             if (!currentMatches && !panes.length) continue;
+            if (failure) {
+                firstError ||= failure;
+                withInstance(instance, () => {
+                    const activeLoading = currentMatches && instance.loading;
+                    if (activeLoading || panes.some(pane => pane.loading)) {
+                        showNotification({ type: 'error', message: t('desktop.fm.error_load') });
+                    }
+                    if (activeLoading) {
+                        instance.loading = false;
+                        renderFileContent(instance.activePane, true);
+                    }
+                    for (const pane of panes) {
+                        if (!pane.loading) continue;
+                        pane.loading = false;
+                        if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
+                    }
+                });
+                continue;
+            }
             const files = Array.isArray(result.files) ? result.files : [];
             const filteredFor = query => {
                 const normalizedQuery = String(query || '').trim().toLowerCase();
@@ -5005,11 +5033,13 @@
                 return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
             };
             for (const pane of panes) {
+                pane.loading = false;
                 pane.files = files;
                 pane.filteredFiles = filteredFor(pane.searchQuery);
                 pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
             }
             if (currentMatches) {
+                instance.loading = false;
                 instance.files = files;
                 instance.filteredFiles = filteredFor(instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
@@ -5027,8 +5057,7 @@
                     if (restore) focusFileItem(target);
                 }
                 for (const pane of panes) {
-                    const side = pane === instance.leftPane ? 'left' : 'right';
-                    if (side !== instance.activePane) renderFileContent(side, true);
+                    if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
                 }
             });
         }
@@ -5081,7 +5110,7 @@
     });
 
     // Expose the module
-    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, dispose,
+    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, refreshLocalDirectory, dispose,
         storageReady: id => isLiveInstance(instanceForWindow(id)),
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);

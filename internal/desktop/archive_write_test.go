@@ -10,6 +10,36 @@ import (
 	"testing"
 )
 
+func TestArchiveExistingFileRejectsAllEntries(t *testing.T) {
+	svc := testService(t)
+	ctx := t.Context()
+	for _, path := range []string{"source/first.txt", "source/last.txt", "target/last.txt", "old.zip"} {
+		if err := svc.WriteFileBytes(ctx, path, []byte(path), SourceUser); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files := []string{"source/first.txt", "source/last.txt"}
+	if err := svc.CreateArchive(ctx, files, "old.zip", SourceUser); !os.IsExist(err) {
+		t.Errorf("unguarded creation replaced an existing file or returned the wrong error: %v", err)
+	}
+	for _, archive := range []string{"source.zip", "source.tar.gz"} {
+		if err := svc.CreateArchive(ctx, files, archive, SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.ExtractArchive(ctx, archive, "target", SourceUser); !os.IsExist(err) {
+			t.Errorf("expected a file conflict extracting %s, got %v", archive, err)
+		}
+		if _, err := os.Stat(filepath.Join(svc.Config().WorkspaceDir, "target", "first.txt")); !os.IsNotExist(err) {
+			t.Errorf("%s published an earlier entry before checking the last: %v", archive, err)
+		}
+	}
+	for _, path := range []string{"target/last.txt", "old.zip"} {
+		if data, _, err := svc.ReadFileBytes(ctx, path); err != nil || string(data) != path {
+			t.Errorf("protected file %s changed: %v", path, err)
+		}
+	}
+}
+
 func TestArchiveExtractionPreflightsAllEntries(t *testing.T) {
 	svc := testService(t)
 	ctx := context.Background()

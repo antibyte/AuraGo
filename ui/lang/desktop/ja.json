@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "ワークスペース",
   "desktop.fm.zip_created": "ZIPを作成した。",
   "desktop.fm.zip_extracted": "ZIPを展開した。",
+  "desktop.fm.archive_destination_exists": "同名のファイルがすでにあります。別のフォルダーを選んで展開してください。",
   "desktop.folder": "フォルダー",
   "desktop.forward": "進む",
   "desktop.gallery_copy_link": "リンクをコピー",

@@ -61,7 +61,7 @@ func TestFileManagerAsyncActionsStayWithOriginBrowser(t *testing.T) {
 		fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><div id="one"></div><div id="two"></div>
 <script>
 window.__errors=[];window.addEventListener('error',event=>__errors.push(event.error?.stack||event.message));
-window.fmTest={activeId:'A',files:{},listCalls:[],writes:[],holdWrites:false,prompts:[],menus:{},contexts:{},desktopRefreshes:[],fmRefreshes:[],bootstrapLoads:0,
+window.fmTest={activeId:'A',files:{},listCalls:[],writes:[],holdWrites:false,prompts:[],menus:{},contexts:{},desktopRefreshes:[],fmRefreshes:[],bootstrapLoads:0,failFileListWindows:new Set(),
 filesFor(path){return this.files[path]||[];},
 finish(index){const item=this.writes[index];if(!item||item.done)return;item.done=true;item.resolve();},
 finishNext(){const item=this.writes.find(entry=>!entry.done);if(item)this.finish(this.writes.indexOf(item));},
@@ -75,6 +75,7 @@ prompt(index){const prompt=this.prompts[index];if(!prompt)throw Error('missing p
 };
 function normalizeDesktopPath(path){return String(path==null?'':path).replaceAll('\\','/').replace(/\/+/g,'/').replace(/^\/+|\/+$/g,'');}
 function file(path,name,type){return {path:path,name:name,type:type||'file',size:1};}
+function filterWindow(id,query){fmTest.activate(id);const root=document.querySelector('#'+(id==='A'?'one':'two'));const bar=root.querySelector('[data-fm-search]');if(bar.hidden)root.querySelector('[data-action="search-toggle"]').click();const input=root.querySelector('.fm-search-input');input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));return input;}
 window.state={bootstrap:{},filesPath:'Desktop',activeWindowId:'desktop-files',windows:new Map([['desktop-files',{id:'desktop-files',appId:'files'}]])};
 window.$=id=>document.getElementById(id);window.loadBootstrap=async()=>{fmTest.bootstrapLoads++;return {};};
 window.renderFiles=(id,path)=>fmTest.desktopRefreshes.push({id,path});window.clampDesktopIconPosition=(x,y)=>({x,y});
@@ -85,7 +86,7 @@ fmTest.files['Documents/A']=[file('Documents/A/a1.txt','a1.txt'),file('Documents
 fmTest.files['Documents/A/dest']=[file('Documents/A/dest/a1.txt','a1.txt')];fmTest.files['Documents/A/other']=[file('Documents/A/other/other.txt','other.txt')];
 fmTest.files['Documents/B']=[file('Documents/B/b-copy.txt','b-copy.txt'),file('Documents/B/b.txt','b.txt'),file('Documents/B/target','target','directory')];fmTest.files['Documents/B/target']=[];fmTest.files['']=[file('root.txt','root.txt')];
 window.api=(url,options={})=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.listCalls.push({path:path,active:fmTest.activeId});return Promise.resolve({files:fmTest.filesFor(path)});}const method=options.method||'GET';const body=options.body?JSON.parse(options.body):{};return new Promise(resolve=>{const entry={url:u.pathname,method:method,body:body,done:false,resolve:()=>resolve(method==='PATCH'?{path:body.new_path}:{} )};fmTest.writes.push(entry);if(!fmTest.holdWrites)entry.resolve();});};
-function callbacks(id){return {directories:[],api:window.api,t:window.t,esc:window.esc,readonly:false,promptDialog:(title,value)=>new Promise(resolve=>fmTest.prompts.push({windowId:id,title:title,value:value,resolve:resolve})),showContextMenu:(x,y,items)=>{fmTest.contexts[id]=items;},setWindowMenus:(windowId,menus)=>{fmTest.menus[windowId]=menus;},clearWindowMenus(){},closeContextMenu(){},refreshDesktop:()=>fmTest.fmRefreshes.push(id)};}
+function callbacks(id){return {directories:[],api:(url,options)=>{if(new URL(url,location.origin).pathname==='/api/desktop/files'&&fmTest.failFileListWindows.has(id))return Promise.reject(Error('simulated list failure'));return window.api(url,options);},t:window.t,esc:window.esc,readonly:false,promptDialog:(title,value)=>new Promise(resolve=>fmTest.prompts.push({windowId:id,title:title,value:value,resolve:resolve})),showContextMenu:(x,y,items)=>{fmTest.contexts[id]=items;},setWindowMenus:(windowId,menus)=>{fmTest.menus[windowId]=menus;},clearWindowMenus(){},closeContextMenu(){},refreshDesktop:()=>fmTest.fmRefreshes.push(id)};}
 </script><script src="/fm.js"></script><script>
 try{FileManager.render(document.querySelector('#one'),'A','Documents/A',callbacks('A'));FileManager.render(document.querySelector('#two'),'B','Documents/B',callbacks('B'));}catch(error){__errors.push(error.stack||String(error));}
 </script>`)
@@ -136,20 +137,29 @@ const writesBeforeUnsupportedUndo=fmTest.writes.length;FileManager.navigateTo('B
 await new Promise(resolve=>setTimeout(resolve,30));if(fmTest.writes.length!==writesBeforeUnsupportedUndo)throw Error('file manager synthesized a path-based undo without an opaque receipt');
 fmTest.holdWrites=false;FileManager.navigateTo('B','Documents/B/target');fmTest.activate('B');const bLocalPaste=fmTest.writes.length;await fmTest.menu('B','edit','paste')();
 if(fmTest.writes.length!==bLocalPaste+1||fmTest.writes[bLocalPaste].url!=='/api/desktop/copy'||fmTest.writes[bLocalPaste].body.source_path!=='Documents/B/b-copy.txt')throw Error('A paste changed B local clipboard: '+JSON.stringify(fmTest.writes.slice(bLocalPaste)));
-window.AuraDesktopFileOps=desktopOps;fmTest.holdWrites=false;
+window.AuraDesktopFileOps=desktopOps;fmTest.holdWrites=true;
 
 FileManager.navigateTo('A','Documents/A');await wait(()=>fmTest.row('A',a1),'archive source listing');fmTest.click('A',a1,false);fmTest.activate('A');const aRefreshBeforeArchive=fmTest.fmRefreshes.filter(id=>id==='A').length;const compress=fmTest.contextAction('A',a1,'desktop.fm.compress_zip');compress();
-await wait(()=>fmTest.prompts.length===1,'archive name prompt');FileManager.navigateTo('A','Documents/A/other');fmTest.activate('B');fmTest.prompt(0).resolve('packed.zip');
+await wait(()=>fmTest.prompts.length===1,'archive name prompt');FileManager.navigateTo('A','Documents/A/other');fmTest.activate('B');FileManager.navigateTo('B','Documents/A');await wait(()=>fmTest.row('B',a1),'B archive destination');const packedFilter=filterWindow('B','packed');fmTest.prompt(0).resolve('packed.zip');
 const archiveWrite=fmTest.writes.length;await wait(()=>fmTest.writes.length>archiveWrite,'archive request');
 const archive=fmTest.writes[archiveWrite];if(archive.url!=='/api/desktop/archive'||archive.body.dest!=='Documents/A/packed.zip'||archive.body.paths.length!==1||archive.body.paths[0]!==a1)throw Error('archive used mutable selection/path: '+JSON.stringify(archive));
+fmTest.files['Documents/A'].push(file('Documents/A/packed.zip','packed.zip'));
 fmTest.finish(archiveWrite);await wait(()=>fmTest.fmRefreshes.filter(id=>id==='A').length>aRefreshBeforeArchive,'archive origin refresh');
+await wait(()=>fmTest.row('B','Documents/A/packed.zip'),'new archive in filtered B window');
+if(packedFilter.value!=='packed'||fmTest.row('A','Documents/A/packed.zip'))throw Error('new archive refresh changed another folder or filter');
+filterWindow('B','');
 
-FileManager.navigateTo('A','Documents/A');const zipPath='Documents/A/archive.zip';await wait(()=>fmTest.row('A',zipPath),'extract source listing');fmTest.click('A',zipPath,false);const aRefreshBeforeExtract=fmTest.fmRefreshes.filter(id=>id==='A').length;const extract=fmTest.contextAction('A',zipPath,'desktop.fm.extract_zip_to');extract();
+const extractDest='Documents/A/extracted';fmTest.files[extractDest]=[file(extractDest+'/prior.stl','prior.stl')];FileManager.navigateTo('B','Documents/A');fmTest.activate('B');await wait(()=>fmTest.row('B','Documents/A/archive.zip'),'B parent listing');const parentFilter=filterWindow('B','extracted');fmTest.files['Documents/A'].push(file(extractDest,'extracted','directory'));FileManager.navigateTo('A','Documents/A');fmTest.activate('A');await wait(()=>fmTest.row('A','Documents/A/archive.zip'),'A parent listing before folder refresh');await FileManager.refreshLocalFileMetadata(extractDest);
+await wait(()=>fmTest.row('B',extractDest)&&fmTest.row('A',extractDest),'new picker folder in both existing parent views');if(parentFilter.value!=='extracted')throw Error('new folder refresh lost the B filter');
+const afterErrorDest='Documents/A/extracted-after-error';fmTest.files['Documents/A'].push(file(afterErrorDest,'extracted-after-error','directory'));fmTest.failFileListWindows.add('A');let refreshFailed=false;try{await FileManager.refreshLocalFileMetadata(afterErrorDest);}catch(_){refreshFailed=true;}fmTest.failFileListWindows.clear();await wait(()=>fmTest.row('B',afterErrorDest),'other window refresh after one window failed');if(!refreshFailed||fmTest.row('A',afterErrorDest)||parentFilter.value!=='extracted')throw Error('one view refresh failure blocked another view or changed its filter');
+fmTest.activate('B');FileManager.navigateTo('B',extractDest);await wait(()=>fmTest.row('B',extractDest+'/prior.stl'),'B extraction destination listing');const destinationFilter=filterWindow('B','result');
+FileManager.navigateTo('A','Documents/A');const zipPath='Documents/A/archive.zip';await wait(()=>fmTest.row('A',zipPath),'extract source listing');fmTest.click('A',zipPath,false);const extract=fmTest.contextAction('A',zipPath,'desktop.fm.extract_zip_to');extract();
 await wait(()=>fmTest.prompts.length===2,'extract destination prompt');if(fmTest.prompt(1).value!=='Documents/A')throw Error('extract prompt default was not captured from A');
 FileManager.navigateTo('A','Documents/A/other');fmTest.activate('B');fmTest.prompt(1).resolve('Documents/A/extracted');
 const extractWrite=fmTest.writes.length;await wait(()=>fmTest.writes.length>extractWrite,'extract request');
 const extraction=fmTest.writes[extractWrite];if(extraction.url!=='/api/desktop/extract'||extraction.body.path!==zipPath||extraction.body.dest!=='Documents/A/extracted')throw Error('extract used mutable window state: '+JSON.stringify(extraction));
-fmTest.finish(extractWrite);await wait(()=>fmTest.fmRefreshes.filter(id=>id==='A').length>aRefreshBeforeExtract,'extract origin refresh');
+fmTest.files[extractDest]=[file(extractDest+'/result.stl','result.stl')];fmTest.finish(extractWrite);await wait(()=>fmTest.row('B',extractDest+'/result.stl'),'extract destination refresh in another window');
+if(destinationFilter.value!=='result'||fmTest.row('A',extractDest+'/result.stl'))throw Error('extract refresh did not preserve the other window filter or was applied to an unrelated path');
 
 FileManager.navigateTo('A','Documents/A');await wait(()=>fmTest.row('A','Documents/A/rename1.txt'),'batch source listing');fmTest.click('A','Documents/A/rename1.txt',false);fmTest.click('A','Documents/A/rename2.txt',true);const aRefreshBeforeBatch=fmTest.fmRefreshes.filter(id=>id==='A').length;
 const batch=fmTest.contextAction('A','Documents/A/rename2.txt','desktop.fm.batch_rename');batch();
@@ -160,6 +170,11 @@ modal.querySelector('[data-rename]').click();const batchWrite=fmTest.writes.leng
 const rename=fmTest.writes[batchWrite];const operations=rename.body.operations||[];
 if(rename.url!=='/api/desktop/batch-rename'||operations.length!==2||operations[0].old_path!=='Documents/A/rename1.txt'||operations[0].new_name!=='Batch-rename1.txt'||operations[1].old_path!=='Documents/A/rename2.txt'||operations[1].new_name!=='Batch-rename2.txt')throw Error('batch rename did not retain A selection: '+JSON.stringify(rename));
 fmTest.finish(batchWrite);await wait(()=>fmTest.fmRefreshes.filter(id=>id==='A').length>aRefreshBeforeBatch,'batch rename origin refresh');
+
+fmTest.activate('A');FileManager.navigateTo('A','');await wait(()=>fmTest.row('A','root.txt'),'A empty-root listing');
+fmTest.activate('B');FileManager.navigateTo('B','.');await wait(()=>fmTest.listCalls.some(item=>item.path==='.'&&item.active==='B'),'B dot-root listing');
+fmTest.files[''].push(file('new-root-folder','new-root-folder','directory'));
+await FileManager.refreshLocalDirectory('.');if(!fmTest.row('A','new-root-folder')||!fmTest.row('B','new-root-folder'))throw Error('dot and empty workspace roots did not share the targeted local directory refresh');
 
 // Closing A during a shared multi-file paste must stop later writes.
 FileManager.navigateTo('A','Documents/A/dest');window.AuraDesktopFileOps.setClipboard('cut',[a1,a2]);fmTest.activate('A');fmTest.holdWrites=true;

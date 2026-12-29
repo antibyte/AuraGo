@@ -4626,6 +4626,7 @@
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
+                    : body.code === 'archive_destination_exists' ? t('desktop.fm.archive_destination_exists')
                     : body.code === 'file_undo_limit' ? t('desktop.file_history_limit') : body.error || body.message || ('HTTP ' + resp.status);
                 const err = new Error(message);
                 err.body = body;
@@ -18710,6 +18711,7 @@ function wireWindow(win, id) {
             const target = fileDialogStyleJoin(path, name, source.style);
             try {
                 await source.mkdir(target);
+                if (source.workspace) window.FileManager?.refreshLocalFileMetadata?.(target).catch(() => {});
                 if (destroyed) return;
                 await refresh();
                 const folder = entries.find(entry => entry.path === target);
@@ -19336,6 +19338,8 @@ function wireWindow(win, id) {
         if (endpoint === '/api/desktop/file' && method === 'PATCH') field = 'new_path';
         if (endpoint === '/api/desktop/copy' && method === 'POST') field = 'dest_path';
         if (endpoint === '/api/pixel/save' && method === 'POST') field = 'path';
+        const archive = endpoint === '/api/desktop/archive' && method === 'POST';
+        if (archive) field = 'dest';
         const trash = endpoint === '/api/desktop/trash' && method === 'POST';
         const upload = endpoint === '/api/desktop/upload' && method === 'POST' && options.body instanceof FormData;
         if (!field && !upload && !trash) return null;
@@ -19345,14 +19349,15 @@ function wireWindow(win, id) {
         const body = upload ? options.body : JSON.parse(options.body || '{}');
         const file = upload ? body.get('file') : null;
         const originalPath = upload ? workspaceJoinPath(body.get('path') || '', file.name) : body[field];
-        return { body, file, field, upload, trash, originalPath, copy: 0, copying: false };
+        return { body, file, field, upload, trash, archive, originalPath, copy: 0, copying: false };
     }
 
     async function resolveDesktopFileConflict(mutation, options, body) {
         if (!mutation || !['file_conflict', 'directory_conflict'].includes(body.code)) return false;
         if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         const conflict = body.conflict || {};
-        const confirmed = !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
+        // Confirm the archive version here, never a path remembered by another window.
+        const confirmed = !mutation.archive && !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
         const decision = confirmed ? 'replace' : mutation.copying ? 'copy' : await modalDialog({
             title: t('desktop.file_conflict_title'),
             message: t('desktop.file_conflict_message').replace('{{path}}', conflict.path || mutation.originalPath),
@@ -19384,7 +19389,8 @@ function wireWindow(win, id) {
             mutation.copying = true;
             const path = mutation.originalPath;
             const name = pathBaseName(path);
-            const dot = name.lastIndexOf('.');
+            const dot = mutation.archive && /\.tar\.(gz|xz|zst)$/i.test(name)
+                ? name.toLowerCase().lastIndexOf('.tar.') : name.lastIndexOf('.');
             const copyName = dot > 0 ? name.slice(0, dot) + ' (' + mutation.copy + ')' + name.slice(dot) : name + ' (' + mutation.copy + ')';
             if (mutation.upload) mutation.body.set('file', mutation.file, copyName);
             else mutation.body[mutation.field] = workspaceJoinPath(pathDir(path), copyName);
@@ -30828,6 +30834,7 @@ function renderNetworkCamerasWidget(container, widget) {
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.saved') });
             await refreshDesktopAfterFileChange();
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             showDesktopNotification({ title: t('desktop.notification'), message: err.message || String(err) });
         }
     }
@@ -30838,7 +30845,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (!extractHere) {
             const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
             if (!choice || choice.canceled || typeof choice.path !== 'string') return;
-            dest = choice.path;
+            dest = choice.path || '.';
         }
         try {
             await api('/api/desktop/extract', {

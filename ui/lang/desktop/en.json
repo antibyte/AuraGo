@@ -6239,6 +6239,7 @@
   "desktop.fm.workspace_root": "Workspace",
   "desktop.fm.zip_created": "ZIP created successfully.",
   "desktop.fm.zip_extracted": "ZIP extracted successfully.",
+  "desktop.fm.archive_destination_exists": "A destination file already exists. Choose another folder to extract the archive.",
   "desktop.folder": "Folder",
   "desktop.forward": "Forward",
   "desktop.gallery_copy_link": "Copy link",

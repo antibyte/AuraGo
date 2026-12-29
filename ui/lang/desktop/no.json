@@ -6238,6 +6238,7 @@
   "desktop.fm.workspace_root": "Arbeidsområde",
   "desktop.fm.zip_created": "ZIP-arkiv opprettet.",
   "desktop.fm.zip_extracted": "ZIP-arkiv pakket ut.",
+  "desktop.fm.archive_destination_exists": "Det finnes allerede en fil med samme navn. Velg en annen mappe for utpakking.",
   "desktop.folder": "Mappe",
   "desktop.forward": "Fremover",
   "desktop.gallery_copy_link": "Kopier lenke",
