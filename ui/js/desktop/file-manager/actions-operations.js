@@ -138,7 +138,10 @@
             const destination = String(choice.path);
             const confirmed = await confirmDialog(
                 t('desktop.fm.restore_destination_title'),
-                t('desktop.fm.restore_destination_confirm', { count: selected.length, destination })
+                selected.length === 1
+                    ? t('desktop.fm.restore_destination_confirm_single', { name: selected[0].name, destination })
+                    : t('desktop.fm.restore_destination_confirm', { count: selected.length, destination }),
+                t('desktop.fm.restore')
             );
             if (!confirmed || !isLiveInstance(instance)) return;
             const restored = await restoreFromTrash(selected.map(file => file.path), destination);
@@ -160,14 +163,20 @@
             const title = workspaceItems.length === 1
                 ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
                 : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
-            if (!await confirmDialog(title, t('desktop.fm.move_to_trash_message', { names }), t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+            const message = workspaceItems.length === 1
+                ? t('desktop.fm.move_to_trash_message_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.move_to_trash_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
         }
         if (trashItems.length) {
             const names = trashItems.map(file => file.name).join(', ');
             const title = trashItems.length === 1
                 ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
                 : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
-            if (!await confirmDialog(title, t('desktop.fm.delete_permanently_message', { names }), t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+            const message = trashItems.length === 1
+                ? t('desktop.fm.delete_permanently_message_single')
+                : t('desktop.fm.delete_permanently_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
         }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;

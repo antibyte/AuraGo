@@ -1,4 +1,7 @@
 {
+  "desktop.fm.restore_destination_confirm_single": "将“{{name}}”恢复到“{{destination}}”吗？",
+  "desktop.fm.move_to_trash_message_single": "你可以从回收站恢复“{{name}}”。",
+  "desktop.fm.delete_permanently_message_single": "此操作无法撤销。",
   "desktop.fm.search_clear": "清除搜索",
   "desktop.fm.items_one": "1 个项目",
   "desktop.winamp_balance": "左右声道平衡",

@@ -96,6 +96,11 @@ func TestFileManagerPolishKeysExistInEveryLocale(t *testing.T) {
 
 	keys := []string{
 		"desktop.fm.new_folder",
+		"desktop.fm.items_one",
+		"desktop.fm.search_clear",
+		"desktop.fm.restore_destination_confirm_single",
+		"desktop.fm.move_to_trash_message_single",
+		"desktop.fm.delete_permanently_message_single",
 		"desktop.fm.new_file",
 		"desktop.fm.upload",
 		"desktop.fm.refresh",

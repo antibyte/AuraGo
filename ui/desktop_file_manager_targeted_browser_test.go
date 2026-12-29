@@ -174,11 +174,19 @@ wide.querySelector('.fm-search-input').focus();if(!dialog.contains(document.acti
 	waitForJSBool(t, page, `()=>!document.querySelector('dialog.fm-modal-overlay')?.open&&document.activeElement?.dataset?.path==='Documents/alpha.txt'`)
 	page.MustEval(`async()=>{
 const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('timed out');};
+const deleteActions=key=>{
+    const button=document.querySelector('#narrow [data-action="selection-delete"]');
+    const item=fmTest.menus.flatMap(menu=>menu.items||[]).find(entry=>entry.id==='delete');
+    const context=fmTest.contextMenu.find(entry=>entry.label===t(key,{}));
+    if(item?.labelKey!==key||button?.title!==t(key,{})||button?.getAttribute('aria-label')!==t(key,{})||!context)throw Error('delete labels disagree for '+key);
+    return context;
+};
 FileManager.navigateTo('narrow','Trash');await until(()=>document.querySelector('#narrow [data-path="Trash/old.txt"]'));
 const old=document.querySelector('#narrow [data-path="Trash/old.txt"]');old.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));old.click();old.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
 const restore=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.restore'));if(!restore)throw Error('restore action missing for Trash selection');
 const pending=restore.action();await until(()=>document.querySelector('.fm-modal-overlay'));
-const confirm=document.querySelector('.fm-modal-overlay');if(!confirm.textContent.includes('Projects'))throw Error('destination was not named before restoring');
+const confirm=document.querySelector('.fm-modal-overlay');
+if(!confirm.textContent.includes('restore_destination_confirm_single')||!confirm.textContent.includes('Projects')||!confirm.textContent.includes('old.txt')||confirm.querySelector('[data-confirm]')?.textContent!==t('desktop.fm.restore',{}))throw Error('restore must name one file and its destination before confirming');
 confirm.querySelector('[data-confirm]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));confirm.querySelector('[data-confirm]').click();await pending;
 if(fmTest.pickerCalls.at(-1)?.mode!=='select-folder'||fmTest.restores.at(-1)?.destination!=='Projects'||fmTest.restores.at(-1)?.paths[0]!=='Trash/old.txt')throw Error('restore did not use the explicitly chosen destination');
 
@@ -189,18 +197,20 @@ if(fmTest.pickerCalls.length!==pickerCount||fmTest.restores.at(-1)?.destination!
 
 await until(()=>document.querySelector('#narrow [data-path="Trash/old.txt"]'));
 const trashRow=document.querySelector('#narrow [data-path="Trash/old.txt"]');trashRow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));trashRow.click();trashRow.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
-const remove=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.delete'));if(!remove)throw Error('delete action missing for Trash selection');
+const remove=deleteActions('desktop.fm.delete_permanently');
 const deleting=remove.action();await until(()=>document.querySelector('.fm-modal-overlay'));
 const permanent=document.querySelector('.fm-modal-overlay');
 if(!permanent.textContent.includes('delete_permanently')||!permanent.textContent.includes('old.txt'))throw Error('permanent delete confirmation does not name its target or consequence');
+if(!permanent.textContent.includes('delete_permanently_message_single'))throw Error('permanent deletion must explain that it cannot be undone');
 if(document.activeElement!==permanent.querySelector('[data-cancel]'))throw Error('permanent deletion did not focus Cancel first');
 permanent.querySelector('[data-cancel]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));permanent.querySelector('[data-cancel]').click();await deleting;
 if(fmTest.deletes.length)throw Error('cancelled permanent deletion changed a file');
 
 FileManager.navigateTo('narrow','Documents');await until(()=>document.querySelector('#narrow [data-path="Documents/alpha.txt"]'));
 const documentRow=document.querySelector('#narrow [data-path="Documents/alpha.txt"]');documentRow.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));documentRow.click();documentRow.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:5,clientY:5}));
-const move=fmTest.contextMenu.find(item=>String(item.label||'').startsWith('desktop.fm.delete'));const moving=move.action();await until(()=>document.querySelector('.fm-modal-overlay'));
+const move=deleteActions('desktop.fm.move_to_trash');const moving=move.action();await until(()=>document.querySelector('.fm-modal-overlay'));
 const moveConfirm=document.querySelector('.fm-modal-overlay');if(!moveConfirm.textContent.includes('move_to_trash')||!moveConfirm.textContent.includes('alpha.txt'))throw Error('workspace delete confirmation does not name its consequence or target');
+if(!moveConfirm.textContent.includes('move_to_trash_message_single'))throw Error('single move must explain how to restore the file');
 moveConfirm.querySelector('[data-cancel]').click();await moving;if(fmTest.moves.length)throw Error('cancelled move-to-Trash confirmation changed a file');
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)

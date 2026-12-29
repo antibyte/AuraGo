@@ -69,6 +69,11 @@
         return isTrashFolderPath(clean) || isTrashItemPath(clean);
     }
 
+    function deleteActionKey() {
+        if (isRemote()) return 'desktop.fm.delete';
+        return isTrashLocation() ? 'desktop.fm.delete_permanently' : 'desktop.fm.move_to_trash';
+    }
+
     function hasRestorableTrashSelection() {
         const selected = typeof getSelectedFiles === 'function' ? getSelectedFiles() : [];
         return selected.length > 0 && selected.every(file => isTrashItemPath(file && file.path));

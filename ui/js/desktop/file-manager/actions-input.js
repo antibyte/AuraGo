@@ -527,7 +527,7 @@
         if (hasRestorableTrashSelection()) {
             items.push({ label: t('desktop.fm.restore'), action: 'restore', icon: 'undo', handler: () => restoreSelected() });
         }
-        items.push({ label: t('desktop.fm.delete'), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
+        items.push({ label: t(deleteActionKey()), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
         if (type === 'directory') {
             items.push(
                 { separator: true },
@@ -779,6 +779,11 @@
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
         if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
+        const deleteBtn = fm.host.querySelector('[data-action="selection-delete"]');
+        if (deleteBtn) {
+            deleteBtn.title = t(deleteActionKey());
+            deleteBtn.setAttribute('aria-label', deleteBtn.title);
+        }
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');

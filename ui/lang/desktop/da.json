@@ -1,4 +1,7 @@
 {
+  "desktop.fm.restore_destination_confirm_single": "Gendan “{{name}}” i “{{destination}}”?",
+  "desktop.fm.move_to_trash_message_single": "Du kan gendanne “{{name}}” fra papirkurven.",
+  "desktop.fm.delete_permanently_message_single": "Denne handling kan ikke fortrydes.",
   "desktop.fm.search_clear": "Ryd søgning",
   "desktop.fm.items_one": "1 element",
   "desktop.winamp_balance": "Balance mellem venstre og højre kanal",

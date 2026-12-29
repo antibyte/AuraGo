@@ -330,8 +330,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   that destination before moving the selected entries. The API validates the
   folder and rejects Trash, Notes, traversal and symlink destinations; Notes
   Trash still restores only to its recorded Notes path. Deleting items from
-  workspace and Trash uses distinct confirmations, and permanent deletion starts
-  with Cancel focused. Verify destination handling in `internal/desktop` tests
+  workspace and Trash uses separate menu, toolbar and confirmation labels.
+  Name the selected item and destination for a single restore. Permanent deletion
+  starts with Cancel focused. Keep remote storage actions provider-specific.
+  Verify destination handling in `internal/desktop` tests
   and the File Manager browser fixture.
 
 - Desktop file mutations use the shared conflict runtime: strong ETags for

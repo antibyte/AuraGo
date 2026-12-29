@@ -1,4 +1,7 @@
 {
+  "desktop.fm.restore_destination_confirm_single": "‘{{name}}’ terugzetten in ‘{{destination}}’?",
+  "desktop.fm.move_to_trash_message_single": "Je kunt ‘{{name}}’ uit de prullenbak terughalen.",
+  "desktop.fm.delete_permanently_message_single": "Je kunt deze actie niet ongedaan maken.",
   "desktop.fm.search_clear": "Zoekopdracht wissen",
   "desktop.fm.items_one": "1 item",
   "desktop.winamp_balance": "Stereobalans",

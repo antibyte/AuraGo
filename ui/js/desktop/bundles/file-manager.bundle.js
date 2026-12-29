@@ -437,7 +437,7 @@
                     { type: 'separator' },
                     { id: 'rename', labelKey: 'desktop.fm.rename', icon: 'edit', shortcut: 'F2', disabled: readonly || selected.length !== 1, action: () => selectedFile && startRename(selectedFile.path) },
                     { id: 'restore', labelKey: 'desktop.fm.restore', icon: 'undo', disabled: readonly || !hasRestorableTrashSelection(), action: () => restoreSelected() },
-                    { id: 'delete', labelKey: 'desktop.fm.delete', icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
+                    { id: 'delete', labelKey: deleteActionKey(), icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
                     { type: 'separator' },
                     { id: 'select-all', labelKey: 'desktop.fm.select_all', icon: 'check-square', shortcut: 'Ctrl+A', action: () => selectAll() }
                 ]
@@ -540,6 +540,7 @@
         const selected = getSelectedFiles ? (typeof getSelectedFiles === 'function' ? getSelectedFiles() : []) : [];
         const hasFile = selected.length === 1 && selected[0] && selected[0].type === 'file';
         const canRestore = typeof hasRestorableTrashSelection === 'function' && hasRestorableTrashSelection();
+        const deleteLabel = esc(t(deleteActionKey()));
         const readonly = (typeof isReadonly === 'function') ? isReadonly() : false;
         const hasSelection = fm.selectedPaths.size > 0;
         const stateClasses = `${fm.selectionMode && hasSelection ? ' active' : ''}${hasSelection ? ' has-selection' : ''}`;
@@ -566,7 +567,7 @@
                 <button type="button" class="fm-selection-btn${canRestore ? '' : ' is-hidden'}" data-action="selection-restore" title="${esc(t('desktop.fm.restore'))}" aria-label="${esc(t('desktop.fm.restore'))}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('undo', '\u21A9', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${esc(t('desktop.fm.delete'))}" aria-label="${esc(t('desktop.fm.delete'))}"${readonly ? ' disabled' : ''}>
+                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${deleteLabel}" aria-label="${deleteLabel}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('trash', '\u267B', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-selection-btn" data-action="selection-properties" title="${esc(t('desktop.fm.properties'))}" aria-label="${esc(t('desktop.fm.properties'))}">
@@ -1139,6 +1140,11 @@
     function isTrashLocation(path) {
         const clean = normalizeFmPath(path == null ? fm.currentPath : path);
         return isTrashFolderPath(clean) || isTrashItemPath(clean);
+    }
+
+    function deleteActionKey() {
+        if (isRemote()) return 'desktop.fm.delete';
+        return isTrashLocation() ? 'desktop.fm.delete_permanently' : 'desktop.fm.move_to_trash';
     }
 
     function hasRestorableTrashSelection() {
@@ -2030,7 +2036,7 @@
         if (hasRestorableTrashSelection()) {
             items.push({ label: t('desktop.fm.restore'), action: 'restore', icon: 'undo', handler: () => restoreSelected() });
         }
-        items.push({ label: t('desktop.fm.delete'), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
+        items.push({ label: t(deleteActionKey()), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
         if (type === 'directory') {
             items.push(
                 { separator: true },
@@ -2282,6 +2288,11 @@
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
         if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
+        const deleteBtn = fm.host.querySelector('[data-action="selection-delete"]');
+        if (deleteBtn) {
+            deleteBtn.title = t(deleteActionKey());
+            deleteBtn.setAttribute('aria-label', deleteBtn.title);
+        }
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');
@@ -2576,7 +2587,10 @@
             const destination = String(choice.path);
             const confirmed = await confirmDialog(
                 t('desktop.fm.restore_destination_title'),
-                t('desktop.fm.restore_destination_confirm', { count: selected.length, destination })
+                selected.length === 1
+                    ? t('desktop.fm.restore_destination_confirm_single', { name: selected[0].name, destination })
+                    : t('desktop.fm.restore_destination_confirm', { count: selected.length, destination }),
+                t('desktop.fm.restore')
             );
             if (!confirmed || !isLiveInstance(instance)) return;
             const restored = await restoreFromTrash(selected.map(file => file.path), destination);
@@ -2598,14 +2612,20 @@
             const title = workspaceItems.length === 1
                 ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
                 : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
-            if (!await confirmDialog(title, t('desktop.fm.move_to_trash_message', { names }), t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+            const message = workspaceItems.length === 1
+                ? t('desktop.fm.move_to_trash_message_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.move_to_trash_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
         }
         if (trashItems.length) {
             const names = trashItems.map(file => file.name).join(', ');
             const title = trashItems.length === 1
                 ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
                 : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
-            if (!await confirmDialog(title, t('desktop.fm.delete_permanently_message', { names }), t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+            const message = trashItems.length === 1
+                ? t('desktop.fm.delete_permanently_message_single')
+                : t('desktop.fm.delete_permanently_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
         }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;
