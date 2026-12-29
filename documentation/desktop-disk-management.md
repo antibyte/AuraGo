@@ -15,6 +15,13 @@ for remote access.
 
 ## What you can do
 
+- Search by disk, volume name, device, filesystem, path or assignment name.
+  In a narrow window, use **Drives** to switch between the list and details.
+  The usage bar estimates occupied space from volume capacity and available
+  space. It appears only when the host reports both values.
+- A mounted assignment shows the file access currently granted by the
+  service. Confirm the selected path before unmounting or removing a saved
+  assignment. Removing an assignment keeps the files on the volume.
 - Select a data volume and add a mount point. Use a single folder name under
   the dedicated host mount root. On Windows, you can also select a configured
   free drive letter for a volume that has no letter.

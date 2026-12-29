@@ -166,6 +166,7 @@
 ## Disk Management
 
 - `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link to Virtual Desktop Config for actionable states. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity.
+- Filter disks and volumes locally, including paths and assignment names. On compact windows switch between the drive list and the selected volume. Estimate used space only from a valid reported free value. Mounted File Manager access reflects `writable`, not just the saved write preference. Preserve failed edits, confirm discards, unmounts and assignment removal, and block changes on a stale inventory until refresh succeeds.
 
 ## Beyond
 
