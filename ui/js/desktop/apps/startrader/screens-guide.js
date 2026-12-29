@@ -208,6 +208,11 @@
         function onShow() {
             const a = cur && cur.action;
             if (!a) return;
+            if (a.planner) {
+                const button = findTarget({ kind: 'planner' });
+                if (button) button.click();
+                return;
+            }
             const commodity = a.params && a.params.commodity ? a.params.commodity : '';
             if (commodity) {
                 pickedId = commodity;
@@ -280,6 +285,11 @@
             });
             const go = kit.button({ kind: 'primary', size: 'lg', labelKey: 'startrader.guide.welcome.go', hotkey: '↵', onClick: function () { onGo(true); drop(go); } });
             const skip = kit.button({ kind: 'ghost', size: 'md', labelKey: 'startrader.guide.welcome.skip', onClick: function () { onGo(false); drop(skip); } });
+            const review = kit.button({ kind: 'secondary', size: 'md', labelKey: 'startrader.deals.planner', onClick: function () {
+                onGo(true);
+                const button = findTarget({ kind: 'planner' });
+                if (button) button.click();
+            } });
             const name = w && w.player ? w.player.name : '';
             overlay.replaceChildren(el('section', { className: 'stt-guide-card stt-guide-card--welcome', attrs: { role: 'region', 'aria-label': t('startrader.guide.welcome.title') } }, [
                 el('div', { className: 'stt-guide-card__stripe', attrs: { 'aria-hidden': 'true' } }),
@@ -293,7 +303,7 @@
                 ]),
                 el('ol', { className: 'stt-guide-steps' }, steps),
                 el('p', { className: 'stt-guide-card__money', text: fill('startrader.guide.welcome.money', { money: { cr: w && w.player ? w.player.credits : 0 } }) }),
-                el('div', { className: 'stt-guide-card__acts' }, [go, skip])
+                el('div', { className: 'stt-guide-card__acts' }, [go, o.tab() === 'market' ? review : null, skip])
             ]));
             paintPortraits();
         }
@@ -347,6 +357,8 @@
                 return idx >= 0 ? tabs[idx] || null : null;
             }
             if (target.kind === 'launch') return foot.querySelector('.stt-hub__launch');
+            if (target.kind === 'fly') return foot.querySelector('.stt-hub__hop');
+            if (target.kind === 'planner') return content.querySelector('.stt-deals__title');
             if (target.kind === 'good') {
                 const goods = content.querySelectorAll('.stt-good');
                 for (let i = 0; i < goods.length; i++) if (goods[i].dataset.id === target.id) return goods[i];
@@ -424,6 +436,7 @@
             }
             return {
                 tab: o.tab(), dockId: ctx.dock() ? ctx.dock().id : '', selected: sel && sel === pickedId ? sel : '',
+                planner: !!content.querySelector('.stt-deals__title'),
                 mapReady: !!content.querySelector('.stt-map__actions .stt-btn--primary:not([disabled])'),
                 hasCourse: !!(ctx.actions && typeof ctx.actions.course === 'function' && safe(() => ctx.actions.course(), null))
             };

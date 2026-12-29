@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Für dieses Schiff bleibt kein Kurs übrig. Plane einen neuen.",
   "startrader.map.gate_hint": "Nimm das Tor bei {system} Richtung {galaxy}.",
   "startrader.map.gate_course": "Kurs auf Tor setzen",
-  "startrader.map.other_galaxy": "Eine andere Galaxie: Du kannst sie ansehen, aber von hier nicht planen.",
+  "startrader.map.other_galaxy": "Wähle ein System oder einen Hafen. Die Route führt dich durch die Sprungtore.",
   "startrader.map.open_galaxy": "Galaxiekarte öffnen",
   "startrader.map.home_galaxy": "Du bist in dieser Galaxie",
   "startrader.map.hops": "Torsprünge",

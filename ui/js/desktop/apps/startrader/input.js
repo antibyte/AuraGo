@@ -4,12 +4,12 @@
     const ST = root.StarTrader = root.StarTrader || {};
 
     const ACTIONS = ['target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map',
-        'view', 'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'sos', 'next_step'];
+        'view', 'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'pulse', 'sos', 'next_step'];
     const BINDINGS = {
         target_next: ['KeyR'], target_nearest: ['KeyT'], target_cycle: ['Tab'], hail: ['KeyH'], dock: ['KeyL'],
         jump: ['KeyJ'], autopilot: ['KeyP'], cruise: ['KeyC'], map: ['KeyM'], view: ['KeyV'], board: ['KeyB'],
         pause: ['Escape'], warp: ['KeyX'], zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'],
-        status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG'],
+        status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], pulse: ['KeyQ'], sos: ['KeyG'],
         next_step: ['Enter', 'NumpadEnter']
     };
     const CONTINUOUS = {
@@ -24,7 +24,7 @@
     // Touch buttons in layout groups; data-action values of the registry (target is tap / long press).
     const TOUCH_GROUPS = [
         { id: 'top', actions: ['pause', 'map', 'view', 'warp'] },
-        { id: 'side', actions: ['hail', 'dock', 'jump', 'autopilot', 'cruise', 'board', 'sos'] },
+        { id: 'side', actions: ['hail', 'dock', 'jump', 'autopilot', 'cruise', 'board', 'sos', 'pulse'] },
         { id: 'fire', actions: ['target', 'fire2', 'fire'] }
     ];
 
@@ -481,7 +481,7 @@
             }
             Object.keys(PAD_EDGES).forEach((action) => {
                 const i = PAD_EDGES[action];
-                if (cur[i] && !pad.prev[i]) emit(action, 'pad', false);
+                if (cur[i] && !pad.prev[i]) emit(action === 'warp' && cur[6] ? 'pulse' : action, 'pad', false);
             });
             pad.prev = cur;
             const l = radial(ax[0] || 0, ax[1] || 0, PAD_DEAD);

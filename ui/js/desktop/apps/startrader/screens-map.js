@@ -272,7 +272,7 @@
         function switchMode(next, target) {
             const w = world();
             if (!w || MODES.indexOf(next) < 0) return;
-            if (next === 'system' && !target && sel && sel.kind === 'system' && sel.g === w.loc.g) target = { g: sel.g, s: sel.s };
+            if (next === 'system' && !target && sel && sel.kind === 'system') target = { g: sel.g, s: sel.s };
             mode = next;
             plan = null;
             view_.setRoute(null);
@@ -352,12 +352,19 @@
                     openGalaxy(pick.g);
                     return;
                 }
-            } else if (pick && pick.kind === 'body' && dbl && from === 'space') {
+            } else if (pick && pick.kind === 'body' && dbl && from === 'space' && pick.g === w.loc.g && pick.s === w.loc.s) {
                 setNavTo(pick.bodyId);
             } else if (pick && (pick.kind === 'field' || pick.kind === 'lair') && dbl && from === 'space') {
                 setNavTo({ kind: 'field', id: pick.kind });
             }
             renderSide();
+        }
+
+        function selectGalaxy(g) {
+            const pick = { kind: 'galaxy', g: g };
+            view_.select(pick);
+            view_.focus({ g: g }, true);
+            onSelect(pick, false);
         }
 
         function openGalaxy(g) {
@@ -427,7 +434,8 @@
             closeResults();
             input.value = '';
             play('tab');
-            selectSystem(g, r.s, true);
+            if (r.dockId) selectBody(g, r.s, r.dockId);
+            else selectSystem(g, r.s, true);
         }
 
         function onSearchKey(ev) {
@@ -519,30 +527,20 @@
             renderSide();
         }
 
-        function setCourse() {
+        function setCourse(fly) {
             const w = world();
-            if (!w || !goalOf(sel)) return;
-            const route = plan && plan.target === sel.s ? plan : planRoute();
-            if (!route) return;
-            const dest = ST.galaxy.system(w.seed, sel.g, sel.s);
-            try {
-                ST.course.set(w, { g: sel.g, path: route.path, toG: null });
-            } catch (e) {
+            if (!w || !sel || !(goalOf(sel) || sel.kind === 'body')) return false;
+            const target = sel.kind === 'body' ? sel.bodyId : ST.galaxy.system(w.seed, sel.g, sel.s).id;
+            const previous = w.course;
+            if (!ST.course.plot(w, target)) {
                 toast(T('startrader.map.no_route'), 'warn');
                 play('error');
-                return;
+                return false;
             }
-            play('mission_accept');
-            const made = ST.course.counts(w);
-            toast(F('startrader.map.course_set', { name: dest ? dest.name : '', jumps: made ? made.total : route.jumps }), 'good');
-            if (from === 'space' && ctx.actions && ctx.actions.setNav) {
-                const hop = ST.course.nextHop(w);
-                if (hop) ctx.actions.setNav(hop.kind === 'gate' ? { kind: 'gate' } : { kind: 'jump', id: hop.s, x: 0, y: 0 });
-            }
-            afterCourse();
+            return announce(w, ST.course.destination(w).name, fly === true, previous);
         }
 
-        function setGateCourse() {
+        function setGateCourse(fly) {
             const w = world();
             if (!w || !sel || sel.kind !== 'galaxy') return;
             const gp = ST.course.gatePlan(w, w.loc.g, w.loc.s, sel.g);
@@ -551,6 +549,7 @@
                 play('error');
                 return;
             }
+            const previous = w.course;
             try {
                 ST.course.set(w, { g: w.loc.g, path: gp.path, toG: sel.g });
             } catch (e) {
@@ -558,15 +557,31 @@
                 play('error');
                 return;
             }
-            const stub = ST.galaxy.stub(w.seed, sel.g);
+            return announce(w, ST.galaxy.stub(w.seed, sel.g).name, fly === true, previous);
+        }
+
+        function announce(w, name, fly, previous) {
+            if (fly && from === 'space' && !ctx.actions.flyCourse()) {
+                w.course = previous;
+                toast(T('startrader.sim.reason.busy'), 'warn');
+                return false;
+            }
             play('mission_accept');
             const made = ST.course.counts(w);
-            toast(F('startrader.map.course_set_gate', { name: stub ? stub.name : '', hops: made ? made.hops : 0, jumps: made ? made.jumps : gp.jumps }), 'good');
+            toast(F(made.hops ? 'startrader.map.course_set_gate' : 'startrader.map.course_set', { name: name, hops: made.hops, jumps: made.jumps }), 'good');
+            if (fly) {
+                afterCourse();
+                if (from === 'hub') (ctx.hubLaunch || ctx.actions.launch)(true);
+                else close();
+                return true;
+            }
             if (from === 'space' && ctx.actions && ctx.actions.setNav) {
                 const hop = ST.course.nextHop(w);
                 if (hop) ctx.actions.setNav(hop.kind === 'gate' ? { kind: 'gate' } : { kind: 'jump', id: hop.s, x: 0, y: 0 });
+                else if (sel.kind === 'body') setNavTo(sel.bodyId, true);
             }
             afterCourse();
+            return true;
         }
 
         function clearCourse() {
@@ -596,7 +611,7 @@
 
         // A world row or port card of the side panel selects its body exactly like the icon on the canvas does.
         function selectBody(g, s, bodyId) {
-            if (mode !== 'system') return false;
+            if (mode !== 'system' || view_.state().g !== g || view_.state().s !== s) switchMode('system', { g: g, s: s });
             const pick = { kind: 'body', g: g, s: s, bodyId: bodyId };
             view_.select(pick);
             onSelect(pick, false);
@@ -637,7 +652,7 @@
                 cardSet = ST.mapSide.build({
                     ctx: ctx, sim: function () { return sim; }, E: E, el: el, T: T, F: F, num: num, head: sideHead, body: sideBody, repaints: repaints,
                     iconCanvas: iconCanvas, emblemCanvas: kit.emblemCanvas, pips: kit.pips, kv: kit.kv, section: kit.section, markCanvas: kit.markCanvas,
-                    selectBody: selectBody, canSelect: function () { return mode === 'system'; }, selectMark: selectMark, focusGo: focusGo,
+                    selectGalaxy: selectGalaxy, selectBody: selectBody, canSelect: function () { return mode === 'system'; }, selectMark: selectMark, focusGo: focusGo,
                     setNav: setNavTo, setCourse: setCourse, from: function () { return from; }, root: root_, world: world, toast: toast, close: close
                 });
             }
@@ -659,18 +674,34 @@
             const fresh = E('div', {});
             fresh.appendChild(cards().courseLine(w));
             const row = E('div', { className: 'stt-map__actions' });
-            if (mode === 'galaxy' && sel && sel.kind === 'system') {
+            const flyButton = function (set, off) {
+                const hub = from === 'hub';
+                if (!hub && !(from === 'space' && ctx.actions && ctx.actions.flyCourse)) return;
+                row.appendChild(button(T(hub ? 'startrader.map.field.launch' : 'startrader.map.fly_there'), 'secondary', () => set(true), off));
+            };
+            if (sel && sel.kind === 'system' && mode !== 'universe') {
                 const home = sel.g === w.loc.g;
-                const same = sel.s === w.loc.s;
-                row.appendChild(button(T('startrader.map.plan'), 'secondary', function () { planRoute(); }, !home || same));
-                row.appendChild(button(T('startrader.map.set_course'), 'primary', setCourse, !home || same));
-                if (!home) fresh.appendChild(E('div', { className: 'stt-map__note', text: T('startrader.map.other_galaxy') }));
+                const same = home && sel.s === w.loc.s;
+                if (mode === 'galaxy' && home) row.appendChild(button(T('startrader.map.plan'), 'secondary', function () { planRoute(); }, same));
+                if (!same || mode === 'galaxy') row.appendChild(button(T('startrader.map.set_course'), 'primary', setCourse, same));
+                if (!same) flyButton(setCourse, false);
+                if (mode === 'galaxy') row.appendChild(button(T('startrader.map.mode_system'), 'secondary', function () { switchMode('system'); }, false));
             } else if (mode === 'universe' && sel && sel.kind === 'galaxy') {
-                if (sel.g !== w.loc.g) row.appendChild(button(T('startrader.map.gate_course'), 'primary', setGateCourse, !ST.course.gatePlan(w, w.loc.g, w.loc.s, sel.g)));
+                if (sel.g !== w.loc.g) {
+                    const off = !ST.course.gatePlan(w, w.loc.g, w.loc.s, sel.g);
+                    row.appendChild(button(T('startrader.map.gate_course'), 'primary', setGateCourse, off));
+                    flyButton(setGateCourse, off);
+                }
                 row.appendChild(button(T('startrader.map.open_galaxy'), 'secondary', function () { openGalaxy(sel.g); }, false));
-            } else if (mode === 'system' && from === 'space' && sel && sel.kind === 'body') {
-                row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavTo(sel.bodyId); }, false));
-                row.appendChild(button(T('startrader.map.fly_there'), 'secondary', function () { cards().flyThere(sel.bodyId); }, false));
+            } else if (mode === 'system' && sel && sel.kind === 'body') {
+                if (from === 'space' && sel.g === w.loc.g && sel.s === w.loc.s) {
+                    row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavTo(sel.bodyId); }, false));
+                    row.appendChild(button(T('startrader.map.fly_there'), 'secondary', function () { cards().flyThere(sel.bodyId); }, false));
+                } else {
+                    const here = sel.bodyId === w.loc.dock;
+                    row.appendChild(button(T('startrader.map.set_course'), 'primary', setCourse, here));
+                    flyButton(setCourse, here);
+                }
             } else if (sel && (sel.kind === 'field' || sel.kind === 'lair')) {
                 const go = cards().goal(w, sel);
                 if (go) {
@@ -764,8 +795,11 @@
                 if (ev.target && ev.target.tagName === 'BUTTON') return false;
                 if (ev.defaultPrevented) return true;
                 if (sel && (sel.kind === 'field' || sel.kind === 'lair')) goNow();
-                else if (mode === 'galaxy' && sel && sel.kind === 'system') {
-                    if (plan && plan.target === sel.s) setCourse();
+                else if (sel && sel.kind === 'body' && mode === 'system') {
+                    if (from === 'space' && sel.g === world().loc.g && sel.s === world().loc.s) cards().flyThere(sel.bodyId);
+                    else if (sel.bodyId !== world().loc.dock) setCourse();
+                } else if (mode === 'galaxy' && sel && sel.kind === 'system') {
+                    if (sel.g !== world().loc.g || (plan && plan.target === sel.s)) setCourse();
                     else planRoute();
                 } else if (mode === 'universe' && sel && sel.kind === 'galaxy' && sel.g !== (world() || { loc: {} }).loc.g) {
                     setGateCourse();

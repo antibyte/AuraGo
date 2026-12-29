@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "U „Teď se vyplatí“ stiskni PRODAT. Rozdíl je tvůj zisk.",
   "startrader.guide.done.life": "Pro změnu: v Kantýně najmi posádku nebo si hoď kostkami, v pásu asteroidů těž rudu.",
   "startrader.next.truce": "Vzdát se",
-  "startrader.bar.hint_truce": "stojí {cost}"
+  "startrader.bar.hint_truce": "stojí {cost}",
+  "startrader.guide.plan_buy": "Otevři plán nákladu. Porovnej zisky a potvrď náklad. Cílem bude přístav kupce.",
+  "startrader.guide.plan_fly": "Zvol „Let do {dock}“. Loď poletí po trase, dokud nepřevezmeš řízení nebo se neobjeví nebezpečí.",
+  "startrader.guide.plan_sell": "Otevři plán nákladu a potvrď prodej v tomto přístavu. Zisk je tvůj.",
+  "startrader.bar.pulse": "Pulz štítu",
+  "startrader.bar.short_pulse": "Pulz",
+  "startrader.bar.tip_pulse": "Na 0,72 s zastaví nepřátelské střely a rakety. Stojí 25 % energie. Zásah v prvních 0,2 s obnoví až 12 % štítu.",
+  "startrader.bar.parry": "Skvělé odražení · štít dobit",
+  "startrader.next.resume": "Pokračovat v letu"
 }

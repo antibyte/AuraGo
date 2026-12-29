@@ -155,6 +155,11 @@
     // The port of this system a ship heads for that has no course, or null: the buyer of the goods aboard, or the port where a job ends.
     // fromDock: the port just left, nothing after a jump.
     function harbour(world, fromDock) {
+        const target = world.course && world.course.target;
+        if (target && target !== fromDock) {
+            const dest = ST.galaxy.parseId(target);
+            if (dest && dest.b !== null && dest.g === world.loc.g && dest.s === world.loc.s) return target;
+        }
         const row = fromDock ? safe(function () { return ST.deals.bound(world, fromDock); }, null) : null;
         if (row) return row.dockId;
         const sys = safe(function () { return ST.world.system(world).id; }, '');
@@ -269,6 +274,9 @@
         if (e) return truce(world, sim, e) || step('fight', 'fight', 'fight', 'fight', e.id);
         if (sim.janus && sim.janus.active) return wait('wait');
         if (sim.sweep) return wait('sweeping');
+        if (sim.flags && sim.flags.routeFlight) return wait('auto', named(navName(world, sim)));
+        if (sim.flags && sim.flags.routePaused && world.course && sim.nav.kind && sim.nav.kind !== 'gate' &&
+            !sim.autopilot && !ST.sim.warpBlock(sim)) return step('fly', 'resume', 'autopilot', 'good', sim.nav.id, named(navName(world, sim)));
         const room = holdFree(world);
         const pods = room ? podsNear(sim, p) : 0;
         if (pods) return step('collect', 'collect', 'sweep', 'good', null, { n: pods });
@@ -295,6 +303,8 @@
             const name = hop.kind === 'gate' ? gateName(world, s) : systemName(world, world.loc.g, hop.s);
             return step('docked', 'launch', 'launch', 'good', null, named(name));
         }
+        const dest = safe(() => ST.course.destination(world), null);
+        if (dest && dest.id !== dockId) return step('docked', 'launch', 'launch', 'good', null, named(dest.name));
         const best = safe(function () { return ST.deals.best(world, dockId); }, null);
         if (best && best.rows && best.rows.length) return step('docked', 'market', 'market', 'good');
         return step('docked', 'map', 'map', 'normal');

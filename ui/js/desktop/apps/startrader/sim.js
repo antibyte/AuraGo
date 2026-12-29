@@ -682,6 +682,10 @@
     }
 
     function setNav(sim, nav) {
+        if (!nav || nav.kind !== sim.nav.kind || (nav.kind !== 'gate' && nav.id !== sim.nav.id)) {
+            if (sim.flags.routeFlight) ST.simTravel.stopRoute(sim);
+            delete sim.flags.routePaused;
+        }
         if (!nav || !nav.kind) {
             sim.nav = { kind: null, id: null, x: 0, y: 0 };
             sim.autopilot = false;
@@ -870,6 +874,7 @@
         const r = ST.rng.fromState(sim.rng);
         sim.tick += 1;
         sim.t = sim.tick * C.DT;
+        if (sim.flags.routeFlight) ST.simTravel.follow(sim, world, input);
         ST.simFlight.input(sim, world, input);
         ST.simFlight.autopilot(sim, world);
         ST.simTravel.tick(sim, world);

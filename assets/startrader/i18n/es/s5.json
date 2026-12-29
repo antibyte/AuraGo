@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Pulsa VENDER en «Ahora vale la pena». La diferencia es tu beneficio.",
   "startrader.guide.done.life": "Para variar: contrata tripulación y juega a los dados en la Cantina, o extrae mineral en un cinturón de asteroides.",
   "startrader.next.truce": "Rendirse",
-  "startrader.bar.hint_truce": "cuesta {cost}"
+  "startrader.bar.hint_truce": "cuesta {cost}",
+  "startrader.guide.plan_buy": "Abre el plan de carga. Compara los beneficios y confirma una carga. Tu destino será el puerto del comprador.",
+  "startrader.guide.plan_fly": "Elige «Volar a {dock}». La nave seguirá la ruta hasta que tomes el control o aparezca un peligro.",
+  "startrader.guide.plan_sell": "Abre el plan de carga y confirma la venta aquí. La ganancia es tuya.",
+  "startrader.bar.pulse": "Pulso de escudo",
+  "startrader.bar.short_pulse": "Pulso",
+  "startrader.bar.tip_pulse": "Detiene disparos y misiles enemigos durante 0,72 s. Consume un 25 % de energía. Bloquear en los primeros 0,2 s restaura hasta un 12 % del escudo.",
+  "startrader.bar.parry": "Bloqueo perfecto · escudo recargado",
+  "startrader.next.resume": "Reanudar ruta"
 }

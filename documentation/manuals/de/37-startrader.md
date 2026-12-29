@@ -55,17 +55,15 @@ Die Seite für eine neue Karriere nennt die tatsächlichen Wirkungen jeder Schwi
 
 ### Erste Schritte
 
-Wenn du im Flug nicht weiterweißt, drück den großen Knopf unten in der Mitte oder **Enter**. Er zeigt immer, was als
-Nächstes sinnvoll ist, und erledigt es für dich: zum Ziel fliegen, springen, kämpfen, landen (siehe Der Knopf für den
-nächsten Schritt). Im Hafen kaufst du bei **Lohnt sich gerade** ein und drückst dann unten rechts **Starten**. Die Hilfe
-(**F1**) beginnt mit denselben ersten Schritten.
+Für deine erste Handelsfahrt eignet sich die Händlerkarriere mit eingeschalteten Hilfen.
 
-Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Die Schritte sind:
+1. Öffne im Markt den **Frachtplan**. Mit **50 %** behältst du mehr Geld für Ausrüstung.
+2. Vergleiche die Käufer. Achte auf den geschätzten Gewinn und die niedrigste Sicherheit auf dem Weg. Bestätige den Einkauf.
+3. Wähle **Flug nach …** mit dem Namen des Käufers. Du kannst jederzeit selbst steuern. Kümmere dich bei einem Funkruf oder einem Angriff zunächst darum. Sobald der Weg frei ist, wähle **Flug fortsetzen**.
+4. Öffne am Ziel den **Frachtplan**. Prüfe den Verkauf und bestätige ihn. Für deinen Handelsgewinn zählen die tatsächlich erzielten Preise.
 
-1. Kauf Waren, die hier billig sind.
-2. Plane eine Route auf der Sternkarte.
-3. Flieg zu einem anderen Hafen und lande dort.
-4. Verkauf Waren mit Gewinn.
+Du kannst auch einzelne Waren kaufen und deinen Kurs selbst planen. Im Flug führt der große Knopf oder **Enter** die angezeigte Aktion aus.
+Mit **F1** öffnest du die Hilfe. Die Fußzeile zeigt dir den Fortschritt bei Einkauf, Kursplanung, Landung an einem anderen Hafen und erstem Gewinn.
 
 Klick auf einen Schritt, um den passenden Reiter zu öffnen (der Schritt zum Landen in einem anderen Hafen öffnet die Sternkarte). Der Reiter Schiff (7) listet diese Schritte unter **Ziele des
 Kapitäns** auf, zusammen mit dem großen Ziel, der Handelsdynastie-Charta, ihren Bedingungen und deinem Fortschritt. Nach der Charta kommt das Tycoon-Ziel dazu.
@@ -137,10 +135,19 @@ illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kanns
 
 Jeder Kauf und jeder Verkauf schreibt eine Zeile ins Logbuch des Kapitäns. Ein Verkauf zeigt seinen Gewinn gegenüber dem, was du bezahlt hast, im Logbuch und in einer Meldung. Im Reiter Schiff addiert **Diese Reise bisher** die Gewinne aus deinen Verkäufen seit dem letzten Start.
 
-### Lohnt sich gerade
+### Frachtplan und Einzelgeschäfte
 
-Über den Waren zeigt der Streifen **Lohnt sich gerade** bis zu drei gute Geschäfte, das beste zuerst. Ein Vorschlag nennt
-Menge, Ware, Zielhafen und den Gewinn nach Abzug des Treibstoffs. Der Knopf daneben erledigt alles in einem Klick:
+Der **Frachtplan** vergleicht bis zu drei Käufer in höchstens zwei Sprüngen Entfernung. Die Prozentangabe bezieht sich auf das
+Guthaben, das nach Abzug von 100 Credits und der Reserve für Treibstoff und Löhne übrig bleibt. Ein Angebot kann mehrere
+Waren kombinieren. Änderst du den Anteil, berechnet der Plan die Angebote neu. Schau deshalb noch einmal auf den Zielhafen.
+Vom geschätzten Gewinn sind Treibstoffverbrauch und Löhne für die Reise schon abgezogen. Zum Einkauf kommt gegebenenfalls
+der Treibstoff, den du jetzt noch für die Route brauchst. Bis zur Ankunft können sich die Preise ändern.
+
+Der Verkauf umfasst legale Waren aus deinem Laderaum, die hier Gewinn bringen. Gestohlene Waren und Auftragsfracht bleiben
+an Bord. Das neue Guthaben berücksichtigt auch ausstehende Löhne, die aus dem Erlös bezahlt werden. Hat sich das Angebot
+während der Prüfung geändert, öffne den Frachtplan erneut.
+
+Neben dem Frachtplan findest du Einzelgeschäfte. Jedes nennt Menge, Ware, Zielhafen und den geschätzten Gewinn nach Abzug des Treibstoffs.
 
 - **Kaufen** kauft die Ware und legt gleich das Ziel fest, auch wenn der Hafen im selben System liegt. Danach musst du nur
   noch starten.
@@ -149,10 +156,7 @@ Menge, Ware, Zielhafen und den Gewinn nach Abzug des Treibstoffs. Der Knopf dane
 - **Kurs setzen** führt dich mit deiner Ware zu dem Hafen, der sich dafür am meisten lohnt.
 - **Starten** steht dort, wenn deine Ware schon an Bord ist und das Ziel feststeht.
 
-Das Spiel prüft Häfen in höchstens zwei Sprüngen Entfernung. Es lässt dir immer genug Geld für Treibstoff und Löhne in der
-Kasse. Der Gewinn ist eine Schätzung, denn bis zur Ankunft können sich Preise ändern; auf den Credit genau rechnet nur ein
-Handelscomputer. Gibt es kein gutes Geschäft, sagt der Streifen warum, zum Beispiel weil dein Geld nicht reicht oder der
-Laderaum voll ist.
+Mit Handelscomputer siehst du die ungerundete Schätzung. Gibt es kein gutes Geschäft, erklärt dir der Markt, warum.
 
 ### Was bringt eine ganze Ladung?
 
@@ -259,13 +263,19 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
 
 ### Sternkarte
 
-Die Sternkarte hat drei Ansichten: das **System**, in dem du bist, die **Galaxie** mit ihren Systemen und das
-**Universum** mit seinen Galaxien und Toren. Die Überlagerungen sind Karte (die einfache Karte), Politik (wer
-welches System besitzt), Wirtschaft, Sicherheit und Preise. Plane eine Route zu einem System: Die Route zeigt dir
-Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System auf der Route. In dichten Systemen werden die inneren Bahnen weiter auseinandergezogen, und
-die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine geplante Route, die das Schiff nicht
-mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
-verworfen, und das Spiel sagt es dir.
+Wähle **System**, **Galaxie** oder **Universum**. Die Überlagerungen zeigen politische Zugehörigkeit, Wirtschaft, Sicherheit
+und Preise. In der Universumsansicht kannst du eine Nachbargalaxie in der Seitenleiste auswählen. Öffne die Galaxie
+und suche nach dem Hafennamen oder wähle einen Planeten oder eine Station aus der Liste.
+**Kurs setzen** merkt sich das Ziel. Mit **Starten und hinfliegen**
+im Hafen oder **Hinfliegen** im All trittst du die Reise sofort an.
+
+Die Route zeigt Sprünge, Treibstoff und Tage für die aktuelle Galaxie. Prüfe an jedem Tor die Gebühr und bestätige den
+Durchflug. Danach plant der Bordcomputer die nächste Etappe zum selben Ziel. Bei Treibstoffmangel, Funkrufen oder Feinden
+hält der Reiseassistent an. Mit Steuerbewegungen, Schüssen oder **P** übernimmst du selbst. Beim Laden eines Spielstands
+bleibt das Ziel erhalten. Du entscheidest, wann du wieder losfliegst.
+
+Hat dein neuer Rumpf zu wenig Reichweite, plant das Schiff den Kurs neu oder verwirft ihn. Die Karte zieht dicht beieinanderliegende
+innere Umlaufbahnen auseinander und zeigt bei Doppelsternen auch den Begleiter.
 
 **Bergbaufelder und Verstecke.** Die Systemansicht zeigt das Bergbaufeld des Systems und, sobald du es gefunden hast, das
 Versteck einer Legende. Klick das Feld an, dann nennt das Seitenfenster die Zahl der Brocken, ihren Inhalt, den Vorrat, wie
@@ -351,7 +361,8 @@ Tastatur im Flug:
 
 | Taste | Aktion |
 | --- | --- |
-| Enter | Nächster Schritt: tut, was auf dem großen Knopf steht |
+| Enter | Angezeigten nächsten Schritt ausführen |
+| Q | Schildimpuls |
 | W oder Pfeil hoch | Schub |
 | S oder Pfeil runter | Bremsen |
 | A oder Pfeil links | Links drehen |
@@ -398,14 +409,15 @@ bremst. A feuert die Primärwaffen, B die Sekundärwaffen. Die übrigen Tasten:
 | Steuerkreuz links | Entern |
 | Steuerkreuz rechts | Springen |
 | Rechter Stick drücken | Zeitraffer |
+| Linken Auslöser halten und rechten Stick drücken (LT + R3) | Schildimpuls |
 | Linker Stick drücken | Reisegeschwindigkeit |
 | Back | Sternkarte |
 | Start | Pause |
 | Guide | Ansicht wechseln |
 
 Auf einem Touchscreen zeigt der Flug einen Stick (er erscheint dort, wo du die Stickfläche berührst) und Tasten für
-Pause, Karte, Ansicht, Zeitraffer, Anfunken, Andocken, Springen, Autopilot, Reisegeschwindigkeit, Entern, Ziel und
-die zwei Feuertasten. Der große Knopf für den nächsten Schritt ist auch dort da.
+Pause, Karte, Ansicht, Zeitraffer, Anfunken, Andocken, Springen, Autopilot, Reisegeschwindigkeit, Entern, Notruf,
+Schildimpuls, Ziel und beide Waffen. Auch der große Knopf für den nächsten Schritt ist verfügbar.
 
 ### Schnellreise, Reisegeschwindigkeit, Zeitraffer und Autopilot
 
@@ -532,6 +544,15 @@ Gut zu wissen:
 - **Gefahr.** In unsicheren Systemen kommen öfter Piraten vorbei. Die Karte sagt dir vorher, wie oft.
 
 ## Kämpfen und fliehen
+
+**Schildimpuls.** Ein Bogen an deinem Schiff zeigt dir, aus welcher Richtung ein Geschoss kommt. Wird der Bogen türkis,
+drück **Q** oder tippe auf **Impuls**. Das Feld fängt 0,72 Sekunden lang anfliegende feindliche Geschosse und Raketen im
+Umkreis von 155 Einheiten ab. Blockst du in den ersten 0,2 Sekunden, erhältst du bis zu 12 % deiner maximalen Schildstärke
+zurück. Jeder Impuls kostet 25 % deiner maximalen Energie. Nach sieben Sekunden ist er wieder bereit. Minen und
+Strahlenwaffen durchdringen das Feld.
+
+Am anvisierten Gegner zeigt der obere blaue Bogen den Schild und der untere den Rumpf. Der kleine goldene Kreis vor einem
+bewegten Ziel markiert den Vorhalt für deine Projektilwaffe. Mit Stereoton hörst du, auf welcher Seite Schüsse vorbeifliegen.
 
 **Zielhilfe.** Halt den Knopf **Angreifen**, **Enter** oder die Leertaste gedrückt. Mit eingeschalteter Zielhilfe dreht sich das
 Schiff zum Gegner und schießt, sobald es trifft. Fliegen kannst du dabei selbst: Sobald du lenkst, hat das Vorrang. Auch beim

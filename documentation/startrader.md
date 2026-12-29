@@ -211,6 +211,10 @@ All numbers below are constants in the named module; the screens and the manual 
 - **Next step** (`next-step.js`, `ST.nextStep.of`). One descriptor (`id`, text key, `action`, target) for the flight bar and the
   Enter key. The order is: an open call or signal, a fight, pods, landing at the port of the course, a rock, landing, the course.
   `hud-actions.js` draws it, `flow-space-actions.js` runs it. A hold-type step (attack, mine) works while the button is held.
+  A course can pin an exact body in this galaxy or another (`course.target`). The captain can start a flight from the map or
+  launch on that route from the port. The flight combines quick travel, the usual autopilot and jumps. Piloting takes over
+  immediately. A call, danger or a signal can interrupt the flight. Resume with P or the flight bar once the way is clear.
+  Each paid crossing still needs confirmation. Only the destination persists in a save, never consent or automatic flight.
   A ship without a course gets a target port of the system at once (`harbour`, set by `presetNav`): after a launch the buyer of the
   goods aboard (`ST.deals.bound`), then a port where a job ends; after a jump the job first, then the port that pays best for the
   goods aboard. A patrol that hunts a captain with a fine or a bounty gives the step `truce` (surrender) and no fight, until the captain
@@ -221,11 +225,15 @@ All numbers below are constants in the named module; the screens and the manual 
   while the input has `assist: true`. Steering wins at once and for 1.2 seconds longer. It fires only at hostile pirates, wanted ships
   and ships that hit the player first, never at police or navy, and it holds fire while a bystander could come near the shot. With the
   setting `auto` it is on in careers that began with it (`world.flags.assist`); saves from before have no flag, so it is off there.
-- **Deals** (`deals.js`). `best(world, dock)` returns up to three rows: a good to buy here, goods aboard to sell here, or goods aboard to
-  carry on. It looks at most two jumps away, keeps 100 credits plus fuel and wages in the till, and drops a deal under 25 credits
-  or 5 % gain. It uses only what the captain knows: prices of other systems are estimates without a trade computer. A sale at a loss is
-  advised only when no port within reach pays more than the goods have cost. The beginner's guide (`guide.js`) points at the strip
-  first (`buy_deal`, `sell_deal`), and a buyer in the same system counts as a planned trip.
+- **Shield pulse** (`sim-weapons.js`). Q, LT + R3 or the combat button spends 25% of the energy bank. For 0.72 seconds the field
+  deflects approaching hostile projectiles within 155 units. A block in the first 0.2 seconds restores up to 12% of the
+  shield once. The field needs seven seconds to recharge. Both views use the same predicted impact for the warning arc.
+- **Deals** (`deals.js`). `best(world, dock)` shows single orders. The welcome guide also opens the freight planner.
+  `plans` compares mixed loads for up to three ports within two jumps, using prices the captain knows or estimates.
+  The spending limit applies after reserving 100 credits, fuel and crew pay. The captain can use 25%, 50% or all of it.
+  `execute` checks the quote again and trades on a private copy. It commits the fuel, orders and course together
+  only if the entire plan succeeds. Prices can move during the trip. The planner sells only regular cargo in profit.
+  A single-order sale at a loss is suggested only when no port within reach pays more than the purchase price.
 - **Signals** (`signals.js`, `signals-data.js`). The chance is 35 % after a jump and 22 % after a quick travel. The trip after a
   signal has none, and after two trips without one the next trip has one for sure. The first signal needs a landing at another port
   and is a friendly one. A signal does not repeat within the last ten unless nothing else fits. Rewards are multiples of
@@ -599,6 +607,8 @@ The setting **Music style** (`musicMode`) chooses between two sources with the s
 loaded and the WebAudio recipe (`sfx-recipes.js`) otherwise, so a missing file is never silent and never an error. The app unlocks
 sound on the first pointer or key press (`app.js`). Music and effects have separate volume settings. Gains and loop points are in
 `assets/startrader/audio/mix.json`; `py -3.13 assets/startrader/living_pack.py --mix` writes them into the manifest.
+`flow-space-audio.js` pans incoming fire in screen space. A close pass plays once per projectile. Shield, hull and
+pulse events have separate cues. Engine pitch follows the load and jump charge.
 
 ### The synthesised music
 
@@ -808,7 +818,7 @@ disk as pending instead of failing.
 | `test-startrader-music.mjs` | Music templates, the sound-effect recipes, the music host against a fake frame, and static checks |
 | `test-startrader-assets.mjs` | The model pack against its manifest and the budgets, and the pictures (`--allow-missing`) |
 | `test-startrader-life.mjs` | Signals, mining, crew, legends and what a save keeps of them, flown from start to end through the real simulation; who answers for a collision, a mine and a rock |
-| `test-startrader-helm.mjs` | What leads the captain by the hand: aim assist, next step, first trip, deals, dice odds, fair boss and beginner fights, clicking and framing in the 2D view, recorded sound, unchanged old worlds |
+| `test-startrader-helm.mjs` | First trip, freight budgets and quote validation, course following and gate consent, pulse timing, aim assist, dice odds, boss fights, 2D targeting, sound and old saves |
 | `test-startrader-janus.mjs` | Flight with all four starters, cargo locks, wave damage, settlement, save continuity, time trials, mass and order book prices |
 | `test-startrader-soak.mjs` | A bot plays whole careers in Node through the real modules, in the order the flow uses them. Size: `ST_SOAK_DAYS` (game days per career, default 60), `ST_SOAK_SEEDS` (seeds per scenario, default 2), `ST_SOAK_ONLY` (for example `trader:0` runs one career), `ST_SOAK_TRACE` (a trace) |
 

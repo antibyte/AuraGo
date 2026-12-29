@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Esta nave já não tem rumo. Traça um novo.",
   "startrader.map.gate_hint": "Usa o portal em {system} rumo a {galaxy}.",
   "startrader.map.gate_course": "Rumo ao portal",
-  "startrader.map.other_galaxy": "Outra galáxia: podes ver, mas não planear a partir daqui.",
+  "startrader.map.other_galaxy": "Escolha um sistema ou porto. A rota passa pelos portais de salto.",
   "startrader.map.open_galaxy": "Abrir carta da galáxia",
   "startrader.map.home_galaxy": "Estás nesta galáxia",
   "startrader.map.hops": "Saltos de portal",

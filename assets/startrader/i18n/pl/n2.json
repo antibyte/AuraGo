@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Szybka podróż",
  "startrader.flightguide.key_jump": "Skok",
  "startrader.flightguide.key_land": "Lądowanie",
- "startrader.flightguide.key_help": "Pomoc"
+ "startrader.flightguide.key_help": "Pomoc",
+  "startrader.flightguide.goal_fight": "Przytrzymaj Atak, aby strzelać. Gdy łuk zmieni kolor na turkusowy, użyj impulsu osłony {key}."
 }

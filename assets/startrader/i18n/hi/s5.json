@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "“अभी फ़ायदे के सौदे” में बेचें दबाओ। फ़र्क़ ही तुम्हारा मुनाफ़ा है।",
   "startrader.guide.done.life": "कुछ अलग: कैंटीना में दल के लिए लोग रखो, पासे खेलो, या क्षुद्रग्रह पट्टी में अयस्क खोदो।",
   "startrader.next.truce": "आत्मसमर्पण करें",
-  "startrader.bar.hint_truce": "लागत {cost}"
+  "startrader.bar.hint_truce": "लागत {cost}",
+  "startrader.guide.plan_buy": "माल की योजना खोलो। लाभ की तुलना करके खेप पक्की करो। खरीदार का बंदरगाह तुम्हारी मंज़िल बन जाएगा।",
+  "startrader.guide.plan_fly": "“{dock} की उड़ान” चुनो। जब तक तुम कमान नहीं लेते या कोई ख़तरा नहीं आता, जहाज़ रास्ते पर उड़ता रहेगा।",
+  "startrader.guide.plan_sell": "माल की योजना खोलकर यहाँ बिक्री पक्की करो। लाभ तुम्हारा है।",
+  "startrader.bar.pulse": "कवच स्पंदन",
+  "startrader.bar.short_pulse": "स्पंदन",
+  "startrader.bar.tip_pulse": "दुश्मन के गोले और मिसाइलें 0.72 सेकंड तक रोकता है। 25% ऊर्जा लगती है। पहले 0.2 सेकंड में वार रोकने से कवच 12% तक भरता है।",
+  "startrader.bar.parry": "सटीक बचाव · कवच फिर भरा",
+  "startrader.next.resume": "उड़ान जारी रखो"
 }

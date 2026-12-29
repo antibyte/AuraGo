@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Γρήγορο ταξίδι",
  "startrader.flightguide.key_jump": "Άλμα",
  "startrader.flightguide.key_land": "Προσγείωση",
- "startrader.flightguide.key_help": "Βοήθεια"
+ "startrader.flightguide.key_help": "Βοήθεια",
+  "startrader.flightguide.goal_fight": "Κράτα πατημένη την Επίθεση για να πυροβολήσεις. Όταν το τόξο γίνει τιρκουάζ, χρησιμοποίησε τον παλμό ασπίδας {key}."
 }

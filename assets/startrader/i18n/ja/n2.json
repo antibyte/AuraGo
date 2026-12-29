@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "クイックトラベル",
  "startrader.flightguide.key_jump": "ジャンプ",
  "startrader.flightguide.key_land": "着陸",
- "startrader.flightguide.key_help": "ヘルプ"
+ "startrader.flightguide.key_help": "ヘルプ",
+  "startrader.flightguide.goal_fight": "「攻撃」を長押しで射撃。弧が青緑色になったらシールドパルス {key} で防ぎましょう。"
 }

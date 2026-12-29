@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Snabbresa",
  "startrader.flightguide.key_jump": "Hopp",
  "startrader.flightguide.key_land": "Landa",
- "startrader.flightguide.key_help": "Hjälp"
+ "startrader.flightguide.key_help": "Hjälp",
+  "startrader.flightguide.goal_fight": "Håll in Anfall för att skjuta. Blockera med sköldpulsen {key} när bågen blir turkos."
 }

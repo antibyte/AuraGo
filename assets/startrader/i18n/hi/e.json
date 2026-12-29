@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "त्वरित यात्रा: एक व्यापारी ने पुकारा और मैं यात्रा से बाहर आ गया।",
   "startrader.sim.travel.log.distress": "त्वरित यात्रा: संकट-पुकार पर मैं यात्रा से बाहर आ गया।",
   "startrader.sim.travel.log.derelict": "त्वरित यात्रा: एक परित्यक्त जहाज़ के पास मैं यात्रा से बाहर आ गया।",
-  "startrader.sim.travel.log.hunter": "त्वरित यात्रा: इनाम-शिकारी ने मुझे यात्रा से बाहर खींच लिया।"
+  "startrader.sim.travel.log.hunter": "त्वरित यात्रा: इनाम-शिकारी ने मुझे यात्रा से बाहर खींच लिया।",
+  "startrader.sim.reason.pulse_wait": "कवच स्पंदन {n} सेकंड में तैयार होगा।"
 }

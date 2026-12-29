@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "ΑΝΕΝΕΡΓΟ {s} s",
   "startrader.hud.target_adrift": "ΣΤΑ ΑΝΕΜΟΥΡΙΑ",
   "startrader.hud.target_board": "Επιβίβαση [B]",
-  "startrader.hud.target_threat": "Απειλή: {theirs} DPS έναντι {yours} DPS σου"
+  "startrader.hud.target_threat": "Απειλή: {theirs} DPS έναντι {yours} DPS σου",
+  "startrader.input.pulse": "Παλμός"
 }

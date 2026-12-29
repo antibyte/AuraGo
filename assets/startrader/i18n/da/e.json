@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "Hurtigrejse: en handelsmand kaldte på mig, og jeg forlod rejsen.",
   "startrader.sim.travel.log.distress": "Hurtigrejse: jeg forlod rejsen ved et nødopkald.",
   "startrader.sim.travel.log.derelict": "Hurtigrejse: jeg forlod rejsen ved siden af et vrag.",
-  "startrader.sim.travel.log.hunter": "Hurtigrejse: en dusørjæger trak mig ud af rejsen."
+  "startrader.sim.travel.log.hunter": "Hurtigrejse: en dusørjæger trak mig ud af rejsen.",
+  "startrader.sim.reason.pulse_wait": "Skjoldpulsen er klar om {n} s."
 }

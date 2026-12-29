@@ -5971,13 +5971,14 @@ buttons and menu popovers remain excluded from those gestures.
 
 ## StarTrader
 
-- `startrader` (category `games`) is a built-in offline space trading game. Its modules are the 109 classic scripts of
+- `startrader` (category `games`) is a built-in offline space trading game. Its modules are the 133 classic scripts of
   `ui/js/desktop/apps/startrader/`, loaded in the order of `assets/startrader/modules.json` (the loader entry in
   `js/desktop/core/module-loader.js` and the Go guard must agree with it). The namespace is `window.StarTrader`; the
   window entry is `StarTraderApp` (`render`, `dispose`, `debug`). Core modules are DOM-free and run in Node; state is
   plain data; all randomness comes from seeded streams; texts are keys `startrader.<area>.<name>` with English in
-  `assets/startrader/i18n/en`. The six stylesheets are `css/desktop-app-startrader*.css`, scoped under `.stt-app`, with
-  `stt-` classes and `stt-is-*` state classes. The music is a Strudel frame served by `/api/desktop/startrader/strudel`.
+  `assets/startrader/i18n/en`. The eight stylesheets are `css/desktop-app-startrader*.css`, scoped under `.stt-app`, with
+  `stt-` classes and `stt-is-*` state classes. Recorded music plays by default. The optional live synth uses
+  the Strudel frame served by `/api/desktop/startrader/strudel`.
 - Runtime rules, the load-order contract, the file map and the traps are in `ui/js/desktop/apps/startrader/AGENTS.md`;
   the asset pipeline is in `assets/startrader/AGENTS.md`; the feature guide is `documentation/startrader.md`.
 - Verify `npm run test:startrader`, `go test ./ui -run '(?i)startrader'`, `go test ./internal/server -run '(?i)startrader'`

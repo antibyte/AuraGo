@@ -84,6 +84,54 @@ await check('h-load', () => {
     for (const f of ['get', 'set', 'clear', 'nextHop', 'step', 'galaxyPath', 'gatePlan', 'sanitize']) assert.equal(typeof ST.course[f], 'function');
 });
 
+await check('h-course-remembers-a-port-through-gates-and-the-final-leg', () => {
+    const world = ST.world.create({ seed: SEED, name: 'Pilot', scenario: 'trader' });
+    const u = ST.galaxy.universe(SEED);
+    const to = u.galaxies.findIndex((g, i) => ST.course.galaxyPath(u, world.loc.g, i).length >= 3);
+    const galaxy = ST.galaxy.galaxy(SEED, to);
+    const body = galaxy.systems.flatMap((sys) => ST.galaxy.dockables(sys))[0];
+    assert.ok(ST.course.plot(world, body.id));
+    eq(ST.course.sanitize(plain(world.course), world), world.course);
+    assert.equal(ST.course.sanitize({ ...world.course, target: world.loc.dock }, world), null);
+    world.loc.dock = null;
+    let gates = 0;
+    while (world.loc.g !== to && gates < u.galaxies.length) {
+        world.loc.s = world.course.path.at(-1);
+        const gate = ST.routes.gateOf(ST.world.galaxy(world), world.loc.s);
+        Object.assign(world.loc, { g: gate.toG, s: gate.toS });
+        assert.equal(ST.course.step(world), 'replanned');
+        assert.equal(ST.course.destination(world).id, body.id);
+        gates++;
+    }
+    assert.ok(gates >= 2 && world.loc.g === to);
+    world.loc.s = world.course.path.at(-1);
+    assert.equal(ST.course.step(world), 'onroute');
+    assert.equal(ST.nextStep.harbour(world), body.id);
+    world.loc.dock = body.id;
+    assert.equal(ST.course.step(world), 'arrived');
+});
+
+await check('h-universe-neighbours-select-without-booking-a-flight', () => {
+    const world = mkWorld();
+    const g = world.loc.g;
+    const links = ST.galaxy.stub(SEED, g).links;
+    const rows = [], selected = [];
+    const panel = ST.mapSide.build({
+        E: (_, props) => props, T: String, num: String, kv: String, section: String,
+        head: { appendChild() {} }, body: { appendChild(row) { if (row.data?.galaxy !== undefined) rows.push(row); } },
+        selectGalaxy: (id) => selected.push(id)
+    });
+    assert.ok(panel.galaxyCard(world, g) && rows.length);
+    eq(rows.map((r) => r.data.galaxy), links);
+    const first = rows[0];
+    eq(first.attrs, { role: 'button', tabindex: '0' });
+    let consumed = false;
+    first.on.keydown({ key: 'Enter', preventDefault() { consumed = true; } });
+    rows.at(-1).on.click();
+    eq(selected, [links[0], links.at(-1)]);
+    assert.ok(consumed && !world.course);
+});
+
 await check('h-static', () => {
     const bad = [];
     const rules = [

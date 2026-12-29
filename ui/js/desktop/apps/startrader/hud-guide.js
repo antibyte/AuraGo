@@ -78,10 +78,11 @@
     // The next thing to do: { id, params } (the text is startrader.flightguide.goal_<id>) or null. The big button of the flight bar and this
     // panel show one decision, the one of ST.nextStep: where the longer goal text means something else, the panel shows the label of the
     // button instead: { id: 'step', params, step }.
-    // keys: the labels of the bound keys { land, jump, auto, map, sos, next }.
+    // keys: the labels of the bound keys { land, jump, auto, map, sos, pulse, next }.
     function objective(world, sim, keys) {
         const goal = goalOf(world, sim, keys);
         const next = goal && ST.nextStep ? ST.nextStep.now(world, sim) : null;
+        if (next && next.id === 'fight') return { id: 'fight', params: { key: (keys && keys.pulse) || '' } };
         if (!next || fits(goal, next)) return goal;
         return { id: 'step', params: { key: next.action === 'none' ? '' : (keys && keys.next) || '', port: next.params.name || '' }, step: next };
     }
@@ -201,7 +202,10 @@
         function keysFor() {
             const B = (ST.input && ST.input.BINDINGS) || {};
             const f = (a) => label((B[a] && B[a][0]) || '');
-            return { land: f('dock'), jump: f('jump'), auto: f('autopilot'), map: f('map'), sos: f('sos'), next: f('next_step') };
+            const layer = o.host && o.host.parentNode;
+            const touch = layer && layer.querySelector && layer.querySelector('.stt-touch:not([hidden])');
+            return { land: f('dock'), jump: f('jump'), auto: f('autopilot'), map: f('map'), sos: f('sos'),
+                pulse: touch ? t('startrader.input.pulse') : f('pulse'), next: f('next_step') };
         }
 
         function writeGoal(obj) {

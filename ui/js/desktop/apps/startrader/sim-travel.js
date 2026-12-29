@@ -231,6 +231,7 @@
 
     function cancel(sim, silent) {
         if (!sim.travel) return;
+        delete sim.flags.routeFlight;
         sim.travel = null;
         H().emit(sim, { type: 'travel', id: 1, state: 'cancel' });
         if (!silent) H().msg(sim, 'startrader.sim.travel.cancel', {}, 'warn');
@@ -284,6 +285,10 @@
 
     function finish(sim, world, tv) {
         sim.travel = null;
+        if (!tv.landed && sim.flags.routeFlight) {
+            sim.flags.routePaused = true;
+            delete sim.flags.routeFlight;
+        }
         H().emit(sim, { type: 'travel', id: 1, state: 'end', enc: tv.landed ? null : tv.enc });
         if (ST.signals) {
             if (tv.landed) ST.signals.afterTravel(sim, world, tv);
@@ -361,8 +366,60 @@
         if (tv.t >= tv.total - 1e-9 && prev < tv.total) finish(sim, world, tv);
     }
 
+    function stopRoute(sim, interrupted) {
+        if (interrupted) sim.flags.routePaused = true;
+        delete sim.flags.routeFlight;
+        if (sim.travel && sim.travel.phase === 'spool') cancel(sim, false);
+        if (sim.jump) ST.simFlight.cancelJump(sim, 'manual');
+        if (sim.autopilot) ST.sim.setAutopilot(sim, false);
+        else H().msg(sim, 'startrader.sim.ap.off');
+    }
+
+    // One opt-in flight, never part of a save. Each leg goes through the normal encounter, jump and landing rules.
+    function follow(sim, world, input) {
+        const n = sim.nav;
+        const p = sim.ents[0];
+        const hands = Math.abs(input.turn) > 0.1 || Math.abs(input.thrust) > 0.1 || input.fire || input.fire2 || input.boost;
+        if (!world.course || !n.kind || hands || (sim.janus && sim.janus.active)) return stopRoute(sim);
+        if (sim.hail || (sim.signal && sim.signal.state === 'ready') ||
+            p.disabled > 0 || sim.alert >= 0.2 || ST.sim.massLocked(sim)) return stopRoute(sim, true);
+        if (sim.jump || sim.travel || p.flags.docking || sim.t < 0.75) return;
+        if (sim.flags.routeFlight === 'approach') {
+            if (!sim.autopilot) delete sim.flags.routeFlight;
+            return;
+        }
+        if (ST.sim.warpBlock(sim)) return stopRoute(sim, true);
+        if (n.kind === 'jump') {
+            const hop = ST.routes.check(ST.world.galaxy(world), sim.s, n.id, p.stats, world.player.ship.fuel);
+            if (!hop.ok) {
+                H().msg(sim, 'startrader.sim.reason.' + hop.reason, {}, 'warn');
+                return stopRoute(sim);
+            }
+            if (ST.sim.canJump(sim).ok) {
+                sim.flags.routeFlight = 'approach';
+                if (!ST.sim.requestJump(sim, world, n.id).ok) stopRoute(sim);
+                return;
+            }
+        }
+        if (sim.flags.routeFlight === 'depart') {
+            const trip = start(sim, world);
+            if (trip.ok) {
+                sim.flags.routeFlight = 'travel';
+                return;
+            }
+            if (trip.reason !== 'close') return stopRoute(sim);
+        }
+        // A gate always needs the captain's confirmation, even with a gate pass.
+        if (n.kind === 'gate') return stopRoute(sim, true);
+        sim.flags.routeFlight = 'approach';
+        ST.sim.setAutopilot(sim, true);
+        if (n.kind === 'body') sim.flags.dockOnArrive = n.id;
+    }
+
     ST.simTravel = {
         T: T,
+        follow: follow,
+        stopRoute: stopRoute,
         KINDS: KINDS,
         block: block,
         arrival: arrival,

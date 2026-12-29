@@ -75,12 +75,57 @@
             }
         }
 
+        // Use the active camera, including the direction of a source just outside the picture.
+        function bearing(p, x, y) {
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+            const project = S.view && S.view.project;
+            if (project) {
+                const a = project(p.x, p.y);
+                const b = project(x, y);
+                if (a && b && a.visible && b.visible) return Math.max(-1, Math.min(1, (b.x - a.x) / Math.max(50, Math.hypot(b.x - a.x, b.y - a.y))));
+                if (b && Number.isFinite(b.dirX)) return b.dirX;
+            }
+            return (x - p.x) / Math.max(50, Math.hypot(x - p.x, y - p.y));
+        }
+
+        // Closest approach in the ship's own frame. Keep this cosmetic prediction out of the simulation and its random streams.
+        const passed = new WeakSet();
+        function flyby(sim, p) {
+            if (!sim.shots || !sim.shots.length || sim.travel || sim.jump || (sim.flags && sim.flags.pulse &&
+                sim.t - sim.flags.pulse.at <= ST.simWeapons.PULSE.duration)) return;
+            if (S.now() - lastOn.flyby < 190) return;
+            for (const sh of sim.shots) {
+                if (sh.owner === p.id || sh.kind !== 'bolt' || passed.has(sh)) continue;
+                const x = sh.x - p.x, y = sh.y - p.y;
+                if (Math.abs(x) > 400 || Math.abs(y) > 400) continue;
+                const vx = sh.vx - p.vx, vy = sh.vy - p.vy;
+                const vv = vx * vx + vy * vy;
+                if (!(vv > 40000)) continue;
+                const t = -(x * vx + y * vy) / vv;
+                if (t < -0.06 || t > Math.min(0.1, sh.life)) continue;
+                const dx = x + vx * t, dy = y + vy * t;
+                const d = Math.hypot(dx, dy);
+                if (d <= p.stats.radius + sh.r || d > 125 || !ST.simWeapons.shotHostileTo(sim, p, sh)) continue;
+                passed.add(sh);
+                lastOn.flyby = S.now();
+                const pan = bearing(p, p.x + dx - vx * 0.1, p.y + dy - vy * 0.1);
+                const end = bearing(p, p.x + dx + vx * 0.13, p.y + dy + vy * 0.13);
+                S.ctx.sfx.play('flyby', { pan: pan * 0.9, endPan: end * 0.9, pitch: 0.8 + Math.min(0.65, Math.sqrt(vv) / 2700), gain: 1 - d / 165 });
+                break;
+            }
+        }
+
         // What a sim event sounds like, heard from where the player is.
         function event(ev, playerId, sim) {
             if (!ST.sfx || !ST.sfx.eventSound || !S.ctx.sfx) return;
             guard(() => {
                 const p = env.playerEnt(sim) || { x: 0, y: 0 };
-                const c = ST.sfx.eventSound(ev, { playerId: playerId, x: p.x, y: p.y });
+                const listener = { playerId: playerId, x: p.x, y: p.y };
+                if ((ev.type === 'fire' && ev.id !== playerId) || ev.type === 'hit' || ev.type === 'explode' || ev.type === 'pulse') {
+                    const origin = ev.type === 'hit' && ev.target === playerId && sim.ents && sim.ents.find((e) => e.id === ev.by);
+                    listener.pan = 0.8 * bearing(p, origin ? origin.x : ev.x, origin ? origin.y : ev.y);
+                }
+                const c = ST.sfx.eventSound(ev, listener);
                 if (!c || (!Array.isArray(c) && ownBeam(ev, playerId, c))) return;
                 (Array.isArray(c) ? c : [c]).forEach(cue);
             }, 'sfx');
@@ -98,7 +143,14 @@
             const engine = start('engine');
             if (ctl.boost) lastOn.boost = S.now();
             const boost = S.now() - lastOn.boost < BEAM_HOLD_MS;     // with an empty battery the boost flickers too
-            if (engine) guard(() => engine.set({ throttle: Math.max(0, ctl.thrust || 0), boost: boost ? 1 : 0, cruise: sim.cruise || sim.travel ? 1 : 0 }), 'sfx');
+            if (engine) {
+                const mass = Math.max(0.78, Math.min(1.13, Math.pow(18 / (p.stats && p.stats.radius || 18), 0.19)));
+                const rush = sim.travel ? sim.travel.t / sim.travel.total : 0;
+                const spool = rush > 0 ? Math.sin(Math.PI * rush) : 0;
+                const pitch = Math.round(mass * (1 + 0.44 * spool) * 50) / 50;
+                guard(() => engine.set({ throttle: Math.max(spool, ctl.thrust || 0), boost: boost ? 1 : 0, cruise: sim.cruise || sim.travel ? 1 : 0, pitch: pitch }), 'sfx');
+            }
+            if (sim.shots && sim.shots.length) guard(() => flyby(sim, p), 'sfx');
             if (boost && !burning && S.now() - burnerAt >= BURNER_GAP_MS) {
                 burnerAt = S.now();
                 guard(() => S.ctx.sfx.play('afterburner'), 'sfx');

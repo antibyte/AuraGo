@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "A esta nave no le queda ningún rumbo. Planea uno nuevo.",
   "startrader.map.gate_hint": "Toma la puerta de {system} hacia {galaxy}.",
   "startrader.map.gate_course": "Rumbo a la puerta",
-  "startrader.map.other_galaxy": "Otra galaxia: puedes mirar, pero no planear desde aquí.",
+  "startrader.map.other_galaxy": "Elige un sistema o un puerto. La ruta te llevará por las puertas de salto.",
   "startrader.map.open_galaxy": "Abrir carta de la galaxia",
   "startrader.map.home_galaxy": "Estás en esta galaxia",
   "startrader.map.hops": "Saltos de puerta",

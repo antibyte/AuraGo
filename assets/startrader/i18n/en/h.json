@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "No course is left for this ship. Plan a new one.",
   "startrader.map.gate_hint": "Take the gate at {system} towards {galaxy}.",
   "startrader.map.gate_course": "Set course to gate",
-  "startrader.map.other_galaxy": "Another galaxy: you can look, but not plan from here.",
+  "startrader.map.other_galaxy": "Choose a system or port. The route takes you through the jump gates.",
   "startrader.map.open_galaxy": "Open galaxy chart",
   "startrader.map.home_galaxy": "You are in this galaxy",
   "startrader.map.hops": "Gate hops",

@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "DISABILITATO {s} s",
   "startrader.hud.target_adrift": "ALLA DERIVA",
   "startrader.hud.target_board": "Abborda [B]",
-  "startrader.hud.target_threat": "Minaccia: {theirs} DPS contro i tuoi {yours} DPS"
+  "startrader.hud.target_threat": "Minaccia: {theirs} DPS contro i tuoi {yours} DPS",
+  "startrader.input.pulse": "Impulso"
 }

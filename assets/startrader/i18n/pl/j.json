@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "UNIERUCHOMIONY {s} s",
   "startrader.hud.target_adrift": "DRYFUJE",
   "startrader.hud.target_board": "Abordaż [B]",
-  "startrader.hud.target_threat": "Zagrożenie: {theirs} DPS przeciw twoim {yours} DPS"
+  "startrader.hud.target_threat": "Zagrożenie: {theirs} DPS przeciw twoim {yours} DPS",
+  "startrader.input.pulse": "Impuls"
 }

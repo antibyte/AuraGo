@@ -722,20 +722,19 @@
         }
 
         // After a sale the crew gets what it is owed, as long as some money for the way stays in the till.
-        function payCrew(w) {
-            const paid = ST.crew.settle(w, ST.crew.K.KEEP).paid;
+        function payCrew(w, paid = ST.crew.settle(w, ST.crew.K.KEEP).paid) {
             if (paid > 0) ctx.kit.toast({ key: 'startrader.crew.done.paid', params: { cr: { cr: paid } } }, 'info');
         }
 
         // A deal of the strip: the goods in question are shown below, and the merchant answers as after any other trade.
-        function dealDone(row, action) {
+        function dealDone(row, action, result) {
             if (rowOf(row.commodity)) {
                 select(row.commodity, false);
                 const card = cards.get(row.commodity);
                 if (card && card.btn.scrollIntoView) card.btn.scrollIntoView({ block: 'nearest' });
             }
             if (action === 'buy' || action === 'sell') {
-                if (action === 'sell') payCrew(world());
+                if (action === 'sell') payCrew(world(), result && result.wagesPaid);
                 say(action + '_ok');
                 setEvent('deal');
             }

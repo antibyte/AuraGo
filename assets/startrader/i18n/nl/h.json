@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Voor dit schip blijft geen koers over. Zet een nieuwe.",
   "startrader.map.gate_hint": "Neem de poort bij {system} richting {galaxy}.",
   "startrader.map.gate_course": "Koers naar poort",
-  "startrader.map.other_galaxy": "Een andere melkweg: je kunt kijken, maar van hieruit niet plannen.",
+  "startrader.map.other_galaxy": "Kies een stelsel of haven. De route leidt je door de springpoorten.",
   "startrader.map.open_galaxy": "Melkwegkaart openen",
   "startrader.map.home_galaxy": "Je bent in deze melkweg",
   "startrader.map.hops": "Poortsprongen",

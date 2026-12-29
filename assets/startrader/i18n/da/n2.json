@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Hurtigrejse",
  "startrader.flightguide.key_jump": "Spring",
  "startrader.flightguide.key_land": "Land",
- "startrader.flightguide.key_help": "Hjælp"
+ "startrader.flightguide.key_help": "Hjælp",
+  "startrader.flightguide.goal_fight": "Hold Angrib nede for at skyde. Når buen bliver turkis, kan du blokere med skjoldpulsen {key}."
 }

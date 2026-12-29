@@ -95,5 +95,6 @@
   "startrader.hud.target_disabled": "UITGESCHAKELD {s} s",
   "startrader.hud.target_adrift": "DRIJVEND",
   "startrader.hud.target_board": "Enteren [B]",
-  "startrader.hud.target_threat": "Dreiging: {theirs} DPS tegen jouw {yours} DPS"
+  "startrader.hud.target_threat": "Dreiging: {theirs} DPS tegen jouw {yours} DPS",
+  "startrader.input.pulse": "Puls"
 }

@@ -237,6 +237,7 @@
             sim.autopilot = false;
             H().msg(sim, 'startrader.sim.ap.arrived');
             const dockNow = (p.stats.autodock > 0 || sim.flags.dockOnArrive === body.id) && body.dock;
+            if (!body.dock && world.course && world.course.target === body.id) ST.course.clear(world);
             sim.flags.dockOnArrive = null;
             if (dockNow) {
                 const res = requestDock(sim, world);

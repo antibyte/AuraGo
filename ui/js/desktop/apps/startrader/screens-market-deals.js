@@ -31,13 +31,132 @@
         const fmt = ctx.fmt;
         const list = el('div', { className: 'stt-deals__list' });
         const rootEl = el('section', { className: 'stt-deals', attrs: { 'aria-label': t(KEY + 'title') } }, [
-            el('span', { className: 'stt-deals__title', text: t(KEY + 'title'), attrs: { 'aria-hidden': 'true' } }), list
+            el('button', { className: 'stt-deals__title', attrs: { type: 'button' }, on: { click: preview }, signal: ctx.signal },
+                [el('span', { text: t(KEY + 'planner') }), el('i', { text: '↗', attrs: { 'aria-hidden': 'true' } })]), list
         ]);
         let shown = '';
         let lockUntil = 0;
 
         const now = () => (root.performance && root.performance.now ? root.performance.now() : Date.now());
         const play = (name) => { if (ctx.sfx) ctx.sfx.play(name); };
+
+        const gain = (plan) => (plan.kind === 'buy' ? '≈ ' : '') + '+' + fmt.credits(plan.net);
+
+        function details(world, plan) {
+            const buy = plan.kind === 'buy';
+            const body = ST.galaxy.body(world.seed, plan.dockId);
+            const art = body && body.kind === 'station' ? ST.screens.hub.stationThumb(el, { body: body }, 72)
+                : (body && ctx.planetArt && ctx.planetArt.thumb ? ctx.planetArt.thumb(body, 72) : null);
+            const trip = plan.jumps ? fill(KEY + 'trip', { jumps: plan.jumps }) : t(KEY + 'near');
+            const metric = (key, value) => el('div', {}, [el('span', { text: t(KEY + key) }), el('b', { className: 'stt-num', text: value })]);
+            const line = (row) => el('li', {}, [
+                kit.goodsIcon(row.commodity, 30),
+                el('span', { text: t(ST.goods.nameKey(row.commodity)) }),
+                el('b', { className: 'stt-num', text: fmt.qty(row.qty) + ' t' }),
+                el('strong', { className: 'stt-num', text: fmt.credits(row.total) })
+            ]);
+            return [
+                el('div', { className: 'stt-freight__port' }, [
+                    art, el('div', {}, [
+                        el('span', { text: buy ? plan.system + '  /  ' + trip + '  ·  ' + fmt.days(plan.days) : t('startrader.ui.sell') }),
+                        el('h3', { text: plan.name }),
+                        el('small', { text: buy ? fill(KEY + 'safety', { n: plan.security }) : fill('startrader.hub.security', { n: plan.security, max: 5 }),
+                            data: { risk: plan.security <= 2 ? 'high' : 'low' } })
+                    ])
+                ]),
+                el('div', { className: 'stt-freight__head' }, [
+                    el('b', { text: t(buy ? 'startrader.ui.buy' : 'startrader.ui.sell') + '  ·  ' + fmt.qty(plan.qty) + ' t' }),
+                    el('strong', { className: 'stt-num', text: fmt.credits(buy ? plan.cost : plan.revenue) })
+                ]),
+                el('ul', { className: 'stt-freight__lines' }, plan.items.map(line)),
+                el('div', { className: 'stt-freight__figures' }, [
+                    buy ? metric('forecast', '≈ ' + fmt.credits(plan.revenue)) : metric('basis', fmt.credits(plan.cost)),
+                    buy && (plan.fuel || plan.wages) ? metric('expenses', '−' + fmt.credits(plan.fuel + plan.wages)) : null,
+                    plan.topUp ? metric('topup', fmt.credits(plan.topUp)) : null,
+                    plan.wagesPaid ? metric('arrears', '−' + fmt.credits(plan.wagesPaid)) : null,
+                    metric('balance', fmt.credits(plan.balance)),
+                    metric(buy ? 'net' : 'realized', gain(plan))
+                ]),
+                el('p', { className: 'stt-freight__note', text: buy ? fill(KEY + 'review', { cr: { cr: plan.cost + plan.topUp }, dock: plan.name }) : t(KEY + 'sell_clean') })
+            ];
+        }
+
+        async function preview() {
+            const world = env.world();
+            const dock = env.dock();
+            if (!world || !dock || now() < lockUntil) return;
+            let options = ST.deals.plans(world, dock);
+            if (!options.length) {
+                kit.toast({ key: KEY + 'empty', params: {} }, 'info');
+                return;
+            }
+            let plan = options[0];
+            const panel = el('div', { attrs: { 'aria-live': 'polite' } });
+            const amount = el('strong', { className: 'stt-freight__amount stt-num' });
+            const choices = el('div', { className: 'stt-freight__picks' });
+            let picks;
+            function choose(index) {
+                plan = options[index];
+                const buy = plan.kind === 'buy';
+                amount.textContent = t(buy ? 'startrader.ui.buy' : 'startrader.ui.sell') + '  ·  ' +
+                    fmt.qty(plan.qty) + ' t  ·  ' + fmt.credits(buy ? plan.cost + plan.topUp : plan.revenue);
+                picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+                panel.replaceChildren(...details(world, plan));
+            }
+            const shares = [25, 50, 100];
+            const buttons = shares.map((share) => el('button', {
+                text: share + '%', attrs: { type: 'button' }, on: { click: () => compare(share) }
+            }));
+            function compare(share) {
+                const next = share ? ST.deals.plans(world, dock, share) : options;
+                if (share && !next.some((p) => p.kind === 'buy')) {
+                    kit.toast({ key: KEY + 'low_budget', params: {} }, 'info');
+                    return;
+                }
+                options = next;
+                buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(shares[i] === (share || 100))));
+                picks = options.map((p, i) => el('button', {
+                    attrs: { type: 'button', title: p.name }, data: { side: p.kind }, on: { click: () => choose(i) }
+                }, [
+                    el('span', { text: p.kind === 'sell' ? t('startrader.ui.sell') : p.name }),
+                    el('b', { className: 'stt-num', text: gain(p) })
+                ]));
+                choices.replaceChildren(...picks);
+                choices.hidden = picks.length < 2;
+                const keep = options.findIndex((p) => p.dockId === plan.dockId && p.kind === 'buy');
+                choose(share ? (keep >= 0 ? keep : options.findIndex((p) => p.kind === 'buy')) : 0);
+            }
+            compare();
+            const budget = options.some((p) => p.kind === 'buy') ? el('div', {
+                className: 'stt-freight__budget', attrs: { role: 'group', 'aria-label': t(KEY + 'budget') }
+            }, [el('span', { text: t(KEY + 'budget') }), ...buttons]) : null;
+            const off = ST.propArt && ST.propArt.onChange ? ST.propArt.onChange(() => {
+                const body = ST.galaxy.body(world.seed, plan.dockId);
+                if (!body || body.kind !== 'station') return;
+                const port = panel.querySelector('.stt-freight__port');
+                if (!port || port.querySelector('canvas')) return;
+                const art = ST.screens.hub.stationThumb(el, { body: body }, 72);
+                if (art) port.insertBefore(art, port.firstChild);
+            }) : null;
+            const ok = await kit.modal({
+                titleKey: KEY + 'planner',
+                body: el('div', { className: 'stt-freight' }, [
+                    amount, budget, choices, panel
+                ]),
+                actions: [
+                    { labelKey: 'startrader.ui.cancel', kind: 'ghost', value: false },
+                    { labelKey: KEY + 'confirm', kind: 'primary', value: true }
+                ]
+            });
+            if (off) off();
+            if (!ok || (ctx.signal && ctx.signal.aborted) || world !== env.world()) return;
+            const r = ST.deals.execute(world, dock, plan);
+            lockUntil = now() + PAUSE_MS;
+            play(r.ok ? 'deal' : 'error');
+            kit.toast(r.text, r.ok ? 'good' : 'warn');
+            if (r.ok) env.done(plan.items[0], plan.kind, r);
+            else refresh();
+        }
 
         // A trip that needs more fuel than the tank holds is no deal until the tank is filled: the price has left money for it.
         function fuelUp(world, dock, missing) {

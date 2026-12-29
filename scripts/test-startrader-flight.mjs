@@ -310,7 +310,8 @@ await check('input-edge-actions', ['input'], () => {
     const got = [];
     ctl.on('*', (e) => got.push(J(e)));
     const ACTIONS = J(env.ST.input.ACTIONS);
-    assert.equal(ACTIONS.length, 20);
+    assert.equal(ACTIONS.length, 21);
+    assert.equal(env.ST.input.BINDINGS.pulse[0], 'KeyQ');
     ACTIONS.forEach((a) => {
         const code = env.ST.input.BINDINGS[a][0];
         env.box.dispatch('keydown', key(code));
@@ -388,7 +389,8 @@ await check('input-preventdefault-modes', ['input'], () => {
     const press = (code, extra) => env.box.dispatch('keydown', key(code, extra));
     ['KeyT', 'KeyW', 'Space', 'Tab', 'Escape', 'ArrowUp'].forEach((c) => assert.equal(press(c).defaultPrevented, true, c));
     assert.equal(press('Tab', { repeat: true }).defaultPrevented, false);
-    assert.equal(press('KeyQ').defaultPrevented, false);
+    assert.equal(press('KeyQ').defaultPrevented, true);
+    assert.equal(press('KeyU').defaultPrevented, false);
     assert.equal(press('KeyT', { ctrlKey: true }).defaultPrevented, false);
     assert.equal(press('KeyT', { metaKey: true }).defaultPrevented, false);
     assert.equal(press('KeyT', { altKey: true }).defaultPrevented, false);
@@ -460,6 +462,13 @@ await check('input-gamepad-edges', ['input'], () => {
         ctl.read();
     });
     deq(got.map((s) => s.split(':')[0]), Object.keys(table));
+    got.length = 0;
+    env.pads = [pad({ 6: 1, 11: 1 })];
+    ctl.read();
+    ctl.read();
+    env.pads = [pad({ 11: 1 })];
+    ctl.read();
+    deq(got, ['pulse:pad']);
     ctl.dispose();
 });
 
@@ -2045,7 +2054,7 @@ await check('flight-text-keys', ['assets/startrader/i18n/en/j.json', 'hud', 'inp
     family('hud.stance_', ['hostile', 'neutral', 'friendly']);
     family('hud.', ['msg_kill_bounty', 'jump_charging', 'target_disabled', 'target_adrift', 'target_board', 'target_threat']);
     family('hud.intent_', ['attack', 'fight', 'flee', 'loot', 'escort', 'patrol', 'trade', 'idle', 'wait']);
-    family('input.', ['fire', 'fire2', 'target', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view', 'board', 'pause', 'warp', 'sos', 'stick', 'pad']);
+    family('input.', ['fire', 'fire2', 'target', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view', 'board', 'pause', 'warp', 'sos', 'pulse', 'stick', 'pad']);
     // keys owned by neighbours are referenced, not defined here
     const foreign = [...used].filter((k) => k.startsWith('startrader.hud.bar_') === false && !(k in frag));
     foreign.forEach((k) => assert.ok(k === 'startrader.hud.', 'undefined key ' + k));

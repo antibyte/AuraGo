@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Tryk på SÆLG ved ”Gode handler lige nu”. Forskellen er din fortjeneste.",
   "startrader.guide.done.life": "Afveksling: Hyr folk og spil terning i Cantinaen, eller grav efter malm i et asteroidebælte.",
   "startrader.next.truce": "Overgiv dig",
-  "startrader.bar.hint_truce": "koster {cost}"
+  "startrader.bar.hint_truce": "koster {cost}",
+  "startrader.guide.plan_buy": "Åbn lastplanen. Sammenlign fortjenesten, og bekræft en last. Køberen bliver dit rejsemål.",
+  "startrader.guide.plan_fly": "Vælg »Flyv til {dock}«. Skibet følger ruten, indtil du tager over, eller der opstår fare.",
+  "startrader.guide.plan_sell": "Åbn lastplanen, og bekræft salget her. Fortjenesten er din.",
+  "startrader.bar.pulse": "Skjoldpuls",
+  "startrader.bar.short_pulse": "Puls",
+  "startrader.bar.tip_pulse": "Stopper fjendtlige skud og missiler i 0,72 s. Koster 25 % energi. Et træf i de første 0,2 s gendanner op til 12 % af skjoldet.",
+  "startrader.bar.parry": "Perfekt afværget · skjoldet er ladet op",
+  "startrader.next.resume": "Fortsæt ruten"
 }

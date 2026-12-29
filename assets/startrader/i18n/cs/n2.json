@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Rychlý přesun",
  "startrader.flightguide.key_jump": "Skok",
  "startrader.flightguide.key_land": "Přistání",
- "startrader.flightguide.key_help": "Nápověda"
+ "startrader.flightguide.key_help": "Nápověda",
+  "startrader.flightguide.goal_fight": "Podrž Útok pro střelbu. Jakmile oblouk ztyrkysoví, použij k obraně pulz štítu {key}."
 }

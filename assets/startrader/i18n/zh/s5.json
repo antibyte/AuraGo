@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "在“眼下的好买卖”里点“卖出”。差价就是你的利润。",
   "startrader.guide.done.life": "换换口味：在酒吧招募船员、掷几把骰子，或者去小行星带挖矿。",
   "startrader.next.truce": "投降",
-  "startrader.bar.hint_truce": "花费{cost}"
+  "startrader.bar.hint_truce": "花费{cost}",
+  "startrader.guide.plan_buy": "打开配货方案，比较利润并确认装货。系统会将买家所在的港口设为目的地。",
+  "startrader.guide.plan_fly": "选择“飞往{dock}”。飞船会沿航线航行，直到你接管驾驶或遇到危险。",
+  "startrader.guide.plan_sell": "打开配货方案并确认在此出售，即可获得利润。",
+  "startrader.bar.pulse": "护盾脉冲",
+  "startrader.bar.short_pulse": "脉冲",
+  "startrader.bar.tip_pulse": "消耗25%能量，在0.72秒内拦截敌方炮弹和导弹。在最初0.2秒内成功拦截可恢复最多12%的护盾。",
+  "startrader.bar.parry": "完美格挡 · 护盾已恢复",
+  "startrader.next.resume": "继续航行"
 }

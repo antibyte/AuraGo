@@ -40,7 +40,7 @@
         '    mat4 mv = modelViewMatrix * instanceMatrix;', '    vec3 nozzle = (mv * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
         '    vec3 flame = normalize(mat3(modelViewMatrix) * (-instanceMatrix[2].xyz / sc.z));',
         '    float along = abs(dot(flame, normalize(-nozzle)));',
-        '    p.z *= 1.0 - 0.9 * smoothstep(0.3, 0.8, along);', '    vA = 1.0 - smoothstep(0.2, 0.6, along);',
+        '    p.z *= 1.0 - 0.9 * smoothstep(0.55, 0.96, along);', '    vA = 1.0 - smoothstep(0.52, 0.96, along);',
         '    n = n / (sc * sc);', '    p = instanceMatrix * p;', '    vN = normalize(mat3(modelViewMatrix) * (mat3(instanceMatrix) * n));',
         '    #else', '    vN = normalize(normalMatrix * n);', '    #endif',
         '    vec4 mvp = modelViewMatrix * p;', '    vP = mvp.xyz;', '    gl_Position = projectionMatrix * mvp;', '}'
@@ -50,7 +50,8 @@
         'void main() {', '    float face = abs(dot(normalize(vN), normalize(-vP)));', '    float soft = pow(smoothstep(0.0, 0.85, face), 1.5);',
         '    float root = mix(0.25, 1.0, smoothstep(0.0, 0.14, vT));',
         '    float fade = pow(1.0 - vT, 1.5) * soft * root * vA;', '    float core = pow(1.0 - vT, 4.0);',
-        '    vec3 c = vC * (0.55 + (1.0 - vT) * 1.1) + vec3(0.55, 0.42, 0.28) * core * soft;',
+        '    float shock = pow(0.5 + 0.5 * cos(vT * 30.0), 3.0) * (1.0 - vT);',
+        '    vec3 c = vC * (0.66 + (1.0 - vT) * 1.25) + vec3(0.8, 0.88, 1.0) * (core + 0.56 * shock) * soft;',
         '    gl_FragColor = vec4(c * fade, fade);', '    #include <tonemapping_fragment>', '    #include <colorspace_fragment>', '}'
     ].join('\n');
     const TRAIL_VERT = [
@@ -560,7 +561,7 @@
                     /* a soft round glow at the nozzle: seen from behind the cone alone shows as a hard polygon */
                     if (nl < MAX_LIGHTS) {
                         const gs = clamp(size * focal / rec.dist, 3, 110);
-                        const gb = (0.45 + 0.9 * thr) * (rec.cruise || rec.boost ? 1.5 : 1) * flick;
+                        const gb = (0.75 + 0.92 * thr) * (rec.cruise || rec.boost ? 1.45 : 1) * flick;
                         lights.pos.array[nl * 3] = tmpV.x; lights.pos.array[nl * 3 + 1] = tmpV.y; lights.pos.array[nl * 3 + 2] = tmpV.z;
                         lights.col.array[nl * 3] = glow.r * gb; lights.col.array[nl * 3 + 1] = glow.g * gb; lights.col.array[nl * 3 + 2] = glow.b * gb;
                         lights.size.array[nl] = gs;

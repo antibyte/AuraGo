@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Det finnes ingen kurs igjen for dette skipet. Planlegg en ny.",
   "startrader.map.gate_hint": "Ta gaten ved {system} mot {galaxy}.",
   "startrader.map.gate_course": "Sett kurs mot gate",
-  "startrader.map.other_galaxy": "En annen galakse: du kan se, men ikke planlegge herfra.",
+  "startrader.map.other_galaxy": "Velg et system eller en havn. Ruten fører deg gjennom hoppportene.",
   "startrader.map.open_galaxy": "Åpne galaksekartet",
   "startrader.map.home_galaxy": "Du er i denne galaksen",
   "startrader.map.hops": "Gatehopp",

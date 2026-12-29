@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Snelle reis",
  "startrader.flightguide.key_jump": "Sprong",
  "startrader.flightguide.key_land": "Landen",
- "startrader.flightguide.key_help": "Help"
+ "startrader.flightguide.key_help": "Help",
+  "startrader.flightguide.goal_fight": "Houd Aanvallen ingedrukt om te schieten. Blokkeer met de schildpuls {key} zodra de boog turquoise wordt."
 }

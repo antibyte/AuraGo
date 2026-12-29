@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "त्वरित यात्रा",
  "startrader.flightguide.key_jump": "जंप",
  "startrader.flightguide.key_land": "उतरना",
- "startrader.flightguide.key_help": "सहायता"
+ "startrader.flightguide.key_help": "सहायता",
+  "startrader.flightguide.goal_fight": "गोली चलाने के लिए हमला दबाए रखो। चाप फ़िरोज़ी होते ही ढाल की तरंग {key} से वार रोको।"
 }

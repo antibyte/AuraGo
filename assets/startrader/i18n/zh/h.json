@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "这艘船已无可用航向。请规划新的。",
   "startrader.map.gate_hint": "从{system}的星门前往{galaxy}。",
   "startrader.map.gate_course": "设定航向到星门",
-  "startrader.map.other_galaxy": "另一条银河：可以看，但不能在此规划。",
+  "startrader.map.other_galaxy": "选择一个星系或港口，航线将带你穿过跃迁门。",
   "startrader.map.open_galaxy": "打开银河海图",
   "startrader.map.home_galaxy": "你在这条银河",
   "startrader.map.hops": "星门跳数",

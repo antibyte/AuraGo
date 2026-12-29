@@ -187,5 +187,6 @@
   "startrader.difficulty.normal.facts": "The standard game. Recommended for a first career.",
   "startrader.difficulty.hard.facts": "Enemies deal {dmg} % more damage, {pirates} % more pirates, police scan {scan} % more often. Systems are one danger step more dangerous.",
   "startrader.pause.quit": "Quit to title",
-  "startrader.title.brokenSave": "Your last save could not be read. Open Load to see it."
+  "startrader.title.brokenSave": "Your last save could not be read. Open Load to see it.",
+  "startrader.help.key.pulse": "Shield pulse · time your block to recharge shields"
 }

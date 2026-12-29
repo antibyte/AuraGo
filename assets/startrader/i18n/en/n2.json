@@ -20,5 +20,6 @@
  "startrader.flightguide.key_auto": "Quick travel",
  "startrader.flightguide.key_jump": "Jump",
  "startrader.flightguide.key_land": "Land",
- "startrader.flightguide.key_help": "Help"
+ "startrader.flightguide.key_help": "Help",
+  "startrader.flightguide.goal_fight": "Hold Attack to fire. When the arc turns turquoise, use Shield pulse {key} to block."
 }

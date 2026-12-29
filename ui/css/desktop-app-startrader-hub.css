@@ -277,12 +277,24 @@
 .stt-app.stt-h-short .stt-hub__ticker-text { -webkit-line-clamp: 1; line-clamp: 1; white-space: nowrap; }
 
 .stt-app .stt-hub__hop {
-    flex: none;
-    max-width: 200px;
-    font-family: var(--stt-font-mono);
-    font-size: 12px;
-    color: var(--stt-teal);
+    flex: 0 1 auto;
+    min-width: 96px;
+    max-width: min(320px, 40%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 8px 12px;
+    border: 1px solid var(--stt-teal);
+    border-radius: var(--stt-radius);
+    background: linear-gradient(135deg, #15505a, #10293f);
+    font: 600 16px/1.2 var(--stt-font-head);
+    color: #b7fff3;
+    cursor: pointer;
 }
+.stt-app .stt-hub__hop:hover { background: #18606b; }
+.stt-app .stt-hub__hop:focus-visible { outline: 2px solid var(--stt-amber-hi); outline-offset: 2px; }
+.stt-app.stt-w-compact .stt-hub__hop { order: 4; flex: 1 1 100%; max-width: 100%; }
+.stt-app.stt-w-compact .stt-hub__foot:has(.stt-hub__hop:not([hidden])) .stt-hub__ticker { display: none; }
 
 .stt-app .stt-hub__launch { flex: none; margin-left: auto; padding-inline: 26px; }
 
@@ -571,6 +583,7 @@
 }
 
 .stt-app .stt-good__prices { font-size: 13px; color: var(--stt-amber-hi); white-space: nowrap; }
+.stt-app.stt-w-compact .stt-good__prices { white-space: normal; text-wrap: balance; }
 
 .stt-app .stt-good__priceline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
 
@@ -972,7 +985,38 @@
     .stt-app .stt-guide-card .stt-guide-portrait { width: 60px; height: 60px; }
     .stt-app .stt-guide-card__title { font-size: 24px; }
 }
-.stt-app.stt-h-short .stt-guide-overlay { padding: 8px; }
+.stt-app.stt-w-compact .stt-guide-overlay,
+.stt-app.stt-h-short .stt-guide-overlay { grid-row: 1 / 6; padding: 8px; }
+.stt-app.stt-w-compact .stt-guide-card,
+.stt-app.stt-h-short .stt-guide-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 100%;
+    padding: 0 12px;
+    overflow-y: auto;
+}
+.stt-app.stt-w-compact .stt-guide-card > *,
+.stt-app.stt-h-short .stt-guide-card > * { flex: none; }
+.stt-app.stt-w-compact .stt-guide-card__acts,
+.stt-app.stt-h-short .stt-guide-card__acts {
+    position: sticky;
+    bottom: 0;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 -12px;
+    padding: 8px;
+    background: #101d3c;
+    box-shadow: 0 -1px var(--stt-line);
+    z-index: 1;
+}
+.stt-app.stt-w-compact .stt-guide-card__acts .stt-btn,
+.stt-app.stt-h-short .stt-guide-card__acts .stt-btn { min-height: 36px; padding: 7px 10px; font-size: 14px; }
+.stt-app.stt-w-compact .stt-guide-card__lead { font-size: 14px; }
+.stt-app.stt-w-compact .stt-guide-step { grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 5px 8px; }
+.stt-app.stt-w-compact .stt-guide-step__pic { width: 38px; height: 38px; }
+.stt-app.stt-w-compact .stt-guide-step__text { font-size: 14px; }
+.stt-app.stt-w-compact .stt-guide-card__money { padding: 6px 10px; font-size: 13px; }
 .stt-app.stt-h-short .stt-guide-card { gap: 8px; padding-bottom: 12px; }
 .stt-app.stt-h-short .stt-guide-card .stt-guide-portrait { width: 56px; height: 56px; }
 .stt-app.stt-h-short .stt-guide-card__title { font-size: 22px; }

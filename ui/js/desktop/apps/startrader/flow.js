@@ -83,9 +83,10 @@
         // The stored course is checked against the ship and the place; the player reads what became of it (the map need not be open).
         S.courseStep = (world) => {
             if (!world || typeof ST.course !== 'object' || !ST.course || typeof ST.course.step !== 'function') return '';
+            const crossing = world.course && world.loc && world.course.g !== world.loc.g;
             const r = safe(() => ST.course.step(world), 'course');
             if (r === 'lost') S.toast('startrader.map.course_lost', 'warn');
-            else if (r === 'replanned') S.toast('startrader.map.course_replanned', 'info');
+            else if (r === 'replanned' && !crossing) S.toast('startrader.map.course_replanned', 'info');
             return typeof r === 'string' ? r : '';
         };
 
@@ -754,8 +755,8 @@
             refresh('settings');
         }
 
-        function launchFlight() {
-            if (space) space.launch();
+        function launchFlight(follow) {
+            if (space) space.launch(follow === true);
         }
 
         // ---- keys (their own module; without it only the mouse works) ----
@@ -788,6 +789,7 @@
             deleteSlot: deleteSlot, slots: slots, canSave: canSave, canLoad: canLoad, saveBlock: saveBlock, loadBlock: loadBlock, openOverlay: openOverlay,
             overlay: openOverlay, closeOverlay: closeOverlay, tab: tab, launch: launchFlight,
             setNav: (nav) => (space ? space.setNav(nav) : Promise.resolve(false)),
+            flyCourse: () => space && space.flyCourse(),
             course: () => (ST.course && S.world ? ST.course.get(S.world) : null),
             nextHop: () => (ST.course && S.world ? ST.course.nextHop(S.world) : null),
             endComm: (convo) => { if (space) space.endComm(convo); },

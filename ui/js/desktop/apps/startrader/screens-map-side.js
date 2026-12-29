@@ -261,7 +261,7 @@
 
         // In system mode a row or card selects its body like the icon on the canvas: button semantics, focusable, Enter and Space.
         function pickable(props, g, s, bodyId) {
-            if (typeof g !== 'number' || typeof s !== 'number' || !bodyId || !h.selectBody || !(h.canSelect && h.canSelect())) return props;
+            if (typeof g !== 'number' || typeof s !== 'number' || !bodyId || !h.selectBody) return props;
             return asButton(props, { body: bodyId }, function () { h.selectBody(g, s, bodyId); });
         }
 
@@ -697,7 +697,8 @@
                 links.forEach(function (j) {
                     const other = ST.galaxy.stub(w.seed, j);
                     if (!other) return;
-                    sideBody.appendChild(E('div', { className: 'stt-map__row' }, [
+                    const row = asButton({ className: 'stt-map__row' }, { galaxy: j }, () => h.selectGalaxy(j));
+                    sideBody.appendChild(E('div', row, [
                         E('span', { className: 'stt-map__head-star', style: { 'background-color': other.palette.a } }),
                         E('div', { className: 'stt-map__row-text' }, [E('span', { className: 'stt-map__row-name', text: other.name }), E('span', { className: 'stt-map__muted', text: T('startrader.galaxy.shape.' + other.shape) })])
                     ]));
@@ -713,13 +714,15 @@
                 if (nn) return E('div', { className: 'stt-map__course', text: F('startrader.map.nav_line', { name: nn }) });
                 return E('div', { className: 'stt-map__course stt-is-none', text: T('startrader.map.no_course') });
             }
+            const finalStop = ST.course.destination(w);
             let text;
             if (c.toG !== null && c.toG !== undefined) {
                 const stub = ST.galaxy.stub(w.seed, c.toG);
                 const n = ST.course.counts(w) || { hops: 0, jumps: 0 };
                 text = F('startrader.map.course_gate', { galaxy: stub ? stub.name : '', hops: n.hops, jumps: n.jumps });
+                if (finalStop) text = finalStop.name + ' · ' + text;
             } else {
-                const dest = ST.galaxy.system(w.seed, c.g, c.path[c.path.length - 1]);
+                const dest = finalStop || ST.galaxy.system(w.seed, c.g, c.path[c.path.length - 1]);
                 const n = ST.course.counts(w) || { jumps: 0 };
                 text = F('startrader.map.course_line', { name: dest ? dest.name : '', jumps: n.jumps });
             }

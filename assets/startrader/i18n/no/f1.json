@@ -187,5 +187,6 @@
   "startrader.help.money.p3": "Porter sparer drivstoff og dager. Fly innen 600 enheter fra en, senk farten under 120 u/s og trykk J. Gebyret er 400 til 900 kreditter, med mindre du har et gatepass. Et pass koster 150 000 på et kontor med teknologinivå 6 eller mer.",
   "startrader.help.money.p4": "Du kan hoppe langs en hyperlei med for lite drivstoff, men spillet spør først. Hoppet skader skroget, tømmer tanken og tar 1,5 ganger så lang tid.",
   "startrader.help.money.p5": "I havnene til en fraksjon i krig koster drivstoff 20 % mer, reparasjoner 25 % mer og forsikring 50 % mer. Innehavere av kaperbrev mot den fraksjonen avvises, og det samme gjelder allierte av dens fiende med omdømme under 20. Kaperkontrakter slutter med krigen sin og betaler for nedskytingene du gjorde.",
-  "startrader.help.money.p6": "Nødrop: velg Dra dem til unnsetning, så merkes skipet. Fly til det og senk farten under 60 u/s innen 250 enheter. Du kan tjene en belønning eller fly rett inn i en piratfelle. En skanner kan sjekke anropet først. Charterbetingelsene står på administrasjonskontoret, og målene dine på kortet under fanen Skip."
+  "startrader.help.money.p6": "Nødrop: velg Dra dem til unnsetning, så merkes skipet. Fly til det og senk farten under 60 u/s innen 250 enheter. Du kan tjene en belønning eller fly rett inn i en piratfelle. En skanner kan sjekke anropet først. Charterbetingelsene står på administrasjonskontoret, og målene dine på kortet under fanen Skip.",
+  "startrader.help.key.pulse": "Skjoldpuls · blokker i rett øyeblikk for å lade skjoldet"
 }

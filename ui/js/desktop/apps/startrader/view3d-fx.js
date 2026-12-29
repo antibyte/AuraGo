@@ -217,7 +217,8 @@
             const geo = shellGeo;
             for (let i = 0; i < Math.max(0, q.shields | 0); i++) {
                 const mat = new t3.ShaderMaterial({
-                    uniforms: { uColor: { value: new t3.Vector3(0.14, 0.6, 1) }, uT: { value: 1 }, uHitDir: { value: new t3.Vector3(0, 0, 1) }, uSrgb: { value: srgbFlag() } },
+                    uniforms: { uColor: { value: new t3.Vector3(0.14, 0.6, 1) }, uT: { value: 1 }, uHitDir: { value: new t3.Vector3(0, 0, 1) },
+                        uPulse: { value: 0 }, uSrgb: { value: srgbFlag() } },
                     vertexShader: S.shell.vertex, fragmentShader: S.shell.fragment,
                     transparent: true, depthWrite: false, blending: t3.AdditiveBlending
                 });
@@ -373,7 +374,7 @@
 
         function entOf(id) { return entMap.get(id) || null; }
 
-        function hitShield(id, x, y) {
+        function hitShield(id, x, y, pulse) {
             if (!shells.length) return;
             const ent = entOf(id);
             const ep = K.entPos ? K.entPos(id) : null;
@@ -390,11 +391,12 @@
             let ox = Math.cos(th) * dx - Math.sin(th) * dz, oz = Math.sin(th) * dx + Math.cos(th) * dz;
             const l = Math.hypot(ox, oz);
             if (l < 1e-4) { ox = 0; oz = 1; } else { ox /= l; oz /= l; }
-            sh.target = id; sh.age = 0; sh.r = r;
+            sh.target = id; sh.age = 0; sh.r = pulse ? r * 1.65 : r;
+            sh.mat.uniforms.uPulse.value = pulse ? 1 : 0;
             sh.mat.uniforms.uHitDir.value.set(ox, 0, oz);
             const glow = ent && ent.livery && ent.livery.glow ? ent.livery.glow : '#6ad0ff';
             const col = ST.util && ST.util.mixHex ? ST.util.mixHex('#6ad0ff', glow, 0.3) : '#6ad0ff';
-            const c = lin(col);
+            const c = lin(pulse ? '#43ffeb' : col);
             sh.mat.uniforms.uColor.value.set(c[0], c[1], c[2]);
             sh.mesh.visible = true;
         }
@@ -403,6 +405,10 @@
             if (disposed || !ev || !T()) return;
             const pid = sim ? sim.playerId : 1;
             switch (ev.type) {
+                case 'pulse':
+                    if (ev.state === 'start') hitShield(ev.id, ev.x, ev.y, true);
+                    else impact(ev.x, ev.y, ev.perfect ? 55 : 25, '#68fff4');
+                    break;
                 case 'hit':
                     if (ev.shield === true) hitShield(ev.target, ev.x, ev.y);
                     else {

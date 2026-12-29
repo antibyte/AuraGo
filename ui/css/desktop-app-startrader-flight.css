@@ -804,6 +804,7 @@
 .stt-app .stt-touch {
     position: absolute;
     inset: 0;
+    container-type: size;
     z-index: 5;
     display: grid;
     grid-template-columns: 40% minmax(0, 1fr);
@@ -1062,6 +1063,36 @@
 }
 
 /* ---- small windows ---------------------------------------------------------------------------------------- */
+@container (max-width: 1179px) {
+    .stt-app .stt-hud-target {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        align-self: start;
+        justify-self: end;
+        width: clamp(142px, 22cqmin, 194px);
+    }
+
+    .stt-app:has(.stt-touch:not([hidden])) .stt-hud-target {
+        justify-self: start;
+    }
+}
+
+@container (max-width: 640px) {
+    .stt-app .stt-hud-target .stt-hud-sprite,
+    .stt-app .stt-hud-target .stt-hud-cargo {
+        display: none;
+    }
+
+    .stt-app .stt-hud-guide {
+        width: min(45cqw, 190px);
+    }
+
+    .stt-app .stt-hud-ticker {
+        grid-column: 1 / -1;
+        margin-bottom: 144px;
+    }
+}
+
 @container (max-width: 760px) {
     .stt-app .stt-hud-weapons {
         display: none;

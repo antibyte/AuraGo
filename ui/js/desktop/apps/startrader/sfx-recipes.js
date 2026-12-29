@@ -175,6 +175,18 @@
         tone(v, { type: 'sine', f0: 60, f1: 28, sw: 1.2, peak: 0.6, a: 0.01, d: 1.0, dest: shape });
     }
 
+    function flyby(v) {
+        noise(v, { type: 'bandpass', f0: 6100, f1: 360, sw: 0.21, q: 1.1, peak: 0.68, a: 0.065, d: 0.24 });
+        tone(v, { type: 'sine', f0: 1020, f1: 135, sw: 0.19, peak: 0.12, a: 0.07, d: 0.18 });
+        if (v.panner && Number.isFinite(v.endPan)) v.sweep(v.panner.pan, v.panner.pan.value, v.endPan, 0.18, 0, 'lin');
+    }
+
+    function shieldPulse(v) {
+        tone(v, { type: 'sine', f0: 185, f1: 48, sw: 0.23, peak: 0.62, a: 0.008, d: 0.62 });
+        tone(v, { type: 'triangle', f0: 140, f1: 1050, sw: 0.28, peak: 0.22, a: 0.045, d: 0.56 });
+        noise(v, { type: 'bandpass', f0: 390, f1: 4200, sw: 0.31, q: 0.95, peak: 0.49, a: 0.028, d: 0.64 });
+    }
+
     function shieldHit(v) {
         const mix = v.gain(0.5);
         const ring = v.gain(0);
@@ -830,6 +842,8 @@
         ion: one('weapons', 0.24, ion),
         flak: one('weapons', 0.15, flak),
         point_defence: one('weapons', 0.10, function (v) { laserPulse(v, 1.6, 0.5); }),
+        flyby: one('weapons', 0.32, flyby),
+        shield_pulse: one('impacts', 0.72, shieldPulse),
         missile_launch: one('weapons', 0.75, missileLaunch),
         mine_drop: one('weapons', 0.12, mineDrop),
         explosion_small: one('impacts', 0.70, explosionSmall),

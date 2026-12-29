@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "इस जहाज़ के लिए कोई दिशा नहीं बची। नई बनाइए।",
   "startrader.map.gate_hint": "{system} में {galaxy} की ओर का गेट लीजिए।",
   "startrader.map.gate_course": "गेट की दिशा तय करें",
-  "startrader.map.other_galaxy": "दूसरी आकाशगंगा: आप देख सकते हैं, पर यहाँ से योजना नहीं बना सकते।",
+  "startrader.map.other_galaxy": "कोई तारामंडल या बंदरगाह चुनो। रास्ता जंप गेट से होकर जाएगा।",
   "startrader.map.open_galaxy": "आकाशगंगा चार्ट खोलें",
   "startrader.map.home_galaxy": "आप इसी आकाशगंगा में हैं",
   "startrader.map.hops": "गेट छलाँगें",

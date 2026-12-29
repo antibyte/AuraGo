@@ -46,7 +46,7 @@
   "startrader.map.course_lost": "Δεν απομένει πορεία για αυτό το πλοίο. Χάραξε νέα.",
   "startrader.map.gate_hint": "Πάρε την πύλη στο {system} προς {galaxy}.",
   "startrader.map.gate_course": "Πορεία προς την πύλη",
-  "startrader.map.other_galaxy": "Άλλος γαλαξίας: μπορείς να κοιτάξεις, αλλά όχι να σχεδιάσεις από εδώ.",
+  "startrader.map.other_galaxy": "Επίλεξε σύστημα ή λιμάνι. Η διαδρομή σε οδηγεί μέσα από τις πύλες άλματος.",
   "startrader.map.open_galaxy": "Άνοιγμα χάρτη γαλαξία",
   "startrader.map.home_galaxy": "Βρίσκεσαι σε αυτόν τον γαλαξία",
   "startrader.map.hops": "Άλματα πύλης",

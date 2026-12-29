@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "クイックトラベル：商人に呼びかけられ、航行を中断した。",
   "startrader.sim.travel.log.distress": "クイックトラベル：遭難信号を受けて航行を中断した。",
   "startrader.sim.travel.log.derelict": "クイックトラベル：漂流船の横で航行を中断した。",
-  "startrader.sim.travel.log.hunter": "クイックトラベル：賞金稼ぎに航行から引きずり出された。"
+  "startrader.sim.travel.log.hunter": "クイックトラベル：賞金稼ぎに航行から引きずり出された。",
+  "startrader.sim.reason.pulse_wait": "あと{n}秒でシールドパルスが使えます。"
 }

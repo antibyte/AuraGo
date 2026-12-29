@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Drück bei „Lohnt sich gerade“ auf VERKAUFEN. Die Differenz ist dein Gewinn.",
   "startrader.guide.done.life": "Abwechslung: Heuere in der Cantina Leute an, würfle eine Runde oder grab im Asteroidengürtel nach Erz.",
   "startrader.next.truce": "Ergeben",
-  "startrader.bar.hint_truce": "kostet {cost}"
+  "startrader.bar.hint_truce": "kostet {cost}",
+  "startrader.guide.plan_buy": "Öffne den Frachtplan. Vergleiche die Gewinne und bestätige eine Ladung. Der Käufer wird dein Ziel.",
+  "startrader.guide.plan_fly": "Wähle „Flug nach {dock}“. Das Schiff folgt der Route, bis du eingreifst oder Gefahr droht.",
+  "startrader.guide.plan_sell": "Öffne den Frachtplan und bestätige den Verkauf hier. Der Gewinn gehört dir.",
+  "startrader.bar.pulse": "Schildimpuls",
+  "startrader.bar.short_pulse": "Impuls",
+  "startrader.bar.tip_pulse": "Fängt 0,72 s lang feindliche Geschosse und Raketen ab. Kostet 25 % Energie. Ein Treffer in den ersten 0,2 s lädt bis zu 12 % Schild nach.",
+  "startrader.bar.parry": "Perfekt abgewehrt · Schild aufgeladen",
+  "startrader.next.resume": "Flug fortsetzen"
 }

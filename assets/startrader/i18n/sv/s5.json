@@ -106,5 +106,13 @@
   "startrader.guide.sub.sell_deal": "Tryck SÄLJ vid ”Lönar sig nu”. Skillnaden är din vinst.",
   "startrader.guide.done.life": "Omväxling: anställ folk och kasta tärning i Cantinan, eller gräv efter malm i ett asteroidbälte.",
   "startrader.next.truce": "Ge upp",
-  "startrader.bar.hint_truce": "kostar {cost}"
+  "startrader.bar.hint_truce": "kostar {cost}",
+  "startrader.guide.plan_buy": "Öppna lastplanen. Jämför vinster och bekräfta en last. Köparens hamn blir ditt resmål.",
+  "startrader.guide.plan_fly": "Välj ”Flyg till {dock}”. Skeppet följer rutten tills du tar över eller fara hotar.",
+  "startrader.guide.plan_sell": "Öppna lastplanen och bekräfta försäljningen här. Vinsten är din.",
+  "startrader.bar.pulse": "Sköldpuls",
+  "startrader.bar.short_pulse": "Puls",
+  "startrader.bar.tip_pulse": "Stoppar fientliga skott och missiler i 0,72 s. Kostar 25 % energi. En träff under de första 0,2 s återställer upp till 12 % av skölden.",
+  "startrader.bar.parry": "Perfekt blockering · skölden laddad",
+  "startrader.next.resume": "Återuppta rutten"
 }

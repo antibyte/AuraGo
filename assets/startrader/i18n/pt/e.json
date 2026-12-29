@@ -94,5 +94,6 @@
   "startrader.sim.travel.log.trader": "Viagem rápida: um comerciante chamou-me e saí da viagem.",
   "startrader.sim.travel.log.distress": "Viagem rápida: saí da viagem perante um pedido de socorro.",
   "startrader.sim.travel.log.derelict": "Viagem rápida: saí da viagem junto a um destroço.",
-  "startrader.sim.travel.log.hunter": "Viagem rápida: um caçador de recompensas arrancou-me da viagem."
+  "startrader.sim.travel.log.hunter": "Viagem rápida: um caçador de recompensas arrancou-me da viagem.",
+  "startrader.sim.reason.pulse_wait": "Pulso de escudo pronto em {n} s."
 }

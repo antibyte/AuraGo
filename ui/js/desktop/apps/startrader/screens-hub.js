@@ -58,6 +58,20 @@
         }
     }
 
+    // A station is shown with its top picture from the model pack (ST.propArt picks the model of the dock).
+    function stationThumb(el, d, px) {
+        const art = ST.propArt;
+        if (d.body && d.body.kind !== 'station') return null;
+        if (!art || typeof art.stationProp !== 'function' || typeof art.draw !== 'function') return null;
+        const side = px * 2;
+        const canvas = el('canvas', { className: 'stt-hub__thumb-art', attrs: { width: side, height: side, 'aria-hidden': 'true' } });
+        const c2d = canvas.getContext ? canvas.getContext('2d') : null;
+        if (!c2d) return null;
+        const body = d.body && d.body.dock ? d.body : { kind: 'station', dock: d.dock };
+        const drawn = safe(() => art.draw(c2d, art.stationProp(body), side / 2, side / 2, { length: side * 0.84 }), false);
+        return drawn === true ? canvas : null;
+    }
+
     function create(ctx) {
         const el = ctx.el;
         const kit = ctx.kit;
@@ -204,26 +218,12 @@
             }
         }
 
-        // A station is shown with its top picture from the model pack (ST.propArt picks the model of the dock).
-        function stationThumb(d, px) {
-            const art = ST.propArt;
-            if (d.body && d.body.kind !== 'station') return null;
-            if (!art || typeof art.stationProp !== 'function' || typeof art.draw !== 'function') return null;
-            const side = px * 2;
-            const canvas = el('canvas', { className: 'stt-hub__thumb-art', attrs: { width: side, height: side, 'aria-hidden': 'true' } });
-            const c2d = canvas.getContext ? canvas.getContext('2d') : null;
-            if (!c2d) return null;
-            const body = d.body && d.body.dock ? d.body : { kind: 'station', dock: d.dock };
-            const drawn = safe(() => art.draw(c2d, art.stationProp(body), side / 2, side / 2, { length: side * 0.84 }), false);
-            return drawn === true ? canvas : null;
-        }
-
         function thumb(d) {
             const px = compact ? 56 : 96;
             const key = d.dock.id + ':' + px;
             if (key !== thumbKey || !thumbNode) {
                 thumbKey = key;
-                thumbNode = stationThumb(d, px) || (d.body && ctx.planetArt && ctx.planetArt.thumb ? safe(() => ctx.planetArt.thumb(d.body, px), null) : null);
+                thumbNode = stationThumb(el, d, px) || (d.body && ctx.planetArt && ctx.planetArt.thumb ? safe(() => ctx.planetArt.thumb(d.body, px), null) : null);
                 if (thumbNode && thumbNode.classList) thumbNode.classList.add('stt-hub__thumb-art');
             }
             return el('div', { className: 'stt-hub__thumb', data: { kind: d.body ? d.body.kind : d.dock.kind } }, thumbNode);
@@ -475,7 +475,10 @@
                 className: 'stt-hub__ticker', attrs: { type: 'button' }, signal: ctx.signal,
                 on: { click: () => ctx.actions.tab('status', { section: 'news' }) }
             }, [el('span', { className: 'stt-label', text: t('startrader.hub.news') }), tickerText]);
-            const hop = el('span', { className: 'stt-hub__hop' });
+            const hop = el('button', {
+                className: 'stt-hub__hop', attrs: { type: 'button' }, signal: ctx.signal,
+                on: { click: () => launchShip(true) }
+            });
             const hintText = el('span', { className: 'stt-hub__hint-text' });
             const hint = el('button', {
                 className: 'stt-hub__hint', attrs: { type: 'button' }, signal: ctx.signal,
@@ -491,6 +494,8 @@
         }
 
         function hopText(world) {
+            const dest = ST.course && ST.course.destination && ST.course.destination(world);
+            if (dest) return fill('startrader.route.fly', { name: dest.name });
             const hop = ctx.actions.nextHop();
             if (!hop) return '';
             if (hop.kind === 'gate') {
@@ -514,6 +519,7 @@
             footer.ticker.disabled = false;
             const hop = hopText(world);
             footer.hop.textContent = hop;
+            footer.hop.title = footer.hop.textContent;
             footer.hop.hidden = !hop;
             updateHint(world, !!hop);
         }
@@ -526,12 +532,12 @@
         // Launching: with the hull below half the captain is asked first (what the repair costs), then the ship starts and the
         // result of the last trip is cleared. The core launch (ctx.actions.launch) is unchanged.
         let launchAsking = false;
-        function launchShip() {
+        function launchShip(follow) {
             const world = ctx.world();
             const go = () => {
                 if (world) safe(() => ST.player.clearTrip(world), null);
                 if (world && ST.guide && typeof ST.guide.onLaunch === 'function') safe(() => ST.guide.onLaunch(world), null);
-                return ctx.actions.launch();
+                return ctx.actions.launch(follow === true);
             };
             const stats = world ? safe(() => ST.ships.stats(world.player.ship), null) : null;
             if (!world || !stats || !(stats.hp > 0) || hullNow(world, stats) / stats.hp >= LAUNCH_HULL_MIN) return go();
@@ -730,5 +736,5 @@
         return { root: rootEl, show: show, hide: hide, refresh: refresh, key: key, resize: resize, frame: frame, dispose: dispose, current: () => tabId };
     }
 
-    ST.screens.hub = { create: create, TABS: TABS, available: available, closedKey: closedKey, securityDots: securityDots };
+    ST.screens.hub = { create: create, TABS: TABS, available: available, closedKey: closedKey, securityDots: securityDots, stationThumb: stationThumb };
 })(typeof window !== 'undefined' ? window : globalThis);
