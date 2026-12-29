@@ -59,16 +59,18 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         checkEmpty(empty);
 
         const folders = mount(null, () => ({format: 'zip', entries: [
-            {name: 'Empty/', is_dir: true}, {name: 'Other/file.txt'}
+            {name: 'Empty/', is_dir: true}, {name: 'Native', is_dir: true}, {name: 'Other/file.txt'}
         ]}), 'Documents/folders.zip');
         const rows = () => [...folders.host.querySelectorAll('tr[data-idx]')];
-        await waitFor(() => rows().length === 2);
-        rows()[0].dispatchEvent(new MouseEvent('dblclick'));
-        if (rows().length || folders.host.querySelector('.zipper-empty')?.textContent !== 'desktop.fm.empty_folder') {
-            throw new Error('an empty folder must not list itself or describe the entire archive as empty');
+        await waitFor(() => rows().length === 3);
+        for (const index of [0, 1]) {
+            rows()[index].dispatchEvent(new MouseEvent('dblclick'));
+            if (rows().length || folders.host.querySelector('.zipper-empty')?.textContent !== 'desktop.fm.empty_folder') {
+                throw new Error('an empty folder must not list itself or describe the entire archive as empty');
+            }
+            folders.host.querySelector('.zipper-crumb[data-dir=""]').click();
         }
-        folders.host.querySelector('.zipper-crumb[data-dir=""]').click();
-        rows()[1].dispatchEvent(new MouseEvent('dblclick'));
+        rows()[2].dispatchEvent(new MouseEvent('dblclick'));
         if (rows().length !== 1 || !rows()[0].textContent.includes('file.txt')) {
             throw new Error('an implicit folder must list only its direct children');
         }
