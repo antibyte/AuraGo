@@ -35,7 +35,7 @@ func TestDesktopShellFileMenuEscapeBrowser(t *testing.T) {
 		}),
 	})
 	page.MustEval(`()=>auditTest.openApp('files')`)
-	page.MustElement(`.file-manager [data-action="view-list"]`).MustClick()
+	page.MustWait(`()=>document.querySelectorAll('.file-manager .fm-list-row').length===2`)
 	page.MustElement(`.file-manager [data-action="search-toggle"]`).MustClick()
 	page.MustElement(".file-manager .fm-search-input").MustInput("alpha")
 	const row = `.file-manager .fm-list-row[data-path="Documents/alpha.txt"]`
