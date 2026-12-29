@@ -2390,14 +2390,22 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 return draft;
             }
             function updateTestControls() {
+                const budgetBlocked = !budgetTrackingEnabled();
                 ['prov-test-metadata', 'prov-test-generation'].forEach(id => {
                     const button = document.getElementById(id);
                     if (button && button.dataset.configActionBusy !== 'true') {
-                        button.disabled = !testsUseDraft() || (id === 'prov-test-generation' && !budgetTrackingEnabled());
+                        button.disabled = !testsUseDraft() || (id === 'prov-test-generation' && budgetBlocked);
                     }
                 });
                 const budgetHint = document.getElementById('prov-generation-budget-hint');
-                if (budgetHint) setHidden(budgetHint, budgetTrackingEnabled());
+                const generation = document.getElementById('prov-test-generation');
+                if (!budgetHint || !generation) return;
+                setHidden(budgetHint, !budgetBlocked);
+                const descriptions = new Set((generation.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+                if (budgetBlocked) descriptions.add(budgetHint.id);
+                else descriptions.delete(budgetHint.id);
+                if (descriptions.size) generation.setAttribute('aria-describedby', [...descriptions].join(' '));
+                else generation.removeAttribute('aria-describedby');
             }
             function handleProviderDraftChange() {
                 providerDraftVersion++;

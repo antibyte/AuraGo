@@ -171,6 +171,20 @@ func TestProviderDiagnosticsNamedFailuresAndBudgetAdmissionBrowser(t *testing.T)
 	waitForJSBool(t, page, `()=>!!document.getElementById('prov-test-metadata')`)
 	page.MustElement(`[data-prov-tab="diagnostics"]`).MustClick()
 	waitForJSBool(t, page, `()=>document.getElementById('prov-test-generation').disabled&& !document.getElementById('prov-test-metadata').disabled && !document.getElementById('prov-generation-budget-hint').classList.contains('is-hidden')`)
+	verifyBudgetDescription := func(blocked bool) {
+		t.Helper()
+		if !page.MustEval(`blocked=>{
+ const hint=document.getElementById('prov-generation-budget-hint');
+ const ids=id=>(document.getElementById(id).getAttribute('aria-describedby')||'').split(/\s+/);
+ const generation=ids('prov-test-generation');
+ return generation.includes('prov-test-generation-reason') &&
+  generation.filter(id=>id===hint.id).length===(blocked?1:0) &&
+  !ids('prov-test-metadata').includes(hint.id) && (!blocked||/budget/i.test(hint.innerText));
+}`, blocked).Bool() {
+			t.Fatalf("model test must expose the budget hint only while blocked and keep other descriptions (blocked=%t)", blocked)
+		}
+	}
+	verifyBudgetDescription(true)
 	if !page.MustEval(`()=>{const link=document.getElementById('prov-generation-budget-link');return link?.href.endsWith('/config#budget')&&link.target==='_blank'}`).Bool() {
 		t.Fatal("budget blocker did not point to the budget setting separately")
 	}
@@ -213,6 +227,7 @@ func TestProviderDiagnosticsNamedFailuresAndBudgetAdmissionBrowser(t *testing.T)
 	}
 	page.MustEval(`()=>window.AuraConfigState.markSaved('budget.enabled',true)`)
 	waitForJSBool(t, page, `()=>!document.getElementById('prov-test-generation').disabled&&document.getElementById('prov-generation-budget-hint').classList.contains('is-hidden')`)
+	verifyBudgetDescription(false)
 	page.MustEval(`()=>{window.providerFixture.nextCode='gateway_auth_failed';document.getElementById('prov-test-generation').click();}`)
 	waitForJSBool(t, page, `()=>window.providerFixture.tests.length===4&&document.getElementById('prov-test-generation').dataset.configActionBusy==='false'&&document.getElementById('prov-diagnostics-help')&&!document.getElementById('prov-diagnostics-help').classList.contains('is-hidden')`)
 	if !page.MustEval(`()=>{const result=document.getElementById('prov-test-result');return result.dataset.state==='error'&&result.textContent.toLowerCase().includes('credentials')&&!result.textContent.includes('gateway_auth_failed')&&!result.textContent.includes('private-upstream-fixture-message')&&window.providerFixture.tests[3].probe_kind==='generation'}`).Bool() {
@@ -230,6 +245,7 @@ func TestProviderDiagnosticsNamedFailuresAndBudgetAdmissionBrowser(t *testing.T)
 	}
 	page.MustEval(`()=>window.AuraConfigState.markSaved('budget.enabled',false)`)
 	waitForJSBool(t, page, `()=>document.getElementById('prov-test-generation').disabled&&!document.getElementById('prov-test-metadata').disabled&&!document.getElementById('prov-generation-budget-hint').classList.contains('is-hidden')`)
+	verifyBudgetDescription(true)
 	page.MustEval(`()=>document.getElementById('prov-test-generation').click()`)
 	if page.MustEval(`()=>window.providerFixture.tests.length`).Int() != 6 {
 		t.Fatal("model test ignored the disabled-budget UI guard")
