@@ -1423,8 +1423,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   above the taskbar. App content keeps its own scrollports; narrow layouts retain
   horizontal workspace scrolling.
 - On viewport resize, recompute maximized window workspace bounds and reachable inline minimums
-  without changing stored restore geometry; normal desktop minimums return on a wider workspace.
-  Verify `TestDesktopMaximizedWindowFollowsViewportResizeBrowser`.
+  without changing stored restore geometry. When the user restores the window in a smaller
+  workspace, clamp that geometry to the current bounds so its controls stay reachable; normal
+  desktop minimums return on a wider workspace. Verify `TestDesktopMaximizedWindowFollowsViewportResizeBrowser`
+  and `TestDesktopMaximizedWindowRestoreClampsToCurrentViewportBrowser`.
 - The start menu is categorized: `AppManifest.Category` (set for every builtin
   and copied from `CatalogEntry.Category` for Store apps,
   `desktop.DesktopAppCategories()` in display order; only apps without a known
