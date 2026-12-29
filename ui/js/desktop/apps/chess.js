@@ -628,6 +628,7 @@
 
     function undoMove(state) {
         if (!state.game || state.busy || state.game.history().length === 0 || state.reviewActive) return;
+        const undoHadFocus = document.activeElement === state.refs.undo;
         state.endToken++;
         state.searchToken++;
         window.ChessCoach?.onRewind(state);
@@ -647,6 +648,12 @@
         updateAll(state);
         updateLastMoveMarkers(state);
         updateCheckMarkers(state);
+        if (undoHadFocus && state.refs.undo.disabled && !state.squareKeys?.focusCurrent()) {
+            const fallback = state.refs.newGame;
+            if (fallback?.isConnected && fallback.getClientRects().length > 0 && window.getComputedStyle(fallback).visibility === 'visible') {
+                fallback.focus({ preventScroll: true });
+            }
+        }
     }
 
     function flipBoard(state) {

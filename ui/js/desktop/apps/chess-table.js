@@ -220,6 +220,14 @@
       board.querySelector('[data-square="' + square + '"]')?.focus({ preventScroll: true });
     }
 
+    function focusCurrent() {
+      if (state.refs.board.hidden || !state.refs.board.isConnected) return false;
+      const cell = board.querySelector('[data-square="' + cursor + '"]');
+      if (!cell || !cell.isConnected || cell.getClientRects().length === 0 || getComputedStyle(cell).visibility !== 'visible') return false;
+      focusCell(cursor);
+      return document.activeElement === cell;
+    }
+
     board.addEventListener('focusin', event => {
       if (!event.target.matches(selector)) return;
       board.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1');
@@ -266,7 +274,7 @@
     });
     observer.observe(board, { childList: true });
     sync();
-    return { sync, dispose: () => observer.disconnect() };
+    return { sync, focusCurrent, dispose: () => observer.disconnect() };
   }
 
   window.ChessTable = { mount, update, bindSquares };
