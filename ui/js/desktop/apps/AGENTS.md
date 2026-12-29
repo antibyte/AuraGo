@@ -7888,8 +7888,9 @@ Verification (System World):
   local rename, refresh that directory in every matching view without resetting
   another pane or replacing the search field in use. Only return focus to the
   renamed row if its editor still owns keyboard focus when the listing arrives.
-  Keep a post-PATCH metadata read failure
-  separate from a failed rename PATCH. Confirm the rename, suggest reloading
+  Distinguish a failed metadata read after a successful rename from a failed
+  PATCH. Clear the pending editor in its own pane even after a pane switch.
+  Confirm the rename, suggest reloading
   the directory and keep raw response text out of the notice. Do not retry
   the rename or take focus from another window.
   Verify `TestFileManagerWindowAsyncAndRenameBrowser`,

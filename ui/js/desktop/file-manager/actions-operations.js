@@ -101,9 +101,9 @@
         } catch {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
-                if (activeFileArea()?.contains(input)) {
+                if (instance.host.contains(input)) {
                     const focused = document.activeElement === input;
-                    renderFileContent(instance.activePane, true);
+                    renderFileContent(input.closest('.fm-pane')?.dataset.pane || instance.activePane, true);
                     if (focused) instance.host.querySelector('.file-manager')?.focus({ preventScroll: true });
                 }
                 showNotification({ type: 'error', message: t('desktop.fm.rename_refresh_failed') });

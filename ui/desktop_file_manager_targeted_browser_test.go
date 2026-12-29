@@ -821,6 +821,8 @@ const until=async predicate=>{const end=Date.now()+5000;while(Date.now()<end){if
 const key=(target,value)=>target.dispatchEvent(new KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
 await until(()=>root('one')?.querySelector('[data-path="Documents/alpha.txt"]')&&root('two')?.querySelector('[data-path="Documents/beta.xlsx"]'));
 const beforeReads=fmTest.calls.length;
+const receipts=[];
+window.AuraDesktopFileHistory={record:entry=>receipts.push({path:entry.path,reads:fmTest.calls.length})};
 fmTest.renamePatch=true;fmTest.holdPatch=true;fmTest.failNextReadPath='Documents';
 const source=root('one').querySelector('[data-path="Documents/alpha.txt"]');source.focus();key(source,'F2');
 const input=root('one').querySelector('[data-rename-input]');if(!input)throw Error('inline rename did not open');
@@ -833,6 +835,7 @@ if(document.activeElement!==focusTarget)throw Error('focus did not move to the o
 fmTest.pendingPatches.shift()();
 await until(()=>fmTest.notifications.length===1&&root('two')?.querySelector('[data-path="Documents/renamed-alpha.txt"]'));
 if(fmTest.moves.length!==1)throw Error('metadata GET failure retried the successful rename PATCH');
+if(receipts.length!==1||receipts[0].reads!==beforeReads||receipts[0].path!=='Documents/renamed-alpha.txt')throw Error('committed rename was not recorded before refreshing');
 if(fmTest.calls.length!==beforeReads+2)throw Error('successful PATCH did not perform one metadata read per matching window');
 if(fmTest.notifications[0]?.message!==window.t('desktop.fm.rename_refresh_failed',{}))throw Error('a failed directory refresh must confirm the successful rename without exposing a raw server error');
 if(document.activeElement!==focusTarget)throw Error('metadata refresh or its error handling took focus from the other window');
@@ -862,6 +865,27 @@ if(fmTest.notifications[2]?.message!==window.t('desktop.fm.rename_refresh_failed
 if(fmTest.moves.length!==patchesBeforeFailure+2||fmTest.calls.length!==readsBeforePatchFailure+2)throw Error('focused rename must write once and update both open windows');
 if(!root('two').querySelector('[data-path="Documents/second.xlsx"]'))throw Error('focused rename left the other window stale');
 if(root('one').querySelector('[data-rename-input]')||!root('one').contains(document.activeElement))throw Error('failed directory refresh left a stale editor or lost keyboard focus');
+if(receipts.length!==2||receipts[1].path!=='Documents/second.xlsx'||receipts[1].reads!==readsBeforePatchFailure)throw Error('failed PATCH entered history or focused rename lost its receipt');
+
+const click=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));element.click();};
+click(root('one').querySelector('[data-action="toggle-split"]'));
+const pane=side=>root('one').querySelector('.fm-pane[data-pane="'+side+'"]');
+await until(()=>pane('left')?.querySelector('[data-path="Documents/zitem-00.txt"]')&&pane('right')?.querySelector('[data-path="Documents/alpha.txt"]'));
+click(pane('left'));
+fmTest.holdPatch=true;fmTest.renamePatch=true;fmTest.failNextReadPath='Documents';
+const left=pane('left').querySelector('[data-path="Documents/zitem-00.txt"]');
+left.focus();key(left,'F2');
+const editor=pane('left').querySelector('[data-rename-input]');
+editor.value='renamed-zero.txt';key(editor,'Enter');
+await until(()=>fmTest.pendingPatches.length===1);
+const right=pane('right').querySelector('[data-path="Documents/alpha.txt"]');
+click(right);right.focus();
+if(!pane('right').classList.contains('active')||document.activeElement!==right||!editor.isConnected)throw Error('did not switch panes with a pending rename');
+fmTest.pendingPatches.shift()();
+await until(()=>fmTest.notifications.length===4);
+if(editor.isConnected||pane('left').querySelector('[data-rename-input]'))throw Error('metadata error left an inactive rename editor after switching panes');
+if(document.activeElement!==right||!right.isConnected||!pane('right').classList.contains('active'))throw Error('metadata error replaced or focused the unrelated pane');
+if(fmTest.moves.length!==4||receipts.length!==3||receipts[2].path!=='Documents/renamed-zero.txt')throw Error('pane switch lost or repeated a committed rename');
 if(__errors.length)throw Error(__errors.join('\n'));
 }`)
 }
