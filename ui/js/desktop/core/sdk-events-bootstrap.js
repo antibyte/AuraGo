@@ -206,9 +206,15 @@
             case 'dialog:save-file':
                 requirePermission(client, ['files:write', 'filesystem:write']);
                 guard(); { const result = await saveDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'save')); guard(); return result; }
-            case 'dialog:import-files':
+            case 'dialog:import-files': {
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import')); guard(); return result; }
+                guard();
+                const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import'));
+                guard();
+                // Native windows refresh partial imports. Embedded apps keep the cancellation contract.
+                if (result.canceled) return result.error ? { canceled: true, error: result.error } : { canceled: true };
+                return result;
+            }
             case 'dialog:export-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
                 guard(); { const result = await exportWorkspaceFile(payload || {}); guard(); return result; }

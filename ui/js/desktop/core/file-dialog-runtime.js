@@ -598,7 +598,7 @@
                 if (options.signal) options.signal.removeEventListener('abort', onAbort);
                 input.remove();
                 if (uploaded.length && typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
-                if (checkDirectory && result.canceled && uploaded.length) result.files = uploaded;
+                if (result.canceled && uploaded.length) result.files = uploaded;
                 resolve(result);
             };
             const onAbort = () => finish({ canceled: true });

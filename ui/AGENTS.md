@@ -351,6 +351,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Refresh the captured directory after a partial import, including fallback XHR.
   Host drops onto the desktop require the existing Desktop folder.
   Keep an explicit empty workspace root distinct from the default import path.
+  Canceled SDK imports return cancellation and any error. Keep partial file lists in native windows.
   File Manager writes into selected folders send `X-AuraGo-Require-Directory: 1`
   so the service rechecks the directory when the data arrives.
   Keep the preview in sync with the visible selection, including clicks, filters

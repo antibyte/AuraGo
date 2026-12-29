@@ -768,8 +768,8 @@
         async function addMusic() {
             if (!canImport) return;
             const result = await context.importFilesFromHost({ path: LIBRARY_FOLDER, multiple: true, accept: 'audio/*,.flac,.opus,.ogg,.m4a,.lrc' }).catch(() => ({ failed: true }));
-            if (state.disposed || !result || result.canceled) return;
-            if (result.failed) say(tr('save_failed'), true); else await lib.scan();
+            if (state.disposed || !result || (result.canceled && !result.files?.length)) return;
+            if (result.failed) say(tr('save_failed'), true); else await lib.scan({ afterImport: true });
         }
 
         function updateMenus() {

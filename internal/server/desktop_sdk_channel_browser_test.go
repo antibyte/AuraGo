@@ -47,7 +47,7 @@ func TestDesktopSDKChannelUsesProductionLifecycleAndActions(t *testing.T) {
 	for _, item := range []struct{ source, name string }{
 		{qc, "nextSDKChannelChallenge"}, {qc, "revokeSDKFrameClient"}, {qc, "sdkFrameClient"}, {qc, "beginSDKChannelHandshake"},
 		{qc, "findSDKFrame"}, {qc, "isCurrentSDKClient"}, {qc, "handleSDKChannelHandshake"}, {qc, "sendSDKResponse"}, {qc, "postSDKMenuAction"},
-		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {shell, "sdkContextMenuPoint"}, {core, "runSDKAction"},
+		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {shell, "sdkContextMenuPoint"}, {core, "sdkFileDialogOptions"}, {core, "runSDKAction"},
 	} {
 		production.WriteString(extractBrowserTestFunction(t, item.source, item.name))
 		production.WriteByte('\n')
@@ -116,6 +116,12 @@ channel.port1.postMessage({type:'aurago.desktop.request',id:'forged',action:'des
 	if !page.MustEval(`()=>window.sdkTest.reports.one?.kind==='workflow'&&window.sdkTest.reports.one.firstVersion==='"v2"'&&window.sdkTest.reports.one.secondVersion==='"v3"'&&window.sdkTest.reports.two?.kind==='workflow-error'&&window.sdkTest.reports.two.status===412`).Bool() {
 		t.Fatalf("production SDK action handler must retain updated per-frame versions and reject a stale sibling: %s", page.MustEval(`()=>JSON.stringify(window.sdkTest)`).Str())
 	}
+	if !page.MustEval(`async()=>{
+        const result=await runSDKAction(sdkFrameClients.get(sdkTest.frames.one),'dialog:import-files',{});
+        return result.canceled && result.error==='partial import' && !('files' in result) && !('paths' in result);
+    }`).Bool() {
+		t.Fatal("canceled SDK import exposed partial file paths")
+	}
 	page.MustEval(`()=>{window.sdkTest.expectedCalls=window.sdkTest.apiCalls;window.sdkTest.permissions=[];window.sdkTest.frames.one.contentWindow.postMessage('test-permission-revocation','*');}`)
 	page.MustEval(`async()=>{const end=Date.now()+3000;while(Date.now()<end&&window.sdkTest.permissionCheck?.kind!=='permission-check')await new Promise(r=>setTimeout(r,10));}`)
 	if !page.MustEval(`()=>window.sdkTest.permissionCheck?.ok===false&&window.sdkTest.apiCalls===window.sdkTest.expectedCalls`).Bool() {
@@ -152,7 +158,7 @@ const sdkTest={frames:{},reports:{},actions:{one:[],two:[]},apiCalls:0,rejected:
 window.addEventListener('message',event=>{const msg=event.data||{};if(msg.type==='app-report'){if(msg.kind==='menu')sdkTest.actions[msg.id].push(msg.actionId);else if(msg.kind==='permission-check')sdkTest.permissionCheck=msg;else sdkTest.reports[msg.id]=msg;return;}if(msg.type==='aurago.desktop.channel.handshake')setTimeout(()=>{const client=sdkFrameClients.get(findSDKFrame(event.source));if(!client?.port)sdkTest.rejected++;},0);});
 function t(key){return key;}function sdkBootstrap(){return {};}function settingValue(){return '';}function cssSel(value){return CSS.escape(String(value));}
 function resizeWidgetToContent(){}function reloadWidgetFrame(){return Promise.resolve(true);}function setWindowMenus(){}function clearWindowMenus(){}function showContextMenu(){}function closeContextMenu(){}function reportShellMenus(){}function showDesktopNotification(){}function openApp(){}
-function openDesktopFileDialog(){return Promise.resolve({canceled:true});}function saveDesktopFileDialog(){return Promise.resolve({canceled:true});}function importHostFiles(){return Promise.resolve({canceled:true});}function exportWorkspaceFile(){return Promise.resolve({});}function loadBootstrap(){return Promise.resolve();}
+function openDesktopFileDialog(){return Promise.resolve({canceled:true});}function saveDesktopFileDialog(){return Promise.resolve({canceled:true});}function importHostFiles(){return Promise.resolve({canceled:true,error:'partial import',files:[{path:'Music/first.wav'}],paths:['Music/first.wav']});}function exportWorkspaceFile(){return Promise.resolve({});}function loadBootstrap(){return Promise.resolve();}
 async function api(url,options={}){const parsed=new URL(url,location.origin);sdkTest.apiCalls++;if(options.signal?.aborted)throw new DOMException('Aborted','AbortError');
 if(parsed.pathname==='/api/desktop/file'&&(!options.method||options.method==='GET')){return await new Promise(resolve=>{sdkTest.readWaiters.push(()=>resolve({path:parsed.searchParams.get('path'),content:'body',version:sdkTest.latest}));if(sdkTest.readWaiters.length===2)sdkTest.readWaiters.splice(0).forEach(done=>done());});}
 if(parsed.pathname==='/api/desktop/file'&&options.method==='PUT'){const headers=new Headers(options.headers||{});if(headers.get('If-Match')!==sdkTest.latest){const error=new Error('file_conflict');error.status=412;throw error;}sdkTest.latest='"v'+(Number(sdkTest.latest.replace(/\D/g,''))+1)+'"';return {path:JSON.parse(options.body).path,version:sdkTest.latest};}
