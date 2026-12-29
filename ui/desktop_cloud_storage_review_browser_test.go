@@ -117,6 +117,51 @@ release();await wait(()=>!document.querySelector('[data-storage-cancel]'),'trans
 if(document.activeElement!==right||!right.isConnected||Math.abs(main.scrollTop-offset)>1||search.value!=='row-')throw Error('background transfer reset local focus, rows or offset');
 pane('left').querySelector('[data-path]').focus();
 await wait(()=>pane('left').querySelector('[data-path="'+target+'"]')&&!remote(),'stale remote source after rename');`,
+		"split_rename_preserves_other_cloud_mount": `
+const beforeFetch=fetch,dir='Folder',target='taken (1).txt';
+const listing=(names,path)=>new Response(JSON.stringify({files:names.map(name=>({name,path:path+name,type:'file',size:3}))}),{headers:{'Content-Type':'application/json'}});
+const locationCalls=(provider,mount,path)=>test.calls.filter(value=>{const u=new URL(value,location.origin);return u.pathname==='/api/desktop/storage/files'&&u.searchParams.get('provider')===provider&&(u.searchParams.get('mount_id')||'')===mount&&u.searchParams.get('path')===path;}).length;
+let release,committed=false;
+window.fetch=async(url,options)=>{
+ const u=new URL(url,location.origin),answer=await beforeFetch(url,options);
+ if(u.pathname==='/api/desktop/storage/files'&&u.searchParams.get('provider')==='koofr'&&u.searchParams.get('mount_id')==='shared'&&u.searchParams.get('path')===dir){
+  return listing(['same.txt',...Array.from({length:64},(_,i)=>'row-'+i+'.txt')],dir+'/');
+ }
+ if(u.pathname==='/api/desktop/storage/files'&&u.searchParams.get('provider')==='webdav'&&u.searchParams.get('path')===dir&&committed){
+  return listing(['taken.txt',target],dir+'/');
+ }
+ if(u.pathname==='/api/desktop/storage/transfer'&&answer.ok){await new Promise(resolve=>{release=resolve;});committed=true;}
+ return answer;
+};
+click('[data-action="toggle-split"]');
+const pane=side=>root().querySelector('.fm-pane[data-pane="'+side+'"]');
+const activate=side=>pane(side).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+const source=()=>pane('left').querySelector('[data-path="Folder/same.txt"]');
+const item=()=>pane('right').querySelector('[data-path="Folder/row-63.txt"]');
+activate('left');click('[data-storage-provider="webdav"]');
+await wait(()=>test.pathChanges.one?.provider==='webdav','WebDAV source pane');
+FileManager.navigateTo('one',{provider:'webdav',path:dir});await wait(source,'WebDAV source folder');
+activate('right');click('[data-storage-group]');
+await wait(()=>root().querySelector('[data-storage-mount="shared"]'),'Koofr mounts');
+click('[data-storage-mount="shared"]');await wait(()=>test.pathChanges.one?.mount_id==='shared','Koofr mount');
+FileManager.navigateTo('one',{provider:'koofr',mount_id:'shared',path:dir});await wait(item,'same-path cloud pane');
+if(pane('left').querySelector('.fm-pane-path').textContent.trim()!==pane('right').querySelector('.fm-pane-path').textContent.trim())throw Error('cloud panes do not share the visible path name');
+const key=(el,key)=>el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+source().focus();key(source(),'F2');const input=root().querySelector('[data-rename-input]');input.value='taken.txt';
+test.conflictNext=true;key(input,'Enter');await wait(()=>release,'held WebDAV rename');
+if(test.transfers.length!==2||test.transfers[1].location.provider!=='webdav')throw Error('missing delayed WebDAV conflict rename');
+item().focus();click('[data-action="search-toggle"]');
+const search=root().querySelector('.fm-search-input');search.value='row-';search.dispatchEvent(new Event('input',{bubbles:true}));
+await wait(()=>item()&&pane('right').querySelectorAll('[data-path^="Folder/row-"]').length===64,'filtered Koofr rows');
+const right=item(),main=right.closest('[data-fm-main]');right.focus();main.scrollTop=main.scrollHeight;const offset=main.scrollTop;
+if(!offset||document.activeElement!==right||search.value!=='row-')throw Error('failed Koofr pane focus/filter/scroll setup');
+const mountCallsBefore=locationCalls('koofr','shared',dir);release();
+await wait(()=>!document.querySelector('[data-storage-cancel]'),'late rename completion');
+if(locationCalls('koofr','shared',dir)!==mountCallsBefore)throw Error('late WebDAV rename reloaded the other Koofr mount');
+if(document.activeElement!==right||!right.isConnected||Math.abs(main.scrollTop-offset)>1||search.value!=='row-'||pane('right').querySelectorAll('[data-path^="Folder/row-"]').length!==64)throw Error('late rename changed Koofr focus, scroll or filter');
+const webdavCallsBefore=locationCalls('webdav','',dir);pane('left').querySelector('[data-path]').focus();
+await wait(()=>pane('left').querySelector('[data-path="Folder/'+target+'"]')&&!source(),'WebDAV pane did not reload on return');
+if(locationCalls('webdav','',dir)<=webdavCallsBefore)throw Error('returning to WebDAV did not request a fresh listing');`,
 		"split_local_metadata_preserves_cloud": `
 const beforeFetch=fetch,failures=[];
 let rev=1;
