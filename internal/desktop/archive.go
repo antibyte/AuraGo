@@ -3,6 +3,7 @@ package desktop
 import (
 	"archive/zip"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -164,17 +165,36 @@ func readZipEntry(readerAt io.ReaderAt, size int64, normalized string, maxBytes 
 	if int64(len(data)) > maxBytes {
 		return ArchiveEntry{}, ErrArchiveEntryTooLarge
 	}
-	modTime := file.Modified
-	if modTime.IsZero() {
-		modTime = file.FileInfo().ModTime()
-	}
 	return ArchiveEntry{
 		Name:     path.Base(normalized),
 		Size:     int64(len(data)),
-		ModTime:  modTime,
+		ModTime:  zipEntryModTime(file),
 		MIMEType: MIMETypeForName(normalized),
 		Data:     data,
 	}, nil
+}
+
+func zipEntryModTime(file *zip.File) time.Time {
+	// An empty DOS date decodes as 30 November 1979. Only that ambiguous
+	// value needs a check for a timestamp supplied in an extra field.
+	if file.ModifiedDate != 0 || file.ModifiedTime != 0 || !file.Modified.Equal(time.Date(1980, 0, 0, 0, 0, 0, 0, time.UTC)) {
+		return file.Modified
+	}
+	for extra := file.Extra; len(extra) >= 4; {
+		tag := binary.LittleEndian.Uint16(extra)
+		size := int(binary.LittleEndian.Uint16(extra[2:]))
+		extra = extra[4:]
+		if size > len(extra) {
+			break
+		}
+		// Extended timestamp, Unix/Info-ZIP and NTFS, as recognized by archive/zip.
+		if (tag == 0x5455 && size >= 5 && extra[0]&1 != 0) ||
+			((tag == 0x000d || tag == 0x5855) && size >= 8) || (tag == 0x000a && size >= 32) {
+			return file.Modified
+		}
+		extra = extra[size:]
+	}
+	return time.Time{}
 }
 
 func findZipFile(files []*zip.File, want string) (*zip.File, error) {

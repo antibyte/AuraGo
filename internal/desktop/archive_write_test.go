@@ -4,11 +4,82 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
+
+func TestArchiveZipExtendedTimeWithoutDOSDate(t *testing.T) {
+	// This real date equals the value archive/zip derives from an empty DOS header.
+	stamp := time.Date(1979, time.November, 30, 0, 0, 0, 0, time.UTC)
+	var data bytes.Buffer
+	zw := zip.NewWriter(&data)
+	other := []byte{0xaa, 0xbb, 1, 0, 1}
+	extra := append(other, 0x55, 0x54, 5, 0, 1)
+	extra = binary.LittleEndian.AppendUint32(extra, uint32(stamp.Unix()))
+	for _, h := range []zip.FileHeader{{Name: "undated.txt", Extra: other}, {Name: "dated.txt", Extra: extra}} {
+		if _, err := zw.CreateHeader(&h); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	list, err := listZip(bytes.NewReader(data.Bytes()), int64(data.Len()))
+	if err != nil || len(list.Entries) != 2 || !list.Entries[0].ModTime.IsZero() || !list.Entries[1].ModTime.Equal(stamp) {
+		t.Fatalf("ZIP timestamps = %+v, %v", list.Entries, err)
+	}
+}
+
+func TestArchiveZipDatesDoNotWrap(t *testing.T) {
+	for _, sec := range []int64{-1, 0, 1<<32 - 1, 1 << 32} {
+		stamp := time.Unix(sec, 0).UTC()
+		data, err := encodeZip([]archiveSourceFile{{name: "notes.txt", modified: stamp}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := listZip(bytes.NewReader(data), int64(len(data)))
+		if err != nil || len(list.Entries) != 1 {
+			t.Fatalf("list ZIP: %+v, %v", list, err)
+		}
+		want := stamp
+		if sec < 0 || sec >= 1<<32 {
+			want = time.Time{}
+		}
+		if got := list.Entries[0].ModTime; !got.Equal(want) {
+			t.Errorf("ZIP timestamp %d: got %v, want %v", sec, got, want)
+		}
+	}
+}
+
+func TestArchivePreservesSourceModificationTime(t *testing.T) {
+	svc := testService(t)
+	ctx := t.Context()
+	name := "notes.txt"
+	if err := svc.WriteFileBytes(ctx, name, []byte("one"), SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	stamp := time.Date(2022, 8, 7, 6, 5, 3, 0, time.UTC)
+	if err := os.Chtimes(filepath.Join(svc.Config().WorkspaceDir, name), stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	for _, dest := range []string{"notes.zip", "notes.tar.gz"} {
+		if err := svc.CreateArchive(ctx, []string{name}, dest, SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		list, err := svc.ListArchive(ctx, dest)
+		if err != nil || len(list.Entries) != 1 || !list.Entries[0].ModTime.Equal(stamp) {
+			t.Errorf("listing %s must preserve %v: %+v, %v", dest, stamp, list.Entries, err)
+		}
+		item, err := svc.ReadArchiveEntry(ctx, dest, name)
+		if err != nil || !item.ModTime.Equal(stamp) {
+			t.Errorf("preview %s modification time = %v, want %v: %v", dest, item.ModTime, stamp, err)
+		}
+	}
+}
 
 func TestArchiveExistingFileRejectsAllEntries(t *testing.T) {
 	svc := testService(t)

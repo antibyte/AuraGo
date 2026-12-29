@@ -117,6 +117,9 @@ Existing SDK v1 context and clipboard behavior remains available to valid apps, 
   A 412 response without a version permits only a new name or cancellation,
   including when the destination is one of the files being packed. Success
   returns `path`, including the chosen suffix when keeping a copy.
+- Created ZIP and TAR entries use the source modification time. ZIP times
+  outside the unsigned 32-bit Unix range are omitted. An undated ZIP entry
+  has an empty `mod_time` in listings and no preview `Last-Modified` header.
 - POST `/api/desktop/extract` accepts `path` and `dest`. Existing directories
   may be reused. An occupied file target returns 409
   (`archive_destination_exists`). Choose another folder. Under the workspace

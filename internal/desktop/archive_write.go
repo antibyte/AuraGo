@@ -154,6 +154,7 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 				return err
 			}
 			data, readErr := io.ReadAll(io.LimitReader(stream, remaining+1))
+			opened, statErr := stream.Stat()
 			closeErr := stream.Close()
 			if readErr != nil {
 				return readErr
@@ -164,8 +165,14 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if int64(len(data)) > remaining {
 				return fmt.Errorf("archive exceeds limits")
 			}
+			if statErr != nil {
+				return statErr
+			}
+			if !os.SameFile(info, opened) || opened.Size() != int64(len(data)) || !opened.ModTime().Equal(info.ModTime()) {
+				return fmt.Errorf("archive source changed")
+			}
 			remaining -= int64(len(data))
-			files = append(files, archiveSourceFile{name: archiveName, data: data})
+			files = append(files, archiveSourceFile{name: archiveName, data: data, modified: opened.ModTime().UTC()})
 			return nil
 		})
 		if err != nil {

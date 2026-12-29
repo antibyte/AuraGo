@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,8 +20,9 @@ import (
 )
 
 type archiveSourceFile struct {
-	name string
-	data []byte
+	name     string
+	data     []byte
+	modified time.Time
 }
 
 type archiveMember struct {
@@ -38,7 +40,12 @@ func encodeZip(files []archiveSourceFile) ([]byte, error) {
 	var buf bytes.Buffer
 	writer := zip.NewWriter(&buf)
 	for _, file := range files {
-		output, err := writer.Create(file.name)
+		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate}
+		// archive/zip stores the extended timestamp as unsigned Unix seconds.
+		if seconds := file.modified.Unix(); seconds >= 0 && seconds <= math.MaxUint32 {
+			header.Modified = file.modified
+		}
+		output, err := writer.CreateHeader(header)
 		if err != nil {
 			return nil, err
 		}
@@ -64,7 +71,7 @@ func encodeTar(files []archiveSourceFile, kind archiveKind) ([]byte, error) {
 			Name:     file.name,
 			Mode:     0o644,
 			Size:     int64(len(file.data)),
-			ModTime:  time.Unix(0, 0).UTC(),
+			ModTime:  file.modified,
 			Format:   tar.FormatPAX,
 			Typeflag: tar.TypeReg,
 		}

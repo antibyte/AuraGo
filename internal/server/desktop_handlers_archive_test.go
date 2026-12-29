@@ -125,6 +125,14 @@ func TestDesktopArchiveEntryStreamsPreviewableFile(t *testing.T) {
 	if ct := resp.Header().Get("Content-Type"); ct == "" {
 		t.Fatal("missing Content-Type")
 	}
+	if got := resp.Header().Get("Last-Modified"); got != "" {
+		t.Errorf("undated entry acquired a date: %q", got)
+	}
+	list := httptest.NewRecorder()
+	handleDesktopArchiveList(s).ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/api/desktop/archive/list?path=Documents/preview.zip", nil))
+	if list.Code != http.StatusOK || !bytes.Contains(list.Body.Bytes(), []byte(`"mod_time":""`)) {
+		t.Errorf("undated entry in listing: %d %s", list.Code, list.Body)
+	}
 }
 
 func TestDesktopArchiveEntryRejectsTraversalAndExecutables(t *testing.T) {
