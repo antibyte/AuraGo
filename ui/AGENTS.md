@@ -431,6 +431,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
   Consume the initial Escape and its repeats until keyup, including during the closing animation.
   `TestDesktopShellFileMenuEscapeBrowser` checks that the active filter, selection and row focus survive.
+- Escape in the Start menu returns focus to a visible launcher. The dock hides the classic start button,
+  so use the menu bar or dock launcher there. A hidden search field must never receive the next key.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

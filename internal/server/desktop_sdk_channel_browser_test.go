@@ -41,12 +41,13 @@ func TestDesktopSDKChannelUsesProductionLifecycleAndActions(t *testing.T) {
 	}
 	qc := readSource("../../ui/js/desktop/apps/quickconnect-launchpad-chat.js")
 	core := readSource("../../ui/js/desktop/core/sdk-events-bootstrap.js")
+	shell := readSource("../../ui/js/desktop/core/shell-chrome-runtime.js")
 	sdk := readSource("../../ui/js/desktop/aura-desktop-sdk.js")
 	var production strings.Builder
 	for _, item := range []struct{ source, name string }{
 		{qc, "nextSDKChannelChallenge"}, {qc, "revokeSDKFrameClient"}, {qc, "sdkFrameClient"}, {qc, "beginSDKChannelHandshake"},
 		{qc, "findSDKFrame"}, {qc, "isCurrentSDKClient"}, {qc, "handleSDKChannelHandshake"}, {qc, "sendSDKResponse"}, {qc, "postSDKMenuAction"},
-		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {core, "sdkContextMenuPoint"}, {core, "runSDKAction"},
+		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {shell, "sdkContextMenuPoint"}, {core, "runSDKAction"},
 	} {
 		production.WriteString(extractBrowserTestFunction(t, item.source, item.name))
 		production.WriteByte('\n')

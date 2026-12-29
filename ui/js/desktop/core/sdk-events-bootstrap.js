@@ -680,8 +680,10 @@
             if (event.key === 'Escape') {
                 event.preventDefault();
                 closeStartMenu();
-                const startButton = $('vd-start-button');
-                if (startButton) startButton.focus();
+                // The dock hides the classic button. Leaving focus in the closing search field swallows the next key.
+                const startButton = [$('vd-start-button'), document.querySelector('.vd-global-brand'), document.querySelector('[data-fruity-dock-orb]')]
+                    .find(button => button?.getClientRects().length);
+                startButton?.focus({ preventScroll: true });
                 return;
             }
             if (event.target.closest('.vd-start-session')) return;

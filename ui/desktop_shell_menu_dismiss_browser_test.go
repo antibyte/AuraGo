@@ -234,6 +234,9 @@ func TestDesktopShellMenuDismissBrowser(t *testing.T) {
 			open(name, menu.opener, menu.shown)
 			page.Keyboard.MustType(input.Escape)
 			expectClosed(name, menu.shown)
+			if menu.name == start.name && !page.MustEval(`()=>document.activeElement.matches('#vd-start-button, .vd-global-brand, [data-fruity-dock-orb]') && document.activeElement.getClientRects().length > 0`).Bool() {
+				t.Errorf("%s: focus did not return to a visible start button", name)
+			}
 			if got := escapes(name, sdkWindow); got != "" {
 				t.Errorf("%s: app saw %s", name, got)
 			}
