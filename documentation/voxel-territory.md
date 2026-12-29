@@ -15,6 +15,10 @@ Select **Multiplayer** to open the [dedicated game site](https://auragobot.de/pl
 
 Choose a unique name of 2–20 characters. Save the recovery code privately when it appears. To move to another browser or replace a lost browser key, select **Recover profile**, enter your name and code and save the new code. Recovery replaces the previous key and code. Only one connection can control a profile at a time. The server keeps multiplayer XP and ranks.
 
+If you already have a profile, **Back** or **Esc** takes you from recovery to team selection. Press it again to return to the main menu.
+
+Multiplayer bots have 5% more firearm spread than offline bots at the same difficulty. This includes mounted machine guns. Player accuracy and weapon damage stay the same.
+
 Choose a preferred team and class, then select **Deploy**. When play is full, you can follow your assigned team if a spectator seat is available. If those seats are taken too, your place in the queue is shown in the menu. A bot gives up its slot only when due to respawn. A medic can still revive it before then. If you choose **Spectate** to watch freely, use **Play next round** to request a place when the next round starts.
 
 Press **Enter** to write to active teammates, **Enter** again to send, or **Esc** to cancel. The match continues in menus. After a short interruption the game tries to reconnect automatically. Your character remains vulnerable while disconnected. Reload the page if a server update has changed the game version.

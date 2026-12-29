@@ -12,6 +12,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   host supplies `ctx.multiplayerServer`. Keep AuraGo sessions out of game requests.
   `online-menu.js` owns registration, recovery and team chat. `online-profile.js` holds
   the signing key in IndexedDB. Never log keys, tickets, recovery codes or messages.
+  Keep a single Back control for both clicks and Escape. From recovery with
+  an existing profile, return to team selection before the main menu.
   `online-connect.js` handles WebTransport and WebSocket fallback. `online-play.js` runs in
   the worker and owns reconnect, timing, input replay and seat changes. `online-state.js`
   rebuilds collision data and predicts local movement. `online-wire.js` specifies the
@@ -467,7 +469,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   outdoor airstrike bounce across both renderers, suppress it in reduced
   motion and reset the pool on replay, expiry or return to the menu.
   `district.js` and `landmarks.js` supply original procedural street furniture,
-  trade signs, distant ridges and site models. `rooftops.js` seats equipment
+  trade signs, distant ridges and site models. Keep every decorative ridge box
+  outside the perimeter walls in both detail levels, including at the corners.
+  `rooftops.js` seats equipment
   on intact roofs in the building's cuttable batch. Only chimney fittings
   belong on playable roofs. Keep the rooftop crossing and ladder exit clear.
   `outskirts.js` extends the scenery beyond the playable perimeter in the
@@ -810,8 +814,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   medic's bent posture in `rules.js` and `world.js` during treatment.
 - Give a human target a small advantage on Easy and Normal. Add 80/50 ms
   respectively to the bot's reaction on acquiring a new target and widen
-  its firearm spread by 6/3%. Keep Hard, bot duels, Spectate, player
-  accuracy, hit volumes and damage unchanged.
+  its firearm spread by 6/3%. Online only, multiply all bots' firearm spread
+  by 1.05, including mounted guns. Keep offline bot duels, offline Hard,
+  player accuracy, hit volumes and damage unchanged.
 - Schedule wounded voices in match time on a separate random stream. Muting,
   decoding, radio priority and observer position cannot affect bot decisions.
   An available enemy bot within 5 m may turn to the cue. Require personal

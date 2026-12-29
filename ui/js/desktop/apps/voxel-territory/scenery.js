@@ -3,7 +3,7 @@ import { applyFinish } from './surface-light.js';
 import { bulb, windowEmission } from './lamp-damage.js';
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
-import { frontage, verge, ridge } from './district.js';
+import { frontage, verge, ridges } from './district.js';
 import { roofDetail } from './rooftops.js';
 import { outskirts } from './outskirts.js';
 import { terrainBoxes } from './flight.js';
@@ -568,15 +568,8 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     trees.finish();
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
     outskirts(B, w.index, site);
-    const peaks = random(719 + w.index);
     const rock = terrainBoxes(w, B);
-    for (let i = 0; i < 64; i++) {
-        const angle = (i * Math.PI) / 32,
-            x = Math.cos(angle) * 88,
-            z = Math.sin(angle) * 70;
-        const h = (south ? 9 : 18) + peaks() * 18;
-        ridge(rock, w.index, x, z, h, 1747 + i * 1861 + w.index, !!field);
-    }
+    ridges(rock, w.index, !!field);
     for (let i = 0; i < 48; i++) {
         const x = rnd() * 126 - 63,
             z = i % 2 ? -42 : 42;
