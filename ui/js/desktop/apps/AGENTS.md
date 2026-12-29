@@ -7889,7 +7889,9 @@ Verification (System World):
   itself; the ruler follows the engine's page box, the document menu closes on
   Escape and an outside click, and the outline marks the active section.
   `writer.js` keeps the full active `.layout-line` inside `.writer-viewport`
-  after text input, keyboard navigation and window resizing.
+  after text input, keyboard navigation, window resizing and collapsed native
+  pointer clicks. A non-collapsed text selection must remain untouched, and a
+  newer manual scroll takes precedence over a pending reveal.
   Blank starter page setup must not mark the document dirty or autosave it;
   explicit Save creates the file, and imports still autosave their content.
   Verify startup, explicit Save, and the first edit/save/reopen of a saved blank
