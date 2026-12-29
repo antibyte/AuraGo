@@ -31,6 +31,12 @@
 
     function api(url, options) {
         if (isRemote() && url.startsWith('/api/desktop/') && !url.startsWith('/api/desktop/storage/')) return Promise.reject(new Error(t('desktop.fm.storage_preview')));
+        if (typeof options?.body === 'string' && ['POST', 'PUT', 'PATCH'].includes(options.method)) {
+            const headers = new Headers(options.headers);
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+            headers.set('X-AuraGo-Require-Directory', '1');
+            options = { ...options, headers };
+        }
         if (fm.callbacks && typeof fm.callbacks.api === 'function') {
             return fm.callbacks.api(url, options);
         }

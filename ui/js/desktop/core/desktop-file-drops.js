@@ -234,13 +234,13 @@
                 if (clipboard.mode === 'copy') {
                     await api('/api/desktop/copy', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ source_path: src, dest_path: newPath })
                     });
                 } else {
                     const result = await api('/api/desktop/file', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ old_path: src, new_path: newPath })
                     });
                     moves.push(result);

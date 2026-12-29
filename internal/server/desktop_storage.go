@@ -280,7 +280,7 @@ func handleDesktopStorage(s *Server) http.HandlerFunc {
 }
 
 func storageError(w http.ResponseWriter, err error) {
-	status := http.StatusBadRequest
+	status, message := desktopServiceErrorText(err)
 	if errors.Is(err, tools.ErrStorageReadOnly) || errors.Is(err, tools.ErrStorageAccessDenied) {
 		status = http.StatusForbidden
 	}
@@ -293,7 +293,7 @@ func storageError(w http.ResponseWriter, err error) {
 	if errors.Is(err, tools.ErrStorageConflict) {
 		status = http.StatusConflict
 	}
-	jsonError(w, err.Error(), status)
+	jsonError(w, message, status)
 }
 
 func storageFileEntry(f desktop.FileEntry) tools.StorageEntry {

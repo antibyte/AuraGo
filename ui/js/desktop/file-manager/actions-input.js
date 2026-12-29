@@ -926,7 +926,7 @@
         const ops = sharedFileOps();
         if (ops && typeof ops.paste === 'function') {
             await ops.paste(targetBase, {
-                shouldContinue: () => isLiveInstance(instance),
+                shouldContinue: () => !unavailableLocalDestination(instance, targetBase),
                 refreshActiveFileManager: false
             });
             if (!isLiveInstance(instance)) return;
@@ -957,7 +957,7 @@
         let changed = false;
         try {
             for (const srcPath of sourcePaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destination)) return;
                 count++;
                 const name = baseName(srcPath);
                 let destPath = joinPath(destination, name);

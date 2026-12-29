@@ -247,7 +247,10 @@
         if (isReadonly()) return;
         const importFilesFromHost = instance.callbacks && instance.callbacks.importFilesFromHost;
         if (!isRemote(instance) && typeof importFilesFromHost === 'function') {
-            const result = await importFilesFromHost({ path: directory, multiple: true });
+            const result = await importFilesFromHost({
+                path: directory, multiple: true, signal: instance.storageLifetime.signal,
+                canUpload: () => !unavailableLocalDestination(instance, directory)
+            });
             if (result && !result.canceled && isLiveInstance(instance)) withInstance(instance, () => refresh());
             return;
         }
@@ -290,6 +293,8 @@
             xhr.addEventListener('error', () => reject(new Error(t('desktop.fm.upload_error'))));
             xhr.addEventListener('abort', () => reject(new Error(t('desktop.fm.upload_aborted'))));
             xhr.open('POST', '/api/desktop/upload');
+            xhr.setRequestHeader('If-None-Match', '*');
+            xhr.setRequestHeader('X-AuraGo-Require-Directory', '1');
             xhr.send(formData);
         });
     }
@@ -383,7 +388,7 @@
         const undoReceipts = [];
         try {
             for (const src of cleanPaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destPath)) return;
                 if (!src || src === destPath) continue;
                 const name = baseName(src);
                 const newPath = joinPath(destPath, name);

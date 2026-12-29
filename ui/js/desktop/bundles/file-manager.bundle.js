@@ -1133,6 +1133,12 @@
 
     function api(url, options) {
         if (isRemote() && url.startsWith('/api/desktop/') && !url.startsWith('/api/desktop/storage/')) return Promise.reject(new Error(t('desktop.fm.storage_preview')));
+        if (typeof options?.body === 'string' && ['POST', 'PUT', 'PATCH'].includes(options.method)) {
+            const headers = new Headers(options.headers);
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+            headers.set('X-AuraGo-Require-Directory', '1');
+            options = { ...options, headers };
+        }
         if (fm.callbacks && typeof fm.callbacks.api === 'function') {
             return fm.callbacks.api(url, options);
         }
@@ -2487,7 +2493,7 @@
         const ops = sharedFileOps();
         if (ops && typeof ops.paste === 'function') {
             await ops.paste(targetBase, {
-                shouldContinue: () => isLiveInstance(instance),
+                shouldContinue: () => !unavailableLocalDestination(instance, targetBase),
                 refreshActiveFileManager: false
             });
             if (!isLiveInstance(instance)) return;
@@ -2518,7 +2524,7 @@
         let changed = false;
         try {
             for (const srcPath of sourcePaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destination)) return;
                 count++;
                 const name = baseName(srcPath);
                 let destPath = joinPath(destination, name);
@@ -2816,7 +2822,10 @@
         if (isReadonly()) return;
         const importFilesFromHost = instance.callbacks && instance.callbacks.importFilesFromHost;
         if (!isRemote(instance) && typeof importFilesFromHost === 'function') {
-            const result = await importFilesFromHost({ path: directory, multiple: true });
+            const result = await importFilesFromHost({
+                path: directory, multiple: true, signal: instance.storageLifetime.signal,
+                canUpload: () => !unavailableLocalDestination(instance, directory)
+            });
             if (result && !result.canceled && isLiveInstance(instance)) withInstance(instance, () => refresh());
             return;
         }
@@ -2859,6 +2868,8 @@
             xhr.addEventListener('error', () => reject(new Error(t('desktop.fm.upload_error'))));
             xhr.addEventListener('abort', () => reject(new Error(t('desktop.fm.upload_aborted'))));
             xhr.open('POST', '/api/desktop/upload');
+            xhr.setRequestHeader('If-None-Match', '*');
+            xhr.setRequestHeader('X-AuraGo-Require-Directory', '1');
             xhr.send(formData);
         });
     }
@@ -2952,7 +2963,7 @@
         const undoReceipts = [];
         try {
             for (const src of cleanPaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destPath)) return;
                 if (!src || src === destPath) continue;
                 const name = baseName(src);
                 const newPath = joinPath(destPath, name);
@@ -4868,7 +4879,7 @@
 
     async function storageTransfer(instance, source, destination, mode, signal, progress) {
         return storageConflictRequest(instance, destination, async (target, version) => {
-            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
             if (!response.ok) {
                 const body = await response.json(); const err = new Error(body.error || response.statusText); err.status = response.status; err.body = body; throw err;
             }

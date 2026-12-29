@@ -93,6 +93,13 @@ func parseDesktopFilesInt(raw string, fallback int) int {
 	return n
 }
 
+func desktopTargetContext(ctx context.Context, r *http.Request, dir string) context.Context {
+	if r.Header.Get("X-AuraGo-Require-Directory") == "1" {
+		return desktop.WithRequiredDirectory(ctx, dir)
+	}
+	return ctx
+}
+
 func handleDesktopFile(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !requireDesktopOperation(s, w, r, desktopMethodScope(r.Method), desktopMethodOperation(r.Method)) {
@@ -141,7 +148,7 @@ func handleDesktopFile(s *Server) http.HandlerFunc {
 			if body.Path == "" {
 				body.Path = r.URL.Query().Get("path")
 			}
-			if _, err := svc.WriteFileBytesConditional(r.Context(), body.Path, []byte(body.Content), desktop.SourceUser, precondition); err != nil {
+			if _, err := svc.WriteFileBytesConditional(desktopTargetContext(r.Context(), r, filepath.Dir(body.Path)), body.Path, []byte(body.Content), desktop.SourceUser, precondition); err != nil {
 				writeDesktopFileError(w, err)
 				return
 			}
@@ -165,7 +172,7 @@ func handleDesktopFile(s *Server) http.HandlerFunc {
 				jsonError(w, "Invalid JSON", http.StatusBadRequest)
 				return
 			}
-			path, undoReceipt, err := svc.MovePathWithReceipt(r.Context(), body.OldPath, body.NewPath, desktop.SourceUser, precondition)
+			path, undoReceipt, err := svc.MovePathWithReceipt(desktopTargetContext(r.Context(), r, filepath.Dir(body.NewPath)), body.OldPath, body.NewPath, desktop.SourceUser, precondition)
 			if err != nil {
 				if errors.Is(err, desktop.ErrFileUndoUncertain) {
 					broadcastDesktopEvent(s, hub, desktop.Event{Type: "desktop_changed", Payload: map[string]interface{}{"operation": "move_path_uncertain"}, CreatedAt: time.Now().UTC()})
@@ -218,7 +225,7 @@ func handleDesktopDirectory(s *Server) http.HandlerFunc {
 			jsonError(w, "Invalid JSON", http.StatusBadRequest)
 			return
 		}
-		if err := svc.CreateDirectory(r.Context(), body.Path, desktop.SourceUser); err != nil {
+		if err := svc.CreateDirectory(desktopTargetContext(r.Context(), r, filepath.Dir(body.Path)), body.Path, desktop.SourceUser); err != nil {
 			writeDesktopServiceError(w, err)
 			return
 		}
@@ -260,7 +267,7 @@ func handleDesktopCopy(s *Server) http.HandlerFunc {
 			writeDesktopFileError(w, err)
 			return
 		}
-		if err := svc.CopyPathConditional(r.Context(), body.SourcePath, body.DestPath, desktop.SourceUser, precondition); err != nil {
+		if err := svc.CopyPathConditional(desktopTargetContext(r.Context(), r, filepath.Dir(body.DestPath)), body.SourcePath, body.DestPath, desktop.SourceUser, precondition); err != nil {
 			writeDesktopFileError(w, err)
 			return
 		}
@@ -369,8 +376,11 @@ func desktopUploadNameCandidate(name string, index int) string {
 
 func writeDesktopUploadFile(ctx context.Context, svc *desktop.Service, destDir, safeName string, content []byte, unique bool, conditions ...desktop.FileWritePrecondition) (string, error) {
 	destDir = strings.TrimRight(destDir, "/")
+	if destDir != "" {
+		destDir += "/"
+	}
 	if !unique {
-		destPath := destDir + "/" + safeName
+		destPath := destDir + safeName
 		condition := func(state desktop.FileWriteState) error {
 			if state.Exists {
 				return errDesktopUploadTargetExists
@@ -387,7 +397,7 @@ func writeDesktopUploadFile(ctx context.Context, svc *desktop.Service, destDir, 
 	}
 	for index := 0; index < 1000; index++ {
 		candidateName := desktopUploadNameCandidate(safeName, index)
-		destPath := destDir + "/" + candidateName
+		destPath := destDir + candidateName
 		_, err := svc.WriteFileBytesConditional(ctx, destPath, content, desktop.SourceUser, func(state desktop.FileWriteState) error {
 			if state.Exists {
 				return errDesktopUploadTargetExists
@@ -448,7 +458,7 @@ func handleDesktopUpload(s *Server) http.HandlerFunc {
 		}
 		safeName := sanitizeUploadFilename(header.Filename)
 		unique := r.FormValue("unique") == "1"
-		destPath, err := writeDesktopUploadFile(r.Context(), svc, destDir, safeName, content, unique, precondition)
+		destPath, err := writeDesktopUploadFile(desktopTargetContext(r.Context(), r, destDir), svc, destDir, safeName, content, unique, precondition)
 		if err != nil {
 			if strings.Contains(err.Error(), "could not find a free upload filename") {
 				jsonError(w, err.Error(), http.StatusConflict)

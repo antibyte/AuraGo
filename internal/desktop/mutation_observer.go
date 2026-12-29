@@ -44,8 +44,9 @@ type MutationObserver interface {
 }
 
 type (
-	mutationObserverKey struct{}
-	readOnlyKey         struct{}
+	mutationObserverKey  struct{}
+	readOnlyKey          struct{}
+	requiredDirectoryKey struct{}
 )
 
 // ErrReadOnlyContext refuses a change by a caller that may only read.
@@ -56,6 +57,12 @@ var ErrReadOnlyContext = errors.New("this conversation may only read; it cannot 
 // its own, and because changes by anyone else are none of its business.
 func WithMutationObserver(ctx context.Context, o MutationObserver) context.Context {
 	return context.WithValue(ctx, mutationObserverKey{}, o)
+}
+
+// WithRequiredDirectory binds a pending change to an existing workspace folder.
+// Check under desktopMutationMu so moving the folder cannot recreate it on a late write.
+func WithRequiredDirectory(ctx context.Context, dir string) context.Context {
+	return context.WithValue(ctx, requiredDirectoryKey{}, dir)
 }
 
 // WithReadOnly returns a context that can change no desktop file.
@@ -75,6 +82,11 @@ func IsReadOnly(ctx context.Context) bool {
 func (s *Service) observe(ctx context.Context, source string, m Mutation) (func(), error) {
 	if IsReadOnly(ctx) {
 		return nil, ErrReadOnlyContext
+	}
+	if dir, ok := ctx.Value(requiredDirectoryKey{}).(string); ok && !m.Media {
+		if _, err := s.resolveWorkspacePathNoSymlinks(dir, false); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.guardGitFolder(ctx, source, m); err != nil {
 		return nil, err

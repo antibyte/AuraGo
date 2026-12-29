@@ -347,6 +347,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Verify `TestFileManagerUnavailableDirectoryBrowser`,
   `TestFileManagerAsyncActionsStayWithOriginBrowser` and
   `TestFileManagerCloudPasteWaitsForTargetBrowser`.
+  The native host picker checks its originating window before each upload.
+  Keep an explicit empty workspace root distinct from the default import path.
+  File Manager writes into selected folders send `X-AuraGo-Require-Directory: 1`
+  so the service rechecks the directory when the data arrives.
   Keep the preview in sync with the visible selection, including clicks, filters
   and removals. Keep focus on a surviving row. Cancel obsolete excerpts without
   cancelling the next pane's request, and keep unchanged media playing.

@@ -119,6 +119,9 @@ func (d *desktopStorageSession) serveTransfer(w http.ResponseWriter, r *http.Req
 	defer cancel()
 	worker := *d
 	worker.ctx = ctx
+	if req.Destination.Provider == "local" {
+		worker.ctx = desktopTargetContext(ctx, r, path.Dir(req.Destination.Path))
+	}
 	d = &worker
 	items, err := d.transferPlan(req)
 	if err != nil {
@@ -179,7 +182,8 @@ func (d *desktopStorageSession) serveTransfer(w http.ResponseWriter, r *http.Req
 			}
 		case err = <-finished:
 			if err != nil {
-				_ = send(map[string]interface{}{"status": "error", "error": err.Error(), "partial": true})
+				_, message := desktopServiceErrorText(err)
+				_ = send(map[string]interface{}{"status": "error", "error": message, "partial": true})
 			} else {
 				_ = send(map[string]interface{}{"status": "done", "location": req.Destination})
 			}

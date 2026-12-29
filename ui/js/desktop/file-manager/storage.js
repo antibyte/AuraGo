@@ -272,7 +272,7 @@
 
     async function storageTransfer(instance, source, destination, mode, signal, progress) {
         return storageConflictRequest(instance, destination, async (target, version) => {
-            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
             if (!response.ok) {
                 const body = await response.json(); const err = new Error(body.error || response.statusText); err.status = response.status; err.body = body; throw err;
             }

@@ -229,6 +229,48 @@ for(const [action,value] of [['new-folder','child'],['new-file','test.txt'],['co
 }
 if(__errors.length)throw Error('browser errors: '+JSON.stringify(__errors));
 }`)
+	// Use the shell's real picker path as well as the File Manager fallback dialogs.
+	dialog, err := Content.ReadFile("js/desktop/core/file-dialog-runtime.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval("() => {\n" + string(dialog) + "\n}")
+	page.MustEval(`async()=>{
+FileManager.dispose('A');
+const uploads=[], apiBefore=window.api;
+window.api=async(url,options)=>{
+    if(url!=='/api/desktop/upload')return apiBefore(url,options);
+    const dir=options.body.get('path'), name=options.body.get('file').name;
+    uploads.push([dir,name,new Headers(options.headers).get('X-AuraGo-Require-Directory')]);
+    return {path:(dir?dir+'/':'')+name};
+};
+const imported={...callbacks('A'),importFilesFromHost:AuraDesktopFileDialogs.importHostFiles};
+FileManager.render(document.querySelector('#one'),'A','Documents/A',imported);
+await fmTest.wait(()=>fmTest.row('A','Documents/A/archive.zip'),'listing before host import');
+const pick=async (during)=>{
+    const upload=fmTest.menu('A','file','upload')();
+    const input=document.querySelector('input[type="file"][hidden]');
+    if(!input)throw Error('host picker did not open');
+    if(during)await during();
+    const data=new DataTransfer();
+    data.items.add(new File(['test'],'late.txt'));
+    input.files=data.files;
+    input.dispatchEvent(new Event('change'));
+    await upload;
+    if(input.isConnected)throw Error('host picker remained attached');
+};
+await pick(async()=>{fmTest.failFileListWindows.add('A');await FileManager.refreshLocalInstances()});
+if(uploads.length)throw Error('host picker wrote after its folder disappeared');
+fmTest.failFileListWindows.clear();
+await FileManager.refreshLocalInstances();
+await pick(()=>fmTest.activate('B'));
+if(JSON.stringify(uploads)!==JSON.stringify([['Documents/A','late.txt','1']]))throw Error('host upload did not bind the selected destination: '+JSON.stringify(uploads));
+FileManager.navigateTo('A','');
+await fmTest.wait(()=>fmTest.row('A','root.txt'),'root listing for host upload');
+await pick();
+if(uploads.length!==2||uploads[1][0]!=='')throw Error('an explicit workspace root became another directory');
+if(__errors.length)throw Error('browser errors: '+JSON.stringify(__errors));
+}`)
 }
 
 func TestDesktopFileClipboardPastePreservesNewSameContentBrowser(t *testing.T) {
