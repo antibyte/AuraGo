@@ -3625,33 +3625,7 @@ func fixCommonConfigIssues(data []byte) []byte {
 	// Fix 3: Ensure consistent line endings
 	content = regexp.MustCompile(`\r\n`).ReplaceAllString(content, "\n")
 
-	// Fix 4: indexing.directories uses []IndexingDirectory{{path, collection}}.
-	// Legacy configs often have bare strings like "- ./knowledge" which fail
-	// yaml.Unmarshal. Convert them to "- path: ./knowledge".
-	content = fixBareStringDirectoryItems(content)
-
 	return []byte(content)
-}
-
-// fixBareStringDirectoryItems converts bare string items in indexing.directories
-// from "- ./knowledge" to "- path: ./knowledge".
-// Only bare list items that look like paths (starting with ./  ../  /) are converted.
-// Regular list items like "- .txt" or "- value" are left untouched.
-func fixBareStringDirectoryItems(content string) string {
-	// (?m) enables multiline mode so ^/$ match line boundaries.
-	// The pattern matches bare list items that are clearly paths:
-	//   - ./something   (relative path)  → group 2 = "./"  group 3 = "something"
-	//   - ../something  (parent-relative) → group 2 = "../" group 3 = "something"
-	//   - /something    (absolute path)  → group 2 = "/"   group 3 = "something"
-	// Items like "- .txt" won't match because `.` followed by `t` doesn't form ./ or ../.
-	re := regexp.MustCompile(`(?m)^(\s*-\s+)(\./|../|/)([^\n]*)$`)
-	return re.ReplaceAllStringFunc(content, func(match string) string {
-		parts := re.FindStringSubmatch(match)
-		if len(parts) == 4 {
-			return parts[1] + "path: " + parts[2] + parts[3]
-		}
-		return match
-	})
 }
 
 func normalizeFritzBoxLegacyKeys(data []byte) []byte {

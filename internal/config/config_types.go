@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
 )
@@ -48,6 +49,25 @@ type IndexingDirectory struct {
 	// capability switches indexing.index_images and embeddings.multimodal, and
 	// stays off unless the user enables it for the folder.
 	AllowMediaAnalysis bool `yaml:"allow_media_analysis,omitempty" json:"allow_media_analysis"`
+}
+
+// UnmarshalYAML accepts legacy path entries only in indexing.directories.
+// Other path lists, including network share roots, must remain strings.
+func (d *IndexingDirectory) UnmarshalYAML(node *yaml.Node) error {
+	// The old matcher also accepted two-character prefixes such as C: and ab.
+	prefix, _, slash := strings.Cut(node.Value, "/")
+	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!str" && slash &&
+		(prefix == "" || prefix == "." || utf8.RuneCountInString(prefix) == 2) {
+		*d = IndexingDirectory{Path: node.Value}
+		return nil
+	}
+	type directory IndexingDirectory
+	var value directory
+	if err := node.Decode(&value); err != nil {
+		return err
+	}
+	*d = IndexingDirectory(value)
+	return nil
 }
 
 type IndexingChunkingConfig struct {

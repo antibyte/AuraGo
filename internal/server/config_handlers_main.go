@@ -740,6 +740,10 @@ func handleUpdateConfig(s *Server) http.HandlerFunc {
 			jsonError(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		if err := config.NormalizeNetworkSharesConfig(&validateCfg.NetworkShares); err != nil {
+			jsonError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		if err := config.NormalizeVideoStudioConfig(&validateCfg.VideoStudio); err != nil {
 			jsonError(w, err.Error(), http.StatusBadRequest)
 			return

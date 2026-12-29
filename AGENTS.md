@@ -92,6 +92,8 @@ Debug: `./aurago -debug` or `agent.debug_mode: true` in `config.yaml`.
 
 The six existing API-key environment overrides apply only after a valid static provider binding: main LLM (`LLM_API_KEY`, then `OPENAI_API_KEY`, then `ANTHROPIC_API_KEY`), co-agent LLM, embeddings, vision, Whisper and fallback LLM. Empty variables preserve the provider key; overrides affect only that resolved slot, never provider entries or persisted config. OAuth, managed, masked and invalid bindings retain their own rules on startup and reload.
 
+Decode legacy path strings only on `IndexingDirectory`. Global YAML path rewrites corrupt other string lists, including `network_shares.allowed_roots` and `remote_control.allowed_paths`. Verify `TestLoadKeepsIndexingDirectoryShorthandLocal`.
+
 ### Install and development reset
 
 Setup publishes `.env` through the shared synced atomic file writer; failed writes

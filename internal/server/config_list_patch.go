@@ -23,6 +23,32 @@ var completeConfigListPaths = []string{
 // its id field, so an entry without one is a partial copy. An explicit empty
 // list still removes every entry.
 func validateCompleteConfigListPatch(patch map[string]interface{}) error {
+	// An explicit [] clears a policy list. YAML would otherwise accept null
+	// elements by dropping them, or turn a numeric principal into a string.
+	for _, path := range []string{"network_shares", "network_shares.smb", "network_shares.nfs"} {
+		if raw, present := configPatchValue(patch, path); present {
+			if _, ok := raw.(map[string]interface{}); !ok {
+				return fmt.Errorf("%s must be an object", path)
+			}
+		}
+	}
+	for _, path := range []string{"network_shares.allowed_roots", "network_shares.smb.allowed_principals", "network_shares.nfs.allowed_clients"} {
+		raw, present := configPatchValue(patch, path)
+		if !present {
+			continue
+		}
+		items, ok := raw.([]interface{})
+		if !ok {
+			return fmt.Errorf("%s must be a list of strings", path)
+		}
+		for index, item := range items {
+			value, ok := item.(string)
+			// mergeConfigArrayValue silently skips lists with this placeholder prefix.
+			if !ok || strings.TrimSpace(value) == "" || strings.HasPrefix(value, "[object") {
+				return fmt.Errorf("%s entry %d must be a non-empty string", path, index+1)
+			}
+		}
+	}
 	for _, path := range completeConfigListPaths {
 		raw, present := configPatchValue(patch, path)
 		if !present {
