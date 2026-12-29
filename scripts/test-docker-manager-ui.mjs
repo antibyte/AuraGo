@@ -2446,7 +2446,7 @@ const full = {};
     assert.ok(!/<td[^>]*class="dm-cell-(cpu|mem)"[^>]*data-load[^>]*>[^<]+</.test(body), 'the markup of the table never holds numbers: they are patched in place');
 
     // the drawer: top and body apart; the follow tabs have no body
-    const drawerSnap = tab => Object.assign({}, snapBase, { state: Object.assign({}, snapBase.state, { detail: { key: rows[0].key, hostId: 'local', id: web.full_id, tab, inspect: { status: 'idle', data: null, error: null } } }) });
+    const drawerSnap = (tab, inspect = { status: 'idle', data: null, error: null }) => Object.assign({}, snapBase, { state: Object.assign({}, snapBase.state, { detail: { key: rows[0].key, hostId: 'local', id: web.full_id, tab, inspect } }) });
     const row0 = rows[0];
     const overviewParts = views.drawer(drawerSnap('overview'), row0);
     assert.ok(overviewParts.top.includes('data-tab="terminal"') && overviewParts.top.includes('aria-controls="x-tabpanel-terminal"') && overviewParts.body.includes('id="x-tabpanel-overview"') && overviewParts.live === '', 'four tabs, the Overview body');
@@ -2456,6 +2456,36 @@ const full = {};
     const hostile = views.drawer(drawerSnap('"><img src=x onerror=alert(1)>'), row0);
     assert.ok(!hostile.body.includes('<img') && hostile.body.includes('data-tab-body="&quot;&gt;&lt;img'), 'the tab name never reaches an attribute unescaped');
     assert.ok(hostile.body.includes('id="x-tabpanel-overview"'), 'an unknown tab shows the overview');
+    const zeroEngineDate = '0001-01-01T00:00:00Z';
+    const engineStarted = '2026-03-01T10:00:00.000Z', engineFinished = '2026-03-01T10:06:00.000Z', latestSuccess = '2026-03-01T10:05:00.000Z';
+    const inspectionBody = state => views.drawer(drawerSnap('inspect', { status: 'ok', data: { state }, error: null }), row0).body;
+    const summaryOf = body => {
+        const start = body.indexOf('<section class="dm-dsec dm-inspect-summary"');
+        const end = body.indexOf('</section>', start);
+        return start < 0 || end < 0 ? '' : body.slice(start, end + '</section>'.length);
+    };
+    const stoppedSummary = summaryOf(inspectionBody({
+        Status: 'exited', StartedAt: engineStarted, FinishedAt: engineFinished,
+        Health: { Status: 'unhealthy', Log: [
+            { ExitCode: 0, End: latestSuccess, Output: 'PRIVATE_HEALTH_SUCCESS_OUTPUT' },
+            { ExitCode: 1, End: '2026-03-01T10:06:00.000Z', Output: 'PRIVATE_HEALTH_FAILURE_OUTPUT' }
+        ] }
+    }));
+    assert.ok(stoppedSummary.includes('inspect_engine_summary'), 'the summary has a localized heading');
+    assert.ok(stoppedSummary.includes('inspect_engine_started') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(engineStarted))), 'a stopped container shows only its valid Engine start time');
+    assert.ok(stoppedSummary.includes('inspect_engine_finished') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(engineFinished))), 'a stopped container shows its valid Engine finish time');
+    assert.ok(stoppedSummary.includes('inspect_health_status') && stoppedSummary.includes('svc_health_unhealthy'), 'the last Engine health status remains visible after exit');
+    assert.ok(stoppedSummary.includes('inspect_health_last_success') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(latestSuccess))), 'the last success comes from an actual successful Engine health record');
+    assert.ok(!stoppedSummary.includes('PRIVATE_HEALTH_'), 'the summary does not copy raw Health.Log output');
+    const runningSummary = summaryOf(inspectionBody({ Status: 'running', StartedAt: engineStarted, FinishedAt: zeroEngineDate, Health: { Status: 'healthy', Log: [{ ExitCode: 0, End: zeroEngineDate, Output: 'PRIVATE_HEALTH_ZERO_DATE' }] } }));
+    assert.ok(runningSummary.includes('inspect_engine_started') && !runningSummary.includes('inspect_engine_finished'), 'a running container omits the Engine zero finish time');
+    assert.ok(runningSummary.includes('svc_health_healthy') && runningSummary.includes('inspect_health_success_time_missing'), 'a successful short-run record with a zero date is reported without inventing a time');
+    assert.ok(!runningSummary.includes('PRIVATE_HEALTH_ZERO_DATE') && !runningSummary.includes(zeroEngineDate), 'zero dates and raw Health.Log output are absent from the summary');
+    const emptySummary = summaryOf(inspectionBody({ Status: 'created', StartedAt: zeroEngineDate, FinishedAt: zeroEngineDate }));
+    assert.ok(emptySummary.includes('svc_health_none') && emptySummary.includes('inspect_health_no_results'), 'a container with no Health data reports that absence');
+    assert.ok(!emptySummary.includes('inspect_engine_started') && !emptySummary.includes('inspect_engine_finished') && !emptySummary.includes(zeroEngineDate), 'missing lifecycle timestamps remain omitted');
+    const failedSummary = summaryOf(inspectionBody({ Status: 'exited', Health: { Status: 'unhealthy', Log: [{ ExitCode: 1, End: 'not-an-engine-time', Output: 'PRIVATE_FAILED_OUTPUT' }] } }));
+    assert.ok(failedSummary.includes('inspect_health_no_success') && !failedSummary.includes('PRIVATE_FAILED_OUTPUT'), 'failed or malformed Health history cannot become a successful check or raw output');
     assert.deepStrictEqual([...full.DockerManagerViews.TABS], ['overview', 'logs', 'terminal', 'inspect']);
     assert.equal(views.errorText({ code: 'too_many_streams' }), 'error_too_many_streams{"version":"","command":""}', 'the new codes have their own sentences');
     assert.ok(views.errorText({ code: 'helper_container' }).startsWith('error_helper_container') && views.errorText({ code: 'project_not_found' }).startsWith('error_project_not_found'));
