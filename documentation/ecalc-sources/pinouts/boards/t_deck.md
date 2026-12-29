@@ -2,7 +2,7 @@
 
 Original keyboard handheld. G identifies the four-pin Grove UART and K the six pads by RESET for the separate keyboard controller.
 
-Component side, oriented as described. Orient the display above the keyboard. K1 is the 3V3 end. The T-Deck Plus uses GPIO43 and 44 for the internal GNSS receiver.
+Component side, oriented as described. Rear view with USB-C at the bottom. The Grove socket is at the upper right. G1 and K1 are the bottom contacts of their respective rows. The T-Deck Plus uses GPIO43 and 44 for the internal GNSS receiver.
 
 ## Evidence
 

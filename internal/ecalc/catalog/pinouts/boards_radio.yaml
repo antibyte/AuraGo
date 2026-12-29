@@ -47,10 +47,10 @@
   group: boards
   name: {cs: "LILYGO T-Deck · ESP32-S3", da: "LILYGO T-Deck · ESP32-S3", de: "LILYGO T-Deck · ESP32-S3", el: "LILYGO T-Deck · ESP32-S3", en: "LILYGO T-Deck · ESP32-S3", es: "LILYGO T-Deck · ESP32-S3", fr: "LILYGO T-Deck · ESP32-S3", hi: "LILYGO T-Deck · ESP32-S3", it: "LILYGO T-Deck · ESP32-S3", ja: "LILYGO T-Deck · ESP32-S3", nl: "LILYGO T-Deck · ESP32-S3", "no": "LILYGO T-Deck · ESP32-S3", pl: "LILYGO T-Deck · ESP32-S3", pt: "LILYGO T-Deck · ESP32-S3", sv: "LILYGO T-Deck · ESP32-S3", zh: "LILYGO T-Deck · ESP32-S3"}
   doc: {en: "Original keyboard handheld. G identifies the four-pin Grove UART and K the six pads by RESET for the separate keyboard controller.", de: "Ursprüngliches Tastatur-Handgerät. G bezeichnet die vierpolige Grove-UART und K die sechs Kontakte bei RESET für den eigenen Tastaturcontroller."}
-  notes: {en: "Orient the display above the keyboard. K1 is the 3V3 end. The T-Deck Plus uses GPIO43 and 44 for the internal GNSS receiver.", de: "Das Display liegt über der Tastatur. K1 liegt am 3V3-Ende. Das T-Deck Plus verwendet GPIO43 und 44 für den internen GNSS-Empfänger."}
+  notes: {en: "Rear view with USB-C at the bottom. The Grove socket is at the upper right. G1 and K1 are the bottom contacts of their respective rows. The T-Deck Plus uses GPIO43 and 44 for the internal GNSS receiver.", de: "Rückansicht mit USB-C unten. Die Grove-Buchse sitzt rechts oben. G1 und K1 liegen jeweils am unteren Ende ihrer Reihe. Das T-Deck Plus verwendet GPIO43 und 44 für den internen GNSS-Empfänger."}
   tags: ["t_deck", "t-deck", "lilygo", "tdeck", "meshtastic", "handheld", "keyboard", "grove", "esp32-s3"]
   source: "LILYGO T-Deck hardware notes, keyboard UART schematic and pin map · Chiptron cable order"
-  shape: {type: "board", connector: "none", left: ["K1", "K2", "K3", "K4", "K5", "K6", null, null, "G1", "G2", "G3", "G4"]}
+  shape: {type: "board", connector: "none", right: ["G4", "G3", "G2", "G1", null, null, "K6", "K5", "K4", "K3", "K2", "K1"]}
   specs:
     - {param: "type", text: {en: "HY2.0-4P / J1", de: "HY2.0-4P / J1"}}
     - {param: "interface", text: {en: "ESP32-S3 / ESP32-C3 · UART", de: "ESP32-S3 / ESP32-C3 · UART"}}
