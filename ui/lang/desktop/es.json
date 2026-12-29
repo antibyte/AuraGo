@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Se han ocultado coincidencias",
+  "codeStudio.searchReadableOnly": "Solo se buscaron archivos con permiso de lectura",
+  "codeStudio.searchNoReadableHit": "No hay coincidencias en los archivos accesibles",
+  "codeStudio.searchReadHelp": "La cuenta del espacio de trabajo no puede leer algunos archivos o carpetas. Elige una carpeta accesible o pide al administrador que revise los permisos de lectura.",
   "desktop.winamp_menu": "Menú de Winamp",
   "desktop.winamp_equalizer": "Ecualizador gráfico",
   "desktop.virtual_computers_err_workspace_guest_unverified": "El sistema invitado no completó una negociación verificada del espacio de trabajo. Comprueba el estado del ordenador e inténtalo de nuevo; no se ha confirmado que haya que reparar la imagen.",

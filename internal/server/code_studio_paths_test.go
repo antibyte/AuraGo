@@ -118,6 +118,27 @@ with tempfile.TemporaryDirectory() as scratch:
         assert moved.read_text() == '  needle: kept  \n'
         assert run(root, 'delete', moved).returncode == 0 and not moved.exists()
     (root/'local.txt').write_text('inside needle')
+    # Deny one child deterministically, including when tests run as root.
+    blocked = root/'private.txt'
+    blocked.write_text('must not appear needle')
+    deny = '''
+original_open = os.open
+def denied_open(name, *args, **kwargs):
+    if name == 'private.txt':
+        raise PermissionError(errno.EACCES, 'Permission denied')
+    return original_open(name, *args, **kwargs)
+os.open = denied_open
+'''
+    denied = SCRIPT.replace('directory_flags =', deny+'\ndirectory_flags =', 1)
+    partial = json.dumps(dict(json.loads(OPTIONS), allowPartial=True))
+    strict = run(root, 'search', root, OPTIONS, script=denied)
+    assert strict.returncode == 2 and not strict.stdout, strict.stdout
+    assert run(root, 'search', blocked, partial, script=denied).returncode == 2
+    found = run(root, 'search', root, partial, script=denied)
+    assert found.returncode == 3 and not found.stderr, (found.returncode,found.stderr)
+    assert found.stdout == os.fsencode(root/'local.txt') + b'\0' + b'1:inside needle\n', found.stdout
+    blocked.unlink()
+    assert run(root, 'search', root, partial, script=denied).returncode == 0
     (root/'local-link').symlink_to('local.txt')
     read = run(root, 'read', root/'local-link', 1024)
     assert read.returncode == 0 and base64.b64decode(read.stdout) == b'inside needle', read.stderr

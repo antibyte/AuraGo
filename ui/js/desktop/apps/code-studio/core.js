@@ -88,7 +88,9 @@
             // Search in files
             searchResults: [],
             searchPerformed: false,
-            searchTruncated: false,
+            searchLimited: false,
+            searchUnreadable: false,
+            get searchTruncated() { return this.searchLimited || this.searchUnreadable; },
             searchQuery: '',
             searchOptions: null,
 

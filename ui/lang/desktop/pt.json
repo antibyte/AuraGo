@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Algumas correspondências foram ocultadas",
+  "codeStudio.searchReadableOnly": "Pesquisa limitada aos ficheiros legíveis",
+  "codeStudio.searchNoReadableHit": "Sem resultados nos ficheiros legíveis",
+  "codeStudio.searchReadHelp": "A conta do espaço de trabalho não consegue ler alguns ficheiros ou pastas. Escolhe uma pasta legível ou pede ao administrador para verificar as permissões de leitura.",
   "desktop.winamp_menu": "Menu do Winamp",
   "desktop.winamp_equalizer": "Equalizador gráfico",
   "desktop.virtual_computers_err_workspace_guest_unverified": "O convidado não concluiu uma ligação verificada à área de trabalho. Verifica o estado do computador e tenta novamente; não foi confirmada a necessidade de reparar a imagem.",

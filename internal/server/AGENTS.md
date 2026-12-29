@@ -774,8 +774,15 @@ Server-owned HTTP and cross-component integration contracts.
   regular-file type and the size limit. The response retains the physical path.
   List records end in NUL; search frames filename + NUL + line:preview + LF.
   Preserve colons, newlines and edge spaces in names. Search caps individual
-  output lines at 1 MiB and total output at 16 MiB. Verify
-  `TestCodeStudioRootedPaths`, `TestCodeStudioPathRecordsPreserveNames` and
+  output lines at 1 MiB and total output at 16 MiB. Keep bounded matches out
+  of failure diagnostics. Interactive local searches with `allow_partial=true`
+  may skip children denied at open time and report `unreadable: true` (script
+  exit 3). Missing access to the requested root, other errors and ordinary
+  local callers still fail. SSH grep errors after matches must return `truncated`
+  without guessing their cause. Git search is separate. Verify
+  `TestCodeStudioSSHBackendExecGitSearch`,
+  `TestCodeStudioSearchUnreadableChildren`, `TestCodeStudioRootedPaths`,
+  `TestCodeStudioPathRecordsPreserveNames` and
   `TestCodeStudioDownload*`. On non-Linux hosts,
   `AURAGO_CODE_STUDIO_DOCKER_SMOKE=1` runs the path/race and Go/Node/Python/C
   acceptance in the managed image with no network or host mounts.

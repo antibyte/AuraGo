@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Des résultats ont été masqués",
+  "codeStudio.searchReadableOnly": "Recherche limitée aux fichiers lisibles",
+  "codeStudio.searchNoReadableHit": "Aucun résultat dans les fichiers lisibles",
+  "codeStudio.searchReadHelp": "Le compte de l’espace de travail ne peut pas lire certains fichiers ou dossiers. Choisis un dossier lisible ou demande à l’administrateur de vérifier les droits de lecture.",
   "desktop.winamp_menu": "Menu de Winamp",
   "desktop.winamp_equalizer": "Égaliseur graphique",
   "desktop.virtual_computers_err_workspace_guest_unverified": "L’invité n’a pas terminé une négociation vérifiée de l’espace de travail. Vérifiez l’état de l’ordinateur et réessayez ; la réparation de l’image n’est pas confirmée.",

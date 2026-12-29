@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "कुछ परिणाम छिपाए गए हैं",
+  "codeStudio.searchReadableOnly": "केवल पढ़ने योग्य फ़ाइलों में खोज की गई",
+  "codeStudio.searchNoReadableHit": "पढ़ने योग्य फ़ाइलों में कोई मिलान नहीं मिला",
+  "codeStudio.searchReadHelp": "कार्यस्थान का खाता कुछ फ़ाइलें या फ़ोल्डर नहीं पढ़ सकता। कोई ऐसा फ़ोल्डर चुनें जिसे पढ़ा जा सके या व्यवस्थापक से पढ़ने की अनुमतियाँ जाँचने को कहें।",
   "desktop.winamp_menu": "Winamp मेन्यू",
   "desktop.winamp_equalizer": "ग्राफ़िक इक्वलाइज़र",
   "desktop.virtual_computers_err_workspace_guest_unverified": "गेस्ट ने सत्यापित कार्यस्थान हैंडशेक पूरा नहीं किया। कंप्यूटर की स्थिति जाँचें और फिर कोशिश करें; इमेज की मरम्मत की पुष्टि नहीं हुई है।",

@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Søketreff er skjult",
+  "codeStudio.searchReadableOnly": "Søkte bare i lesbare filer",
+  "codeStudio.searchNoReadableHit": "Ingen treff i lesbare filer",
+  "codeStudio.searchReadHelp": "Kontoen for arbeidsområdet kan ikke lese enkelte filer eller mapper. Velg en lesbar mappe eller be administratoren kontrollere lesetilgangen.",
   "desktop.winamp_menu": "Winamp-meny",
   "desktop.winamp_equalizer": "Grafisk equalizer",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Gjestet fullførte ikke en bekreftet arbeidsområdehåndtrykk. Kontroller datamaskinens status og prøv igjen; reparasjon av avbildningen er ikke bekreftet.",

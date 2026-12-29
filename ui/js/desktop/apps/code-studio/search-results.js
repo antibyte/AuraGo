@@ -182,7 +182,8 @@
         else if (state.searchPerformed && count) {
             text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
                 : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
-            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
+            if (state.searchLimited) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
+            if (state.searchUnreadable) text += ' · ' + tr('codeStudio.searchReadableOnly', 'Only readable files were searched');
         }
         setText(element, text);
         element.title = text;
@@ -194,15 +195,25 @@
         const options = state.searchOptions || {};
         const button = (id, label) => `<button type="button" class="cs-btn is-small" data-search-step="${id}">${esc(label)}</button>`;
         const page = (icon, title, hint, actions = '') => emptyPage(icon, title, hint, { actions, role: state.searchError ? 'alert' : '' });
+        const readHelp = () => tr('codeStudio.searchReadHelp', 'The workspace account cannot read some files or folders. Choose a readable folder or ask the administrator to check read access.');
         let html = '';
         if (state.searchError) {
             const pattern = state.searchError.status === 400 && options.regex;
             const missingReadScope = state.searchError.status === 403 && GIT_MODEL.errorCode(state.searchError) === 'desktop_scope_required';
-            html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
+            html = GIT_MODEL.errorCode(state.searchError) === 'permission_denied'
+                ? page('error', tr('codeStudio.searchFailed', 'The search did not work'), readHelp())
+                : pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
                 : missingReadScope ? page('error', tr('codeStudio.searchPermissionRequired', 'Search needs the desktop:read permission'), tr('codeStudio.searchPermissionHelp', 'Ask an AuraGo administrator to grant desktop:read access to this session or token. Retry the search after access changes.'))
                 : page('error', tr('codeStudio.searchFailed', 'The search did not work'), errorText(state.searchError), button('retry', tr('codeStudio.previewRetry', 'Try again')));
         } else if (!state.searchPerformed) {
             html = state.searchAbort ? '' : page('search', '', tr('codeStudio.searchStart', 'Type what you are looking for'));
+        } else if (!state.searchResults.length && (state.searchDismissed?.size || state.searchLimited || state.searchUnreadable)) {
+            const hidden = state.searchDismissed?.size;
+            const limited = state.searchLimited && tr('codeStudio.symbolsPartial', 'Partial results. Narrow the search.');
+            const title = hidden ? tr('codeStudio.searchHidden', 'Matches have been hidden')
+                : limited || tr('codeStudio.searchNoReadableHit', 'No matches in readable files');
+            const help = [hidden && limited, state.searchUnreadable && readHelp()].filter(Boolean).join(' ');
+            html = page('search', title, help, hidden ? button('restore', tr('codeStudio.refresh', 'Refresh')) : '');
         } else if (!state.searchResults.length) {
             const limited = options.include || options.exclude || options.case || options.whole || (options.scope && options.scope !== WORKSPACE_ROOT);
             html = page('search', '', tr('codeStudio.searchNothing', 'Nothing found for "{{query}}"', { query: state.searchQuery }), limited ? button('widen', tr('codeStudio.searchWiden', 'Search without limits')) : '');
@@ -213,6 +224,7 @@
         note.innerHTML = html;
         note.querySelectorAll('[data-search-step]').forEach(element => element.addEventListener('click', bind(() => {
             const form = searchForm();
+            if (element.dataset.searchStep === 'restore') state.searchDismissed.clear();
             if (element.dataset.searchStep === 'plain') form.elements.regex.checked = false;
             if (element.dataset.searchStep === 'widen') {
                 form.elements.include.value = form.elements.exclude.value = '';

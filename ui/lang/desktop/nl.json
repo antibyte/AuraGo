@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Er zijn zoekresultaten verborgen",
+  "codeStudio.searchReadableOnly": "Alleen leesbare bestanden doorzocht",
+  "codeStudio.searchNoReadableHit": "Geen resultaten in leesbare bestanden",
+  "codeStudio.searchReadHelp": "Het account van de werkruimte kan sommige bestanden of mappen niet lezen. Kies een leesbare map of vraag de beheerder om de leesrechten te controleren.",
   "desktop.winamp_menu": "Winamp-menu",
   "desktop.winamp_equalizer": "Grafische equalizer",
   "desktop.virtual_computers_err_workspace_guest_unverified": "De gast heeft de werkruimtehandshake niet bevestigd. Controleer de computerstatus en probeer het opnieuw; een image-reparatie is niet bevestigd.",

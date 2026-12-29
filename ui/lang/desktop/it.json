@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Alcuni risultati sono stati nascosti",
+  "codeStudio.searchReadableOnly": "Ricerca limitata ai file leggibili",
+  "codeStudio.searchNoReadableHit": "Nessuna corrispondenza nei file leggibili",
+  "codeStudio.searchReadHelp": "L’account dell’area di lavoro non può leggere alcuni file o cartelle. Scegli una cartella leggibile o chiedi all’amministratore di verificare i permessi di lettura.",
   "desktop.winamp_menu": "Menu di Winamp",
   "desktop.winamp_equalizer": "Equalizzatore grafico",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Il guest non ha completato un handshake verificato dell'area di lavoro. Controlla lo stato del computer e riprova; la riparazione dell'immagine non è confermata.",

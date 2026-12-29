@@ -744,7 +744,8 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	if err != nil {
 		return nil, false, err
 	}
-	return results, truncated || out.Full(), nil
+	// grep can report an error after writing matches. Never offer bulk edits on that subset.
+	return results, truncated || out.Full() || code > 1, nil
 }
 
 func (b *codeStudioSSHBackend) probeCapabilities(ctx context.Context) (*codeStudioCapabilities, error) {

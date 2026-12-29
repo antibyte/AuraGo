@@ -195,6 +195,40 @@ func TestCodeStudioSearchCapsResults(t *testing.T) {
 	}
 }
 
+func TestCodeStudioSearchUnreadableChildren(t *testing.T) {
+	for _, tc := range []struct {
+		name, query, output string
+		exit                int
+		partial             bool
+	}{
+		{"readable matches", "&allow_partial=true", "/workspace/main.go\x001:hit\n", 3, true},
+		{"no readable match", "&allow_partial=true", "", 3, true},
+		{"caller expects complete results", "", "/workspace/main.go\x001:hit\n", 3, false},
+		{"requested path denied", "&allow_partial=true", "Permission denied", 2, false},
+		{"bad output", "&allow_partial=true", "not a record", 3, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{ExitCode: tc.exit, Output: tc.output}}}
+			h := codeStudioHandlers{server: testCodeStudioServerWithFakeCodeContainer(t, 1), docker: docker}
+			rec := httptest.NewRecorder()
+			h.handleSearch(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/search?q=hit"+tc.query, nil))
+			if !tc.partial {
+				if rec.Code == http.StatusOK || strings.Contains(rec.Body.String(), "main.go") {
+					t.Fatalf("unexpected success or exposed partial output: %d %s", rec.Code, rec.Body.String())
+				}
+				return
+			}
+			var body struct {
+				Results    []codeStudioSearchResult
+				Unreadable bool
+			}
+			if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &body) != nil || !body.Unreadable || (len(body.Results) == 1) != (tc.output != "") {
+				t.Fatalf("partial search: %d %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
 func TestBuildCodeStudioSearchCommandEscapesUserInput(t *testing.T) {
 	cmd, err := buildCodeStudioSearchCommand(codeStudioSearchOptions{
 		Query:         "func main",

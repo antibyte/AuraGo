@@ -250,8 +250,9 @@ What all of them use:
   end. Verify `TestCodeStudioNetworkBrowser`.
 - Every way to the settings of AuraGo goes through `openConfigPage(section, field)` and uses one tab: each page of AuraGo keeps an
   event stream open, and over http a browser allows six connections to one server. A further tab makes all requests wait.
-  It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
-  only, never in the status bar.
+  It gives no fixed container sleep time because a terminal or language server can keep it awake.
+  Keep hit counts in the search view. Mark unreadable files explicitly and use `codeStudio.searchLimit` for the
+  ordinary result limit. Search scopes and bulk-action guards are in `GIT.md`.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
   API. Launch errors use the existing status and error surface.
 - The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`workspace-connect-folders.js`).

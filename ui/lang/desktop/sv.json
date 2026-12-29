@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Sökträffar har dolts",
+  "codeStudio.searchReadableOnly": "Sökningen omfattade endast läsbara filer",
+  "codeStudio.searchNoReadableHit": "Inga träffar i läsbara filer",
+  "codeStudio.searchReadHelp": "Arbetsytans konto kan inte läsa vissa filer eller mappar. Välj en läsbar mapp eller be administratören kontrollera läsbehörigheten.",
   "desktop.winamp_menu": "Winamp-meny",
   "desktop.winamp_equalizer": "Grafisk equalizer",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Gästen slutförde inte en verifierad arbetsytehandskakning. Kontrollera datorns status och försök igen; reparation av avbildningen är inte bekräftad.",

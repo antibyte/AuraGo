@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Ukryto wyniki wyszukiwania",
+  "codeStudio.searchReadableOnly": "Przeszukano tylko pliki dostępne do odczytu",
+  "codeStudio.searchNoReadableHit": "Brak wyników w plikach dostępnych do odczytu",
+  "codeStudio.searchReadHelp": "Konto obszaru roboczego nie może odczytać niektórych plików lub folderów. Wybierz dostępny folder lub poproś administratora o sprawdzenie uprawnień do odczytu.",
   "desktop.winamp_menu": "Menu programu Winamp",
   "desktop.winamp_equalizer": "Korektor graficzny",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Gość nie ukończył potwierdzonego uzgadniania obszaru roboczego. Sprawdź stan komputera i spróbuj ponownie; naprawa obrazu nie została potwierdzona.",

@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Některé výsledky jsou skryté",
+  "codeStudio.searchReadableOnly": "Prohledány pouze čitelné soubory",
+  "codeStudio.searchNoReadableHit": "V čitelných souborech nejsou žádné shody",
+  "codeStudio.searchReadHelp": "Účet pracovního prostoru nemůže číst některé soubory nebo složky. Vyber čitelnou složku nebo požádej správce o kontrolu oprávnění ke čtení.",
   "desktop.winamp_menu": "Nabídka Winampu",
   "desktop.winamp_equalizer": "Grafický ekvalizér",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Host nedokončil ověřené navázání spojení s pracovním prostorem. Zkontroluj stav počítače a zkus to znovu; oprava obrazu nebyla potvrzena.",

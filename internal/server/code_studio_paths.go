@@ -208,7 +208,7 @@ def search_file(fd, path, options, remaining):
                 remaining[1] -= len(line) + len(os.fsencode(path)) + 1
                 if remaining[1] < 0:
                     raise ValueError('search output exceeds 16 MiB')
-                sys.stdout.buffer.write(os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n')
+                options['records'].extend(os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n')
                 remaining[0] -= 1
             error = process.stderr.read(65536)
             if process.wait() not in (0, 1):
@@ -235,8 +235,10 @@ def search(fd, path, options, remaining):
                 elif stat.S_ISREG(mode):
                     search_file(child, logical, options, remaining)
             except OSError as error:
-                # Entries may disappear or become symlinks while scanning.
-                if error.errno not in (errno.ENOENT, errno.ELOOP, errno.ENOTDIR):
+                # Never turn an unreadable root or a grep execution failure into a successful search.
+                if child is None and error.errno in (errno.EACCES, errno.EPERM) and options.get('allowPartial'):
+                    options['skippedUnreadable'] = True
+                elif error.errno not in (errno.ENOENT, errno.ELOOP, errno.ENOTDIR):
                     raise
             finally:
                 if child is not None:
@@ -287,6 +289,8 @@ try:
             fd = os.open(names[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent) if names else os.dup(parent)
             try:
                 mode = os.fstat(fd).st_mode
+                # Docker combines stdout and stderr. Keep bounded match text out of diagnostics on failure.
+                options['records'] = bytearray()
                 remaining = [options['limit'], 16 * 1024 * 1024]
                 if stat.S_ISDIR(mode):
                     search(fd, target, options, remaining)
@@ -294,6 +298,9 @@ try:
                     search_file(fd, target, options, remaining)
                 else:
                     raise ValueError('not a regular file or directory')
+                sys.stdout.buffer.write(options['records'])
+                if options.get('skippedUnreadable'):
+                    sys.exit(3)
             finally:
                 os.close(fd)
         finally:

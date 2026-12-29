@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "検索結果が非表示になっています",
+  "codeStudio.searchReadableOnly": "読み取り可能なファイルのみを検索しました",
+  "codeStudio.searchNoReadableHit": "読み取り可能なファイルに一致する項目はありません",
+  "codeStudio.searchReadHelp": "ワークスペースのアカウントでは、一部のファイルやフォルダーを読み取れません。読み取り可能なフォルダーを選ぶか、管理者に読み取り権限の確認を依頼してください。",
   "desktop.winamp_menu": "Winamp メニュー",
   "desktop.winamp_equalizer": "グラフィックイコライザー",
   "desktop.virtual_computers_err_workspace_guest_unverified": "ゲストとのワークスペース認証を確認できませんでした。コンピューターの状態を確認して、もう一度お試しください。イメージの修復が必要とは確認されていません。",

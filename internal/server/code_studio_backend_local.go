@@ -124,7 +124,12 @@ func (b *codeStudioLocalBackend) Search(ctx context.Context, opts codeStudioSear
 	if err != nil {
 		return nil, false, err
 	}
-	if result.ExitCode > 1 {
+	if result.ExitCode == 3 {
+		if opts.reportUnreadable == nil {
+			return nil, false, codeStudioBadRequest("incomplete workspace search")
+		}
+		*opts.reportUnreadable = true
+	} else if result.ExitCode > 1 {
 		return nil, false, codeStudioSearchError(result.Output)
 	}
 	return parseCodeStudioGrepRecords(result.Output, opts.limit())

@@ -263,7 +263,7 @@
         let error = null;
         try {
             answers = await Promise.all(plan.requests.map(part => apiClient.search({
-                q: query, case: String(!!options.case), whole: String(!!options.whole), regex: String(!!options.regex), limit: String(SEARCH_LIMIT), ...part
+                q: query, allow_partial: 'true', case: String(!!options.case), whole: String(!!options.whole), regex: String(!!options.regex), limit: String(SEARCH_LIMIT), ...part
             }, abort.signal)));
         } catch (err) {
             error = err;
@@ -280,9 +280,10 @@
             // Open files are listed from their buffers (replace.js), the others as the server found them.
             const listed = overlayOpenTabResults(found, plan.covers)
                 .map(result => ({ ...result, hits: searchHits(result) })).filter(result => result.hits > 0);
-            state.searchTruncated = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
+            state.searchUnreadable = !error && answers.some(answer => answer.unreadable);
+            state.searchLimited = !!error || plan.partial || answers.some(answer => answer.truncated) || listed.length > SEARCH_LIMIT;
             state.searchResults = listed.filter(result => !searchResultDismissed(result)).slice(0, SEARCH_LIMIT).map(result => {
-                if (result.preview_truncated || result.hits > REPLACE_LINE_LIMIT) state.searchTruncated = true;
+                if (result.preview_truncated || result.hits > REPLACE_LINE_LIMIT) state.searchLimited = true;
                 return { ...result, hits: Math.min(result.hits, REPLACE_LINE_LIMIT) };
             });
             if (!same) shellPart('[data-search-results]').scrollTop = 0;
@@ -296,7 +297,8 @@
         clearTimeout(state.searchTimer);
         state.searchRequest = state.searchAbort = state.searchError = null;
         state.searchResults = [];
-        state.searchPerformed = state.searchTruncated = false;
+        state.searchPerformed = state.searchLimited = state.searchUnreadable = false;
+        state.searchDismissed = null;
         state.searchQuery = '';
         renderSearchResults();
         refreshHeads();

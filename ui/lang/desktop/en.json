@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Matches have been hidden",
+  "codeStudio.searchReadableOnly": "Only readable files were searched",
+  "codeStudio.searchNoReadableHit": "No matches in readable files",
+  "codeStudio.searchReadHelp": "The workspace account cannot read some files or folders. Choose a readable folder or ask the administrator to check read access.",
   "desktop.winamp_menu": "Winamp menu",
   "desktop.winamp_equalizer": "Graphical equalizer",
   "desktop.virtual_computers_err_workspace_guest_unverified": "The guest did not complete a verified workspace handshake. Check computer status and retry; image repair is not confirmed.",

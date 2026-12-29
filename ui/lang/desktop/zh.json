@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "部分匹配结果已隐藏",
+  "codeStudio.searchReadableOnly": "仅搜索了可读取的文件",
+  "codeStudio.searchNoReadableHit": "可读取的文件中没有匹配项",
+  "codeStudio.searchReadHelp": "工作区账号无法读取部分文件或文件夹。请选择可读取的文件夹，或请管理员检查读取权限。",
   "desktop.winamp_menu": "Winamp 菜单",
   "desktop.winamp_equalizer": "图形均衡器",
   "desktop.virtual_computers_err_workspace_guest_unverified": "客户机未能完成经过验证的工作区握手。请检查电脑状态并重试；尚未确认需要修复镜像。",

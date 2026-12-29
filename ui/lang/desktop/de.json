@@ -1,4 +1,8 @@
 {
+  "codeStudio.searchHidden": "Treffer wurden ausgeblendet",
+  "codeStudio.searchReadableOnly": "Nur lesbare Dateien durchsucht",
+  "codeStudio.searchNoReadableHit": "Keine Treffer in lesbaren Dateien",
+  "codeStudio.searchReadHelp": "Das Konto des Arbeitsbereichs kann manche Dateien oder Ordner nicht lesen. Wähle einen lesbaren Ordner oder bitte die Administration, die Leserechte zu prüfen.",
   "desktop.winamp_menu": "Winamp-Menü",
   "desktop.winamp_equalizer": "Grafischer Equalizer",
   "desktop.virtual_computers_err_workspace_guest_unverified": "Der Gast hat die Verbindung zum Arbeitsbereich nicht bestätigt. Prüfe den Computerstatus und versuche es erneut. Ob eine Reparatur nötig ist, ist noch unklar.",
