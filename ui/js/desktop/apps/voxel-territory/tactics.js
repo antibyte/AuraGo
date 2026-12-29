@@ -204,7 +204,6 @@ function readyForGround(g, a) {
         !a.using &&
         !a.vy &&
         !a.climbing &&
-        a.shield <= g.time &&
         !a.reload &&
         a.next <= g.time &&
         a.deviceAt <= g.time &&
@@ -283,7 +282,7 @@ export function useEquipment(g, a) {
     if (
         a.climbing ||
         a.using ||
-        a.shield > g.time ||
+        (a.shield > g.time && a.deviceAt > g.time) ||
         a.reload ||
         a.slot === 1 ||
         a.disguise > g.time ||

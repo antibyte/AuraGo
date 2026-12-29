@@ -266,7 +266,9 @@ export function spawn(g, a) {
         next: 0,
         down: 0,
         respawn: 0,
-        shield: g.time + 2,
+        shield: (g.tick + 5 / STEP) * STEP,
+        // A longer shield must not delay the bots' opening equipment choices.
+        deviceAt: a.human ? 0 : g.time + 2,
         target: null,
         goal: null,
         job: 'run',
@@ -501,7 +503,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
         const old = past && past.actors[b.id];
         if (old && (old.life !== b.life || old.generation !== b.generation || !!old.hp !== !!b.hp ||
-            old.shield > past.tick / 120)) continue;
+            old.shield > past.tick * STEP)) continue;
         let near = null;
         if (b.hp && b.human) {
             near = ears ? {} : impact;

@@ -62,7 +62,6 @@ export function loadout(a, extra) {
         perch: null,
         perchUntil: 0,
         seekAt: 0,
-        deviceAt: 0,
         tryAt: 0,
         showUntil: 0,
         showSlot: 3,

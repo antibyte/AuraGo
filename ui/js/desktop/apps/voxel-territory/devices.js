@@ -245,6 +245,7 @@ function takedown(g, a) {
     const device = pocket(g, a, 'satchel');
     if (!device) return false;
     device.until = g.time;
+    a.shield = 0;
     a.releaseFire = true;
     a.next = g.time + 0.4;
     return true;

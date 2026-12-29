@@ -330,6 +330,8 @@ At zero health, you and the bots normally have 30 seconds for a medic to revive 
 
 Choose **Respawn** in the lobby for a **10-second** countdown (default) or **3 seconds** for quicker returns. The choice is saved on this device and applies to both teams, including bots and both Stopwatch rounds. Death or giving up starts the countdown. The 30-second opportunity for a medic to revive you stays the same. Watch a living teammate during the wait. Left and right clicks switch to the next or previous teammate. The view switches automatically when that teammate falls. Last team standing keeps the single-life rule, so there is no surrender or respawn.
 
+You and the bots have **five seconds** of protection after spawning to reach cover. A medic's revival gives you two seconds. Attacking ends protection immediately.
+
 A revive keeps the current class and equipment. Regular deployment restores the helmet and applies the selected class. A lost forward position falls back to the available spawn.
 
 ### Supplies and teamwork

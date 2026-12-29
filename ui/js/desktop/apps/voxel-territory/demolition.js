@@ -67,7 +67,7 @@ const current = (g, c) => c && g.actors[c.id]?.life === c.life && c.life !== und
 const credible = (g, plan) => plan.reports.every(c => current(g, c));
 
 export function demolitionGoal(g, a) {
-    if (a.launcherOnly || a.perch || a.crossing || a.avoidFire || a.scan || a.shield > g.time ||
+    if (a.launcherOnly || a.perch || a.crossing || a.avoidFire || a.scan ||
         Math.abs(a.y) > 0.5 || a.deviceAt > g.time || a.charge < costFor('bomb', rank(a.xp[2])) ||
         reserveCharge(g, a) || g.duration - g.time < seconds.bomb + fuseSeconds) return;
     const plan = a.demolition;

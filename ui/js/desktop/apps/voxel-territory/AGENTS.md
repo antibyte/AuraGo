@@ -1113,6 +1113,9 @@ search, before and after cuts.
   remember the choice locally. Apply it to both teams, including bots and both
   stopwatch legs. Use the match snapshot for the give-up hint and keep the
   option hidden in single-life rounds. Cycle living teammates with left and right clicks.
+  Protect each player and bot for five seconds on spawn, including online seat
+  handoffs. Medic revivals retain two seconds. An attack ends either protection.
+  Keep the bots' opening pause for special equipment at two seconds at most.
   Keep the local identity, input and simulation clock independent of the camera.
   Spectate is local and read-only. Keep camera controls out of the worker and
   reject commands in bot-only matches. Never update campaign progress or player
@@ -1389,7 +1392,8 @@ search, before and after cuts.
   resumption, health pickup, deployment and both render paths in the feedback suite.
   Compare local routing with a full rebuild after overlapping blasts.
   Check opposite WebGPU views of tinted panes, including a cut in a batch.
-  The rule checks cover hit zones, shared supplies, revival and both respawn delays,
+  The rule checks cover hit zones, shared supplies, revival, both respawn delays,
+  spawn protection expiry and cancellation on attack,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,
   resting fragments and repeated ground hits in the presentation tests. Specialist tests
