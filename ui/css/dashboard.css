@@ -160,6 +160,28 @@ to { transform: rotate(360deg); }
     min-width: 0;
     padding: var(--pw-space-5);
 }
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-target {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites-hint,
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites,
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites > summary,
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list,
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list li {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites > summary {
+    cursor: pointer;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list {
+    margin: 0.4rem 0 0;
+    padding-inline-start: 1.25rem;
+}
 .pw-page[data-workspace-page="dashboard"] .dash-card-desc {
     font-size: var(--text-sm);
     margin: 0 0 0.85rem 0;

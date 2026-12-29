@@ -53,26 +53,45 @@
     }
     function updateTargets(inventory) {
         const select = el('target');
-        const previous = select.value;
-        const unavailable = [];
-        select.replaceChildren(new Option(tr('all'), ''));
         const enabled = [...new Map((inventory || []).filter(item => item && item.enabled && typeof item.name === 'string' && item.name)
             .map(item => [item.name, item])).values()].sort((a, b) => a.name.localeCompare(b.name));
-        for (const item of enabled) {
-            const blocked = item.callable === false;
-            const option = new Option(targetOptionLabel(item) + (blocked ? ' — ' + tr('target_unavailable') : ''), item.name);
-            option.disabled = blocked;
-            select.add(option);
-            if (blocked) unavailable.push(item);
+        const unavailable = enabled.filter(item => item.callable === false);
+        const locale = document.documentElement?.lang || '';
+        const inventorySignature = JSON.stringify([locale, enabled.map(item => [item.name, item.kind || '', item.callable ?? 'unknown', item.status || ''])]);
+        if (select.dataset.selftestInventory !== inventorySignature) {
+            const previous = select.value;
+            select.replaceChildren(new Option(tr('all'), ''));
+            for (const item of enabled) {
+                const blocked = item.callable === false;
+                const option = new Option(targetOptionLabel(item) + (blocked ? ' — ' + tr('target_unavailable') : ''), item.name);
+                option.disabled = blocked;
+                select.add(option);
+            }
+            if ([...select.options].some(option => option.value === previous)) select.value = previous;
+            select.dataset.selftestInventory = inventorySignature;
         }
-        if ([...select.options].some(option => option.value === previous)) select.value = previous;
+        const details = el('prerequisites');
+        const wasOpen = details.open;
         const list = el('prerequisite-list');
-        list.replaceChildren(...unavailable.map(item => {
-            const row = document.createElement('li');
-            row.textContent = targetOptionLabel(item) + ': ' + targetUnavailableReason(item);
-            return row;
-        }));
-        el('prerequisites').hidden = unavailable.length === 0;
+        const prerequisiteSignature = JSON.stringify([locale, unavailable.map(item => [item.name, item.kind || '', item.status || ''])]);
+        if (list.dataset.selftestPrerequisites !== prerequisiteSignature) {
+            list.replaceChildren(...unavailable.map(item => {
+                const row = document.createElement('li');
+                row.textContent = targetOptionLabel(item) + ': ' + targetUnavailableReason(item);
+                return row;
+            }));
+            list.dataset.selftestPrerequisites = prerequisiteSignature;
+        }
+        const hasUnavailable = unavailable.length > 0;
+        el('prerequisites-hint').hidden = !hasUnavailable;
+        if (hasUnavailable) select.setAttribute('aria-describedby', 'selftest-prerequisites-hint');
+        else select.removeAttribute('aria-describedby');
+        details.hidden = !hasUnavailable;
+        if (hasUnavailable) {
+            const summary = tr('prerequisites_summary') + ' (' + new Intl.NumberFormat(locale || undefined).format(unavailable.length) + ')';
+            if (el('prerequisites-summary').textContent !== summary) text('prerequisites-summary', summary);
+        }
+        details.open = wasOpen;
     }
     function historyOption(run) {
         const name = run.request?.targets?.map(targetLabel).join(', ') || tr('all');

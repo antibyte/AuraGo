@@ -15,6 +15,7 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	dashboard := renderDashboardForBrowser(t)
 	id := strings.Repeat("a", 32)
+	const blockedTargets = 36
 	var starts atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -22,13 +23,20 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(dashboard)
 		case r.URL.Path == "/api/self-tests/catalog":
-			_ = json.NewEncoder(w).Encode(map[string]any{"inventory": []any{
+			inventory := []any{
 				map[string]any{"name": "evomap", "kind": "native", "enabled": true, "callable": false, "status": "missing_node_secret"},
 				map[string]any{"name": "integration:evomap", "kind": "integration", "enabled": true, "callable": false, "status": "admin_only"},
 				map[string]any{"name": "list_skills", "kind": "native", "enabled": true, "callable": true, "status": "active"},
 				map[string]any{"name": "list_agent_skills", "kind": "native", "enabled": true, "callable": true, "status": "active"},
 				map[string]any{"name": "list_skill_templates", "kind": "native", "enabled": true, "callable": true, "status": "active"},
-			}})
+			}
+			for i := 0; i < blockedTargets; i++ {
+				inventory = append(inventory, map[string]any{
+					"name": "unsupported_target_" + fmt.Sprintf("%02d_", i) + strings.Repeat("x", 120),
+					"kind": "native", "enabled": true, "callable": false, "status": "future_status_code",
+				})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"inventory": inventory})
 		case r.URL.Path == "/api/self-tests" && r.Method == "POST":
 			starts.Add(1)
 			w.WriteHeader(202)
@@ -53,28 +61,49 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 	t.Cleanup(func() { server.CloseClientConnections(); server.Close() })
 	browser := newSmokeBrowser(t)
 	for _, theme := range []string{"light", "dark"} {
-		for _, width := range []int{1440, 390} {
+		for _, width := range []int{1440, 390, 320} {
 			t.Run(fmt.Sprintf("%s-%d", theme, width), func(t *testing.T) {
 				p := browser.MustPage("about:blank")
 				defer p.MustClose()
 				p.MustSetViewport(width, 950, 1, false)
 				p.MustNavigate(server.URL + "/dashboard#tools").MustWaitLoad()
-				p.Timeout(20 * time.Second).MustWait(`() => window.AuraSelfTests && document.getElementById('selftest-target').options.length === 6 && !document.getElementById('sec-tools').hidden`)
+				p.Timeout(20 * time.Second).MustWait(`() => window.AuraSelfTests && document.getElementById('selftest-target').options.length === ` + fmt.Sprint(6+blockedTargets) + ` && !document.getElementById('sec-tools').hidden`)
 				if !p.MustEval(`() => {
 					const target = document.getElementById('selftest-target');
 					const options = [...target.options];
 					const evomap = options.find(option => option.value === 'evomap');
 					const evomapIntegration = options.find(option => option.value === 'integration:evomap');
 					const skillOptions = ['list_skills', 'list_agent_skills', 'list_skill_templates'].map(name => options.find(option => option.value === name));
-					const notice = document.getElementById('selftest-prerequisites');
+					const hint = document.getElementById('selftest-prerequisites-hint');
+					const details = document.getElementById('selftest-prerequisites');
+					const summary = document.getElementById('selftest-prerequisites-summary');
+					const list = document.getElementById('selftest-prerequisite-list');
 					return options[0].value === '' && !options[0].disabled && evomap?.disabled && evomapIntegration?.disabled && skillOptions.every(option => option && !option.disabled) &&
-						evomap.textContent !== evomapIntegration.textContent && !notice.hidden &&
-						notice.textContent.includes('evomap') && !notice.textContent.includes('missing_node_secret') && !notice.textContent.includes('admin_only');
+						evomap.textContent !== evomapIntegration.textContent && !hint.hidden && hint.textContent.length < 80 && !details.hidden && !details.open &&
+						target.getAttribute('aria-describedby') === hint.id && !details.hasAttribute('aria-live') && details.getAttribute('role') !== 'status' &&
+						list.children.length === 38 && summary.textContent.includes('38') && list.textContent.includes('evomap') &&
+						!list.textContent.includes('missing_node_secret') && !list.textContent.includes('admin_only') && !list.textContent.includes('future_status_code');
 				}`).Bool() {
-					t.Fatal("target prerequisite was not localized, visible, and isolated to EvoMap")
+					t.Fatal("target prerequisite disclosure was not localized, collapsed, and isolated to unavailable targets")
 				}
+				p.MustElement("#selftest-prerequisites summary").MustFocus()
+				p.Keyboard.MustType(input.Space)
+				p.Timeout(5 * time.Second).MustWait(`() => document.getElementById('selftest-prerequisites').open`)
+				if !p.MustEval(`() => {
+					const card = document.getElementById('card-selftest');
+					const list = document.getElementById('selftest-prerequisite-list');
+					return card.scrollWidth <= card.clientWidth + 1 && list.scrollWidth <= list.clientWidth + 1 &&
+						document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+				}`).Bool() {
+					t.Fatalf("long prerequisite names widened the dashboard at %d px", width)
+				}
+				if !p.MustEval(`async () => { const details = document.getElementById('selftest-prerequisites'); await window.AuraSelfTests.load(); return details.open; }`).Bool() {
+					t.Fatal("a catalog refresh changed the user's open disclosure state")
+				}
+				p.Keyboard.MustType(input.Space)
+				p.Timeout(5 * time.Second).MustWait(`() => !document.getElementById('selftest-prerequisites').open`)
 				p.MustEval(`theme => document.documentElement.setAttribute('data-theme', theme)`, theme)
-				if p.MustEval(`() => document.querySelector('#card-selftest details').open`).Bool() {
+				if p.MustEval(`() => document.querySelector('#card-selftest details[data-disclosure]').open`).Bool() {
 					t.Fatal("case details must start closed")
 				}
 				p.MustEval(`() => { const s=document.getElementById('selftest-profile'); s.value='targeted'; s.dispatchEvent(new Event('change', {bubbles:true})); }`)
@@ -109,7 +138,7 @@ func TestSelfTestDashboardBrowser(t *testing.T) {
 			})
 		}
 	}
-	if starts.Load() != 4 {
+	if starts.Load() != 6 {
 		t.Fatalf("unexpected starts: %d", starts.Load())
 	}
 }

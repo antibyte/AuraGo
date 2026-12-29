@@ -3,14 +3,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 class Element {
-    constructor() { this.children = []; this.options = []; this.value = ''; this.hidden = false; this.disabled = false; this.textContent = ''; }
+    constructor() { this.children = []; this.options = []; this.dataset = {}; this.attributes = new Map(); this.value = ''; this.hidden = false; this.disabled = false; this.open = false; this.textContent = ''; }
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+    getAttribute(name) { return this.attributes.get(name) ?? null; }
+    removeAttribute(name) { this.attributes.delete(name); }
     replaceChildren(...items) { this.children = items; this.options = items; }
     appendChild(item) { this.children.push(item); }
     add(item) { this.options.push(item); }
     set innerHTML(_) { throw new Error('unsafe HTML rendering'); }
 }
 const elements = new Map();
-for (const id of ['status', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings', 'prerequisites', 'prerequisite-list']) elements.set('selftest-' + id, new Element());
+for (const id of ['status', 'summary', 'history', 'reports', 'progress', 'counts', 'rows', 'start', 'stop', 'target', 'profile', 'report', 'results', 'bindings-panel', 'bindings', 'prerequisites', 'prerequisites-hint', 'prerequisites-summary', 'prerequisite-list']) elements.set('selftest-' + id, new Element());
 elements.set('sec-tools', new Element());
 elements.get('selftest-profile').value = 'read';
 const listeners = new Map();
@@ -39,8 +42,12 @@ const previous = { id: previousID, started: '2026-01-01T10:00:00Z', status:'comp
         { tool:'other', template_id:'OP-01', verdict:'NOT_COVERED' },
         ...Array.from({ length: 346 }, () => ({ tool:'other', verdict:'SKIPPED_PROFILE' }))
     ] };
+const longBlockedTargets = Array.from({ length: 48 }, (_, index) => ({
+    name: 'unsupported_target_' + String(index).padStart(2, '0') + '_' + 'x'.repeat(96),
+    kind: 'native', enabled: true, callable: false, status: 'future_status_code'
+}));
 const response = data => Promise.resolve({ ok: true, json: async () => data });
-const document = { hidden: false, getElementById: id => elements.get(id), createElement: () => new Element(), addEventListener: (name, fn) => listeners.set(name, fn) };
+const document = { hidden: false, documentElement: { lang: 'en' }, getElementById: id => elements.get(id), createElement: () => new Element(), addEventListener: (name, fn) => listeners.set(name, fn) };
 const ctx = { document, console, AbortController, Option: class { constructor(text, value) { this.text = text; this.value = value; this.disabled = false; } }, t: key => key === 'config.section.ansible.label' ? 'Ansible' : key === 'config.section.evomap.label' ? 'EvoMap' : key,
     setTimeout: fn => { timers.set(++timerID, fn); return timerID; }, clearTimeout: id => timers.delete(id), addEventListener: () => {},
     fetch: (url, options = {}) => { calls++;
@@ -57,7 +64,8 @@ const ctx = { document, console, AbortController, Option: class { constructor(te
             { name: 'legacy_null', enabled: true, callable: null, status: null },
             { name: 'filesystem', enabled: true },
             { name: 'integration:ansible', enabled: true },
-            { name: 'integration:custom', enabled: true }
+            { name: 'integration:custom', enabled: true },
+            ...longBlockedTargets
         ] });
         if (url === '/api/self-tests') return response({ runs: posts ? [run, previous] : [] });
         if (failDetails) return Promise.resolve({ok: false, status: 503});
@@ -99,12 +107,24 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     assert.doesNotMatch(targetOptions.find(option => option.value === 'unknown_blocked').text, /future_status_code/);
     assert.equal(targetOptions[0].value, '', 'the all-target choice remains available');
     assert.equal(targetOptions[0].disabled, false, 'one unavailable target does not lock the full suite');
-    assert.equal(elements.get('selftest-prerequisites').hidden, false);
+    const prerequisites = elements.get('selftest-prerequisites');
+    assert.equal(prerequisites.hidden, false);
+    assert.equal(prerequisites.open, false, 'long prerequisite lists start collapsed');
+    assert.equal(elements.get('selftest-prerequisites-hint').hidden, false, 'the short field hint is visible');
+    assert.equal(elements.get('selftest-target').getAttribute('aria-describedby'), 'selftest-prerequisites-hint', 'the target field describes only the short hint');
+    assert.equal(elements.get('selftest-prerequisite-list').children.length, 51, 'all unavailable targets remain reachable in the details list');
+    assert.match(elements.get('selftest-prerequisites-summary').textContent, /51/, 'the short summary reports the blocked-target count');
     const prerequisiteText = elements.get('selftest-prerequisite-list').children.map(row => row.textContent).join(' · ');
     assert.match(prerequisiteText, /dashboard\.selftest_evomap_node_secret_missing/);
     assert.match(prerequisiteText, /dashboard\.selftest_target_probe_unavailable/);
     assert.match(prerequisiteText, /dashboard\.selftest_target_setup_unavailable/);
     assert.doesNotMatch(prerequisiteText, /missing_node_secret|admin_only|future_status_code/);
+    prerequisites.open = true;
+    await ctx.AuraSelfTests.load();
+    assert.equal(prerequisites.open, true, 'inventory refresh keeps an expanded details list open');
+    prerequisites.open = false;
+    await ctx.AuraSelfTests.load();
+    assert.equal(prerequisites.open, false, 'inventory refresh keeps a collapsed details list closed');
     const target = elements.get('selftest-target');
     target.id = 'selftest-target';
     target.value = 'evomap'; listeners.get('change')({ target });
@@ -118,15 +138,24 @@ const click = action => listeners.get('click')({ target: { closest: () => ({ dat
     target.value = ''; listeners.get('change')({ target });
     assert.equal(elements.get('selftest-start').disabled, false, 'the all-target choice remains runnable');
     const englishDashboard = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'dashboard', 'en.json'), 'utf8'));
+    const toolsMarkup = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'sections', 'tools.html'), 'utf8');
+    const dashboardStyles = fs.readFileSync(path.join(__dirname, '..', 'css', 'dashboard.css'), 'utf8');
+    assert.match(toolsMarkup, /<details id="selftest-prerequisites"/, 'the long prerequisite list uses native details disclosure');
+    assert.doesNotMatch(toolsMarkup, /selftest-prerequisite-list[^>]*(?:aria-live|role="status")/, 'the long list is not a live region');
+    const selfTestsSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'dashboard', 'self-tests.js'), 'utf8');
+    assert.match(selfTestsSource, /setAttribute\('aria-describedby', 'selftest-prerequisites-hint'\)/, 'the target field describes only the short prerequisite hint');
+    assert.match(selfTestsSource, /removeAttribute\('aria-describedby'\)/, 'the short hint is not described when no target is blocked');
+    assert.match(dashboardStyles, /#selftest-prerequisite-list li[\s\S]*?overflow-wrap:\s*anywhere/, 'long unbroken target names can wrap');
     for (const locale of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
         const sections = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'config', 'sections', locale + '.json'), 'utf8'));
         assert.ok(sections['config.section.ansible.label'], `missing existing Ansible integration label in ${locale}`);
         assert.ok(sections['config.section.evomap.label'], `missing existing EvoMap integration label in ${locale}`);
         const dashboard = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lang', 'dashboard', locale + '.json'), 'utf8'));
-        for (const key of ['target_unavailable', 'target_kind_tool', 'target_kind_integration', 'prerequisites_notice', 'evomap_node_secret_missing', 'agent_skill_manager_unavailable', 'target_admin_only', 'target_permission_denied', 'target_setup_unavailable', 'target_probe_unavailable']) {
+        for (const key of ['target_unavailable', 'target_kind_tool', 'target_kind_integration', 'prerequisites_notice', 'prerequisites_summary', 'evomap_node_secret_missing', 'agent_skill_manager_unavailable', 'target_admin_only', 'target_permission_denied', 'target_setup_unavailable', 'target_probe_unavailable']) {
             assert.ok(dashboard['dashboard.selftest_' + key], `missing dashboard.selftest_${key} in ${locale}`);
         }
         if (locale !== 'en') assert.notEqual(dashboard['dashboard.selftest_prerequisites_notice'], englishDashboard['dashboard.selftest_prerequisites_notice'], `untranslated prerequisite notice in ${locale}`);
+        if (locale !== 'en') assert.notEqual(dashboard['dashboard.selftest_prerequisites_summary'], englishDashboard['dashboard.selftest_prerequisites_summary'], `untranslated prerequisite summary in ${locale}`);
     }
     click('start'); click('start'); await flush();
     assert.equal(posts, 1, 'duplicate start'); assert.equal(elements.get('selftest-start').disabled, true);
