@@ -39,6 +39,9 @@ func constFold(f *ir.Func) bool {
 		if foldRemZero(b) {
 			changed = true
 		}
+		if foldUnsignedRange(b) {
+			changed = true
+		}
 		dropped := filterValues(b, func(v *ir.Value) bool {
 			if foldValue(v) {
 				changed = true
@@ -54,6 +57,153 @@ func constFold(f *ir.Func) bool {
 	}
 	if changed {
 		f.RemoveUnreachable()
+	}
+	return changed
+}
+
+// foldUnsignedRange collapses signed range checks on a single integer value into one unsigned
+// comparison:
+//
+//	(x < lo) | (x >= hi)  ->  (x - lo) >=u (hi - lo)    (lo < hi)
+//	(x < lo) | (x > hi)   ->  (x - lo) >u  (hi - lo)    (lo <= hi, not full range)
+//	(x >= lo) & (x < hi)  ->  (x - lo) <u  (hi - lo)    (lo < hi)
+//	(x >= lo) & (x <= hi) ->  (x - lo) <=u (hi - lo)    (lo <= hi, not full range)
+//
+// Both raw 0/1 comparisons and BASIC 0/-1 negated comparisons are matched, preserving the exact
+// output encoding (0/1 or 0/-1).
+func foldUnsignedRange(b *ir.Block) bool {
+	unwrapCmp := func(v *ir.Value) (cmp *ir.Value, negated bool) {
+		if v.Op == ir.OpNeg && len(v.Args) == 1 && v.Type.Kind == ir.KI32 {
+			negated = true
+			v = v.Args[0]
+		}
+		if len(v.Args) != 2 || !v.Args[0].Type.IsInt() {
+			return nil, false
+		}
+		switch v.Op {
+		case ir.OpLt, ir.OpLe, ir.OpGt, ir.OpGe:
+			return v, negated
+		}
+		return nil, false
+	}
+	normCmp := func(cmp *ir.Value) (op ir.Op, x *ir.Value, c int64, ok bool) {
+		if isConst(cmp.Args[1]) && !isConst(cmp.Args[0]) {
+			op, x = cmp.Op, cmp.Args[0]
+			c = cmp.Args[1].AuxInt
+		} else if isConst(cmp.Args[0]) && !isConst(cmp.Args[1]) {
+			x = cmp.Args[1]
+			c = cmp.Args[0].AuxInt
+			switch cmp.Op {
+			case ir.OpLt:
+				op = ir.OpGt
+			case ir.OpLe:
+				op = ir.OpGe
+			case ir.OpGt:
+				op = ir.OpLt
+			case ir.OpGe:
+				op = ir.OpLe
+			}
+		} else {
+			return 0, nil, 0, false
+		}
+		if x.Type.Kind == ir.KI32 {
+			c = int64(int32(c))
+		}
+		return op, x, c, true
+	}
+	changed := false
+	for i := 0; i < len(b.Values); i++ {
+		v := b.Values[i]
+		if (v.Op != ir.OpOr && v.Op != ir.OpAnd) || v.Type.Kind != ir.KI32 || len(v.Args) != 2 {
+			continue
+		}
+		c0, neg0 := unwrapCmp(v.Args[0])
+		c1, neg1 := unwrapCmp(v.Args[1])
+		if c0 == nil || c1 == nil || neg0 != neg1 {
+			continue
+		}
+		op0, x0, k0, ok0 := normCmp(c0)
+		op1, x1, k1, ok1 := normCmp(c1)
+		if !ok0 || !ok1 || x0 != x1 {
+			continue
+		}
+		is32 := x0.Type.Kind == ir.KI32
+		minV, maxV := int64(math.MinInt64), int64(math.MaxInt64)
+		if is32 {
+			minV, maxV = math.MinInt32, math.MaxInt32
+		}
+		var loOp, hiOp ir.Op
+		if v.Op == ir.OpOr {
+			loOp, hiOp = ir.OpLt, ir.OpGe
+			if op0 != loOp && op1 == loOp {
+				op0, op1, k0, k1 = op1, op0, k1, k0
+			}
+			if op0 != ir.OpLt || (op1 != ir.OpGe && op1 != ir.OpGt) {
+				continue
+			}
+			hiOp = op1
+		} else {
+			loOp, hiOp = ir.OpGe, ir.OpLt
+			if op0 != loOp && op1 == loOp {
+				op0, op1, k0, k1 = op1, op0, k1, k0
+			}
+			if op0 != ir.OpGe || (op1 != ir.OpLt && op1 != ir.OpLe) {
+				continue
+			}
+			hiOp = op1
+		}
+		lo, hi := k0, k1
+		strict := hiOp == ir.OpGe || hiOp == ir.OpLt
+		if strict {
+			if lo >= hi {
+				continue
+			}
+		} else {
+			if lo > hi || (lo == minV && hi == maxV) {
+				continue
+			}
+		}
+		var uop ir.Op
+		if v.Op == ir.OpOr {
+			uop = ir.OpGeU
+			if !strict {
+				uop = ir.OpGtU
+			}
+		} else {
+			uop = ir.OpLtU
+			if !strict {
+				uop = ir.OpLeU
+			}
+		}
+		cOp := ir.OpConstI64
+		if is32 {
+			cOp = ir.OpConstI32
+		}
+		ins := 0
+		lhs := x0
+		span := int64(uint64(hi) - uint64(lo))
+		if is32 {
+			span = int64(int32(uint32(hi) - uint32(lo)))
+		}
+		if lo != 0 {
+			loC := b.InsertValue(i+ins, cOp, x0.Type)
+			loC.AuxInt = lo
+			ins++
+			lhs = b.InsertValue(i+ins, ir.OpSub, x0.Type, x0, loC)
+			ins++
+		}
+		hiC := b.InsertValue(i+ins, cOp, x0.Type)
+		hiC.AuxInt = span
+		ins++
+		if neg0 {
+			cmpU := b.InsertValue(i+ins, uop, ir.I32, lhs, hiC)
+			ins++
+			v.Op, v.Args = ir.OpNeg, []*ir.Value{cmpU}
+		} else {
+			v.Op, v.Args = uop, []*ir.Value{lhs, hiC}
+		}
+		i += ins
+		changed = true
 	}
 	return changed
 }
@@ -139,13 +289,27 @@ func foldValue(v *ir.Value) bool {
 		return foldTest(v)
 	}
 	a := v.Args
-	if v.Op == ir.OpSelect && isConst(a[0]) {
-		if a[0].AuxInt != 0 {
-			setCopy(v, a[1])
-		} else {
-			setCopy(v, a[2])
+	if v.Op == ir.OpSelect {
+		unwrapped := false
+		for a[0].Op == ir.OpNeg && a[0].Type.Kind == ir.KI32 && len(a[0].Args) == 1 && a[0].Args[0].Type.Kind == ir.KI32 {
+			a[0] = a[0].Args[0]
+			unwrapped = true
 		}
-		return true
+		if isConst(a[0]) {
+			if a[0].AuxInt != 0 {
+				setCopy(v, a[1])
+			} else {
+				setCopy(v, a[2])
+			}
+			return true
+		}
+		if a[1] == a[2] {
+			setCopy(v, a[1])
+			return true
+		}
+		if unwrapped {
+			return true
+		}
 	}
 	if len(a) == 0 || !allConst(a) {
 		return identity(v)
@@ -159,30 +323,94 @@ func foldValue(v *ir.Value) bool {
 	return false
 }
 
-// identity turns x+0, x-0, x|0, x^0, shifts and rotations by 0, x*1 and x&-1 on integers into copies of x.
+// identity simplifies integer identities (both sides), absorbing constants, and self-identities.
 func identity(v *ir.Value) bool {
-	if len(v.Args) != 2 || !v.Type.IsInt() || isConst(v.Args[0]) || !isConst(v.Args[1]) {
+	if len(v.Args) != 2 || !v.Type.IsInt() {
 		return false
 	}
-	c := v.Args[1].AuxInt
-	switch v.Op {
-	case ir.OpAdd, ir.OpSub, ir.OpOr, ir.OpXor, ir.OpShl, ir.OpShrS, ir.OpShrU, ir.OpRotl:
-		if c != 0 {
-			return false
+	a0, a1 := v.Args[0], v.Args[1]
+	c0, c1 := isConst(a0), isConst(a1)
+	if a0 == a1 && !c0 {
+		switch v.Op {
+		case ir.OpSub, ir.OpXor:
+			setInt(v, 0)
+			return true
+		case ir.OpAnd, ir.OpOr:
+			setCopy(v, a0)
+			return true
 		}
-	case ir.OpMul:
-		if c != 1 {
-			return false
+	}
+	if !c0 && c1 {
+		c := a1.AuxInt
+		switch v.Op {
+		case ir.OpAdd, ir.OpSub, ir.OpXor, ir.OpShl, ir.OpShrS, ir.OpShrU, ir.OpRotl:
+			if c == 0 {
+				setCopy(v, a0)
+				return true
+			}
+		case ir.OpMul:
+			if c == 1 {
+				setCopy(v, a0)
+				return true
+			}
+			if c == 0 {
+				setInt(v, 0)
+				return true
+			}
+		case ir.OpAnd:
+			if c == -1 {
+				setCopy(v, a0)
+				return true
+			}
+			if c == 0 {
+				setInt(v, 0)
+				return true
+			}
+		case ir.OpOr:
+			if c == 0 {
+				setCopy(v, a0)
+				return true
+			}
+			if c == -1 {
+				setInt(v, -1)
+				return true
+			}
 		}
-	case ir.OpAnd:
-		if c != -1 {
-			return false
-		}
-	default:
 		return false
 	}
-	setCopy(v, v.Args[0])
-	return true
+	if c0 && !c1 {
+		c := a0.AuxInt
+		switch v.Op {
+		case ir.OpAdd, ir.OpOr, ir.OpXor:
+			if c == 0 {
+				setCopy(v, a1)
+				return true
+			}
+			if v.Op == ir.OpOr && c == -1 {
+				setInt(v, -1)
+				return true
+			}
+		case ir.OpMul:
+			if c == 1 {
+				setCopy(v, a1)
+				return true
+			}
+			if c == 0 {
+				setInt(v, 0)
+				return true
+			}
+		case ir.OpAnd:
+			if c == -1 {
+				setCopy(v, a1)
+				return true
+			}
+			if c == 0 {
+				setInt(v, 0)
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func foldUnary(v, x *ir.Value) bool {

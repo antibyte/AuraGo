@@ -10,6 +10,7 @@ func init() {
 	register("rt_sb_str", "b>s", buildSBStr)
 	register("rt_sb_add_slice", "bsiii>", buildSBAddSlice)
 	register("rt_sb_add_chr", "bii>", buildSBAddChr)
+	register("rt_sb_add_unit", "bi>", buildSBAddUnit)
 	register("rt_sb_add_i32", "bi>", buildSBAddI32)
 	register("rt_sb_add_i64", "bl>", buildSBAddI64)
 	register("rt_sb_room", "bi>i", buildSBRoom)
@@ -127,6 +128,14 @@ func (g *fn) sbReserve(b *ir.Value, n int64) (*ir.Value, *ir.Value) {
 func buildSBAddChr(g *fn) {
 	b, code, stmt := g.p(0), g.p(1), g.p(2)
 	g.raiseIf(g.cmp(ir.OpGtU, code, g.i32(65535)), 5, stmt)
+	buf, i := g.sbReserve(b, 1)
+	g.sset(buf, i, code)
+	g.ret()
+}
+
+// buildSBAddUnit appends one already-valid UTF-16 code unit (e.g. a one-character literal).
+func buildSBAddUnit(g *fn) {
+	b, code := g.p(0), g.p(1)
 	buf, i := g.sbReserve(b, 1)
 	g.sset(buf, i, code)
 	g.ret()

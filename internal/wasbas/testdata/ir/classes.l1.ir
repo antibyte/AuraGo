@@ -58,122 +58,116 @@ b0():
   switch v6 [b10(), b11(), b12()] default b9()
 b1():
   stmt #9
-  v7: i32 = struct.get $Object.cid v3
-  switch v7 [b16(), b16(), b16()] default b17()
+  switch v6 [b16(), b16(), b16()] default b17()
 b2():
   stmt #8
-  v8: ref $str = const.str #2
+  v7: ref $str = const.str #2
+  call.host wb.print_str(v7)
+  v8: ref $str = const.str #1
   call.host wb.print_str(v8)
-  v9: ref $str = const.str #1
-  call.host wb.print_str(v9)
   jump b1()
 b3():
   stmt #11
-  v10: ref $C_Cat = const.null $C_Cat
-  v11: i32 = struct.get $Object.cid v3
-  v12: i32 = const.i32 2
-  v13: i32 = eq v11, v12
-  if v13 then b5() else b6(v10)
+  v9: ref $C_Cat = const.null $C_Cat
+  v10: i32 = const.i32 2
+  v11: i32 = eq v6, v10
+  if v11 then b5() else b6(v9)
 b4():
   stmt #10
-  v14: ref $str = const.str #3
-  call.host wb.print_str(v14)
-  v15: ref $str = const.str #1
-  call.host wb.print_str(v15)
+  v12: ref $str = const.str #3
+  call.host wb.print_str(v12)
+  v13: ref $str = const.str #1
+  call.host wb.print_str(v13)
   jump b3()
 b5():
-  v16: ref $C_Cat = ref.cast $C_Cat v3
-  jump b6(v16)
-b6(v17: ref $C_Cat):
+  v14: ref $C_Cat = ref.cast $C_Cat v3
+  jump b6(v14)
+b6(v15: ref $C_Cat):
   stmt #12
-  v18: ref $str = const.str #4
-  v19: ref $Object = const.null $Object
-  v20: i32 = ref.eq v17, v19
-  v21: i32 = neg v20
-  v22: i32 = const.i32 0
-  v23: i32 = ne v21, v22
-  v24: ref $str = const.str #5
-  v25: ref $str = const.str #6
-  v26: ref $str = select v23, v24, v25
-  v27: ref $str = call @$rt_str_concat(v18, v26)
-  call.host wb.print_str(v27)
-  v28: ref $str = const.str #1
-  call.host wb.print_str(v28)
+  v16: ref $str = const.str #4
+  v17: ref $Object = const.null $Object
+  v18: i32 = ref.eq v15, v17
+  v19: i32 = neg v18
+  v20: i32 = const.i32 0
+  v21: i32 = ne v19, v20
+  v22: ref $str = const.str #5
+  v23: ref $str = const.str #6
+  v24: ref $str = select v21, v22, v23
+  v25: ref $str = call @$rt_str_concat(v16, v24)
+  call.host wb.print_str(v25)
+  v26: ref $str = const.str #1
+  call.host wb.print_str(v26)
   stmt #13
-  v29: i32 = struct.get $Object.cid v3
-  v30: i32 = const.i32 1
-  v31: i32 = eq v29, v30
-  if v31 then b7() else b8()
+  if v52 then b7() else b8()
 b7():
-  v32: ref $C_Dog = ref.cast $C_Dog v3
+  v27: ref $C_Dog = ref.cast $C_Dog v3
   stmt #14
-  v33: i32 = const.i32 14
-  check.null v32, v33
-  v34: i32 = const.i32 4
-  struct.set $C_Animal.Legs v32, v34
+  v28: i32 = const.i32 14
+  check.null v27, v28
+  v29: i32 = const.i32 4
+  struct.set $C_Animal.Legs v27, v29
   stmt #15
   stmt #2
-  v35: ref $str = const.str #9
-  v36: ref $str = const.str #0
-  v37: ref $str = call @$rt_str_concat(v35, v36)
-  v38: i32 = struct.get $C_Animal.Legs v3
-  v39: i64 = extend.s v38
-  v40: ref $str = call @$rt_str_i64(v39)
-  v41: ref $str = call @$rt_str_concat(v37, v40)
-  call.host wb.print_str(v41)
-  v42: ref $str = const.str #1
-  call.host wb.print_str(v42)
+  v30: ref $str = const.str #9
+  v31: ref $str = const.str #0
+  v32: ref $str = call @$rt_str_concat(v30, v31)
+  v33: i32 = struct.get $C_Animal.Legs v3
+  v34: i64 = extend.s v33
+  v35: ref $str = call @$rt_str_i64(v34)
+  v36: ref $str = call @$rt_str_concat(v32, v35)
+  call.host wb.print_str(v36)
+  v37: ref $str = const.str #1
+  call.host wb.print_str(v37)
   return
 b8():
-  v43: i32 = const.i32 13
-  v44: i32 = const.i32 13
-  raise v43, v44
+  v38: i32 = const.i32 13
+  v39: i32 = const.i32 13
+  raise v38, v39
   unreachable
 b9():
   unreachable
 b10():
   stmt #0
-  v45: ref $str = const.str #7
-  jump b13(v45)
+  v40: ref $str = const.str #7
+  jump b13(v40)
 b11():
   stmt #2
-  v46: ref $str = const.str #9
-  jump b13(v46)
+  v41: ref $str = const.str #9
+  jump b13(v41)
 b12():
   stmt #3
-  v47: ref $str = const.str #10
-  jump b13(v47)
-b13(v48: ref $str):
-  v49: ref $str = const.str #0
-  v50: ref $str = call @$rt_str_concat(v48, v49)
-  v51: i32 = const.i32 6
-  check.null v4, v51
-  v52: i32 = struct.get $Object.cid v4
-  switch v52 [b15(), b15(), b15()] default b14()
+  v42: ref $str = const.str #10
+  jump b13(v42)
+b13(v43: ref $str):
+  v44: ref $str = const.str #0
+  v45: ref $str = call @$rt_str_concat(v43, v44)
+  v46: i32 = const.i32 6
+  check.null v4, v46
+  v47: i32 = struct.get $Object.cid v4
+  switch v47 [b15(), b15(), b15()] default b14()
 b14():
   unreachable
 b15():
   stmt #1
-  v53: ref $str = const.str #8
-  v54: ref $str = call @$rt_str_concat(v50, v53)
-  call.host wb.print_str(v54)
-  v55: ref $str = const.str #1
-  call.host wb.print_str(v55)
+  v48: ref $str = const.str #8
+  v49: ref $str = call @$rt_str_concat(v45, v48)
+  call.host wb.print_str(v49)
+  v50: ref $str = const.str #1
+  call.host wb.print_str(v50)
   stmt #7
-  v56: i32 = struct.get $Object.cid v3
-  v57: i32 = const.i32 1
-  v58: i32 = eq v56, v57
-  v59: i32 = neg v58
-  if v59 then b2() else b1()
+  v51: i32 = const.i32 1
+  v52: i32 = eq v6, v51
+  v53: i32 = neg v52
+  if v53 then b2() else b1()
 b16():
-  v60: i32 = const.i32 1
-  jump b18(v60)
+  v54: i32 = const.i32 1
+  jump b18(v54)
 b17():
-  v61: i32 = const.i32 0
-  jump b18(v61)
-b18(v62: i32):
-  v63: i32 = neg v62
-  if v63 then b4() else b3()
+  v55: i32 = const.i32 0
+  jump b18(v55)
+b18(v56: i32):
+  v57: i32 = neg v56
+  if v57 then b4() else b3()
 
 func @$rt_str_concat(ref $str, ref $str) -> (ref $str) kind=rtlib
 b0(v0: ref $str, v1: ref $str):

@@ -227,3 +227,95 @@ Print F(-1)
 		}
 	})
 }
+
+func TestRangePrivateElemIntervals(t *testing.T) {
+	t.Run("small private array copy removes inner bounds checks and reduces div by 2", func(t *testing.T) {
+		const src = `Function Flip() As Integer
+  Dim perm1(8) As Integer
+  Dim perm(8) As Integer
+  Dim i As Integer
+  For i = 0 To 8
+    perm1(i) = i
+  Next
+  For i = 0 To 8
+    perm(i) = perm1(i)
+  Next
+  Dim k As Integer = perm(0)
+  Dim flips As Integer = 0
+  If k <> 0 Then
+    Dim k2 As Integer = (k - 1) \ 2
+    For i = 0 To k2
+      Dim t As Integer = perm(i)
+      perm(i) = perm(k - i)
+      perm(k - i) = t
+    Next
+    flips = perm(0)
+  End If
+  Return flips
+End Function
+Print Flip()
+`
+		mRef := lowerSrc(t, src)
+		want := interp.Run(context.Background(), mRef, interp.Options{})
+		m := lowerSrc(t, src)
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline, o.Unroll = false, false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		f := m.FuncByName("Flip")
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				if v.Op == ir.OpCheckBounds {
+					t.Fatalf("unexpected check.bounds left in Flip:\n%s", ir.PrintFunc(m, f))
+				}
+				if v.Op == ir.OpDivS {
+					t.Fatalf("expected div.s / 2 to reduce to shr.u:\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+		got := interp.Run(context.Background(), m, interp.Options{})
+		if got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+			t.Fatalf("got %q, want %q", got.Stdout, want.Stdout)
+		}
+	})
+
+	t.Run("boolean private array eliminates eq 1 compare", func(t *testing.T) {
+		const src = `Function Flags(n As Integer) As Integer
+  Dim flags(32) As Integer
+  Dim i As Integer, c As Integer
+  For i = 0 To 32
+    flags(i) = 1
+  Next
+  flags(10) = 0
+  For i = 0 To n
+    If i >= 0 And i <= 32 Then
+      If flags(i) = 1 Then c += 1
+    End If
+  Next
+  Return c
+End Function
+Print Flags(32)
+`
+		mRef := lowerSrc(t, src)
+		want := interp.Run(context.Background(), mRef, interp.Options{})
+		m := lowerSrc(t, src)
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline, o.Unroll = false, false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		f := m.FuncByName("Flags")
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				if v.Op == ir.OpEq && len(v.Args) == 2 && v.Args[1].Op == ir.OpConstI32 && v.Args[1].AuxInt == 1 {
+					t.Fatalf("expected flags(i) = 1 to simplify to flags(i):\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+		got := interp.Run(context.Background(), m, interp.Options{})
+		if got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+			t.Fatalf("got %q, want %q", got.Stdout, want.Stdout)
+		}
+	})
+}

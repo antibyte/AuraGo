@@ -274,3 +274,46 @@ Print ReadG(2); ReadP(g); ReadD()
 		}
 	})
 }
+
+func TestGVNFreshAllocAndConstIndexDisambiguation(t *testing.T) {
+	t.Run("distinct data.new allocations and const indices stay forwarded", func(t *testing.T) {
+		const src = `Function F() As Integer
+  Dim a(4) As Integer
+  Dim b(4) As Integer
+  a(0) = 11
+  a(1) = 22
+  b(0) = 33
+  Return a(0) + a(1) + b(0)
+End Function
+Print F()
+`
+		m := gvnRun(t, src, " 66\n", true)
+		f := m.FuncByName("F")
+		if n := gvnCount(f, func(v *ir.Value) bool { return v.Op == ir.OpDataGet }); n != 0 {
+			t.Fatalf("expected all 3 DataGets forwarded across distinct allocs/indices, got %d:\n%s", n, ir.PrintFunc(m, f))
+		}
+	})
+	t.Run("distinct struct.new allocations stay forwarded via fromNew", func(t *testing.T) {
+		m := newMod()
+		st := m.StructType("Pair", []ir.Field{{Name: "v", Type: ir.I32}})
+		f := m.NewFunc("S", ir.FuncUser, nil, []ir.Type{ir.I32})
+		b := f.Entry()
+		s1 := b.NewValue(ir.OpStructNew, ir.Ref(st), ci(b, ir.I32, 7))
+		s1.Heap = st
+		s2 := b.NewValue(ir.OpStructNew, ir.Ref(st), ci(b, ir.I32, 9))
+		s2.Heap = st
+		b.NewValue(ir.OpStructSet, ir.Void, s2, ci(b, ir.I32, 10)).Heap = st
+		g1 := b.NewValue(ir.OpStructGet, ir.I32, s1)
+		g1.Heap = st
+		b.SetReturn(g1)
+		verify(t, m)
+		o := BaseOptions()
+		o.GVN = true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if n := gvnCount(f, func(v *ir.Value) bool { return v.Op == ir.OpStructGet }); n != 0 {
+			t.Fatalf("expected s1.v forwarded despite s2.v store, got %d:\n%s", n, ir.PrintFunc(m, f))
+		}
+	})
+}

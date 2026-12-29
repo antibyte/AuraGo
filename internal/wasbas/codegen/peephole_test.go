@@ -505,3 +505,174 @@ func TestPeepholeDoubleFloatMul(t *testing.T) {
 		})
 	}
 }
+
+func TestReleaseLoopRotationBoolNegAndTailCall(t *testing.T) {
+	t.Run("rotates pure header loop to single br_if back-edge", func(t *testing.T) {
+		m := ir.NewModule("rot")
+		m.Level = ir.L2
+		f := m.NewFunc("Sum", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		b0.SetJump(h, i32c(b0, 0), i32c(b0, 0))
+		i := h.AddParam(ir.I32)
+		acc := h.AddParam(ir.I32)
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, i, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		body.SetJump(h, builder{body}.v(ir.OpAdd, ir.I32, i, i32c(body, 1)), builder{body}.v(ir.OpAdd, ir.I32, acc, i))
+		exit.SetReturn(acc)
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 10))
+		c.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		brCount, brIfCount := 0, 0
+		for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+			if in.op == wasm.OpBr {
+				brCount++
+			}
+			if in.op == wasm.OpBrIf {
+				brIfCount++
+			}
+		}
+		if brCount != 0 || brIfCount < 2 {
+			t.Fatalf("expected rotated loop with 0 OpBr and >=2 OpBrIf (guard+latch), got br=%d br_if=%d", brCount, brIfCount)
+		}
+	})
+
+	t.Run("eliminates both neg ops inside Or of negated compares", func(t *testing.T) {
+		m := ir.NewModule("bneg")
+		m.Level = ir.L2
+		f := m.NewFunc("Check", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32})
+		b0, tb, eb := f.Entry(), f.NewBlock(), f.NewBlock()
+		c0 := builder{b0}.v(ir.OpEq, ir.I32, b0.Params[0], i32c(b0, 1))
+		n0 := builder{b0}.v(ir.OpNeg, ir.I32, c0)
+		c1 := builder{b0}.v(ir.OpEq, ir.I32, b0.Params[1], i32c(b0, 2))
+		n1 := builder{b0}.v(ir.OpNeg, ir.I32, c1)
+		or := builder{b0}.v(ir.OpOr, ir.I32, n0, n1)
+		b0.SetIf(or, ir.Edge{To: tb}, ir.Edge{To: eb})
+		tb.SetReturn(i32c(tb, 1))
+		eb.SetReturn(i32c(eb, 0))
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		call := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 1), i32c(mb, 2))
+		call.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		subs := 0
+		for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+			if in.op == wasm.OpI32Sub {
+				subs++
+			}
+		}
+		if subs != 0 {
+			t.Fatalf("expected zero i32.sub (neg) instructions, got %d", subs)
+		}
+	})
+
+	t.Run("forward TermIf edge coalesces local", func(t *testing.T) {
+		m := ir.NewModule("ifcoal")
+		m.Level = ir.L2
+		f := m.NewFunc("IF", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, join := f.Entry(), f.NewBlock()
+		x := builder{b0}.v(ir.OpAdd, ir.I32, b0.Params[0], i32c(b0, 1))
+		builder{b0}.aux(ir.OpStmtMark, ir.Void, 0)
+		b0.SetIf(b0.Params[0], ir.Edge{To: join, Args: []*ir.Value{x}}, ir.Edge{To: join, Args: []*ir.Value{i32c(b0, 0)}})
+		p := join.AddParam(ir.I32)
+		join.SetReturn(p)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if fc.local[x] != fc.local[p] {
+			t.Fatalf("expected forward TermIf arg x to coalesce with p: x=%d p=%d", fc.local[x], fc.local[p])
+		}
+	})
+
+	t.Run("emits return_call for tail recursion in Release", func(t *testing.T) {
+		m := ir.NewModule("tcall")
+		m.Level = ir.L2
+		f := m.NewFunc("Down", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, base, rec := f.Entry(), f.NewBlock(), f.NewBlock()
+		b0.SetIf(builder{b0}.v(ir.OpLe, ir.I32, b0.Params[0], i32c(b0, 0)), ir.Edge{To: base}, ir.Edge{To: rec})
+		base.SetReturn(i32c(base, 42))
+		call := builder{rec}.v(ir.OpCall, ir.I32, builder{rec}.v(ir.OpSub, ir.I32, b0.Params[0], i32c(rec, 1)))
+		call.Func = f
+		rec.SetReturn(call)
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		mc := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 100000))
+		mc.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		hasRetCall := false
+		for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+			if in.op == wasm.OpReturnCall {
+				hasRetCall = true
+			}
+		}
+		if !hasRetCall {
+			t.Fatal("expected OpReturnCall in tail-recursive Down")
+		}
+	})
+
+	t.Run("binds non-null loop ref with ref.as_non_null", func(t *testing.T) {
+		m := ir.NewModule("nnloop")
+		m.Level = ir.L2
+		arr := m.DataType(ir.I32)
+		f := m.NewFunc("SumArr", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		d := builder{b0}.v(ir.OpDataNew, ir.Ref(arr), i32c(b0, 4), i32c(b0, 1))
+		d.Heap = arr
+		b0.SetJump(h, i32c(b0, 0), i32c(b0, 0))
+		i := h.AddParam(ir.I32)
+		acc := h.AddParam(ir.I32)
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, i, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		get := builder{body}.v(ir.OpDataGet, ir.I32, d, i32c(body, 0))
+		get.Heap = arr
+		body.SetJump(h, builder{body}.v(ir.OpAdd, ir.I32, i, i32c(body, 1)), builder{body}.v(ir.OpAdd, ir.I32, acc, get))
+		exit.SetReturn(acc)
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		mc := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 4))
+		mc.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		hasNN := false
+		for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+			if in.op == wasm.OpRefAsNonNull {
+				hasNN = true
+			}
+		}
+		if !hasNN {
+			t.Fatal("expected OpRefAsNonNull for loop-invariant non-null ref")
+		}
+	})
+}

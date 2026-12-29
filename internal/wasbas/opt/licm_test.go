@@ -427,3 +427,80 @@ func TestLICMReassociateAdds(t *testing.T) {
 		t.Fatalf("in-loop adds = %d, want 3:\n%s", inLoopAdds, ir.PrintFunc(m, f))
 	}
 }
+
+func TestLICMTriangularIVAndPromoteMemory(t *testing.T) {
+	t.Run("strength reduces triangular index in nested loop", func(t *testing.T) {
+		const src = `Function Tri(n As Integer) As Integer
+  Dim i As Integer, j As Integer, s As Integer
+  For i = 0 To 9
+    For j = 0 To 9
+      s += ((i + j) * (i + j + 1)) \ 2 + i + 1
+    Next
+  Next
+  Return s
+End Function
+Print Tri(10)
+`
+		mRef := lowerSrc(t, src)
+		want := interp.Run(context.Background(), mRef, interp.Options{})
+		m := lowerSrc(t, src)
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline, o.Unroll = false, false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		f := m.FuncByName("Tri")
+		fo := analysis.Loops(f)
+		for _, b := range f.Blocks {
+			if fo.Innermost(b) == nil || fo.Innermost(b).Depth < 2 {
+				continue
+			}
+			for _, v := range b.Values {
+				if v.Op == ir.OpMul {
+					t.Fatalf("expected triangular mul strength-reduced out of inner loop:\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+		got := interp.Run(context.Background(), m, interp.Options{})
+		if got.Stop != interp.StopDone || got.Stdout != want.Stdout {
+			t.Fatalf("got %q, want %q", got.Stdout, want.Stdout)
+		}
+	})
+
+	t.Run("promotes loop-invariant struct field accumulator", func(t *testing.T) {
+		m := newMod()
+		st := m.StructType("Acc", []ir.Field{{Name: "v", Type: ir.I32}})
+		f := m.NewFunc("Accum", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		n := b0.Params[0]
+		obj := b0.NewValue(ir.OpStructNew, ir.Ref(st), ci(b0, ir.I32, 0))
+		obj.Heap = st
+		b0.SetJump(h, ci(b0, ir.I32, 0))
+		i := h.AddParam(ir.I32)
+		h.SetIf(h.NewValue(ir.OpLt, ir.I32, i, n), ir.Edge{To: body}, ir.Edge{To: exit})
+		ld := body.NewValue(ir.OpStructGet, ir.I32, obj)
+		ld.Heap = st
+		sum := body.NewValue(ir.OpAdd, ir.I32, ld, i)
+		sw := body.NewValue(ir.OpStructSet, ir.Void, obj, sum)
+		sw.Heap = st
+		body.SetJump(h, body.NewValue(ir.OpAdd, ir.I32, i, ci(body, ir.I32, 1)))
+		fin := exit.NewValue(ir.OpStructGet, ir.I32, obj)
+		fin.Heap = st
+		exit.SetReturn(fin)
+		verify(t, m)
+
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline, o.Unroll = false, false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		fo := analysis.Loops(f)
+		for _, b := range fo.Loops[0].Blocks {
+			for _, v := range b.Values {
+				if v.Op == ir.OpStructGet || v.Op == ir.OpStructSet {
+					t.Fatalf("expected struct.get/set promoted out of loop:\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+	})
+}

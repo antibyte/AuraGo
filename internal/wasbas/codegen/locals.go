@@ -33,6 +33,9 @@ type fctx struct {
 	negCond map[*ir.Value]bool
 	// tree holds pure single-use intra-statement values emitted inline at their consumer.
 	tree     map[*ir.Value]bool
+	escapes  map[*ir.Value]bool
+	nn       map[*ir.Value]bool
+	nnShadow map[*ir.Value]uint32
 	loops    *analysis.Forest
 	literals map[int64]uint32
 	// A quotient can live across other instructions, unlike a temp.
@@ -152,20 +155,34 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 	if fc.hasFuel {
 		fc.fuel = fc.newLocal(wasm.I32)
 	}
+	fc.escapes = escapes
 	return fc
 }
 
 // coalesceEdges shares a block parameter's local with a block-local value passed to it
-// on a TermJump edge when the parameter is not read after the value's definition or in
-// any other argument of that edge, removing back-edge copy sequences.
+// on a TermJump edge or a forward TermIf merge edge when the parameter is not read after
+// the value's definition or in any other argument of that edge, removing copy sequences.
 func (fc *fctx) coalesceEdges(escapes map[*ir.Value]bool) {
-	for _, b := range fc.f.Blocks {
-		if b.Term.Kind != ir.TermJump || len(b.Term.Succs) != 1 {
+	rpo := fc.f.RPO()
+	rpoIdx := make(map[*ir.Block]int, len(rpo))
+	for i, b := range rpo {
+		rpoIdx[b] = i
+	}
+	for _, b := range rpo {
+		if b.Term.Kind != ir.TermJump && b.Term.Kind != ir.TermIf {
 			continue
 		}
-		e := b.Term.Succs[0]
-		to := e.To
-		if len(to.Params) == 0 || len(e.Args) == 0 {
+		var edges []ir.Edge
+		if b.Term.Kind == ir.TermJump && len(b.Term.Succs) == 1 {
+			edges = b.Term.Succs[:1]
+		} else if b.Term.Kind == ir.TermIf {
+			for _, e := range b.Term.Succs {
+				if idx, ok := rpoIdx[e.To]; ok && idx > rpoIdx[b] && len(e.Args) > 0 && len(e.To.Params) > 0 {
+					edges = append(edges, e)
+				}
+			}
+		}
+		if len(edges) == 0 {
 			continue
 		}
 		defPos := map[*ir.Value]int{}
@@ -190,55 +207,69 @@ func (fc *fctx) coalesceEdges(escapes map[*ir.Value]bool) {
 				markRead(a, j)
 			}
 		}
-		edgeReads := make([]map[*ir.Value]bool, len(e.Args))
-		edgeReadCount := map[*ir.Value]int{}
-		var collectArg func(k int, x *ir.Value)
-		collectArg = func(k int, x *ir.Value) {
-			if !edgeReads[k][x] {
-				if edgeReads[k] == nil {
-					edgeReads[k] = map[*ir.Value]bool{}
-				}
-				edgeReads[k][x] = true
-				edgeReadCount[x]++
-			}
-			if fc.tree[x] {
-				for _, a := range x.Args {
-					collectArg(k, a)
-				}
-			}
-		}
-		for k, a := range e.Args {
-			collectArg(k, a)
+		if b.Term.Kind == ir.TermIf && b.Term.Cond != nil {
+			markRead(b.Term.Cond, len(b.Values))
 		}
 		usedVal := map[*ir.Value]bool{}
-		for k, v := range e.Args {
-			if v.Block != b || v.Op == ir.OpParam || v.Type.Kind == ir.KVoid || v.Type.Kind == ir.KTuple {
+		usedParam := map[*ir.Value]bool{}
+		for _, e := range edges {
+			to := e.To
+			if len(to.Params) == 0 || len(e.Args) == 0 {
 				continue
 			}
-			if fc.uses[v] == 0 || escapes[v] || fc.immediate(v) || fc.tree[v] || fc.negCond[v] || usedVal[v] {
-				continue
+			edgeReads := make([]map[*ir.Value]bool, len(e.Args))
+			edgeReadCount := map[*ir.Value]int{}
+			var collectArg func(k int, x *ir.Value)
+			collectArg = func(k int, x *ir.Value) {
+				if !edgeReads[k][x] {
+					if edgeReads[k] == nil {
+						edgeReads[k] = map[*ir.Value]bool{}
+					}
+					edgeReads[k][x] = true
+					edgeReadCount[x]++
+				}
+				if fc.tree[x] {
+					for _, a := range x.Args {
+						collectArg(k, a)
+					}
+				}
 			}
-			if _, assigned := fc.local[v]; assigned {
-				continue
+			for k, a := range e.Args {
+				collectArg(k, a)
 			}
-			p := to.Params[k]
-			pl, ok := fc.local[p]
-			if !ok {
-				continue
+			for k, v := range e.Args {
+				if v.Block != b || v.Op == ir.OpParam || v.Type.Kind == ir.KVoid || v.Type.Kind == ir.KTuple {
+					continue
+				}
+				if fc.uses[v] == 0 || escapes[v] || fc.immediate(v) || fc.tree[v] || fc.negCond[v] || usedVal[v] {
+					continue
+				}
+				if _, assigned := fc.local[v]; assigned {
+					continue
+				}
+				p := to.Params[k]
+				if usedParam[p] {
+					continue
+				}
+				pl, ok := fc.local[p]
+				if !ok {
+					continue
+				}
+				dp := defPos[v]
+				if lr, read := lastInB[p]; read && lr > dp {
+					continue
+				}
+				otherEdge := edgeReadCount[p]
+				if edgeReads[k][p] {
+					otherEdge--
+				}
+				if otherEdge > 0 {
+					continue
+				}
+				fc.local[v] = pl
+				usedVal[v] = true
+				usedParam[p] = true
 			}
-			dp := defPos[v]
-			if lr, read := lastInB[p]; read && lr > dp {
-				continue
-			}
-			otherEdge := edgeReadCount[p]
-			if edgeReads[k][p] {
-				otherEdge--
-			}
-			if otherEdge > 0 {
-				continue
-			}
-			fc.local[v] = pl
-			usedVal[v] = true
 		}
 	}
 }
@@ -277,6 +308,13 @@ func (fc *fctx) immediate(v *ir.Value) bool {
 }
 
 func (fc *fctx) get(v *ir.Value) {
+	if fc.negCond[v] {
+		v = v.Args[0]
+	}
+	if nl, ok := fc.nnShadow[v]; ok {
+		fc.a.LocalGet(nl)
+		return
+	}
 	if fc.immediate(v) {
 		fc.pushNumber(v)
 		return
@@ -302,6 +340,13 @@ func (fc *fctx) get(v *ir.Value) {
 // immediately preceding instruction, the store is dropped completely. Callers must guarantee v
 // is read at most once during the current op.
 func (fc *fctx) consume(v *ir.Value) {
+	if fc.negCond[v] {
+		v = v.Args[0]
+	}
+	if nl, ok := fc.nnShadow[v]; ok {
+		fc.a.LocalGet(nl)
+		return
+	}
 	if fc.immediate(v) {
 		fc.pushNumber(v)
 		return
@@ -390,9 +435,17 @@ func (fc *fctx) fuelStore() {
 
 // values emits every value of b in order (not the terminator).
 func (fc *fctx) values(b *ir.Block) error {
+	return fc.valuesSlice(b, b.Values)
+}
+
+func (fc *fctx) valuesUpTo(b *ir.Block, n int) error {
+	return fc.valuesSlice(b, b.Values[:n])
+}
+
+func (fc *fctx) valuesSlice(b *ir.Block, vals []*ir.Value) error {
 	fc.setEnd = 0
 	var pending *ir.Value
-	for i, v := range b.Values {
+	for i, v := range vals {
 		if fc.negCond[v] || fc.immediate(v) || fc.tree[v] {
 			continue
 		}
@@ -401,7 +454,7 @@ func (fc *fctx) values(b *ir.Block) error {
 			fc.pairedDivMod(v, false)
 			pending = nil
 		case (v.Op == ir.OpDivS || v.Op == ir.OpRemS) && fc.g.o.Peephole && fc.g.o.Profile == ir.ProfileRelease:
-			pending = fc.divModMate(v, b.Values[i+1:])
+			pending = fc.divModMate(v, vals[i+1:])
 			if pending != nil {
 				fc.pairedDivMod(v, true)
 			} else {
@@ -415,6 +468,67 @@ func (fc *fctx) values(b *ir.Block) error {
 		}
 	}
 	return nil
+}
+
+// tailCallOf returns a tail OpCall (and its index in b.Values) that can be emitted as return_call.
+func (fc *fctx) tailCallOf(b *ir.Block) (*ir.Value, int) {
+	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || fc.f.Resumable || fc.hasFuel {
+		return nil, 0
+	}
+	if b.Term.Kind != ir.TermReturn || len(b.Values) == 0 {
+		return nil, 0
+	}
+	cut := -1
+	for i := len(b.Values) - 1; i >= 0; i-- {
+		v := b.Values[i]
+		if v.Op == ir.OpCopy || v.Op == ir.OpExtract {
+			continue
+		}
+		if v.Op == ir.OpCall {
+			cut = i
+		}
+		break
+	}
+	if cut < 0 {
+		return nil, 0
+	}
+	call := b.Values[cut]
+	callee := call.Func
+	if callee == nil || callee.Resumable || len(callee.Results) != len(fc.f.Results) {
+		return nil, 0
+	}
+	for i := range callee.Results {
+		if !callee.Results[i].Equal(fc.f.Results[i]) {
+			return nil, 0
+		}
+	}
+	unwrapCopy := func(v *ir.Value) *ir.Value {
+		for steps := 0; steps < 16 && v.Op == ir.OpCopy && v.Block == b; steps++ {
+			v = v.Args[0]
+		}
+		return v
+	}
+	switch len(callee.Results) {
+	case 0:
+		if len(b.Term.Args) != 0 || fc.uses[call] != 0 {
+			return nil, 0
+		}
+	case 1:
+		if len(b.Term.Args) != 1 || unwrapCopy(b.Term.Args[0]) != call || fc.uses[call] != 1 {
+			return nil, 0
+		}
+	default:
+		if len(b.Term.Args) != len(callee.Results) || fc.uses[call] != len(callee.Results) {
+			return nil, 0
+		}
+		for i, a := range b.Term.Args {
+			ex := unwrapCopy(a)
+			if ex.Op != ir.OpExtract || ex.Block != b || ex.Args[0] != call || int(ex.AuxInt) != i {
+				return nil, 0
+			}
+		}
+	}
+	return call, cut
 }
 
 // body returns the function body: run-length local declarations, the code and the final end.

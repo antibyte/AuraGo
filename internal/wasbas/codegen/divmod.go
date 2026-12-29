@@ -1,13 +1,30 @@
 package codegen
 
-import "aurago/internal/wasbas/ir"
+import (
+	"math"
+
+	"aurago/internal/wasbas/ir"
+)
 
 // Only pair consecutive division operations in the same block. This keeps
 // the scan linear and leaves at most one saved quotient live. Both operands
-// must be the same SSA values. Leave constant divisors to strength reduction.
+// must be the same SSA values. Leave i32 and power-of-two i64 constant divisors
+// to strength reduction, while pairing non-power-of-two i64 constants (e.g. 10).
 func (fc *fctx) divModMate(v *ir.Value, rest []*ir.Value) *ir.Value {
-	if _, ok := constOperand(v.Args[1]); ok {
-		return nil
+	if c, ok := constOperand(v.Args[1]); ok {
+		if v.Type.Kind == ir.KI32 {
+			return nil
+		}
+		if c == 0 || c == math.MinInt64 {
+			return nil
+		}
+		mag := c
+		if mag < 0 {
+			mag = -mag
+		}
+		if mag == 1 || mag&(mag-1) == 0 {
+			return nil
+		}
 	}
 	for _, w := range rest {
 		if w.Op != ir.OpDivS && w.Op != ir.OpRemS {

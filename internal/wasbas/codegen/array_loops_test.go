@@ -90,3 +90,120 @@ func TestStackForwarding(t *testing.T) {
 		})
 	}
 }
+
+func TestExtendedArrayKernels(t *testing.T) {
+	t.Run("shifted overlapping array copy", func(t *testing.T) {
+		const src = `Sub Shift(r As Integer)
+  If r < 0 Or r > 15 Then Return
+  Dim a(16) As Integer
+  Dim i As Integer
+  For i = 0 To 15
+    a(i) = i + 1
+  Next
+  For i = 0 To r - 1
+    a(i) = a(i + 1)
+  Next
+  Print a(0); a(r)
+End Sub
+Shift 0
+Shift 1
+Shift 8
+`
+		file := filepath.Join(t.TempDir(), "shift.bas")
+		if err := os.WriteFile(file, []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		m, out := compileProgram(t, file, ir.ProfileRelease)
+		if err := wasm.Validate(out.Wasm); err != nil {
+			t.Fatal(err)
+		}
+		g := newGen(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true, Peephole: true})
+		g.planTypes()
+		f := m.FuncByName("Shift")
+		if f == nil {
+			f = m.Entry
+		}
+		fc := newFctx(g, f)
+		kernels := fc.arrayKernels()
+		hasShift := false
+		for _, k := range kernels {
+			if k.srcDelta == 1 && k.load != nil {
+				hasShift = true
+			}
+		}
+		if !hasShift {
+			t.Fatalf("expected shifted array.copy kernel:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+
+	t.Run("out-of-place float map with abs and divf uses SIMD", func(t *testing.T) {
+		const src = `Dim a(64) As Single, b(64) As Single, c(64) As Single
+Dim i As Integer
+For i = 0 To 64
+  a(i) = CSng(i - 32)
+  b(i) = CSng(i + 2)
+Next
+For i = 0 To 64
+  c(i) = (Abs(a(i)) + b(i)) / b(i)
+Next
+Print c(10)
+`
+		file := filepath.Join(t.TempDir(), "map.bas")
+		if err := os.WriteFile(file, []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		m, _ := compileProgram(t, file, ir.ProfileRelease)
+		out, err := Emit(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true, Peephole: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.Validate(out.Wasm); err != nil {
+			t.Fatal(err)
+		}
+		fc := &fctx{f: m.Entry, g: newGen(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true})}
+		hasMap := false
+		for _, k := range fc.arrayKernels() {
+			if k.mapExpr != nil {
+				hasMap = true
+			}
+		}
+		if !hasMap {
+			t.Fatalf("expected out-of-place map kernel:\n%s", ir.Print(m))
+		}
+	})
+
+	t.Run("integer additive reduction matches kernel", func(t *testing.T) {
+		const src = `Dim a(100) As Integer
+Dim i As Integer, s As Integer
+For i = 0 To 100
+  a(i) = i
+Next
+For i = 0 To 100
+  s += a(i) * 3
+Next
+Print s
+`
+		file := filepath.Join(t.TempDir(), "red.bas")
+		if err := os.WriteFile(file, []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		m, _ := compileProgram(t, file, ir.ProfileRelease)
+		out, err := Emit(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true, Peephole: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.Validate(out.Wasm); err != nil {
+			t.Fatal(err)
+		}
+		fc := &fctx{f: m.Entry, g: newGen(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true})}
+		hasRed := false
+		for _, k := range fc.arrayKernels() {
+			if k.acc != nil {
+				hasRed = true
+			}
+		}
+		if !hasRed {
+			t.Fatalf("expected integer reduction kernel:\n%s", ir.Print(m))
+		}
+	})
+}

@@ -89,6 +89,11 @@ type rangeCond struct {
 	k int64
 }
 
+// rangeCopy turns v into a copy of x.
+type rangeCopy struct {
+	v, x *ir.Value
+}
+
 // rangeState is one run of range over one function. base holds the interval of each integer
 // value at its own block. ref, nonNull and facts are scoped to the dominator subtree of the
 // block that made them. pinned holds the overflow checks an induction variable relies on.
@@ -118,9 +123,12 @@ type rangeState struct {
 	konst     map[*ir.Value]bool
 	folds     []rangeFold
 	conds     []rangeCond
+	copies    []rangeCopy
 	reduce    map[*ir.Value]bool
 	safe      map[safeDataKey]bool
 	exactI32  map[*ir.Value]*ir.Value
+	writeIv   map[*ir.Value]rangeIv
+	elemRange map[*ir.Value]rangeIv
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -169,6 +177,11 @@ func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
 		}
 	}
 	s.walk()
+	if er := s.computePrivateElemRanges(); len(er) > 0 {
+		s.elemRange = er
+		s.resetWalk()
+		s.walk()
+	}
 	// Publish only this function's current proofs in the ordered commit.
 	// Capture the maps rather than retaining the entire range walk.
 	safe, exact := s.safe, s.exactI32
@@ -673,6 +686,7 @@ func (s *rangeState) branch(b *ir.Block) {
 	for _, r := range s.rels(c, truth, 0, nil) {
 		s.relate(r)
 	}
+	s.refineUnsigned(c, truth, 0)
 	for _, ne := range s.neLimits(c, truth, 0, nil) {
 		_, c1 := rangeConstOK(ne.x)
 		_, c2 := rangeConstOK(ne.y)
@@ -735,6 +749,99 @@ func (s *rangeState) neLimits(c *ir.Value, truth bool, depth int, out []rangeNE)
 		}
 	}
 	return out
+}
+
+// refineUnsigned narrows integer values (and x in (x - lo) <u span) implied by unsigned
+// comparisons in branch condition c.
+func (s *rangeState) refineUnsigned(c *ir.Value, truth bool, depth int) {
+	if c == nil || depth > rangeDepth {
+		return
+	}
+	switch c.Op {
+	case ir.OpCopy:
+		s.refineUnsigned(c.Args[0], truth, depth+1)
+	case ir.OpNeg:
+		if rangeInt(c.Type) {
+			s.refineUnsigned(c.Args[0], truth, depth+1)
+		}
+	case ir.OpNot:
+		if x, ok := s.iv(c.Args[0]); ok && rangeBool(x) {
+			s.refineUnsigned(c.Args[0], !truth, depth+1)
+		}
+	case ir.OpAnd:
+		if truth {
+			s.refineUnsigned(c.Args[0], true, depth+1)
+			s.refineUnsigned(c.Args[1], true, depth+1)
+		}
+	case ir.OpOr:
+		if !truth {
+			s.refineUnsigned(c.Args[0], false, depth+1)
+			s.refineUnsigned(c.Args[1], false, depth+1)
+		}
+	case ir.OpEq, ir.OpNe:
+		if len(c.Args) == 2 && rangeInt(c.Args[0].Type) {
+			if z, ok := rangeConstOK(c.Args[1]); ok && z == 0 {
+				s.refineUnsigned(c.Args[0], truth == (c.Op == ir.OpNe), depth+1)
+			}
+		}
+	case ir.OpLtU, ir.OpLeU, ir.OpGtU, ir.OpGeU:
+		if len(c.Args) != 2 || !rangeInt(c.Args[0].Type) {
+			return
+		}
+		x, y := c.Args[0], c.Args[1]
+		k, ok := rangeConstOK(y)
+		if !ok || k < 0 {
+			return
+		}
+		op := c.Op
+		if !truth {
+			switch op {
+			case ir.OpLtU:
+				op = ir.OpGeU
+			case ir.OpLeU:
+				op = ir.OpGtU
+			case ir.OpGtU:
+				op = ir.OpLeU
+			case ir.OpGeU:
+				op = ir.OpLtU
+			}
+		}
+		xi, _ := s.iv(x)
+		switch op {
+		case ir.OpLtU, ir.OpLeU:
+			hi := k
+			if op == ir.OpLtU {
+				if k == 0 {
+					return
+				}
+				hi = k - 1
+			}
+			s.refine(x, rangeIv{max(xi.lo, 0), min(xi.hi, hi)})
+			if x.Op == ir.OpSub && len(x.Args) == 2 {
+				if lo, ok := rangeConstOK(x.Args[1]); ok {
+					fl, fh := rangeFull(x.Type)
+					if hiEnd, ok2 := rangeAdd(lo, hi); ok2 && lo >= fl && hiEnd <= fh {
+						a := x.Args[0]
+						ai, _ := s.iv(a)
+						s.refine(a, rangeIv{max(ai.lo, lo), min(ai.hi, hiEnd)})
+					}
+				}
+			}
+		case ir.OpGtU, ir.OpGeU:
+			if xi.lo >= 0 {
+				lo := k
+				if op == ir.OpGtU {
+					var ok2 bool
+					if lo, ok2 = rangeAdd(k, 1); !ok2 {
+						return
+					}
+				}
+				if lo > xi.lo {
+					s.refine(x, rangeIv{lo, xi.hi})
+				}
+			}
+		}
+	}
 }
 
 // floatBranch applies lower-bound (and non-NaN) facts implied by c != 0 (truth) or c == 0.
@@ -994,10 +1101,30 @@ func (s *rangeState) value(v *ir.Value) {
 			}
 			s.exactI32[v] = v.Args[0]
 		}
-	case v.Op == ir.OpDivS || v.Op == ir.OpRemS:
-		if d, ok := rangeConstOK(v.Args[1]); ok && d > 1 && d&(d-1) == 0 {
+	case v.Op == ir.OpDataSet || v.Op == ir.OpDataFill:
+		if len(v.Args) >= 3 && rangeInt(v.Args[2].Type) {
+			if r, ok := s.iv(v.Args[2]); ok {
+				if s.writeIv == nil {
+					s.writeIv = map[*ir.Value]rangeIv{}
+				}
+				s.writeIv[v] = r
+			}
+		}
+	case v.Op == ir.OpShrU:
+		if sh, ok := rangeConstOK(v.Args[1]); ok && sh >= 1 && sh < 64 {
 			if x, ok := s.iv(v.Args[0]); ok && x.lo >= 0 {
-				s.reduce[v] = true
+				s.facts = append(s.facts, rangeFact{v, v.Args[0], 0})
+			}
+		}
+	case v.Op == ir.OpDivS || v.Op == ir.OpRemS:
+		if d, ok := rangeConstOK(v.Args[1]); ok && d > 1 {
+			if x, ok := s.iv(v.Args[0]); ok && x.lo >= 0 {
+				if d&(d-1) == 0 {
+					s.reduce[v] = true
+				}
+				if v.Op == ir.OpDivS {
+					s.facts = append(s.facts, rangeFact{v, v.Args[0], 0})
+				}
 			}
 		}
 	case v.Op >= ir.OpCheckBounds && v.Op <= ir.OpCheckNarrow:
@@ -1030,8 +1157,235 @@ func (s *rangeState) value(v *ir.Value) {
 		if r := s.base[v]; r.lo == r.hi {
 			s.folds = append(s.folds, rangeFold{v, r.lo})
 			s.konst[v] = true
+		} else if x := s.boolIdentity(v); x != nil {
+			s.copies = append(s.copies, rangeCopy{v, x})
 		}
 	}
+}
+
+// boolIdentity returns x when v is an i32 comparison against a constant that is identical to x
+// for x in [0, 1] (eq 1, ne 0, gt 0, ge 1, and commuted forms).
+func (s *rangeState) boolIdentity(v *ir.Value) *ir.Value {
+	if v.Type.Kind != ir.KI32 || len(v.Args) != 2 || !rangeInt(v.Args[0].Type) {
+		return nil
+	}
+	op := v.Op
+	x, y := v.Args[0], v.Args[1]
+	c, ok := rangeConstOK(y)
+	if !ok {
+		c, ok = rangeConstOK(x)
+		if !ok {
+			return nil
+		}
+		x = y
+		switch op {
+		case ir.OpLt:
+			op = ir.OpGt
+		case ir.OpLe:
+			op = ir.OpGe
+		case ir.OpGt:
+			op = ir.OpLt
+		case ir.OpGe:
+			op = ir.OpLe
+		}
+	}
+	if x.Type.Kind != ir.KI32 {
+		return nil
+	}
+	r, ok := s.iv(x)
+	if !ok || r.lo < 0 || r.hi > 1 {
+		return nil
+	}
+	switch op {
+	case ir.OpEq:
+		if c == 1 {
+			return x
+		}
+	case ir.OpNe, ir.OpGt:
+		if c == 0 {
+			return x
+		}
+	case ir.OpGe:
+		if c == 1 {
+			return x
+		}
+	}
+	return nil
+}
+
+// resetWalk clears per-walk mutable maps and result slices so walk() can re-run with element ranges.
+func (s *rangeState) resetWalk() {
+	s.edges = map[rangeEdge][]rangeIv{}
+	s.fedges = map[rangeEdge][]rangeFKind{}
+	s.base = map[*ir.Value]rangeIv{}
+	s.fbase = map[*ir.Value]rangeFKind{}
+	s.ref = map[*ir.Value]rangeIv{}
+	s.fref = map[*ir.Value]rangeFKind{}
+	s.nonNull = map[*ir.Value]bool{}
+	s.undo = s.undo[:0]
+	s.fundo = s.fundo[:0]
+	s.facts = s.facts[:0]
+	s.lins = map[*ir.Value]*rangeLin{}
+	s.pairs = map[*ir.Value]*ir.Value{}
+	s.paired = map[*ir.Block]bool{}
+	s.pinned = map[*ir.Value]bool{}
+	s.drop = map[*ir.Value]bool{}
+	s.konst = map[*ir.Value]bool{}
+	s.folds = s.folds[:0]
+	s.conds = s.conds[:0]
+	s.copies = s.copies[:0]
+	s.reduce = map[*ir.Value]bool{}
+	s.safe = nil
+	s.exactI32 = nil
+}
+
+// computePrivateElemRanges infers closed value intervals for elements stored in private,
+// non-escaping integer data.new allocations, handling copies between private arrays via a small
+// fixpoint. Returns nil when no array is narrowed strictly below its storage range.
+func (s *rangeState) computePrivateElemRanges() map[*ir.Value]rangeIv {
+	var cands []*ir.Value
+	for _, b := range s.f.Blocks {
+		for _, v := range b.Values {
+			if v.Op == ir.OpDataNew && v.Heap != nil && v.Heap.Kind == ir.HData && rangeInt(v.Heap.Elem) && len(v.Args) >= 2 {
+				cands = append(cands, v)
+			}
+		}
+	}
+	if len(cands) == 0 {
+		return nil
+	}
+	uses := analysis.NewUseTable(s.f)
+	type arrInfo struct {
+		data   *ir.Value
+		full   rangeIv
+		cur    rangeIv
+		writes []*ir.Value
+		copies []*ir.Value // source data refs of OpDataCopy into this array
+		hasGet bool
+	}
+	priv := map[*ir.Value]*arrInfo{}
+	var order []*arrInfo
+	for _, d := range cands {
+		ok := true
+		hasGet := false
+		var ws, cps []*ir.Value
+		for _, u := range uses.Of(d) {
+			if u.Kind != analysis.UseArg {
+				ok = false
+				break
+			}
+			v := u.User
+			switch {
+			case u.Index == 0 && v.Op == ir.OpDataLen:
+			case u.Index == 0 && v.Op == ir.OpDataGet:
+				hasGet = true
+			case u.Index == 0 && (v.Op == ir.OpDataSet || v.Op == ir.OpDataFill):
+				ws = append(ws, v)
+			case u.Index == 0 && v.Op == ir.OpDataCopy:
+				if len(v.Args) >= 3 && v.Args[2] != d {
+					cps = append(cps, v.Args[2])
+				}
+			case u.Index == 2 && v.Op == ir.OpDataCopy:
+			default:
+				ok = false
+			}
+			if !ok {
+				break
+			}
+		}
+		if !ok {
+			continue
+		}
+		fullLo, fullHi := rangeFull(d.Heap.Elem)
+		if d.Heap.Pack != ir.NarrowI32 {
+			fullLo, fullHi = d.Heap.Pack.Range()
+		}
+		initIv, _ := s.iv(d.Args[1])
+		ai := &arrInfo{
+			data:   d,
+			full:   rangeIv{fullLo, fullHi},
+			cur:    initIv,
+			writes: ws,
+			copies: cps,
+			hasGet: hasGet,
+		}
+		priv[d] = ai
+		order = append(order, ai)
+	}
+	if len(order) == 0 {
+		return nil
+	}
+	// Resolve write sources: a write of data.get(src, _) from another private array follows src's span.
+	resolveIv := func(ai *arrInfo) rangeIv {
+		r := ai.cur
+		for _, w := range ai.writes {
+			src := w.Args[2]
+			var wr rangeIv
+			have := false
+			if src.Op == ir.OpDataGet && len(src.Args) >= 1 {
+				if srcAI := priv[src.Args[0]]; srcAI != nil {
+					wr, have = srcAI.cur, true
+				}
+			}
+			if !have {
+				if wiv, ok := s.writeIv[w]; ok {
+					wr = wiv
+				} else {
+					wr, _ = s.iv(src)
+				}
+			}
+			r.lo, r.hi = min(r.lo, wr.lo), max(r.hi, wr.hi)
+		}
+		for _, srcD := range ai.copies {
+			if srcAI := priv[srcD]; srcAI != nil {
+				r.lo, r.hi = min(r.lo, srcAI.cur.lo), max(r.hi, srcAI.cur.hi)
+			} else {
+				return ai.full
+			}
+		}
+		if r.lo < ai.full.lo || r.hi > ai.full.hi {
+			return ai.full
+		}
+		return r
+	}
+	// Seed initial intervals from non-copy writes, then propagate across private copies.
+	for round := 0; round < 4; round++ {
+		changed := false
+		for _, ai := range order {
+			next := resolveIv(ai)
+			if next != ai.cur {
+				ai.cur = next
+				changed = true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	// Conservatively widen to full if any copy source wasn't already converged?
+	// Fixpoint runs 4 rounds; verify every array satisfies all writes & copies.
+	for _, ai := range order {
+		if resolveIv(ai) != ai.cur {
+			ai.cur = ai.full
+		}
+	}
+	var out map[*ir.Value]rangeIv
+	anyGet := false
+	for _, ai := range order {
+		if ai.cur.lo > ai.full.lo || ai.cur.hi < ai.full.hi {
+			if out == nil {
+				out = map[*ir.Value]rangeIv{}
+			}
+			out[ai.data] = ai.cur
+			if ai.hasGet {
+				anyGet = true
+			}
+		}
+	}
+	if !anyGet {
+		return nil
+	}
+	return out
 }
 
 // proven reports that check op of kind aux cannot fail on args (the operands without stmt).
@@ -1420,6 +1774,12 @@ func (s *rangeState) apply() bool {
 		setInt(fd.v, fd.k)
 		changed = true
 	}
+	for _, cp := range s.copies {
+		if !s.drop[cp.v] {
+			setCopy(cp.v, cp.x)
+			changed = true
+		}
+	}
 	for _, c := range s.conds {
 		k := c.b.NewValue(ir.OpConstI32, ir.I32)
 		k.AuxInt = c.k
@@ -1523,25 +1883,47 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 	case ir.OpWrap:
 		return fit(arg(0), true)
 	case ir.OpCall:
-		if v.Func != nil && v.Func.Kind == ir.FuncRtlib && v.Func.Name == "$rt_arr_dim" && len(v.Args) >= 2 {
-			lb, ub := arg(0), arg(1)
-			a, b := max(0, ub.lo-lb.hi+1), min(rtlib.MaxLen, ub.hi-lb.lo+1)
-			if a <= b {
-				return rangeIv{a, b}
+		if v.Func != nil && v.Func.Kind == ir.FuncRtlib {
+			switch v.Func.Name {
+			case "$rt_arr_dim":
+				if len(v.Args) >= 2 {
+					lb, ub := arg(0), arg(1)
+					a, b := max(0, ub.lo-lb.hi+1), min(rtlib.MaxLen, ub.hi-lb.lo+1)
+					if a <= b {
+						return rangeIv{a, b}
+					}
+					return rangeIv{0, rtlib.MaxLen}
+				}
+			case "$rt_str_instr_at", "$rt_str_instr2", "$rt_str_instr3", "$rt_str_instr_char":
+				return rangeIv{0, rtlib.MaxLen}
+			case "$rt_str_code_at":
+				return rangeIv{0, 65535}
+			case "$rt_str_code_or":
+				return rangeIv{-1, 65535}
 			}
-			return rangeIv{0, rtlib.MaxLen}
 		}
 	case ir.OpDataLen:
+		if v.Heap != nil && v.Heap.Kind == ir.HString {
+			return rangeIv{0, rtlib.MaxLen}
+		}
 		return rangeIv{0, math.MaxInt32}
 	case ir.OpDataGet:
 		if v.Heap != nil {
 			if v.Heap.Kind == ir.HString {
 				return rangeIv{0, 65535}
 			}
+			r := full
 			if v.Heap.Kind == ir.HData && v.Heap.Pack != ir.NarrowI32 {
 				lo, hi := v.Heap.Pack.Range()
-				return rangeIv{lo, hi}
+				r = rangeIv{lo, hi}
 			}
+			if er, ok := s.elemRange[v.Args[0]]; ok {
+				r = rangeIv{max(r.lo, er.lo), min(r.hi, er.hi)}
+				if r.lo <= r.hi {
+					return r
+				}
+			}
+			return r
 		}
 	case ir.OpStructGet:
 		if v.Heap != nil && v.Heap.Kind == ir.HArray && v.AuxInt >= 2 && v.AuxInt%2 == 0 {

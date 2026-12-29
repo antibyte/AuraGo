@@ -16,6 +16,7 @@ type ctrlFrame struct {
 	results     []ValType
 	height      int
 	unreachable bool
+	initSnap    []bool
 }
 
 // funcVal validates one function body or constant expression.
@@ -23,6 +24,8 @@ type funcVal struct {
 	c         *modCtx
 	r         *reader
 	locals    []ValType
+	localInit []bool
+	hasNonDef bool
 	results   []ValType
 	stack     []ValType
 	ctrls     []ctrlFrame
@@ -114,14 +117,23 @@ func (c *modCtx) validateFunc(typeIdx uint32, fb FuncBody) error {
 	ft := c.types[typeIdx].Comp
 	v := &funcVal{c: c, r: &reader{b: fb.Body}, results: ft.Results, nGlobals: len(c.globals)}
 	v.locals = append(v.locals, ft.Params...)
+	v.localInit = make([]bool, len(ft.Params))
+	for i := range v.localInit {
+		v.localInit[i] = true
+	}
 	total := 0
 	for _, l := range fb.Locals {
 		total += int(l.Count)
 		if total > 50000 {
 			return fmt.Errorf("more than 50000 locals")
 		}
+		def := l.Type.Defaultable()
+		if !def {
+			v.hasNonDef = true
+		}
 		for k := uint32(0); k < l.Count; k++ {
 			v.locals = append(v.locals, l.Type)
+			v.localInit = append(v.localInit, def)
 		}
 	}
 	v.ctrls = []ctrlFrame{{results: ft.Results}}
@@ -237,7 +249,11 @@ func (v *funcVal) popsExpectDiscard(ts []ValType) {
 }
 
 func (v *funcVal) pushCtrl(op byte, params, results []ValType) {
-	v.ctrls = append(v.ctrls, ctrlFrame{op: op, params: params, results: results, height: len(v.stack)})
+	var snap []bool
+	if v.hasNonDef {
+		snap = append([]bool(nil), v.localInit...)
+	}
+	v.ctrls = append(v.ctrls, ctrlFrame{op: op, params: params, results: results, height: len(v.stack), initSnap: snap})
 	v.pushes(params)
 }
 
@@ -248,6 +264,9 @@ func (v *funcVal) popCtrl() ctrlFrame {
 		v.fail("%d extra values on the stack at the end of a block", len(v.stack)-f.height)
 	}
 	v.ctrls = v.ctrls[:len(v.ctrls)-1]
+	if v.hasNonDef && f.initSnap != nil {
+		copy(v.localInit, f.initSnap)
+	}
 	return f
 }
 
@@ -411,6 +430,22 @@ func (v *funcVal) step(op byte) bool {
 		ft := v.c.types[v.c.funcs[x]].Comp
 		v.popsExpectDiscard(ft.Params)
 		v.pushes(ft.Results)
+	case OpReturnCall:
+		x := v.u32()
+		if int(x) >= len(v.c.funcs) {
+			v.fail("function index %d out of range", x)
+		}
+		ft := v.c.types[v.c.funcs[x]].Comp
+		v.popsExpectDiscard(ft.Params)
+		if len(ft.Results) != len(v.results) {
+			v.fail("return_call result count %d does not match function result count %d", len(ft.Results), len(v.results))
+		}
+		for i := range ft.Results {
+			if !v.c.subVal(ft.Results[i], v.results[i]) {
+				v.fail("return_call result %d mismatch: expected %s, found %s", i, v.results[i], ft.Results[i])
+			}
+		}
+		v.setUnreachable()
 	case OpDrop:
 		v.pop()
 	case OpSelect:
@@ -425,12 +460,25 @@ func (v *funcVal) step(op byte) bool {
 		v.popExpect(t)
 		v.push(t)
 	case OpLocalGet:
-		v.push(v.local(v.u32()))
+		x := v.u32()
+		t := v.local(x)
+		if v.hasNonDef && !v.localInit[x] {
+			v.fail("local %d read before initialization", x)
+		}
+		v.push(t)
 	case OpLocalSet:
-		v.popExpect(v.local(v.u32()))
+		x := v.u32()
+		v.popExpect(v.local(x))
+		if v.hasNonDef {
+			v.localInit[x] = true
+		}
 	case OpLocalTee:
-		t := v.local(v.u32())
+		x := v.u32()
+		t := v.local(x)
 		v.popExpect(t)
+		if v.hasNonDef {
+			v.localInit[x] = true
+		}
 		v.push(t)
 	case OpGlobalGet:
 		g := v.global(v.u32())
@@ -478,6 +526,15 @@ func (v *funcVal) step(op byte) bool {
 		v.popExpect(RefNull(HeapEq))
 		v.popExpect(RefNull(HeapEq))
 		v.push(I32)
+	case OpRefAsNonNull:
+		t := v.pop()
+		if t.Kind == kindUnknown {
+			v.push(ValType{})
+		} else if !t.IsRef() {
+			v.fail("ref.as_non_null needs a reference, found %s", t)
+		} else {
+			v.push(Ref(t.Heap))
+		}
 	case OpPrefixGC:
 		v.gcOp(v.u32())
 	case OpPrefixMisc:

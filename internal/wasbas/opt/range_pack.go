@@ -72,8 +72,20 @@ func (s *rangeState) storageWidth(data *ir.Value, uses *analysis.UseTable) ir.Na
 					return ir.NarrowI32
 				}
 			}
-		case ir.OpDataSet, ir.OpDataFill:
-			x, _ := s.iv(v.Args[2])
+		case ir.OpDataSet:
+			if v.Args[2].Op == ir.OpDataGet && v.Args[2].Heap == data.Heap {
+				return ir.NarrowI32
+			}
+			x, ok := s.writeIv[v]
+			if !ok {
+				x, _ = s.iv(v.Args[2])
+			}
+			span.lo, span.hi = min(span.lo, x.lo), max(span.hi, x.hi)
+		case ir.OpDataFill:
+			x, ok := s.writeIv[v]
+			if !ok {
+				x, _ = s.iv(v.Args[2])
+			}
 			span.lo, span.hi = min(span.lo, x.lo), max(span.hi, x.hi)
 		default:
 			return ir.NarrowI32

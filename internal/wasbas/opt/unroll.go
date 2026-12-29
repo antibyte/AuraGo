@@ -7,14 +7,19 @@ import (
 
 // Limits of full unrolling (P5 Part 0 section 5.8).
 const (
-	unrollMaxTrips  = 8
-	unrollMaxValues = 40
+	unrollMaxTrips         = 8
+	unrollMaxValues        = 40
+	unrollReleaseMaxValues = 64
+	unrollOuterMaxTrips    = 6
+	unrollOuterMaxValues   = 80
 )
 
 // unroll fully unrolls innermost counted loops of at most 8 trips without calls: N+1 copies of
-// the header and N copies of the other loop blocks in a straight line. The next fixpoint round
-// folds the now constant induction variable.
-func unroll(_ *passCtx, f *ir.Func) bool {
+// the header and N copies of the other loop blocks in a straight line. In Release it also unrolls
+// small 2-level outer/triangular counted nests and applies 2x/4x partial unrolling to tight
+// non-array-kernel counted loops.
+func unroll(pc *passCtx, f *ir.Func) bool {
+	release := pc != nil && pc.o.Specialize
 	changed := false
 	tried := map[*ir.Block]bool{}
 	for {
@@ -22,32 +27,63 @@ func unroll(_ *passCtx, f *ir.Func) bool {
 		if fo.Irreducible {
 			return changed
 		}
-		l := unrollPick(f, fo, tried)
+		l, isOuter := unrollPick(f, fo, tried, release)
 		if l == nil {
-			return changed
+			break
 		}
 		tried[l.Header] = true
-		if unrollLoop(f, l) {
+		if unrollLoop(f, l, isOuter) {
+			changed = true
+			if isOuter {
+				constFold(f)
+				copyProp(f)
+				simplifyCFG(pc, f)
+			}
+		}
+	}
+	if release {
+		if partialUnroll(f, tried) {
 			changed = true
 		}
 	}
+	return changed
 }
 
-// unrollPick returns the first untried innermost loop that fits, inner loops first.
-func unrollPick(f *ir.Func, fo *analysis.Forest, tried map[*ir.Block]bool) *analysis.Loop {
+// unrollPick returns the first untried loop that fits (inner loops first), plus whether it is an
+// outer loop nest.
+func unrollPick(f *ir.Func, fo *analysis.Forest, tried map[*ir.Block]bool, release bool) (*analysis.Loop, bool) {
+	maxVals := unrollMaxValues
+	if release {
+		maxVals = unrollReleaseMaxValues
+	}
 	for i := len(fo.Loops) - 1; i >= 0; i-- {
 		l := fo.Loops[i]
-		if len(l.Children) == 0 && !tried[l.Header] && unrollFits(f, l) {
-			return l
+		if tried[l.Header] {
+			continue
+		}
+		if len(l.Children) == 0 && unrollFits(f, l, unrollMaxTrips, maxVals, false) {
+			return l, false
+		}
+		if release && len(l.Children) == 1 && len(l.Children[0].Children) == 0 && unrollFits(f, l, unrollOuterMaxTrips, unrollOuterMaxValues, true) {
+			if c, ok := analysis.Trip(f, l); ok && c.Single && c.N >= 2 && c.N <= unrollOuterMaxTrips {
+				return l, true
+			}
 		}
 	}
-	return nil
+	return nil, false
 }
 
-// unrollFits checks the conditions of section 5.8 and change request D5-1: one latch that jumps
-// to the header, no call, at most 40 values, and Trip with 1 <= N <= 8 and Single.
-func unrollFits(f *ir.Func, l *analysis.Loop) bool {
-	if len(l.Latches) != 1 || l.Latches[0] == l.Header || l.Latches[0].Term.Kind != ir.TermJump {
+// unrollFits checks the conditions of section 5.8 and change request D5-1: one latch (jumping
+// to the header; outer loops may use an inner-header TermIf latch that loopSimplify splits),
+// no call, at most maxVals values, and Trip with 1 <= N <= maxTrips and Single.
+func unrollFits(f *ir.Func, l *analysis.Loop, maxTrips int64, maxVals int, allowIfLatch bool) bool {
+	if len(l.Latches) != 1 || l.Latches[0] == l.Header {
+		return false
+	}
+	if !allowIfLatch && l.Latches[0].Term.Kind != ir.TermJump {
+		return false
+	}
+	if allowIfLatch && l.Latches[0].Term.Kind != ir.TermJump && l.Latches[0].Term.Kind != ir.TermIf {
 		return false
 	}
 	n := 0
@@ -59,11 +95,11 @@ func unrollFits(f *ir.Func, l *analysis.Loop) bool {
 			}
 		}
 	}
-	if n > unrollMaxValues {
+	if n > maxVals {
 		return false
 	}
 	c, ok := analysis.Trip(f, l)
-	return ok && c.Single && c.N >= 1 && c.N <= unrollMaxTrips
+	return ok && c.Single && c.N >= 1 && c.N <= maxTrips
 }
 
 // unrollCopy appends a copy of block b to f: its params, and its values with every field but the
@@ -99,15 +135,22 @@ func unrollArgs(b, nb *ir.Block, get func(*ir.Value) *ir.Value) {
 // copy k, the latch copy k jumps to H_k+1, H_N takes the exit edge, the preheader jumps to H_0
 // and the uses after the loop (header values only, since the header test is the only exit) move
 // to H_N's copies. It reports whether the IR changed; a simplification alone counts.
-func unrollLoop(f *ir.Func, l *analysis.Loop) bool {
+func unrollLoop(f *ir.Func, l *analysis.Loop, isOuter bool) bool {
+	maxTrips := int64(unrollMaxTrips)
+	if isOuter {
+		maxTrips = unrollOuterMaxTrips
+	}
+	c, ok := analysis.Trip(f, l)
+	if !ok || !c.Single || c.N < 1 || c.N > maxTrips {
+		return false
+	}
 	sh, changed := loopSimplify(f, l)
 	if sh == nil {
 		return changed
 	}
 	lp := sh.loop
 	h := lp.Header
-	c, ok := analysis.Trip(f, lp)
-	if !ok || !c.Single || c.N < 1 || c.N > unrollMaxTrips || len(sh.exits) != 1 || len(lp.Latches) != 1 {
+	if len(sh.exits) != 1 || len(lp.Exits) != 1 || lp.Exits[0].From != h || len(lp.Latches) != 1 {
 		return changed
 	}
 	body, exit := h.Term.Succs[0], h.Term.Succs[1]
@@ -176,4 +219,258 @@ func unrollLoop(f *ir.Func, l *analysis.Loop) bool {
 		return v
 	})
 	return true
+}
+
+// partialUnroll applies 2x/4x unrolling with an overflow-safe guarded main loop and a scalar
+// tail to tight 2-block innermost counted loops in Release. Unit-step loops that write arrays
+// (OpDataSet) are skipped so codegen/array_loops.go can vectorize them cleanly.
+func partialUnroll(f *ir.Func, tried map[*ir.Block]bool) bool {
+	changed := false
+	for {
+		fo := analysis.Loops(f)
+		if fo.Irreducible {
+			return changed
+		}
+		var picked *analysis.Loop
+		var iv, lim, step *ir.Value
+		var factor int
+		var excl bool
+		for i := len(fo.Loops) - 1; i >= 0; i-- {
+			l := fo.Loops[i]
+			if len(l.Children) != 0 || tried[l.Header] {
+				continue
+			}
+			v, lm, st, ex, k, ok := partialFits(f, l)
+			if ok {
+				picked, iv, lim, step, excl, factor = l, v, lm, st, ex, k
+				break
+			}
+		}
+		if picked == nil {
+			return changed
+		}
+		tried[picked.Header] = true
+		khead, ok := emitPartialUnroll(f, picked, iv, lim, step, excl, factor)
+		if ok {
+			tried[khead] = true
+			changed = true
+		}
+	}
+}
+
+func partialFits(f *ir.Func, l *analysis.Loop) (iv, lim, step *ir.Value, excl bool, factor int, ok bool) {
+	if len(l.Blocks) != 2 || len(l.Latches) != 1 || len(l.Exits) != 1 {
+		return
+	}
+	h, body := l.Header, l.Latches[0]
+	if h == body || body.Term.Kind != ir.TermJump || body.Term.Succs[0].To != h || len(body.Params) != 0 {
+		return
+	}
+	if h.Term.Kind != ir.TermIf || h.Term.Cond == nil || l.Exits[0].From != h {
+		return
+	}
+	c := h.Term.Cond
+	if len(c.Args) != 2 || c.Args[0].Type.Kind != ir.KI32 || c.Args[1].Type.Kind != ir.KI32 {
+		return
+	}
+	bodyIsTrue := l.Contains(h.Term.Succs[0].To)
+	if bodyIsTrue == l.Contains(h.Term.Succs[1].To) {
+		return
+	}
+	switch c.Op {
+	case ir.OpGt:
+		if bodyIsTrue {
+			return
+		}
+		iv, lim, excl = c.Args[0], c.Args[1], false
+	case ir.OpLe:
+		if !bodyIsTrue {
+			return
+		}
+		iv, lim, excl = c.Args[0], c.Args[1], false
+	case ir.OpGe:
+		if bodyIsTrue {
+			return
+		}
+		iv, lim, excl = c.Args[0], c.Args[1], true
+	case ir.OpLt:
+		if !bodyIsTrue {
+			return
+		}
+		iv, lim, excl = c.Args[0], c.Args[1], true
+	default:
+		return
+	}
+	if iv.Op != ir.OpParam || iv.Block != h || l.Contains(lim.Block) && !isConst(lim) {
+		return
+	}
+	for _, v := range h.Values {
+		if v != c && v.Op != ir.OpStmtMark && !isConst(v) {
+			return
+		}
+	}
+	nextIV := body.Term.Succs[0].Args[iv.AuxInt]
+	if nextIV.Op != ir.OpAdd || nextIV.Block != body || len(nextIV.Args) != 2 {
+		return
+	}
+	if nextIV.Args[0] == iv {
+		step = nextIV.Args[1]
+	} else if nextIV.Args[1] == iv {
+		step = nextIV.Args[0]
+	} else {
+		return
+	}
+	if l.Contains(step.Block) && !isConst(step) {
+		return
+	}
+	if step.Op == ir.OpConstI32 && int32(step.AuxInt) <= 0 {
+		return
+	}
+	isUnitStep := step.Op == ir.OpConstI32 && int32(step.AuxInt) == 1
+	hasStore := false
+	hasMem := false
+	ops := 0
+	for _, v := range body.Values {
+		switch v.Op {
+		case ir.OpStmtMark:
+			continue
+		case ir.OpCall, ir.OpCallHost, ir.OpRaise, ir.OpCheckBounds, ir.OpCheckNull, ir.OpCheckDivZero, ir.OpCheckOverflow, ir.OpCheckF2I, ir.OpCheckNarrow:
+			return
+		case ir.OpDataGet:
+			hasMem = true
+		case ir.OpDataSet:
+			if isUnitStep {
+				return
+			}
+			hasStore = true
+			hasMem = true
+		case ir.OpStructSet:
+			hasStore = true
+		}
+		if !isConst(v) && v != nextIV {
+			ops++
+		}
+		for _, a := range v.Args {
+			if a.Block == h && a.Op != ir.OpParam && !isConst(a) {
+				return
+			}
+		}
+	}
+	for _, a := range body.Term.Succs[0].Args {
+		if a.Block == h && a.Op != ir.OpParam && !isConst(a) {
+			return
+		}
+	}
+	if !hasMem || (isUnitStep && hasStore) {
+		return
+	}
+	if tc, tok := analysis.Trip(f, l); tok && tc.N < 32 {
+		return
+	}
+	switch {
+	case ops <= 8:
+		factor = 4
+	case ops <= 16:
+		factor = 2
+	default:
+		return
+	}
+	return iv, lim, step, excl, factor, true
+}
+
+func emitPartialUnroll(f *ir.Func, l *analysis.Loop, iv, lim, step *ir.Value, excl bool, factor int) (*ir.Block, bool) {
+	sh, _ := loopSimplify(f, l)
+	if sh == nil || len(sh.loop.Blocks) != 2 || len(sh.loop.Latches) != 1 {
+		return nil, false
+	}
+	h, body := sh.loop.Header, sh.loop.Latches[0]
+	pre := sh.preheader
+	cloneConst := func(b *ir.Block, v *ir.Value) *ir.Value {
+		nv := b.NewValue(v.Op, v.Type)
+		nv.AuxInt, nv.AuxF, nv.Sym = v.AuxInt, v.AuxF, v.Sym
+		return nv
+	}
+	if sh.loop.Contains(lim.Block) {
+		lim = cloneConst(pre, lim)
+	}
+	if sh.loop.Contains(step.Block) {
+		step = cloneConst(pre, step)
+	}
+	entryArgs := append([]*ir.Value(nil), pre.Term.Succs[0].Args...)
+	latchArgs := body.Term.Succs[0].Args
+
+	// Guard: step > 0 && lim64 - step64*factor >= MinInt32 && lim64 + step64 <= MaxInt32.
+	ext := func(b *ir.Block, v *ir.Value) *ir.Value {
+		return b.NewValue(ir.OpExtendS, ir.I64, v)
+	}
+	c64 := func(b *ir.Block, n int64) *ir.Value {
+		v := b.NewValue(ir.OpConstI64, ir.I64)
+		v.AuxInt = n
+		return v
+	}
+	stepPos := pre.NewValue(ir.OpGt, ir.I32, step, func() *ir.Value {
+		z := pre.NewValue(ir.OpConstI32, ir.I32)
+		return z
+	}())
+	lim64 := ext(pre, lim)
+	if excl {
+		lim64 = pre.NewValue(ir.OpSub, ir.I64, lim64, c64(pre, 1))
+	}
+	step64 := ext(pre, step)
+	span64 := pre.NewValue(ir.OpMul, ir.I64, step64, c64(pre, int64(factor)))
+	klim64 := pre.NewValue(ir.OpSub, ir.I64, lim64, span64)
+	end64 := pre.NewValue(ir.OpAdd, ir.I64, lim64, step64)
+	okLo := pre.NewValue(ir.OpGe, ir.I32, klim64, c64(pre, -2147483648))
+	okHi := pre.NewValue(ir.OpLe, ir.I32, end64, c64(pre, 2147483647))
+	guard := pre.NewValue(ir.OpAnd, ir.I32, stepPos, pre.NewValue(ir.OpAnd, ir.I32, okLo, okHi))
+	klim := pre.NewValue(ir.OpWrap, ir.I32, klim64)
+
+	khead := f.NewBlock()
+	kbody := f.NewBlock()
+	kparams := make([]*ir.Value, len(h.Params))
+	for i, p := range h.Params {
+		kparams[i] = khead.AddParam(p.Type)
+	}
+	kiv := kparams[iv.AuxInt]
+	kcond := khead.NewValue(ir.OpGt, ir.I32, kiv, klim)
+	khead.SetIf(kcond, ir.Edge{To: h, Args: kparams}, ir.Edge{To: kbody})
+
+	curParams := kparams
+	for copyIdx := 0; copyIdx < factor; copyIdx++ {
+		vm := make(map[*ir.Value]*ir.Value, len(h.Params)+len(body.Values))
+		for i, p := range h.Params {
+			vm[p] = curParams[i]
+		}
+		get := func(v *ir.Value) *ir.Value {
+			if x, ok := vm[v]; ok {
+				return x
+			}
+			if sh.loop.Contains(v.Block) && isConst(v) {
+				x := cloneConst(kbody, v)
+				vm[v] = x
+				return x
+			}
+			return v
+		}
+		for _, v := range body.Values {
+			if copyIdx > 0 && v.Op == ir.OpStmtMark {
+				continue
+			}
+			args := make([]*ir.Value, len(v.Args))
+			for j, a := range v.Args {
+				args[j] = get(a)
+			}
+			nv := kbody.NewValue(v.Op, v.Type, args...)
+			nv.AuxInt, nv.AuxF, nv.Func, nv.Heap, nv.Global, nv.Sym = v.AuxInt, v.AuxF, v.Func, v.Heap, v.Global, v.Sym
+			vm[v] = nv
+		}
+		nextParams := make([]*ir.Value, len(h.Params))
+		for i, a := range latchArgs {
+			nextParams[i] = get(a)
+		}
+		curParams = nextParams
+	}
+	kbody.SetJump(khead, curParams...)
+	pre.SetIf(guard, ir.Edge{To: khead, Args: entryArgs}, ir.Edge{To: h, Args: entryArgs})
+	return khead, true
 }

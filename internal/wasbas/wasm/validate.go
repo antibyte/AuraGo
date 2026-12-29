@@ -75,9 +75,6 @@ func validateModule(m *Module) (*modCtx, error) {
 			if err := c.checkValType(l.Type); err != nil {
 				return nil, fmt.Errorf("code %d: %v", i, err)
 			}
-			if !l.Type.Defaultable() {
-				return nil, fmt.Errorf("code %d: local of non-defaultable type %s", i, l.Type)
-			}
 		}
 	}
 	seen := map[string]bool{}

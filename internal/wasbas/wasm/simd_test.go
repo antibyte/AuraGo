@@ -45,3 +45,35 @@ func TestValidateSIMD(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateExtendedSIMDOps(t *testing.T) {
+	unary := []uint32{I32x4Neg, F32x4Abs, F32x4Neg, F32x4Sqrt, F64x2Abs, F64x2Neg, F64x2Sqrt}
+	binary := []uint32{F32x4Div, F32x4Min, F32x4Max, F64x2Div, F64x2Min, F64x2Max}
+	for _, op := range unary {
+		var a Asm
+		a.LocalGet(0)
+		a.SIMD(op)
+		a.SIMDLane(I32x4ExtractLane, 0)
+		a.End()
+		m := sampleModule()
+		m.Code[0] = FuncBody{Locals: []LocalDecl{{Count: 1, Type: V128}}, Body: a.Buf}
+		data, _ := m.Encode()
+		if err := Validate(data); err != nil {
+			t.Fatalf("unary SIMD %#x rejected: %v", op, err)
+		}
+	}
+	for _, op := range binary {
+		var a Asm
+		a.LocalGet(0)
+		a.LocalGet(0)
+		a.SIMD(op)
+		a.SIMDLane(I32x4ExtractLane, 0)
+		a.End()
+		m := sampleModule()
+		m.Code[0] = FuncBody{Locals: []LocalDecl{{Count: 1, Type: V128}}, Body: a.Buf}
+		data, _ := m.Encode()
+		if err := Validate(data); err != nil {
+			t.Fatalf("binary SIMD %#x rejected: %v", op, err)
+		}
+	}
+}

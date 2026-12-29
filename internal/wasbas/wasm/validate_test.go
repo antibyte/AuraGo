@@ -103,7 +103,7 @@ func TestValidateModuleLevel(t *testing.T) {
 			m.Start = &s
 		}, "start function"},
 		{"export range", func(m *Module) { m.Exports[1].Index = 9 }, "out of range"},
-		{"local type", func(m *Module) { m.Code[0].Locals[0].Type = Ref(2) }, "defaultable"},
+		{"local type", func(m *Module) { m.Code[0].Locals[0].Type = Ref(99) }, "out of range"},
 		{"limits", func(m *Module) { m.Memories[0].Max = 70000 }, "limits"},
 		{"active data", func(m *Module) {
 			m.Memories = nil
@@ -313,9 +313,8 @@ func TestValidateRejectsBodies(t *testing.T) {
 			a.Op(0x14)
 			a.End()
 		}, "outside the P1 feature set"},
-		{"ref.as_non_null", nil, func(a *Asm) {
-			a.RefNull(2)
-			a.Op(0xD4)
+		{"return_call_indirect", nil, func(a *Asm) {
+			a.Op(0x13)
 			a.End()
 		}, "outside the P1 feature set"},
 		{"after end", nil, func(a *Asm) {
@@ -393,4 +392,116 @@ func TestValidateConstExpr(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "type mismatch") {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+func TestValidateNonNullLocalsAndRefAsNonNull(t *testing.T) {
+	t.Run("valid ref.as_non_null and set-before-get", func(t *testing.T) {
+		m := sampleModule()
+		m.Code[0].Locals = []LocalDecl{{Count: 1, Type: Ref(2)}}
+		var a Asm
+		a.RefNull(2)
+		a.RefAsNonNull()
+		a.LocalSet(0)
+		a.LocalGet(0)
+		a.ArrayLen()
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err != nil {
+			t.Fatalf("valid non-null local rejected: %v", err)
+		}
+	})
+	t.Run("rejects get before set", func(t *testing.T) {
+		m := sampleModule()
+		m.Code[0].Locals = []LocalDecl{{Count: 1, Type: Ref(2)}}
+		var a Asm
+		a.LocalGet(0)
+		a.ArrayLen()
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err == nil || !strings.Contains(err.Error(), "before initialization") {
+			t.Fatalf("expected uninitialized error, got %v", err)
+		}
+	})
+	t.Run("rejects get after block set", func(t *testing.T) {
+		m := sampleModule()
+		m.Code[0].Locals = []LocalDecl{{Count: 1, Type: Ref(2)}}
+		var a Asm
+		a.Block(BlockEmpty)
+		a.RefNull(2)
+		a.RefAsNonNull()
+		a.LocalSet(0)
+		a.End()
+		a.LocalGet(0)
+		a.ArrayLen()
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err == nil || !strings.Contains(err.Error(), "before initialization") {
+			t.Fatalf("expected uninitialized error after block, got %v", err)
+		}
+	})
+	t.Run("rejects get in else after if set", func(t *testing.T) {
+		m := sampleModule()
+		m.Code[0].Locals = []LocalDecl{{Count: 1, Type: Ref(2)}}
+		var a Asm
+		a.I32Const(1)
+		a.If(BlockEmpty)
+		a.RefNull(2)
+		a.RefAsNonNull()
+		a.LocalSet(0)
+		a.Else()
+		a.LocalGet(0)
+		a.Drop()
+		a.End()
+		a.I32Const(0)
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err == nil || !strings.Contains(err.Error(), "before initialization") {
+			t.Fatalf("expected uninitialized error in else, got %v", err)
+		}
+	})
+	t.Run("rejects ref.as_non_null on i32", func(t *testing.T) {
+		m := sampleModule()
+		var a Asm
+		a.I32Const(1)
+		a.RefAsNonNull()
+		a.Drop()
+		a.I32Const(0)
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err == nil || !strings.Contains(err.Error(), "reference") {
+			t.Fatalf("expected reference error, got %v", err)
+		}
+	})
+}
+
+func TestValidateReturnCall(t *testing.T) {
+	t.Run("valid return_call", func(t *testing.T) {
+		m := sampleModule()
+		var a Asm
+		a.ReturnCall(1)
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err != nil {
+			t.Fatalf("valid return_call rejected: %v", err)
+		}
+	})
+	t.Run("rejects result count mismatch", func(t *testing.T) {
+		m := sampleModule()
+		var a Asm
+		a.I32Const(0)
+		a.I32Const(0)
+		a.ReturnCall(0)
+		a.End()
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		if err := Validate(bin); err == nil || !strings.Contains(err.Error(), "result count") {
+			t.Fatalf("expected result count error, got %v", err)
+		}
+	})
 }

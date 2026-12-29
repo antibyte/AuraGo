@@ -68,8 +68,8 @@ func decodeInsns(t *testing.T, code []byte) []insn {
 		case op == wasm.OpBlock, op == wasm.OpLoop, op == wasm.OpIf:
 			valType()
 		case op <= wasm.OpElse, op == wasm.OpEnd, op == wasm.OpReturn, op == wasm.OpDrop, op == wasm.OpSelect,
-			op >= wasm.OpI32Eqz && op <= wasm.OpI64Extend32S, op == wasm.OpRefIsNull, op == wasm.OpRefEq:
-		case op == wasm.OpBr, op == wasm.OpBrIf, op == wasm.OpCall, op == wasm.OpRefFunc,
+			op >= wasm.OpI32Eqz && op <= wasm.OpI64Extend32S, op == wasm.OpRefIsNull, op == wasm.OpRefEq, op == wasm.OpRefAsNonNull:
+		case op == wasm.OpBr, op == wasm.OpBrIf, op == wasm.OpCall, op == wasm.OpReturnCall, op == wasm.OpRefFunc,
 			op >= wasm.OpLocalGet && op <= wasm.OpGlobalSet:
 			in.imm = leb(false)
 		case op == wasm.OpBrTable:

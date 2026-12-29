@@ -120,14 +120,17 @@ func sraHasNew(f *ir.Func) bool {
 	return false
 }
 
-// sraTypeHeap returns the TYPE heap t refers to: an HStruct whose name starts with "T_"
-// (lower/structs.go declareStructs). It returns nil for every other type, so class, closure,
-// cell, frame, builder and array heaps are never candidates.
+// sraTypeHeap returns the TYPE or array-header heap t refers to: an HStruct whose name starts
+// with "T_" (lower/structs.go declareStructs) or an HArray header. It returns nil for class,
+// closure, cell, frame, builder and data heaps.
 func sraTypeHeap(t ir.Type) *ir.HeapType {
-	if t.Kind != ir.KRef || t.Heap == nil || t.Heap.Kind != ir.HStruct || !strings.HasPrefix(t.Heap.Name, "T_") {
+	if t.Kind != ir.KRef || t.Heap == nil {
 		return nil
 	}
-	return t.Heap
+	if t.Heap.Kind == ir.HArray || (t.Heap.Kind == ir.HStruct && strings.HasPrefix(t.Heap.Name, "T_")) {
+		return t.Heap
+	}
+	return nil
 }
 
 // findWebs groups the TYPE references of f into webs with a union-find over slice indices: a

@@ -48,7 +48,7 @@ func TestStrBuildLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := m.FuncByName("Build")
-	if f == nil || strBuildCalls(f, "$rt_sb_add") == 0 || strBuildCalls(f, "$rt_sb_add_chr") != 1 ||
+	if f == nil || strBuildCalls(f, "$rt_sb_add") != 0 || strBuildCalls(f, "$rt_sb_add_unit") != 1 || strBuildCalls(f, "$rt_sb_add_chr") != 1 ||
 		strBuildCalls(f, "$rt_str_concat")+strBuildCalls(f, "$rt_str_chr") != 0 {
 		t.Fatalf("Build must append the code unit and suffix directly:\n%s", ir.Print(m))
 	}
@@ -103,7 +103,7 @@ Print Build("YZ", 20)
 				if enabled {
 					want = tc.appends
 				}
-				if got := strBuildCalls(m.FuncByName("Build"), "$rt_sb_add"); got != want {
+				if got := strBuildCalls(m.FuncByName("Build"), "$rt_sb_add") + strBuildCalls(m.FuncByName("Build"), "$rt_sb_add_unit"); got != want {
 					t.Fatalf("strbuild=%t: got %d appends, want %d", enabled, got, want)
 				}
 			}
@@ -141,14 +141,30 @@ func TestStrBuildRuntime(t *testing.T) {
 }
 
 // TestStrBuildSlice: after the Release pass set the strings bench kernel appends its Mid$ slices
-// through $rt_sb_add_slice and reads Asc(Mid$(s, k, 1)) through $rt_str_code_at, so no function
-// of the program calls $rt_str_mid3 or $rt_str_asc any more (P5b Part 0 section 17.9 K1).
+// through $rt_sb_add_slice and reads Asc(Mid$(s, k, 1)) through $rt_str_code_at (then inlined
+// during late Release inlining), so no function calls $rt_str_mid3 or $rt_str_asc any more.
 func TestStrBuildSlice(t *testing.T) {
 	src, err := os.ReadFile(filepath.Join("..", "testdata", "bench", "strings.bas"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := lowerSrc(t, strings.ReplaceAll(string(src), "\r\n", "\n"))
+	text := strings.ReplaceAll(string(src), "\r\n", "\n")
+	mNoInl := lowerSrc(t, text)
+	oNoInl := ForProfile(ir.ProfileRelease)
+	oNoInl.Inline = false
+	if err := Run(mNoInl, oNoInl); err != nil {
+		t.Fatal(err)
+	}
+	codeAtNoInl := 0
+	for _, f := range mNoInl.Funcs {
+		if f.Kind == ir.FuncUser || f.Kind == ir.FuncMain {
+			codeAtNoInl += strBuildCalls(f, "$rt_str_code_at")
+		}
+	}
+	if codeAtNoInl == 0 {
+		t.Fatalf("expected $rt_str_code_at without inlining:\n%s", ir.Print(mNoInl))
+	}
+	m := lowerSrc(t, text)
 	if err := Run(m, ForProfile(ir.ProfileRelease)); err != nil {
 		t.Fatal(err)
 	}
@@ -161,8 +177,22 @@ func TestStrBuildSlice(t *testing.T) {
 			calls[name] += strBuildCalls(f, name)
 		}
 	}
-	if calls["$rt_sb_add_slice"] == 0 || calls["$rt_str_code_at"] == 0 || calls["$rt_str_mid3"] != 0 || calls["$rt_str_asc"] != 0 {
-		t.Fatalf("calls %v: want $rt_sb_add_slice and $rt_str_code_at, and no $rt_str_mid3 or $rt_str_asc:\n%s", calls, ir.Print(m))
+	if calls["$rt_sb_add_slice"] == 0 || calls["$rt_str_mid3"] != 0 || calls["$rt_str_asc"] != 0 {
+		t.Fatalf("calls %v: want $rt_sb_add_slice and no $rt_str_mid3 or $rt_str_asc:\n%s", calls, ir.Print(m))
+	}
+	small := strings.ReplaceAll(strings.ReplaceAll(text, "5000", "50"), "To 20", "To 2")
+	smNoInl := lowerSrc(t, small)
+	if err := Run(smNoInl, oNoInl); err != nil {
+		t.Fatal(err)
+	}
+	smOpt := lowerSrc(t, small)
+	if err := Run(smOpt, ForProfile(ir.ProfileRelease)); err != nil {
+		t.Fatal(err)
+	}
+	rRef := interp.Run(context.Background(), smNoInl, interp.Options{})
+	rOpt := interp.Run(context.Background(), smOpt, interp.Options{})
+	if rRef.Stop != interp.StopDone || rOpt.Stop != interp.StopDone || rRef.Stdout != rOpt.Stdout {
+		t.Fatalf("output mismatch: ref=%q(%s) opt=%q(%s)", rRef.Stdout, rRef.Stop, rOpt.Stdout, rOpt.Stop)
 	}
 }
 
