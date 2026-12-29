@@ -161,7 +161,7 @@ func TestVirtualComputersAgentControlGateConfigErrorsStayValidationFailures(t *t
 			if err := json.Unmarshal(writer.Body.Bytes(), &result); err != nil {
 				t.Fatal(err)
 			}
-			if writer.Code != http.StatusBadRequest || result["status"] != "error" || result["message"] != gateErr.Error() || result["code"] == "workspace_agent_upgrade_required" {
+			if writer.Code != http.StatusBadRequest || len(result) != 1 || result["error"] != gateErr.Error() {
 				t.Fatalf("validation response status=%d body=%s", writer.Code, writer.Body.String())
 			}
 		})
@@ -184,7 +184,7 @@ func TestVirtualComputersAgentControlGateWriterDoesNotAssumeUpgrade(t *testing.T
 			if err := json.Unmarshal(writer.Body.Bytes(), &result); err != nil {
 				t.Fatal(err)
 			}
-			if writer.Code != http.StatusBadRequest || result["status"] != "error" || result["message"] == "" || result["code"] == "workspace_agent_upgrade_required" {
+			if writer.Code != http.StatusBadRequest || len(result) != 1 || result["error"] != tc.err.Error() {
 				t.Fatalf("unclassified error response status=%d body=%s", writer.Code, writer.Body.String())
 			}
 		})

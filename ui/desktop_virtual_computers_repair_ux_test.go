@@ -83,7 +83,8 @@ func TestVirtualComputersRepairUXStaticContract(t *testing.T) {
 		`function workspaceCheckFailed(state)`,
 		`function agentTasksBlocked(state)`,
 		`desktop.virtual_computers_health_degraded`,
-		`K + 'err_workspace_agent_upgrade_required'`,
+		`'err_workspace_agent_upgrade_required'`,
+		`'err_workspace_compatibility_unverified'`,
 		`notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error')`,
 		`setModalError(state, tx(state.context, K + 'assign_blocked'))`,
 	} {
@@ -174,6 +175,7 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 		repair     bool
 	}{
 		{name: "workspace-not-ready", status: `{"repair_required":false,"workspace_ready":false,"workspace_agent_upgrade_required":false,"capabilities":{"volume_retention":true}}`, messageKey: "desktop.virtual_computers_err_workspace_compatibility_unverified"},
+		{name: "workspace-upgrade-without-repair-flag", status: `{"workspace_ready":false,"workspace_agent_upgrade_required":true,"capabilities":{"volume_retention":true}}`, messageKey: "desktop.virtual_computers_err_workspace_agent_upgrade_required"},
 		{name: "workspace-upgrade-required", status: `{"repair_required":true,"workspace_ready":false,"workspace_agent_upgrade_required":true,"capabilities":{"volume_retention":true}}`, messageKey: "desktop.virtual_computers_repair_required", repair: true},
 	} {
 		page = loadRepairUXApp(t, browser, check.name, check.status)
@@ -189,7 +191,7 @@ func TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser(t *testing.T
 			}
 			if !check.repair {
 				if !page.MustEval(`key => document.querySelector('[data-role="workspace-check-banner"]')?.textContent.includes(key) && document.querySelector('[data-role="repair-banner"]') === null && document.querySelector('[data-action="run-setup"]') === null && document.querySelector('[data-action="new-agent-job"]').disabled && document.querySelector('[data-action="new-agent-job"]').title === 'desktop.virtual_computers_assign_blocked'`, check.messageKey).Bool() {
-					t.Fatalf("unverified workspace warning or job guard missing in %s", section)
+					t.Fatalf("workspace warning or job guard missing in %s", section)
 				}
 			} else if !page.MustEval(`key => document.querySelector('[data-role="repair-banner"]')?.textContent.includes(key) && document.querySelector('[data-action="run-setup"]') !== null && document.querySelector('[data-action="new-agent-job"]').disabled`, check.messageKey).Bool() {
 				t.Fatalf("confirmed mismatch repair action or job guard missing in %s", section)
