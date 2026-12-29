@@ -278,6 +278,15 @@ func (f *dockerManagerFixture) ServeHTTP(w http.ResponseWriter, r *http.Request)
 				dockerManagerContainer("local", "lg-db", map[string]any{"compose_project": "legacy", "compose_service": "db", "compose_working_dir": "/srv/other"}))
 		}
 		write(http.StatusOK, map[string]any{"status": "ok", "containers": containers})
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/hosts/local/containers/localtools") && strings.HasSuffix(path, "/inspect"):
+		state := map[string]any{
+			"Status": "exited", "StartedAt": "2026-03-01T10:00:00Z", "FinishedAt": "2026-03-01T10:06:00Z",
+			"Health": map[string]any{"Status": "unhealthy", "Log": []map[string]any{
+				{"End": "2026-03-01T10:05:00Z", "ExitCode": 0, "Output": strings.Repeat("fixture-health-output ", 80)},
+				{"End": "2026-03-01T10:05:30Z", "ExitCode": 1},
+			}},
+		}
+		write(http.StatusOK, map[string]any{"status": "ok", "inspect": map[string]any{"state": state}})
 	case r.Method == http.MethodGet && path == "/hosts/h_nas/containers":
 		write(http.StatusOK, map[string]any{"status": "ok", "containers": []map[string]any{
 			dockerManagerContainer("h_nas", "plex", map[string]any{"compose_project": "media", "compose_service": "plex", "image": "lscr.io/linuxserver/plex:latest"}),
@@ -491,11 +500,55 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 			break
 		}
 	}
+	page.MustEval(`()=>document.querySelector('.dm-row[data-row-key*="localtools"]').click()`)
+	page.Timeout(8 * time.Second).MustElement(`[data-drawer] [data-tab="inspect"]`).MustClick()
+	page.Timeout(8 * time.Second).MustElement("[data-inspect-summary]").MustWaitVisible()
+	for _, size := range [][2]int{{390, 844}, {320, 675}, {768, 520}, {844, 390}, {320, 410}, {1280, 720}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const summary=document.querySelector('[data-inspect-summary]'), pane=summary.parentElement, pre=pane.querySelector('pre[data-inspect]');
+			if (summary.querySelectorAll('dd').length!==4 || summary.textContent.includes('fixture-health-output')) return 'unexpected facts';
+			const drawer=summary.closest('[data-drawer]'),areaNow=drawer.getBoundingClientRect();
+			const rect = e=>{const b=e.getBoundingClientRect();return [e.className,b.x,b.y,b.width,b.height,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight];};
+			const tabs=[...drawer.querySelectorAll('.dm-tab')];
+			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+			const over=[pane,summary,...summary.querySelectorAll('dt,dd')].filter(n=>n.scrollWidth>n.clientWidth+1);
+			if (tabs.length!==4 || blocked.length || over.length || areaNow.left<0 || areaNow.right>innerWidth) return JSON.stringify([rect(drawer),rect(pane),...blocked.map(rect),...over.map(rect)]);
+			if (pane.scrollHeight>pane.clientHeight+1 && getComputedStyle(pane).overflowY!=='auto') return 'clipped body '+pane.clientHeight+'/'+pane.scrollHeight;
+			pre.focus();pre.scrollTop=pre.scrollHeight;pre.scrollIntoView({block:'end'});
+			const box=pre.getBoundingClientRect(),area=pane.getBoundingClientRect();
+			if (document.activeElement!==pre || !pre.scrollTop || box.bottom>Math.min(innerHeight,area.bottom)+1 || box.bottom<Math.max(0,area.top)+80) return JSON.stringify([rect(pre),rect(pane),rect(drawer)]);
+			pane.scrollTop=0;pre.scrollTop=0;
+			return '';
+		}`).Str(); issue != "" {
+			t.Errorf("Inspect at %dx%d: %s", size[0], size[1], issue)
+		}
+	}
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`()=>document.querySelector('[data-drawer]').hidden`)
+	page.MustSetViewport(390, 844, 1, false)
 	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="images"]').click()`)
 	page.MustWait(`()=>document.querySelector('[data-dm-app]').dataset.section==='images'`)
 	time.Sleep(350 * time.Millisecond)
 	if page.MustEval(`()=>document.querySelector('[data-live]').textContent`).Str() != "" {
 		t.Error("container status leaked into the Images section")
+	}
+	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="stacks"]').click()`)
+	page.Timeout(8 * time.Second).MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
+	page.Timeout(8 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+	for _, width := range []int{390, 320, 768, 1280} {
+		page.MustSetViewport(width, 844, 1, false)
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const stack=document.querySelector('[data-stack-pane]'),box=stack.getBoundingClientRect();
+			const tabs=[...stack.querySelectorAll('[role="tab"]')];
+			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+			if (tabs.length!==6 || blocked.length || box.width<260 || box.x<0 || box.right>innerWidth) return JSON.stringify([box.x,box.width,tabs.length,blocked.length]);
+			return '';
+		}`).Str(); issue != "" {
+			t.Errorf("Stack at %d px: %s", width, issue)
+		}
 	}
 }
 

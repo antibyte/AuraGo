@@ -207,11 +207,13 @@
 .dm-drawer-sub { margin: 2px var(--ds-space-3) 0; color: var(--vd-theme-muted); }
 .dm-drawer-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-3) 0; }
 .dm-tabs { display: flex; gap: var(--ds-space-1); margin-top: var(--ds-space-3); padding: 0 var(--ds-space-3); border-bottom: 1px solid var(--dm-line); }
+:is(.dm-drawer, .dm-stackpane) .dm-tabs { flex-wrap: wrap; }
+:is(.dm-drawer, .dm-stackpane) .dm-tab { padding-inline: var(--ds-space-2); }
 .dm-tab { position: relative; min-height: 38px; padding: 0 var(--ds-space-3); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--vd-theme-muted); font-weight: 600; cursor: pointer; }
 .dm-tab:hover { color: var(--vd-text); }
 .dm-tab[aria-selected="true"] { border-bottom-color: var(--vd-accent); background: var(--vd-mat-selected, transparent); box-shadow: var(--vd-mat-selected-edge, none); color: var(--vd-mat-selected-text, var(--vd-text)); }
 .dm-drawer-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--ds-space-3); min-height: 0; padding: var(--ds-space-3); overflow: auto; }
-.dm-drawer-body[data-tab-body="logs"], .dm-drawer-body[data-tab-body="inspect"] { overflow: hidden; }
+.dm-drawer-body[data-tab-body="logs"] { overflow: hidden; }
 .dm-panel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
 .dm-inline { display: inline-flex; align-items: center; gap: var(--ds-space-2); color: var(--vd-theme-muted); }
 .dm-inline select { height: 34px; padding: 0 var(--ds-space-2); border: 1px solid var(--vd-mat-field-border, var(--vd-theme-border)); border-radius: var(--vd-mat-field-radius, var(--ds-radius-sm)); background: var(--vd-mat-field, var(--vd-theme-app-bg)); box-shadow: var(--vd-mat-field-shadow, none); color: var(--vd-text); }
@@ -404,6 +406,8 @@
     .dm-narrow { display: block; }
     .dm-banner:not(.is-compact) { grid-template-columns: auto minmax(0, 1fr); }
     .dm-banner:not(.is-compact) .dm-banner-actions { grid-column: 1 / -1; }
+    /* Absolute detail panels span the shell instead of inheriting the table's second grid column. */
+    .dm-drawer, .dm-stackpane { grid-area: auto; }
     .dm-drawer { position: absolute; inset: 0 0 0 auto; z-index: 20; width: min(100%, 460px); box-shadow: var(--vd-theme-shadow-modal); }
     .dm-fact { grid-template-columns: 96px minmax(0, 1fr); }
 }
