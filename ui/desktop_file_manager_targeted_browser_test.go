@@ -52,7 +52,7 @@ window.fmTest={menus:[],contextMenu:[],calls:[],deletes:[],moves:[],restores:[],
 files(path){if(path==='Trash')return [{path:'Trash/old.txt',name:'old.txt',type:'file',size:5,modified:'2026-01-01T10:00:00Z'},{path:'Trash/Notes/00000000-0000-4000-8000-000000000001/note.md',name:'note.md',type:'file',size:8,modified:'2026-01-01T10:00:00Z'}];
 if(path==='Other')return [{path:'Other/other.txt',name:'other.txt',type:'file',size:6,modified:fmTest.modifiedAt}];
 if(path==='')return [{path:'root.txt',name:'root.txt',type:'file',size:3,modified:fmTest.rootModifiedAt}];
-return [{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:fmTest.betaSize,modified:fmTest.modifiedAt}];}};
+return [{path:'Documents/.beta.xlsx',name:'.beta.xlsx',type:'file',size:4},{path:'Documents/alpha.txt',name:'alpha.txt',type:'file',size:12,modified:fmTest.modifiedAt},{path:'Documents/beta.xlsx',name:'beta.xlsx',type:'file',size:fmTest.betaSize,modified:fmTest.modifiedAt}];}};
 window.api=async(url,options={})=>{const u=new URL(url,location.origin);if(u.pathname==='/api/desktop/files'){const path=u.searchParams.get('path')||'';fmTest.calls.push(path);return {files:fmTest.files(path)};}
 if(u.pathname==='/api/desktop/file'&&options.method==='DELETE'){fmTest.deletes.push(u.searchParams.get('path'));return {};}
 return {};};
@@ -97,17 +97,22 @@ const search=narrow.querySelector('[data-action="search-toggle"]');click(search)
 let field=narrow.querySelector('.fm-search-input');field.value='no-such-file';field.dispatchEvent(new Event('input',{bubbles:true}));
 await until(()=>!narrow.querySelector('[data-path="Documents/alpha.txt"]'));
 const resultCount=()=>narrow.querySelector('.fm-status-left > span')?.textContent;
-if(resultCount()!==t('desktop.fm.items',{count:0}))throw Error('empty search has the wrong result count');
+if(resultCount()!==t('desktop.fm.items_filtered',{count:0,total:2}))throw Error('empty search must exclude hidden files from the total');
 if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('filtered-out selection remained in the selection bar');
 if(!findMenu(fmTest.menus,'copy')?.disabled)throw Error('copy remains enabled for a filtered-out selection');
 field.value='beta.xlsx';field.dispatchEvent(new Event('input',{bubbles:true}));await until(()=>narrow.querySelectorAll('[data-path]').length===1);
 if(narrow.querySelector('.fm-selection-toolbar').classList.contains('has-selection'))throw Error('a different visible result inherited the hidden selection');
-if(resultCount()!==t('desktop.fm.items_one',{count:1}))throw Error('a single match still uses the plural total before selection');
+if(resultCount()!==t('desktop.fm.items_filtered',{count:1,total:2}))throw Error('a hidden match must not count');
+for(const [count,total] of [[2,3],[1,2]]){
+    click(narrow.querySelector('[data-action="toggle-hidden"]'));narrow=fmRoot();wide=narrow;
+    if(resultCount()!==t('desktop.fm.items_filtered',{count,total})||narrow.querySelectorAll('[data-path]').length!==count)throw Error('visibility toggle did not update both counts');
+}
+field=narrow.querySelector('.fm-search-input');
 if(field.getAttribute('aria-label')!==t('desktop.fm.search_placeholder',{}))throw Error('search loses its accessible name when filled');
 if(narrow.querySelector('.fm-search-clear')?.getAttribute('aria-label')!==t('desktop.fm.search_clear',{}))throw Error('clear search button needs an accessible name');
 click(narrow.querySelector('[data-path="Documents/beta.xlsx"]'));
 if(!narrow.querySelector('.fm-statusbar').textContent.includes('desktop.fm.selected_one'))throw Error('one selected item is still rendered with the plural label');
-if(resultCount()!==t('desktop.fm.items_one',{count:1}))throw Error('selection changed the single match total');
+if(resultCount()!==t('desktop.fm.items_filtered',{count:1,total:2}))throw Error('selection changed the result count');
 const propertiesAction=()=>findMenu(fmTest.menus,'properties')?.action;
 const openProperties=()=>{const action=propertiesAction();if(!action)throw Error('selected file properties action was not available');action();};
 openProperties();await until(()=>document.querySelector('.fm-modal-overlay .fm-properties'));
@@ -331,7 +336,7 @@ if(__errors.length)throw Error(__errors.join('\\n'));
 window.fetch=async (url,options={})=>{
 const u=new URL(url,location.href);
 if(u.pathname==='/api/desktop/storage/sources')return Response.json({gog:true,gog_accounts:[{id:'sender',name:'Test',write:false}]});
-if(u.pathname==='/api/desktop/storage/files')return Response.json({files:[{type:'file',path:'docs/item',item_id:'id#7',parent_id:'docs',name:'same.txt',size:5}]});
+if(u.pathname==='/api/desktop/storage/files')return Response.json({files:[{type:'file',path:'docs/item',item_id:'id#7',parent_id:'docs',name:'same.txt',size:5},{type:'file',path:'docs/unrelated',name:'other.txt',size:4}]});
 const q=u.searchParams;
 if(u.pathname!=='/api/desktop/storage/content'||q.get('provider')!=='gog'||q.get('account_id')!=='sender'||q.get('item_id')!=='id#7'||q.get('parent_id')!=='docs'||q.get('path')!=='docs/item'||q.get('preview')!=='text'||options.headers?.Range)throw Error('wrong preview identity');
 return new Response('cloud');
@@ -345,6 +350,9 @@ document.dispatchEvent(new CustomEvent('aurago:desktop-policy'));
 	page.Keyboard.MustType(input.Space)
 	waitForJSBool(t, page, `()=>document.querySelector('.fm-quick-look-text')?.textContent==='cloud'`)
 	page.Keyboard.MustType(input.Escape)
+	page.MustElement(`#one [data-action="search-toggle"]`).MustClick()
+	page.MustElement("#one .fm-search-input").MustInput("same")
+	waitForJSBool(t, page, `()=>document.querySelector('#one .fm-status-left > span')?.textContent===t('desktop.fm.items_filtered',{count:1,total:2})`)
 }
 
 func TestFileManagerPaneNavigationLabelsBrowser(t *testing.T) {
@@ -368,6 +376,8 @@ const search=get('.fm-search-input');
 const view=[get('.fm-pane.active .fm-pane-path').textContent,tab.getAttribute('aria-label'),tab.querySelector('.fm-tab-title').textContent,tab.querySelector('.fm-tab-title').title];
 if(view.some(x=>x!==folder)||![close.title,close.getAttribute('aria-label')].every(x=>x.endsWith(': '+folder))||search.value!==query||get('[data-fm-search]').hidden!==!query)throw Error('inconsistent active pane '+JSON.stringify([view,close.title,search.value,search.getClientRects().length]));
 if(!get('.fm-pane.active .fm-pane-header')?.contains(search))throw Error('filter belongs to the wrong pane');
+const expected=query?t('desktop.fm.items_filtered',{count:query==='alpha'?1:60,total:63}):t('desktop.fm.items_one',{count:1});
+if(get('.fm-status-left > span')?.textContent!==expected)throw Error('result count belongs to the wrong pane');
 if(!get('.fm-pane.active .selected')?.contains(document.activeElement))throw Error('lost row click while changing panes '+JSON.stringify([folder,query,document.activeElement?.dataset.path]));
 }`, folder, query)
 	}
@@ -416,7 +426,8 @@ const filter=(id,value)=>{
     input.dispatchEvent(new Event('input',{bubbles:true}));
 };
 click('#one [data-action="toggle-split"]');
-filter('#one','zitem-0');
+filter('#one',' zitem-0 ');
+if(count('#one .fm-pane.active [data-path]')!==10)throw Error('surrounding spaces changed the number of matches before refresh');
 click('#one .fm-pane.active [data-path="Documents/zitem-00.txt"]');
 click('#one .fm-toolbar [data-action="toggle-preview"]');
 const preview=()=>get('#one .fm-preview-name-title')?.textContent;
@@ -430,7 +441,7 @@ const all=fmTest.files;
 fmTest.files=path=>all(path).filter(file=>file.name!=='zitem-00.txt');
 fmTest.calls.length=0;
 await FileManager.refreshLocalInstances();
-if(get('#one .fm-search-input').value!=='zitem-0'||count('#one .fm-pane.active [data-path]')!==9||count('#one .selected'))throw Error('refresh lost a filter or kept a removed selection');
+if(get('#one .fm-search-input').value!==' zitem-0 '||count('#one .fm-pane.active [data-path]')!==9||count('#one .selected'))throw Error('refresh lost a filter or kept a removed selection');
 if(count('#one [data-path="Documents/zitem-00.txt"]')||count('#one .fm-pane:not(.active) [data-path]')!==62)throw Error('inactive pane kept stale entries');
 if(document.activeElement!==search||search.value!=='beta'||count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('refresh reset the other window');
 if(fmTest.calls.length!==2||fmTest.calls.some(path=>path!=='Documents'))throw Error('same directory reloaded per pane');
@@ -467,14 +478,18 @@ click('#one .fm-pane.active [data-path="Documents/zitem-04.txt"]');
 search.focus();
 fmTest.files=path=>all(path).filter(file=>!file.name.startsWith('zitem-0'));
 await FileManager.refreshLocalInstances();
-if(get('#one .fm-search-input').value!=='zitem-0'||get('#one [data-fm-search]').hidden||count('#one .fm-pane.active [data-path]'))throw Error('last match removal closed the filter');
+if(get('#one .fm-search-input').value!==' zitem-0 '||get('#one [data-fm-search]').hidden||count('#one .fm-pane.active [data-path]'))throw Error('last match removal closed the filter');
+const status=()=>get('#one .fm-status-left > span')?.textContent;
+if(status()!==t('desktop.fm.items_filtered',{count:0,total:53}))throw Error('removing the final match left a stale total');
 fmTest.files=all;
 fmTest.failNextReadPath='Documents';
 await FileManager.refreshLocalInstances();
 if(count('#one [data-path]')||fmTest.notifications.at(-1)?.message!==t('desktop.fm.error_load',{}))throw Error('unreadable directory left stale entries or no warning');
+if(status()!==t('desktop.fm.storage_offline',{}))throw Error('offline folder looked empty');
 if(document.activeElement!==search||count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('failed refresh affected another window');
 await FileManager.refreshLocalInstances();
 if(count('#one .fm-pane.active [data-path]')!==10||count('#one .selected'))throw Error('recovery lost the filter or revived a selection');
+if(status()!==t('desktop.fm.items_filtered',{count:10,total:63}))throw Error('recovery lost the filter total');
 window.fetch=async(url,options)=>{
     options.signal.throwIfAborted();
     return new Response('other pane');
@@ -497,6 +512,15 @@ if(count('#one .fm-pane.active [data-path]')||count('#one .fm-pane:not(.active) 
 if(fmTest.calls.sort().join(',')!=='Documents,Documents,Other'||fmTest.notifications.length!==2)throw Error('full refresh missed a folder or reported a failed listing twice');
 if(count('#two [data-path="Documents/beta.xlsx"].selected')!==1)throw Error('other window lost selection after folder removal');
 if(__errors.length)throw Error(__errors.join('\\n'));
+}`)
+	page.MustElement(`#one .fm-pane:not(.active) [data-path="Documents/zitem-0-new.txt"]`).MustClick()
+	page.MustEval(`() => {
+const root=document.querySelector('#one .file-manager');
+const field=root.querySelector('.fm-search-input');
+const status=()=>root.querySelector('.fm-status-left > span')?.textContent;
+if(field.value!==' zitem-0 '||status()!==t('desktop.fm.items_filtered',{count:11,total:64}))throw Error('refreshed pane changed the query or match count');
+field.value='   ';field.dispatchEvent(new Event('input',{bubbles:true}));
+if(status()!==t('desktop.fm.items',{count:64}))throw Error('whitespace alone must not filter a directory');
 }`)
 }
 
@@ -604,6 +628,7 @@ func TestFileManagerUnavailableDirectoryBrowser(t *testing.T) {
 		fmTest.delayPath='Documents';
 		FileManager.navigateTo('fm-one','Documents');
 		if(FileManager.storageReady('fm-one')||fmTest.pending.length!==1)throw Error('loading destination marked ready');
+		if(document.querySelector('#one .fm-status-left > span')?.textContent!==t('desktop.fm.loading',{}))throw Error('pending listing looked empty');
 		const pending=FileManager.transferStorage('fm-one',[{provider:'webdav',path:'x'}],{provider:'local',path:'Documents'},'move');
 		if(await pending!==false||fmTest.transfers||fmTest.moves.length)throw Error('mutation sent to an unavailable folder');
 		fmTest.pending.shift().resolve();
@@ -939,11 +964,18 @@ action('search-toggle');
 const search=root().querySelector('.fm-search-input');
 search.value='Right-000';search.dispatchEvent(new Event('input',{bubbles:true}));
 if(pane('right').querySelectorAll('[data-path]').length!==1)throw Error('filter missed active pane');
+const countLabel=()=>root().querySelector('.fm-status-left > span')?.textContent;
+const oneMatch=t('desktop.fm.items_filtered',{count:1,total:741});
+if(countLabel()!==oneMatch)throw Error('the filtered count must use the full listing');
 host.style.width='390px';await until(()=>!pane('left'),'suspend left pane');
+if(countLabel()!==oneMatch)throw Error('compact view lost the filtered count');
 host.style.width='900px';await until(()=>pane('left'),'restore left pane');
 await check('left','Left',true);
 if(pane('right').querySelectorAll('[data-path]').length!==1)throw Error('resize lost right filter');
-action('search-clear');click(pane('left'));FileManager.navigateTo('fm-one','Documents');
+if(countLabel()!==oneMatch)throw Error('split view lost the filtered count');
+action('search-clear');
+if(countLabel()!==t('desktop.fm.items',{count:741}))throw Error('search reset counted only rendered rows');
+click(pane('left'));FileManager.navigateTo('fm-one','Documents');
 await check('left','Documents');await check('right','Right');
 const failures=[];
 const shared=()=>pane('right').querySelector('[data-path="zz-shared.txt"]');

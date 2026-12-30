@@ -25,7 +25,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             const id = 'zipper-audit-' + Math.random();
             window.ZipperApp.render(host, id, {
                 path: initialPath || '',
-                t: key => key,
+                t: key => key === 'zipper.items' ? '{{count}} items' : key,
                 esc: value => String(value == null ? '' : value),
                 iconMarkup: () => '',
                 notify: value => notices.push(value),
@@ -59,11 +59,20 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
         empty.host.querySelector('[data-sort="size"]').click();
         checkEmpty(empty);
 
+        const status = fixture => fixture.host.querySelector('[data-status]').textContent.split('·')[0].trim();
+        const blank = mount(null, () => ({entries: []}), 'Documents/blank.zip');
+        const single = mount(null, () => ({entries: [{name: 'Only/', is_dir: true}]}), 'Documents/single.zip');
+        await waitFor(() => single.host.querySelector('tr[data-idx]'));
+        if (status(blank) !== '0 items' || status(single) !== 'desktop.fm.items_one') {
+            throw new Error('Zipper must distinguish an empty archive from a single empty folder');
+        }
+
         const folders = mount(null, () => ({format: 'zip', entries: [
             {name: 'Empty/', is_dir: true}, {name: 'Native', is_dir: true}, {name: 'Other/file.txt'}
         ]}), 'Documents/folders.zip');
         const rows = () => [...folders.host.querySelectorAll('tr[data-idx]')];
         await waitFor(() => rows().length === 3);
+        if (status(folders) !== '4 items') throw new Error('archive total must include explicit and implicit folders');
         for (const index of [0, 1]) {
             rows()[index].dispatchEvent(new MouseEvent('dblclick'));
             if (rows().length || folders.host.querySelector('.zipper-empty')?.textContent !== 'desktop.fm.empty_folder') {
@@ -171,7 +180,7 @@ func TestDesktopZipperExtractWithoutArchiveBrowser(t *testing.T) {
             throw new Error('stale archive listing replaced the current selection or started extraction');
         }
 
-        for (const fixture of [empty, folders, pack, here, to, pending, canceled, failed, broken, switching]) {
+        for (const fixture of [empty, blank, single, folders, pack, here, to, pending, canceled, failed, broken, switching]) {
             window.ZipperApp.dispose(fixture.id);
             fixture.host.remove();
         }

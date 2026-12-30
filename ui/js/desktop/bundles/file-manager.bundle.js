@@ -206,13 +206,12 @@
         return [...dirs, ...regFiles];
     }
 
+    function visibleFiles(files, showHidden = fm.showHidden) {
+        return showHidden ? files : files.filter(file => !String(file.name || '').startsWith('.'));
+    }
+
     function getDisplayFiles() {
-        let list = fm.filteredFiles !== null ? fm.filteredFiles : fm.files;
-        if (!fm.showHidden) {
-            list = list.filter(f => !String(f.name || '').startsWith('.'));
-        }
-        list = sortFiles(list);
-        return list;
+        return sortFiles(visibleFiles(fm.filteredFiles ?? fm.files));
     }
 
     function getSelectedFiles() {
@@ -330,13 +329,13 @@
         }
     }
 
+    function matchingFiles(files, query) {
+        const term = String(query || '').trim().toLowerCase();
+        return term ? files.filter(file => String(file.name || '').toLowerCase().includes(term)) : null;
+    }
+
     function applyFilter() {
-        if (!fm.searchQuery.trim()) {
-            fm.filteredFiles = null;
-        } else {
-            const q = fm.searchQuery.toLowerCase();
-            fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
-        }
+        fm.filteredFiles = matchingFiles(fm.files, fm.searchQuery);
         const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
         for (const path of fm.selectedPaths) {
             if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
@@ -1595,10 +1594,18 @@
         </div>`;
     }
 
+    function fileCountText() {
+        if (fm.loadFailed) return t('desktop.fm.storage_offline');
+        if (fm.loading) return t('desktop.fm.loading');
+        const total = visibleFiles(fm.files).length;
+        if (fm.filteredFiles !== null) {
+            return t('desktop.fm.items_filtered', { count: visibleFiles(fm.filteredFiles).length, total });
+        }
+        return t(total === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: total });
+    }
+
     function renderStatusBarHtml() {
-        const files = getDisplayFiles();
         const selectedCount = fm.selectedPaths.size;
-        const totalItems = files.length;
         const selectedSize = selectedCount > 0 ? ' (' + fmtBytes(getSelectedSize()) + ')' : '';
         const clipboard = sharedFileClipboard();
         const clipboardIndicator = clipboard && clipboard.paths && clipboard.paths.length
@@ -1607,7 +1614,7 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(fm.loadFailed ? t('desktop.fm.storage_offline') : t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
+                <span>${esc(fileCountText())}</span>
                 ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
@@ -5189,27 +5196,24 @@
                 continue;
             }
             const files = Array.isArray(result.files) ? result.files : [];
-            const filteredFor = query => {
-                const normalizedQuery = String(query || '').trim().toLowerCase();
-                return normalizedQuery ? files.filter(file => String(file.name || '').toLowerCase().includes(normalizedQuery)) : null;
-            };
+
             const keepVisibleSelection = (selected, filtered) => {
-                const visibleFiles = (filtered || files).filter(file => instance.showHidden || !String(file.name || '').startsWith('.'));
-                const visiblePaths = new Set(visibleFiles.map(file => file.path));
+                const visible = visibleFiles(filtered ?? files, instance.showHidden);
+                const visiblePaths = new Set(visible.map(file => file.path));
                 return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
             };
             for (const pane of panes) {
                 pane.loading = false;
                 pane.loadFailed = !!failure;
                 pane.files = files;
-                pane.filteredFiles = filteredFor(pane.searchQuery);
+                pane.filteredFiles = matchingFiles(files, pane.searchQuery);
                 pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
             }
             if (currentMatches) {
                 instance.loading = false;
                 instance.loadFailed = !!failure;
                 instance.files = files;
-                instance.filteredFiles = filteredFor(instance.searchQuery);
+                instance.filteredFiles = matchingFiles(files, instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
             }
             withInstance(instance, () => {

@@ -26,10 +26,18 @@
         </div>`;
     }
 
+    function fileCountText() {
+        if (fm.loadFailed) return t('desktop.fm.storage_offline');
+        if (fm.loading) return t('desktop.fm.loading');
+        const total = visibleFiles(fm.files).length;
+        if (fm.filteredFiles !== null) {
+            return t('desktop.fm.items_filtered', { count: visibleFiles(fm.filteredFiles).length, total });
+        }
+        return t(total === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: total });
+    }
+
     function renderStatusBarHtml() {
-        const files = getDisplayFiles();
         const selectedCount = fm.selectedPaths.size;
-        const totalItems = files.length;
         const selectedSize = selectedCount > 0 ? ' (' + fmtBytes(getSelectedSize()) + ')' : '';
         const clipboard = sharedFileClipboard();
         const clipboardIndicator = clipboard && clipboard.paths && clipboard.paths.length
@@ -38,7 +46,7 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(fm.loadFailed ? t('desktop.fm.storage_offline') : t(totalItems === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: totalItems }))}</span>
+                <span>${esc(fileCountText())}</span>
                 ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>

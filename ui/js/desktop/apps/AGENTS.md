@@ -8560,6 +8560,8 @@ Verification (System World):
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
   uses `desktop.file_dialog_zip`. Only show direct children in the current
   directory. Preserve empty folders during ZIP and TAR creation, listing and extraction.
+  Count files and folders across the archive, including implicit parent folders.
+  Use `desktop.fm.items_one` for one item. Only files contribute to byte totals.
   Use `desktop.fm.empty_folder` inside empty directories and
   `zipper.empty_archive` for an empty archive root. With no archive open, explain the empty
   state once beside the open action. Reserve the toolbar for the path and

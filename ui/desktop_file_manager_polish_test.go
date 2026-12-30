@@ -97,6 +97,7 @@ func TestFileManagerPolishKeysExistInEveryLocale(t *testing.T) {
 	keys := []string{
 		"desktop.fm.new_folder",
 		"desktop.fm.items_one",
+		"desktop.fm.items_filtered",
 		"desktop.fm.search_clear",
 		"desktop.fm.restore_destination_confirm_single",
 		"desktop.fm.move_to_trash_message_single",
@@ -120,6 +121,9 @@ func TestFileManagerPolishKeysExistInEveryLocale(t *testing.T) {
 		}
 		for _, key := range keys {
 			value, _ := values[key].(string)
+			if key == "desktop.fm.items_filtered" && (strings.Count(value, "{{count}}") != 1 || strings.Count(value, "{{total}}") != 1) {
+				t.Errorf("%s must show both the match count and the folder total", lang)
+			}
 			if strings.TrimSpace(value) == "" {
 				t.Errorf("%s is missing the file manager translation %q", lang, key)
 			}

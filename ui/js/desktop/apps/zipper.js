@@ -373,11 +373,11 @@
 
         function updateStatus() {
             if (!zipPath) return;
-            const totalSize = entries.filter(e => !e.is_dir).reduce((s, e) => s + e.size, 0);
-            const totalCompressed = entries.filter(e => !e.is_dir).reduce((s, e) => s + e.compressed_size, 0);
-            const count = entries.filter(e => !e.is_dir).length;
+            const files = entries.filter(e => !e.is_dir);
+            const totalSize = files.reduce((s, e) => s + e.size, 0);
+            const totalCompressed = files.reduce((s, e) => s + e.compressed_size, 0);
             const msg = [
-                t('zipper.items').replace('{{count}}', count),
+                entries.length === 1 ? t('desktop.fm.items_one') : t('zipper.items').replace('{{count}}', entries.length),
                 t('zipper.total_size').replace('{{size}}', fmtBytes(totalSize)),
                 t('zipper.compressed_size').replace('{{size}}', fmtBytes(totalCompressed))
             ];

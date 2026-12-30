@@ -201,13 +201,12 @@
         return [...dirs, ...regFiles];
     }
 
+    function visibleFiles(files, showHidden = fm.showHidden) {
+        return showHidden ? files : files.filter(file => !String(file.name || '').startsWith('.'));
+    }
+
     function getDisplayFiles() {
-        let list = fm.filteredFiles !== null ? fm.filteredFiles : fm.files;
-        if (!fm.showHidden) {
-            list = list.filter(f => !String(f.name || '').startsWith('.'));
-        }
-        list = sortFiles(list);
-        return list;
+        return sortFiles(visibleFiles(fm.filteredFiles ?? fm.files));
     }
 
     function getSelectedFiles() {
@@ -325,13 +324,13 @@
         }
     }
 
+    function matchingFiles(files, query) {
+        const term = String(query || '').trim().toLowerCase();
+        return term ? files.filter(file => String(file.name || '').toLowerCase().includes(term)) : null;
+    }
+
     function applyFilter() {
-        if (!fm.searchQuery.trim()) {
-            fm.filteredFiles = null;
-        } else {
-            const q = fm.searchQuery.toLowerCase();
-            fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
-        }
+        fm.filteredFiles = matchingFiles(fm.files, fm.searchQuery);
         const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
         for (const path of fm.selectedPaths) {
             if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);

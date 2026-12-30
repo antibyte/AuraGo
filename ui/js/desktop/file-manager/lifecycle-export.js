@@ -118,27 +118,24 @@
                 continue;
             }
             const files = Array.isArray(result.files) ? result.files : [];
-            const filteredFor = query => {
-                const normalizedQuery = String(query || '').trim().toLowerCase();
-                return normalizedQuery ? files.filter(file => String(file.name || '').toLowerCase().includes(normalizedQuery)) : null;
-            };
+
             const keepVisibleSelection = (selected, filtered) => {
-                const visibleFiles = (filtered || files).filter(file => instance.showHidden || !String(file.name || '').startsWith('.'));
-                const visiblePaths = new Set(visibleFiles.map(file => file.path));
+                const visible = visibleFiles(filtered ?? files, instance.showHidden);
+                const visiblePaths = new Set(visible.map(file => file.path));
                 return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
             };
             for (const pane of panes) {
                 pane.loading = false;
                 pane.loadFailed = !!failure;
                 pane.files = files;
-                pane.filteredFiles = filteredFor(pane.searchQuery);
+                pane.filteredFiles = matchingFiles(files, pane.searchQuery);
                 pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
             }
             if (currentMatches) {
                 instance.loading = false;
                 instance.loadFailed = !!failure;
                 instance.files = files;
-                instance.filteredFiles = filteredFor(instance.searchQuery);
+                instance.filteredFiles = matchingFiles(files, instance.searchQuery);
                 instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
             }
             withInstance(instance, () => {

@@ -324,9 +324,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
 - File Manager selection follows the visible results: hidden rows are removed
-  from the count, toolbar and menu actions. Split panes keep search, results
-  and selection together, including after closing split view. Place the search
-  field in the active pane header and update the tab and close labels in place.
+  from the count, toolbar and menu actions. A filtered status shows matches
+  and the full visible folder total for the active pane, independent of how
+  many rows have rendered. Loading and failed listings have no numeric total.
+  Split panes keep search, results and selection together, including after closing
+  split view. Ignore surrounding whitespace when matching in active and inactive
+  panes without rewriting the field. Place the search field in the active pane
+  header and update the tab and close labels in place.
   Switching panes must keep the clicked row under the pointer, even at either
   end of the list. Verify `TestFileManagerPaneNavigationLabelsBrowser`. A single tab
   action must run once after any number of pane changes. Narrow windows collapse the navigation
