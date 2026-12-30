@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { fixtureDamage } from './lamp-damage.js';
+import { fixtureGrid } from './fixture-grid.js';
 import { screenEffects, screenGL } from './screen.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
@@ -351,6 +352,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     const camera = new T.PerspectiveCamera(70, 1, 0.04, 250),
         hud = new T.PerspectiveCamera(48, 1, 0.03, 10);
     const flight = newsreelCamera();
+    const fixtures = fixtureGrid();
     const overlay = new T.Scene(),
         tools = handTools(overlay),
         flashes = muzzleEffects(overlay),
@@ -386,8 +388,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         arms,
         units = [],
         last = 0,
-        sun,
-        spots = [];
+        sun;
     const floor = (x, z, y) => floorAt(world, x, z, y);
     const bodies = bodyContacts(floor);
     const frame = cameraFrame(), retired = retiredUnits(unitRoot, frame.contains);
@@ -469,14 +470,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         sun.shadow.normalBias = ultra ? 0.019 : 0.034;
         sun.shadow.camera.updateProjectionMatrix();
         scene.add(sun, sun.target, unitRoot, flashes.world, extras);
-        spots = Array.from({ length: 4 }, () => {
-            const l = ultra
-                ? new T.PointLight(0xffaf58, night ? 24 : 9.3, 10, 1.46)
-                : new T.PointLight(0xffaf58, night ? 13 : 5.7, 8, 1.5);
-            scene.add(l);
-            return l;
-        });
-        underground = world.tunnel && undergroundView(world, scene, mat, light, spots, Batch, soot.texture);
+        world.fixtureGrid = fixtures;
+        underground = world.tunnel && undergroundView(world, scene, mat, light, Batch, soot.texture);
         world.lights = lights;
         world.damageFixtures = fixtureDamage(world, history, post?.uniforms.bounce.value);
     }
@@ -507,7 +502,6 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     }
     const contacts = [];
     const chest = new T.Vector3();
-    const nearestLights = [], squared = [];
     function patient(s, a) {
         if (a.work?.patient == null) return;
         const b = s.actors[a.work.patient];
@@ -760,24 +754,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         else sun.position.add(new T.Vector3(36, 48, -17));
         // Keep direct shadows aligned with the baked light direction on rooftops.
         sun.target.position.set(eye.x, post ? eye.y : 0, eye.z);
-        if (!underground?.(eye, t, reduced)) {
-            nearestLights.length = squared.length = 0;
-            for (const pos of world.lights) {
-                const d = (pos[0] - eye.x) ** 2 + (pos[2] - eye.z) ** 2;
-                let i = Math.min(squared.length, spots.length);
-                if (i === spots.length && d >= squared[i - 1]) continue;
-                while (i > 0 && d < squared[i - 1]) {
-                    if (i < spots.length) {
-                        squared[i] = squared[i - 1];
-                        nearestLights[i] = nearestLights[i - 1];
-                    }
-                    i--;
-                }
-                squared[i] = d;
-                nearestLights[i] = pos;
-            }
-            spots.forEach((v, i) => v.position.set(...(nearestLights[i] || [0, -10000, 0])));
-        }
+        underground?.(eye, t, reduced);
+        fixtures.update(world, !!post, reduced ? 0 : t, renderer);
         world.open = s.stage >= 2 || arena(s.mode);
         world.smoke = menu ? [] : s.smoke;
         world.refreshLights();
@@ -834,6 +812,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         unitRoot.clear();
         if (scene) disposeTree(scene);
         rig.dispose();
+        fixtures.texture.dispose();
         disposeTree(overlay);
         post?.dispose();
         gpu?.dispose();

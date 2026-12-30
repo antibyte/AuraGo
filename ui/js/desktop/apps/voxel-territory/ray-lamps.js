@@ -123,14 +123,14 @@ export function rayLamps(device, layout, gpu, maskAt) {
         for (const p of world?.lights ?? []) {
             const x = p.x ?? p[0], y = p.y ?? p[1], z = p.z ?? p[2];
             const d = Math.hypot(x - eyeX, y - eyeY, z - eyeZ);
-            if (d < 60) lamp(x, y, z, 12, street[0] * power, street[1] * power, street[2] * power, 0.16, d);
+            lamp(x, y, z, 12, street[0] * power, street[1] * power, street[2] * power, 0.16, d);
         }
         const tunnel = world?.tunnelLamps;
         if (tunnel) {
             const crypt = world.tunnel?.ports?.[0]?.well, colour = crypt ? flame : tube;
             for (const p of tunnel) {
                 const d = Math.hypot(p.x - eyeX, p.y - eyeY, p.z - eyeZ);
-                if (d < 40) lamp(p.x, p.y, p.z, 10, colour[0] * 3.6, colour[1] * 3.6, colour[2] * 3.6,
+                lamp(p.x, p.y, p.z, 10, colour[0] * 3.6, colour[1] * 3.6, colour[2] * 3.6,
                     crypt ? 0.1 : 0.12, d);
             }
         }
@@ -147,19 +147,9 @@ export function rayLamps(device, layout, gpu, maskAt) {
                     Math.max(0.12, Math.min(0.5, f.size / 2)), d * 1.25);
             }
         }
-        const fixed = lampCount;
         for (const source of lamps ?? []) {
             if (!(source.intensity > 0.001) || !source.visible) continue;
             const m = source.matrixWorld.elements, x = m[12], y = m[13], z = m[14];
-            // The classic path places its four point lights on the nearest
-            // lamps, which are in the list already.
-            let twin = false;
-            for (let i = 0; i < fixed && !twin; i++) {
-                const k = i * 8;
-                twin = Math.abs(candidates[k] - x) < 0.05 && Math.abs(candidates[k + 1] - y) < 0.05 &&
-                    Math.abs(candidates[k + 2] - z) < 0.05;
-            }
-            if (twin) continue;
             const blast = !!source.userData.blast, reach = source.distance || 9;
             const d = Math.hypot(x - eyeX, y - eyeY, z - eyeZ);
             if (d > 60 + reach) continue;

@@ -217,7 +217,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
   dark weapon finishes, clear optic apertures, packed material IDs, grain continuity
   after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.
-  `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
+  `test-voxel-territory-fixtures.mjs` checks street and tunnel light coverage
+  in every cell before and after damage on all seven maps, shot and blast damage,
   floor and building outages, cold lens hits, relighting, glass sound rotation,
   receiver gain at interaction distance,
   the four-metre command post cutoff and cancellation. Check three-metre

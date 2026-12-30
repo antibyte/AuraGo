@@ -88,14 +88,8 @@ ${jetWGSL}
     let illumination=mix(vec3f(0.37,0.42,0.5),f.sunTint.rgb,0.49)*lighting*mix(1.,0.46,f.sky.w);
     // Approximate the local lighting gradient across the volume once
     // per ray, so nearby lamps tint the facing side of a cloud.
-    var lightNear=vec3f(0.);
-    var lightFar=vec3f(0.);
-    for(var i=0u;i<u32(f.counts.x);i++){
-        let lamp=f.lights[i];
-        let toLamp=lamp.p.xyz-f.eye.xyz;
-        lightNear+=lamp.rgb.rgb*attenuation(toLamp-ray*near,lamp.p.w);
-        lightFar+=lamp.rgb.rgb*attenuation(toLamp-ray*end,lamp.p.w);
-    }
+    let lightNear=incidentFlux(f.eye.xyz+ray*near);
+    let lightFar=incidentFlux(f.eye.xyz+ray*end);
     let lightDir=normalize(f.sun.xyz/extent);
     for(var i=0;i<steps;i++){
         let p=o+d*(near+(f32(i)+0.22+0.56*jitter)*ds);

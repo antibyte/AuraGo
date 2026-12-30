@@ -289,23 +289,25 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 		})
 		mux.HandleFunc("/depth-three.js", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/javascript")
-			fmt.Fprint(w, `export const {AdditiveBlending,DoubleSide,Color,Matrix4,Vector3,Frustum,Sphere,Data3DTexture,RedFormat,LinearFilter,RepeatWrapping}=window.THREE;`)
+			fmt.Fprint(w, `export const {AdditiveBlending,DoubleSide,Color,Matrix4,Vector3,Frustum,Sphere,Data3DTexture,DataTexture,FloatType,RGBAFormat,RedFormat,LinearFilter,RepeatWrapping}=window.THREE;`)
 		})
 		page.MustNavigate(server.URL + "/depth-test")
 		page.MustWaitLoad()
 		page.MustEval(`async()=>{
             const {nativeRenderer,prepareWebGPU}=await import(location.origin+'/js/desktop/apps/voxel-territory/webgpu.js');
+            const {fixtureGrid}=await import(location.origin+'/js/desktop/apps/voxel-territory/fixture-grid.js');
             const T=window.THREE, gpu=await prepareWebGPU();
             if(!gpu)throw Error('missing native depth test device');
             const canvas=()=>Object.assign(document.createElement('canvas'),{width:192,height:192});
             const view=canvas(), read=canvas().getContext('2d',{willReadFrequently:true});
-            const engine=nativeRenderer(view,gpu);
+            const engine=nativeRenderer(view,gpu), fixtures=fixtureGrid();
             try {
                 const camera=new T.PerspectiveCamera(70,1,.04,250),hud=new T.PerspectiveCamera(48,1,.03,10);
                 const scene=new T.Scene(), overlay=new T.Scene(), sun=new T.DirectionalLight();
                 scene.fog=new T.FogExp2(0,0);
-                const world={index:1,site:{sky:0},cuts:[],openings:[],
+                const world={index:1,site:{sky:0},cuts:[],openings:[],lights:[],fixtureGrid:fixtures,
                     exposure:{texture:new T.DataTexture(new Uint8Array(4),1,1)}};
+                fixtures.update(world,false,0);
                 const plate=new T.Group();
                 const front=new T.Mesh(new T.PlaneGeometry(1,1,8,7),new T.MeshBasicMaterial({color:0x00ff00}));
                 const back=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({color:0xff0000}));
@@ -384,11 +386,26 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
                     if((g-r)*side<15)throw Error('wrong alpha order '+side+' '+[r,g]);
                     await gpu.device.queue.onSubmittedWorkDone();
                 }
+                // Four lamps behind the eye can outrank the one lighting the wall.
+                back.visible=false;
+                front.material=new T.MeshLambertMaterial({color:0x808080});
+                world.lights.push([3,0,17],[-3,0,17],[4,0,17],[-4,0,17],[0,0,2.4]);
+                const wall=async z=>{
+                    camera.position.z=z;
+                    camera.lookAt(plate.position);
+                    fixtures.update(world,false,0);
+                    return (await platePixels())[4*(96*192+96)];
+                };
+                const far=await wall(12), near=await wall(8);
+                world.lights.pop();
+                const dark=await wall(8);
+                if(Math.abs(far-near)>3 || near-dark<18)
+                    throw Error('unstable wall lamp '+[far,near,dark]);
                 if(gpu.error())throw Error(gpu.error());
-            } finally {engine.dispose()}
+            } finally {fixtures.texture.dispose();engine.dispose()}
             return true;
         }`)
-		t.Log("Verified WebGPU alpha order, coplanar faces, distant relief and edge-only smoothing")
+		t.Log("Verified WebGPU alpha order, coplanar faces, distant relief, edge-only smoothing and wall lamps")
 	}
 	page.MustNavigate(server.URL + "/fixture")
 	page.MustWait(`()=>window.loaded`)

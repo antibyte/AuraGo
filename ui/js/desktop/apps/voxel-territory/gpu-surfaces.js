@@ -279,8 +279,9 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         let fresnel=pow(1.-clamp(dot(-ray,n),0.,1.),4.);
         let solar=pow(max(0.,dot(reflected,f.sun.xyz)),220.)*mix(1.,0.22,f.sky.w);
         var highlight=atmosphere(reflected)*smoothstep(-0.45,0.12,reflected.y);
-        for(var i=0u;i<u32(f.counts.x);i++){
-            let l=f.lights[i];let delta=l.p.xyz-p;
+        let span=lightSpan(p);
+        for(var i=0u;i<span.y;i++){
+            let l=sceneLight(span,i);let delta=l.p.xyz-p;
             if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
             let gloss=pow(max(0.,dot(reflected,normalize(delta))),96.);
             highlight+=l.rgb.rgb*attenuation(delta,l.p.w)*gloss*visibility(p,n,delta);
@@ -316,8 +317,9 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         light+=ndl*solar;
         if(finished){specular+=solar*glint(response,n,eye,f.sun.xyz);}
     }
-    for(var i=0u;i<u32(f.counts.x);i++){
-        let l=f.lights[i];let delta=l.p.xyz-p;
+    let span=lightSpan(p);
+    for(var i=0u;i<span.y;i++){
+        let l=sceneLight(span,i);let delta=l.p.xyz-p;
         if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(n,delta)<=0.)){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
@@ -593,8 +595,9 @@ fn roomBehind(p: vec3f, view: vec3f, n: vec3f) -> vec3f {
 // Unshadowed lamp light for the thin things that pass through here.
 fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
     var light=vec3f(0);
-    for(var i=0u;i<u32(f.counts.x);i++){
-        let l=f.lights[i];let delta=l.p.xyz-p;
+    let span=lightSpan(p);
+    for(var i=0u;i<span.y;i++){
+        let l=sceneLight(span,i);let delta=l.p.xyz-p;
         if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
         light+=l.rgb.rgb*attenuation(delta,l.p.w)*(0.35+0.65*max(0.,dot(n,normalize(delta))));
     }

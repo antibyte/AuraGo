@@ -182,6 +182,8 @@ Enable **Show FPS** in Settings to see the measured frame rate below the round t
 
 Automatic measures active play in one-second windows, ignoring the longest frame in each. It starts at up to 160% of the window dimensions on high-density screens, with a ceiling of about 3.32 million internal pixels. Text stays at display resolution. Software rendering starts at half resolution. Open Settings during a match to see the current automatic quality, render scale and latest measured frame rate. A display cap can keep the measured FPS low even when the graphics card has time to spare. The 50 FPS target depends on the display and hardware. Faster displays remain uncapped.
 
+On WebGL 2 and classic WebGPU, fixed lamps light nearby walls and paving even when you watch from across a square. Street and tunnel lamps stay independent at entrances. Broken bulbs and power failures still darken the affected surfaces.
+
 On **WebGPU**, classic High and Ultra use screen-space effects and a light grid. The renderer combines the current view with a coarser 3D grid of the surrounding buildings. Indirect light reacts to lamps, fires and new openings. Reflections pick up moving objects, fire and smoke where they appear on screen. Water ripples distort reflections, while wet paving reflects the scene unevenly. Moving objects outside the view may be missing from reflections. Every quality level draws smoke by sampling its density between the camera and the nearest solid surface.
 
 Classic **Ultra** on WebGPU adds finer cloud layers with sunlit edges. Breaks in the clouds reveal stars at night. The same sky appears in reflections. In Regental, raindrops send small rings across exposed puddles on both WebGPU and WebGL 2. **Reduced motion** turns those rings off.

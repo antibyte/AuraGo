@@ -11,6 +11,7 @@ import { checkBullets } from './test-voxel-territory-bullets.mjs';
 import { checkRetention } from './test-voxel-territory-retention.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { fixtureGrid } from '../ui/js/desktop/apps/voxel-territory/fixture-grid.js';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
 import { bed, vaultBottom } from '../ui/js/desktop/apps/voxel-territory/passages.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
@@ -689,8 +690,8 @@ function tunnelDamage() {
         const material = masonry(), light = new MeshBasicMaterial(), history = {};
         const soot = sootField(view, material, history);
         const carving = view.carving = excavation(view, Batch, scene);
-        const spots = Array.from({ length: 4 }, () => new PointLight());
-        const draw = undergroundView(view, scene, material, light, spots, Batch, soot.texture);
+        view.fixtureGrid = fixtureGrid();
+        const draw = undergroundView(view, scene, material, light, Batch, soot.texture);
         const eye = new Vector3(x, bed + 1.53, z);
         assert.ok(draw(eye, 0, true));
         const forward = new Vector3(0, 0, 1);
@@ -742,13 +743,14 @@ function tunnelDamage() {
         const cloud = blastCloud(burst, 1.4, {});
         assert.ok(cloud.y + cloud.height <= vaultBottom + 1e-6, 'cloud leaked through the vault');
         // A lamp lost while the camera was outside must not light the damaged wall on return.
-        const lamp = spots[0].position.clone();
+        const lamp = new Vector3().copy(view.tunnelLamps.reduce((a, b) =>
+            eye.distanceToSquared(a) < eye.distanceToSquared(b) ? a : b));
         draw(new Vector3(0, 3, 35), 2, false);
         blast(g, { ...event, kind: 'grenade', x: lamp.x, y: lamp.y, z: lamp.z });
         const next = snapshot(g);
         carving.sync(next.cuts, next.events);
         draw(lamp, 3, true);
-        assert.ok(spots.every(s => s.position.distanceTo(lamp) > 0.1), 'detached tunnel light');
+        assert.ok(view.tunnelLamps.every(p => lamp.distanceTo(p) > 0.1), 'detached tunnel light');
         if (index === 4) {
             const port = w.tunnel.ports[0];
             const sx = port.x + port.side / 6;

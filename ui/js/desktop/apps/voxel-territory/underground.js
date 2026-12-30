@@ -1,4 +1,5 @@
 import { bulb } from './lamp-damage.js';
+import { fixtureLookup } from './fixture-grid.js';
 import * as T from 'three';
 import { random } from './maps.js';
 import { bed, opening, vaultBottom } from './passages.js';
@@ -64,12 +65,12 @@ function remains(b, seated, lean) {
 
 // Finite light pools below the pavement. The street's irradiance volume
 // starts at y=0, so leaking its sky term into the vault would erase shadows.
-function stoneMaterial(crypt, lamps, mouths, soot) {
+function stoneMaterial(crypt, grid, mouths, soot) {
     return new T.ShaderMaterial({
         vertexColors: true,
         uniforms: {
             vtSoot: { value: soot },
-            bulbs: { value: lamps },
+            ...grid.uniforms,
             shafts: { value: mouths },
             fire: { value: crypt ? 1 : 0 },
             drift: { value: 0 },
@@ -89,7 +90,7 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
             ${sootShader}
             ${finishDetail}
             varying vec3 tint,wn,wp;
-            uniform vec4 bulbs[6];
+            ${fixtureLookup}
             uniform vec2 shafts[2];
             uniform float fire,drift;
             float hash(vec3 p){
@@ -108,11 +109,14 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
                 vec2 relief=vtRelief(vtLocal,vtFinish.w,max(size.x,max(size.y,size.z)));
                 float rough=clamp(vtFinish.x+relief.y-.25*damp,.2,1.);
                 float exponent=vtFinish.z>0.?mix(87.,11.,rough):27.;
-                for(int i=0;i<6;i++) {
-                    vec3 l=bulbs[i].xyz-wp;
+                ivec2 span=ivec2(vtCell(wp).yz);
+                for(int i=span.x;i<span.y;i++) {
+                    vec4 lamp=vtRead(i);
+                    vec3 l=lamp.xyz-wp;
                     float r=dot(l,l);
+                    if(r>=35.)continue;
                     l*=inversesqrt(max(.002,r));
-                    float power=bulbs[i].w*(1.-smoothstep(10.,35.,r))/(.64+r);
+                    float power=vtPower(lamp)*(1.-smoothstep(10.,35.,r))/(1.46*(.64+r));
                     vec3 lit=key*power;
                     diff+=lit*(.175+.825*max(0.,dot(n,l)));
                     gloss+=lit*pow(max(0.,dot(n,normalize(l+view))),exponent)*(.018+.041*vtFinish.z+damp*.26);
@@ -334,7 +338,7 @@ function pipes(t, B, L) {
     }
 }
 
-export function undergroundView(world, scene, masonry, light, spots, Batch, soot) {
+export function undergroundView(world, scene, masonry, light, Batch, soot) {
     const t = world.tunnel;
     const crypt = t.ports[0].well;
     const randomValue = random(crypt ? 1867 : 5721);
@@ -483,79 +487,42 @@ export function undergroundView(world, scene, masonry, light, spots, Batch, soot
             lit(0.189, 1.848, 0.205, 0.065, 0.05, 0.031, 0xff7037);
         }
     }
-    const bulbs = Array.from({ length: 6 }, () => new T.Vector4());
     const stone = stoneMaterial(
         crypt,
-        bulbs,
+        world.fixtureGrid,
         t.ports.map((p) => new T.Vector2(p.x, p.z)),
         soot,
     );
     stone.userData.shedsDebris = true;
     vaults.finish(root, stone, false);
-    const closest = lamps.slice();
     luminous.finish(scene, light, false);
     const fixtures = lights(root, lamps, crypt);
     // Rays light the vault from every working lamp and see it while it is hidden.
     world.tunnelLamps = lamps;
     root.userData.traced = true;
     let seen = 0;
-    const streetPower = spots[0].intensity;
-    let submerged = false;
     return (eye, time, reduced) => {
         root.visible = eye.y < 0 || t.ports.some((p) => Math.hypot(eye.x - p.x, eye.z - p.z) < 15 + eye.y * 2);
-        if (root.visible) {
-            // Replay newly removed fixtures even when the camera was above ground.
-            for (; seen < world.cuts.length; seen++) {
-                const c = world.cuts[seen];
-                if (c[1] >= 0) continue;
-                for (let i = lamps.length - 1; i >= 0; i--) {
-                    const p = lamps[i];
-                    if (p.x < c[0] || p.x >= c[3] || p.y < c[1] || p.y >= c[4] || p.z < c[2] || p.z >= c[5]) continue;
-                    lamps.splice(i, 1);
-                    closest.splice(closest.indexOf(p), 1);
-                }
-            }
+        // Damage must reach the shared lighting table even when the vault is culled.
+        for (; seen < world.cuts.length; seen++) {
+            const c = world.cuts[seen];
+            if (c[1] >= 0) continue;
             for (let i = lamps.length - 1; i >= 0; i--) {
-                if (!lamps[i].broken) continue;
-                closest.splice(closest.indexOf(lamps[i]), 1);
+                const p = lamps[i];
+                if (p.x < c[0] || p.x >= c[3] || p.y < c[1] || p.y >= c[4] || p.z < c[2] || p.z >= c[5]) continue;
                 lamps.splice(i, 1);
             }
-            if (lamps.length !== fixtures.count) {
-                fixtures.refresh();
-                fixtures.count = lamps.length;
-            }
+        }
+        for (let i = lamps.length - 1; i >= 0; i--) if (lamps[i].broken) lamps.splice(i, 1);
+        if (lamps.length !== fixtures.count) {
+            fixtures.refresh();
+            fixtures.count = lamps.length;
+        }
+        if (root.visible) {
             const tick = reduced ? 0 : time;
             fixtures.animate?.(tick);
             stone.uniforms.drift.value = tick * 0.31;
-            for (const p of lamps) p.d = (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2;
-            closest.sort((a, b) => a.d - b.d);
-            for (let i = 0; i < bulbs.length; i++) {
-                const p = closest[i];
-                if (!p) {
-                    bulbs[i].set(0, 0, 0, 0);
-                    continue;
-                }
-                const f = crypt ? 1 + 0.105 * Math.sin(tick * 9 + p.x) + 0.069 * Math.cos(tick * 17 + p.z) : 1;
-                bulbs[i].set(p.x, p.y, p.z, f * (crypt ? 6.7 : 6.4));
-            }
         }
-        if (eye.y < -0.32) {
-            submerged = true;
-            spots.forEach((v, i) => {
-                const b = bulbs[i];
-                v.position.set(b.x, b.y, b.z);
-                v.color.setHex(crypt ? 0xff963a : 0x9bdffc);
-                v.intensity = b.w * 1.46;
-            });
-            return true;
-        }
-        if (submerged) {
-            for (const v of spots) {
-                v.color.setHex(0xffaf58);
-                v.intensity = streetPower;
-            }
-            submerged = false;
-        }
-        return false;
+        return eye.y < -0.32;
     };
 }

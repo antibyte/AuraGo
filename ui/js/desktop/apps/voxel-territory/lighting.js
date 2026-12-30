@@ -86,6 +86,7 @@ export function lightField() {
 // Test the segment to a local light against the same walls that the
 // reflection cones use. Bias both ends to clear the wall and lamp housing.
 const pointVisibility = `
+    #define VT_LAMP_VISIBILITY
     uniform highp sampler3D lightBounce;
     float vtVisibility(vec3 point,vec3 normalWorld,vec3 offset){
         float span=length(offset);
