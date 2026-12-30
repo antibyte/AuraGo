@@ -8,10 +8,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Ownership
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
-  The desktop and Sites demo open the pinned multiplayer site only on request.
-  The standalone host supplies its own origin as `ctx.multiplayerServer`. The OpenGame
-  export sets it to `https://auragobot.de` to open the roster in place. Keep the
-  Multiplayer button and online listing, with solo play available without the server.
+  The desktop and Sites demo open the chosen official lobby only after a region click.
+  Pin Germany to `https://auragobot.de` and Dallas to `https://us.auragobot.de`.
+  Standalone uses `location.origin` as `ctx.multiplayerServer` and changes sites on
+  region switch. OpenGame starts with Germany and switches in place without navigation.
+  Other standalone hosts keep their single local server. Offline play never contacts either region.
+  Profiles, ranks, XP and recovery codes are local to each server. Lock the region
+  while saving credentials and until the player acknowledges the new recovery code.
   Allow only the specific game origin in addition to the standalone host. Keep
   AuraGo sessions out of game requests.
   `online-menu.js` owns registration, recovery and team chat. `online-profile.js` holds
@@ -1395,7 +1398,8 @@ search, before and after cuts.
   reconnect, chat isolation, historical cover and terrain reconstruction.
   In OpenGame, verify the embedded lobby on the public page. Test profile creation,
   recovery and team chat by click and Enter without popups or form navigation on
-  a separate database. Check both WebTransport and WebSocket.
+  a separate database. Check both WebTransport and WebSocket. Switch regions during
+  a delayed or failed info request and verify the selected host on retry and reconnect.
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Check the Frostpass contact strips, single casualty event, preserved deadlines,
   audio priority and movement at a window and a tower, including support loss

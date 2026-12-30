@@ -243,19 +243,13 @@ export async function mountGame(host, ctx) {
     }
     const chat = teamFeed(game, tr);
     let network = null;
+    let multiplayerServer = ctx.multiplayerServer;
     function multiplayer(error) {
-        const server = ctx.multiplayerServer;
-        if (!server) {
-            // Keep the key and recovery on the official game origin across
-            // the desktop and demo. Local games never contact the server.
-            const url = new URL('https://auragobot.de/play/');
-            url.searchParams.set('lang', document.documentElement.lang || 'de');
-            url.hash = 'multiplayer';
-            window.open(url.href, '_blank', 'noopener,noreferrer');
-            return;
-        }
         mode = 'roster';
-        roster(layer, tr, server, m, options => launch(null, false, options), menu, error);
+        roster(layer, tr, multiplayerServer, m, options => {
+            multiplayerServer = options.server;
+            launch(null, false, options);
+        }, menu, error);
     }
     function exitNetwork() {
         menu();

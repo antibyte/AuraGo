@@ -416,8 +416,34 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 	page.MustNavigate(server.URL + "/embedded-chat")
 	page.MustWaitLoad()
 	page.MustEval(`async () => {
-        const {teamFeed} = await import('/js/desktop/apps/voxel-territory/online-menu.js');
+        const {roster,teamFeed} = await import('/js/desktop/apps/voxel-territory/online-menu.js');
         const layer = document.querySelector('main'), sent = [];
+        const eu = 'https://auragobot.de', us = 'https://us.auragobot.de';
+        const calls = [], tabs = [];
+        let release;
+        const pending = new Promise(resolve => release = resolve);
+        window.open = url => tabs.push(url);
+        window.fetch = async url => {
+            calls.push(url);
+            if (url === eu + '/v1/info') await pending;
+            else if (url !== us + '/v1/info') throw Error('Unexpected game host');
+            return Response.json({version:'dev', index:url.startsWith(us) ? 6 : 0, teamSize:8});
+        };
+        const lobby = server => roster(layer, k => k, server, {team:0,role:0}, () => {}, () => {});
+        const buttons = () => layer.querySelectorAll('.vt-region');
+        await lobby();
+        buttons()[1].click();
+        if (tabs.length !== 1 || tabs[0] !== us + '/play/?lang=de#multiplayer' || calls.length)
+            throw Error('Desktop must open only the requested region without contacting either host');
+        const loading = lobby(eu);
+        await buttons()[1].onclick();
+        release();
+        await loading;
+        if (!buttons()[1].disabled || !layer.querySelector('.vt-netStatus').textContent.includes('mapName6') ||
+            calls.join() !== [eu+'/v1/info',us+'/v1/info'].join() || tabs.length !== 1)
+            throw Error('Stale region response or popup in embedded lobby');
+        await lobby(location.origin);
+        if (buttons().length) throw Error('A private host must not advertise other servers');
         let closed = 0;
         teamFeed(document.body, k => k).open(layer, (k, m) => sent.push([k, m.text]), () => closed++);
         layer.querySelector('input').value = '  Ready  ';

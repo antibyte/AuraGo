@@ -34,13 +34,44 @@ export function notice(root, tr, message, dismiss) {
     return { body, status, back };
 }
 
+const regions = [
+    ['regionEU', 'https://auragobot.de'],
+    ['regionUS', 'https://us.auragobot.de'],
+];
+
 export async function roster(root, tr, server, preset, launch, dismiss, error) {
     const { body, status, back } = notice(root, tr, tr('loading'), dismiss);
+    const picker = el('fieldset', 'netRegions');
+    if (!server || regions.some(([, host]) => server === host)) {
+        const hint = tr('regionProfiles');
+        picker.setAttribute('aria-label', tr('multiplayer'));
+        for (const [label, host] of regions) {
+            const option = button(tr(label), () => {
+                // OpenGame stays embedded. Dedicated profiles belong to their host's browser storage.
+                if (server && location.origin !== server) return roster(root, tr, host, preset, launch, dismiss);
+                const url = new URL('/play/#multiplayer', host);
+                url.searchParams.set('lang', document.documentElement.lang || 'de');
+                if (!server) return window.open(url.href, '_blank', 'noopener,noreferrer');
+                if (new URLSearchParams(location.search).get('observe') === '1') url.searchParams.set('observe', '1');
+                location.assign(url.href);
+            }, 'region');
+            option.disabled = host === server;
+            option.setAttribute('aria-pressed', String(option.disabled));
+            picker.append(option);
+        }
+        status.before(picker, el('p', 'netHint', hint));
+        if (!server) {
+            status.hidden = true;
+            picker.querySelector('button').focus();
+            return;
+        }
+    }
     const show = code => { status.textContent = tr(reason(code)); };
     let info, name;
     try {
         [info, name] = await Promise.all([serverInfo(server), knownName(server)]);
     } catch (e) {
+        if (!body.isConnected) return;
         show(e.message);
         body.append(button(tr('retry'), () => roster(root, tr, server, preset, launch, dismiss), 'launch'));
         return;
@@ -93,7 +124,7 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
         if (!name) form.append(button(tr(recover ? 'createProfile' : 'recover'), () => edit(!recover), 'recover'));
         else back.onclick = enter;
         localAction(form, submit, async () => {
-            back.disabled = true;
+            picker.disabled = back.disabled = true;
             for (const n of form.elements) n.disabled = true;
             status.textContent = tr('loading');
             try {
@@ -106,11 +137,15 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
                 line.value = res.recovery;
                 line.onclick = () => line.select();
                 status.textContent = tr('recovery') + '  /  ' + name;
-                const confirm = button(tr('savedCode'), () => { back.hidden = false; enter(); }, 'launch');
+                const confirm = button(tr('savedCode'), () => {
+                    picker.disabled = back.hidden = false;
+                    enter();
+                }, 'launch');
                 body.replaceChildren(line, el('p','netHint',tr('keepCode')), confirm);
                 back.hidden = true;
                 line.select();
             } catch (e) {
+                picker.disabled = false;
                 show(e.message);
                 for (const n of form.elements) n.disabled = false;
             } finally { back.disabled = false; }
