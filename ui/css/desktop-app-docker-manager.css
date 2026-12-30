@@ -347,8 +347,8 @@
 
 /* Toasts */
 .dm-toasts { position: absolute; right: var(--ds-space-3); bottom: var(--ds-space-3); z-index: 40; display: grid; gap: var(--ds-space-2); max-width: min(420px, calc(100% - 24px)); pointer-events: none; }
-.dm-app:has(.dm-ops:not([hidden])) > .dm-toasts { bottom: calc(40px + var(--ds-space-3)); }
-.dm-app:has(.dm-ops:focus-within) > .dm-toasts { top: var(--ds-space-3); bottom: auto; }
+.dm-app[data-ops-open="false"]:has(.dm-ops:not([hidden])) > .dm-toasts { bottom: calc(40px + var(--ds-space-3)); }
+.dm-app[data-ops-open="true"] > .dm-toasts { top: var(--ds-space-3); right: calc(48px + var(--ds-space-3)); bottom: auto; max-width: min(420px, calc(100% - 48px - 2 * var(--ds-space-3))); }
 .dm-dialog > .dm-toasts { position: sticky; right: auto; bottom: 0; max-width: none; padding: 0 20px 14px; }
 .dm-toast { padding: 10px 12px; border: 1px solid var(--vd-mat-card-border, var(--vd-theme-border)); border-left: 4px solid var(--dm-info); border-radius: var(--ds-radius-sm); background: var(--vd-mat-card, var(--vd-theme-panel-bg-strong)); box-shadow: var(--vd-mat-card-shadow, var(--vd-theme-shadow-panel)); pointer-events: auto; overflow-wrap: anywhere; }
 .dm-toast[data-tone="success"] { border-left-color: var(--dm-ok); }

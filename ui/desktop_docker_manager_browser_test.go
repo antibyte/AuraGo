@@ -581,6 +581,39 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopDockerManagerDelayedFocusBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	release := make(chan struct{})
+	respond := sync.OnceFunc(func() { close(release) })
+	defer respond()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/api/docker-manager/hosts/local/stacks/shop" {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-release:
+			}
+		}
+		fixture.ServeHTTP(w, r)
+	})
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": handler}).CancelTimeout().Timeout(time.Minute)
+	page.MustSetViewport(1280, 780, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
+	page.MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustFocus()
+	page.Keyboard.MustType(input.Enter)
+	page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-stack-pane] [data-action="close-stack"]:focus')`)
+	page.MustElement("[data-search]").MustFocus()
+	page.Timeout(6 * time.Second).MustWait(`()=>{
+		const el=document.activeElement, r=el.getBoundingClientRect();
+		return el.matches('[data-search]') && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+	}`)
+	respond()
+	page.Timeout(6 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+	if !page.MustEval(`()=>document.activeElement.matches('[data-search]')`).Bool() {
+		t.Error("stack response took keyboard focus from search")
+	}
+}
+
 func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
 	fixture := newDockerManagerFixture()
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -642,6 +675,10 @@ func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
 			page.MustEval(`async ()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`)
 		}
 		check(`[data-stack-pane] [data-tab="env"][aria-selected="true"]`)
+		page.Timeout(5 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="compose"]`).MustClick()
+		page.Timeout(5 * time.Second).MustElement(`[data-ed-surface="compose"] .cm-content`).MustClick()
+		page.Keyboard.MustType(input.Escape)
+		check(`[data-stack-pane] [data-tab="compose"][aria-selected="true"]`)
 		page.Keyboard.MustType(input.Escape)
 		page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
 		check(`.dm-srow-main[data-stack-key="local/shop"]`)
@@ -700,12 +737,20 @@ func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
 	page.MustSetViewport(568, 320, 1, false)
 	page.MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
 	page.Timeout(5 * time.Second).MustElement(`[data-stack-pane] [data-action="stack-op"][data-op="restart"]`).MustClick()
-	page.Timeout(5 * time.Second).MustElement("li.dm-op")
+	page.Timeout(5 * time.Second).MustWait(`()=>!!document.querySelector('li.dm-op[data-state="succeeded"]') && !!document.querySelector('.dm-app > .dm-toasts .dm-toast')`)
+	if !page.MustEval(`() => {
+		const el=document.querySelector('[data-stack-pane] [data-action="close-stack"]'), box=el.getBoundingClientRect();
+		return el.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+	}`).Bool() {
+		t.Fatal("notification covered the stack close button")
+	}
 	page.MustElement(`[data-stack-pane] [data-action="close-stack"]`).MustClick()
 	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
 	if !page.MustEval(`() => {
 		const app=document.querySelector('[data-dm-app]'), bar=app.querySelector('.dm-ops-bar');
-		return bar.getAttribute('aria-expanded')==='true' && bar.clientHeight>=40 &&
+		const notice=app.querySelector('.dm-toast'), ops=app.querySelector('.dm-ops');
+		return (!notice || notice.getBoundingClientRect().bottom<=ops.getBoundingClientRect().top) &&
+			bar.getAttribute('aria-expanded')==='true' && bar.clientHeight>=40 &&
 			app.querySelector('.dm-controls').clientHeight>=44 && app.querySelector('[data-stack-scroll]').clientHeight>=48;
 	}`).Bool() {
 		t.Error("stack list, navigation or progress collapsed when the operation started")

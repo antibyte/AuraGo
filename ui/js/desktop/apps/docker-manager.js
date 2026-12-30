@@ -59,7 +59,7 @@
         const state = store.state;
         const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid, insight, charts, lang, ring: (host, id) => store.liveRing(host, id), pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback) });
         const ui = { query: '', filter: prefs.filter, section: prefs.section, collapsed: new Set(prefs.collapsed), activeKey: '', stackNav: '', rail: '', railCounts: [], gauges: '', banners: '', rows: new Map(), grp: Groups.state(), layout: [], moreFocus: null, empty: '', drawerTop: '', drawerBody: '', list: '', top: '', overview: '', shellKey: '', ops: '', menus: '',
-            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '', barAt: '' };
+            focusDrawer: false, focusStack: '', pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '', barAt: '' };
         let disposed = false, frame = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
         const dirtyLoads = new Set(), dirtyHosts = new Set();
         // The section objects of the cockpit (overview, map, images, volumes, networks), filled in below; -containers.js adds helpers for the table and the drawer.
@@ -130,7 +130,7 @@
         const palette = Palette.create({ t, esc, stackModel: sm, views, root, uid });
         const workbench = editorFactory.createWorkbench({ store, dialogs, toast, announce, canMutate: () => store.canMutate(), onChange: () => schedulePaint(), onDeploy: stackKey => void stackOp(stackKey, 'deploy'),
             // Escape in a CodeMirror editor (where Tab indents) hands the focus to the open tab of the pane.
-            onEscape: () => topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }) });
+            onEscape: () => topEl.querySelector('[role="tab"][tabindex="0"]')?.focus() });
         const newStack = NewStack.create({
             t, dt, esc, model, stackModel: sm, views, editor: editorFactory, createLinter: Editor.createLinter, store, dialogs, toast, announce, uid, el: newstackEl,
             canMutate: () => store.canMutate(), requestClose: () => closeNewStack(), onClosed: () => schedulePaint(), onPrepare: hostId => ops.prepare(hostId),
@@ -304,6 +304,8 @@
                 return;
             }
             if (ui.shellKey && ui.shellKey !== stack.key) { workbench.close(); ui.shellKey = ''; shellEl.replaceChildren(); ui.top = ui.overview = ''; }
+            // A delayed reply may move focus from the loading header only while the user is still there.
+            if (ui.focusStack === 'loading' && !topEl.contains(document.activeElement)) ui.focusStack = '';
             if (stack.status !== 'ok') {
                 panes.stack(shellEl, stack, false, false);
                 if (ui.shellKey) { workbench.close(); ui.shellKey = ''; shellEl.replaceChildren(); ui.overview = ''; }
@@ -313,7 +315,7 @@
                     keepFocus(topEl, () => { topEl.innerHTML = problem; });
                     if (show && ui.focusStack) topEl.querySelector('[data-action="close-stack"]')?.focus();
                 }
-                if (stack.status !== 'loading') ui.focusStack = false;
+                ui.focusStack = show && ui.focusStack && stack.status === 'loading' ? 'loading' : '';
                 return;
             }
             if (ui.shellKey !== stack.key) {
@@ -336,7 +338,7 @@
                 workbench.markLine(ui.mark.line, ui.mark.message);
                 ui.mark = null;
             }
-            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = false; }
+            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = ''; }
         }
 
         // The pane of an external compose project: header and tabs, the overview (its containers) and the logs.
@@ -355,7 +357,7 @@
             if (overviewEl && overviewHtml !== ui.overview) { ui.overview = overviewHtml; keepFocus(overviewEl, () => { overviewEl.innerHTML = overviewHtml; }); panes.patchLoads(overviewEl); }
             for (const panel of shellEl.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== project.tab;
             panes.project(shellEl, project, shown);
-            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = false; }
+            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = ''; }
         }
 
         // The rail is rebuilt when its structure changes (hosts, scope, section, health); when only the numbers changed they are written
@@ -676,7 +678,7 @@
             if (newStack.isOpen() && !await closeNewStack()) return;
             if (state.detail) store.closeDetail();
             ui.stackOpener = key;
-            ui.focusStack = !!focus;
+            ui.focusStack = focus ? 'open' : '';
             store.openStack(ref.hostId, ref.name, tab);
             schedulePaint();
         }
@@ -687,7 +689,7 @@
             if (newStack.isOpen() && !await closeNewStack()) return;
             if (state.detail) store.closeDetail();
             ui.stackOpener = 'x:' + hostId + '/' + name;
-            ui.focusStack = focus;
+            ui.focusStack = focus ? 'open' : '';
             store.openProject(hostId, name);
             schedulePaint();
         }
@@ -872,7 +874,7 @@
             if (disposed) return;
             setSection('stacks');
             ui.mark = { key, line: op.error_line, message: op.error };
-            ui.focusStack = false;
+            ui.focusStack = '';
             store.openStack(op.host_id, op.stack, 'compose');
             schedulePaint();
         }
