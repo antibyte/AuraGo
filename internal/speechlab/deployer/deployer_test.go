@@ -783,8 +783,20 @@ func TestManagedDeploymentAppliesGPUEnvironmentOverlay(t *testing.T) {
 	for _, item := range environment {
 		values = append(values, item.(string))
 	}
-	if !reflect.DeepEqual(values, []string{"KEEP=1", "S2S_GPU=auto", "S2S_BUNDLE_VERSION=stable"}) {
-		t.Fatalf("managed environment = %#v", values)
+	host, ok := fake.createPayloads[0]["HostConfig"].(map[string]any)
+	if !ok {
+		t.Fatal("missing gateway host configuration")
+	}
+	want := []string{"KEEP=1", "S2S_GPU=auto"}
+	// Auto advertises Vulkan only when the gateway also gets a render device.
+	if devices, _ := host["Devices"].([]any); len(devices) > 0 {
+		if vendor := speechLabHostDRMVendor("/sys/class/drm/renderD*/device/vendor"); vendor != "" {
+			want = append(want, "S2S_LAB_ACCELERATORS=vulkan", "S2S_LAB_GPU_VENDOR="+vendor)
+		}
+	}
+	want = append(want, "S2S_BUNDLE_VERSION=stable")
+	if !reflect.DeepEqual(values, want) {
+		t.Fatalf("managed environment = %#v, want %#v", values, want)
 	}
 }
 

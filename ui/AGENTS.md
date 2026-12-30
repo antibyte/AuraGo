@@ -936,9 +936,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   hardware profile saves, and stack activation. Deployment actions poll the status API
   for their real phase while pending, use an indeterminate progress bar because the
   deployer does not report download percentages, and report completion or failure.
-  Disable concurrent action controls. Removal uses `DELETE /api/speech-lab/deployment`.
-  Show stable ASR/TTS catalog entries even before their runtime is ready; mark those
-  choices unavailable and disable activation until the catalog reports them ready.
+  Disable concurrent action controls. Use distinct Stop and Remove prompts, label
+  the action, focus Cancel and warn that removal deletes managed containers and their
+  network. Removal uses `DELETE /api/speech-lab/deployment`.
+  Show stable ASR/TTS entries even before their runtime is ready. Label unavailable
+  models separately from service readiness and disable activation until available.
   Keep `lang/config/speech_lab/` aligned across all 16 locales and verify with
   `TestConfigSpeechLabFeedbackBrowser`.
   Browser links remain relative `/speech-lab/`; external mode exposes the separate

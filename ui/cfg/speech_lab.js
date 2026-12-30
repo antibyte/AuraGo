@@ -415,9 +415,16 @@ function speechLabRenderDeployment() {
 
 async function speechLabDeploymentAction(action) {
     if (speechLabPendingAction || speechLabSavingProfile) return false;
-    const destructive = action === 'install' || action === 'update';
-    const confirming = destructive || action === 'stop' || action === 'remove';
-    if (confirming && !await showConfirm(t(destructive ? 'config.speech_lab.deployment_confirm' : 'config.speech_lab.deployment_stop_confirm'))) return;
+    const confirming = ['install', 'update', 'stop', 'remove'].includes(action);
+    if (confirming) {
+        const label = speechLabActionLabel(action);
+        const message = action === 'stop' ? t('config.speech_lab.deployment_stop_confirm')
+            : action === 'remove' ? t('config.speech_lab.deployment_remove_confirm')
+            : t('config.speech_lab.deployment_confirm');
+        if (!await showConfirm(label, message, {
+            danger: true, confirmText: label, cancelText: t('common.btn_cancel')
+        })) return false;
+    }
     if (speechLabPendingAction || speechLabSavingProfile) return false;
     const operation = { action, polling: false };
     speechLabPendingAction = operation;
@@ -597,7 +604,7 @@ function speechLabOptions(items, selected) {
     return items.map(item => '<option value="' + escapeAttr(item.id) + '"' +
         (item.id === selected ? ' selected' : '') + (item.available === true ? '' : ' disabled') + '>' +
         escapeHtml(item.name || item.id) +
-        (item.available === true ? '' : ' · ' + escapeHtml(t('config.speech_lab.not_ready'))) + '</option>').join('');
+        (item.available === true ? '' : ' · ' + escapeHtml(t('config.speech_lab.model_unavailable'))) + '</option>').join('');
 }
 
 function speechLabVoiceChoices(backend) {
