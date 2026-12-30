@@ -23,7 +23,7 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
         window.speechRequests = [];
         window.activeSpeechLabels = () => [...document.querySelectorAll('#speech-lab-status, #speech-lab-stack')]
             .filter(node => node.innerText.includes(t('config.speech_lab.active_combination'))).length;
-        window.speechDeployment = {managed:true, state:'ready', bundle:'stable', requested_bundle:'stable', requested_gpu_backend:'auto', progress:100};
+        window.speechDeployment = {managed:true, state:'ready', bundle:'stable', requested_bundle:'stable', requested_gpu_backend:'auto', active_gpu_backend:'auto', progress:100};
         window.speechAction = action => [...document.querySelectorAll('#speech-lab-deployment button')]
             .find(button => button.textContent === t('config.speech_lab.deployment_' + action));
         window.fetch = (url, options = {}) => {
@@ -97,6 +97,51 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
 	}
 	if !page.MustEval(`() => document.getElementById('speech-lab-action-status').hidden`).Bool() {
 		t.Fatal("initial status load should not announce a user action")
+	}
+
+	if !page.MustEval(`() => {
+        const profile = document.querySelector('.speech-lab-hardware-profile select');
+        const requests = speechRequests.length;
+        profile.focus();
+        const choose = value => {
+            profile.value = value;
+            profile.dispatchEvent(new Event('change', {bubbles:true}));
+            const status = document.querySelector('.speech-lab-hardware-status');
+            const [selected, active] = status.querySelectorAll('strong');
+            return document.activeElement === profile && profile.value === value &&
+                selected?.innerText === profile.selectedOptions[0].innerText &&
+                active?.innerText === t('config.speech_lab.hardware_auto') &&
+                (status.querySelector('.cfg-note-banner-warning')?.innerText || '') ===
+                    (value === 'cpu' ? t('config.speech_lab.hardware_pending') : '');
+        };
+        const pending = choose('cpu');
+        const restored = choose('auto');
+        return pending && restored && speechRequests.length === requests;
+    }`).Bool() {
+		t.Error("the selected hardware label and pending warning must follow edits and undo without a refresh or focus loss")
+	}
+
+	if !page.MustEval(`async () => {
+        const warning = () => document.querySelector('.speech-lab-hardware-status .cfg-note-banner-warning')?.innerText;
+        const choose = value => {
+            const profile = document.querySelector('.speech-lab-hardware-profile select');
+            profile.value = value;
+            profile.dispatchEvent(new Event('change', {bubbles:true}));
+            return warning();
+        };
+        speechDeployment.active_gpu_backend = 'cpu';
+        await speechLabRefresh(false);
+        const fallback = warning() === t('config.speech_lab.hardware_auto_fallback');
+        const manualCPU = choose('cpu') === t('config.speech_lab.hardware_pending');
+        const restored = choose('auto') === t('config.speech_lab.hardware_auto_fallback');
+        speechDeployment.requested_gpu_backend = 'cpu';
+        await speechLabRefresh(false);
+        const automatic = choose('auto') === t('config.speech_lab.hardware_pending');
+        speechDeployment.requested_gpu_backend = speechDeployment.active_gpu_backend = 'auto';
+        await speechLabRefresh(false);
+        return fallback && manualCPU && restored && automatic && !warning();
+    }`).Bool() {
+		t.Error("distinguish a reported CPU fallback from pending manual and automatic choices")
 	}
 
 	const confirmButton = "#shared-modal-overlay.active #shared-modal-confirm"

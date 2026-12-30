@@ -412,17 +412,11 @@ function speechLabRenderDeployment() {
 	const busy = speechLabDeploymentBusy(deployment);
 	const gpuPath = 'speech_lab.deployment.gpu_backend';
 	const draftGPU = window.AuraConfigState?.dirtyPaths().includes(gpuPath) ? window.AuraConfigState.get(gpuPath) : '';
-	const requestedGPU = speechLabHardwareBackend(draftGPU || deployment.requested_gpu_backend || data.deployment.gpu_backend);
+	const requestedGPU = speechLabHardwareBackend(deployment.requested_gpu_backend || data.deployment.gpu_backend);
 	const activeRaw = ['stopped', 'disabled'].includes(state) ? '' : String(deployment.active_gpu_backend || '').trim();
 	const activeGPU = activeRaw ? speechLabHardwareBackend(activeRaw) : '';
-	html += speechLabHardwareProfileField(requestedGPU, busy);
-	html += '<div class="speech-lab-hardware-status">' + escapeHtml(t('config.speech_lab.hardware_selected')) + ': <strong>' + escapeHtml(speechLabHardwareLabel(requestedGPU)) + '</strong>';
-	if (activeGPU) html += ' · ' + escapeHtml(t('config.speech_lab.hardware_active')) + ': <strong>' + escapeHtml(speechLabHardwareLabel(activeGPU)) + '</strong>';
-    if (activeGPU && activeGPU !== requestedGPU) {
-        const fallback = requestedGPU === 'auto' && activeGPU === 'cpu';
-        html += '<div class="cfg-note-banner cfg-note-banner-warning">' + escapeHtml(t(fallback ? 'config.speech_lab.hardware_auto_fallback' : 'config.speech_lab.hardware_pending')) + '</div>';
-    }
-	html += '</div>';
+	html += speechLabHardwareProfileField(draftGPU || requestedGPU, busy);
+	html += '<div class="speech-lab-hardware-status" role="status"></div>';
 	html += '<div class="field-group"><button type="button" class="btn-save btn-speech-lab-apply" ' + (busy ? 'disabled' : '') + ' onclick="speechLabApplyHardwareProfile()">' + escapeHtml(t('config.speech_lab.hardware_apply')) + '</button></div>';
     html += '<div class="cfg-actions-row speech-lab-actions">';
     html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'install\')">' + escapeHtml(t('config.speech_lab.deployment_install')) + '</button>';
@@ -432,6 +426,21 @@ function speechLabRenderDeployment() {
     html += '<button type="button" class="btn-secondary" ' + (busy ? 'disabled' : '') + ' onclick="speechLabDeploymentAction(\'remove\')">' + escapeHtml(t('config.speech_lab.deployment_remove')) + '</button>';
     html += '</div></div>';
     node.innerHTML = html;
+
+    const profile = node.querySelector('.speech-lab-hardware-profile select');
+    const status = node.querySelector('.speech-lab-hardware-status');
+    const showProfile = () => {
+        const selected = speechLabHardwareBackend(profile.value);
+        let info = escapeHtml(t('config.speech_lab.hardware_selected')) + ': <strong>' + escapeHtml(speechLabHardwareLabel(selected)) + '</strong>';
+        if (activeGPU) info += ' · ' + escapeHtml(t('config.speech_lab.hardware_active')) + ': <strong>' + escapeHtml(speechLabHardwareLabel(activeGPU)) + '</strong>';
+        if (selected !== requestedGPU || (activeGPU && selected !== activeGPU)) {
+            const fallback = selected === 'auto' && requestedGPU === 'auto' && activeGPU === 'cpu';
+            info += '<div class="cfg-note-banner cfg-note-banner-warning">' + escapeHtml(t(fallback ? 'config.speech_lab.hardware_auto_fallback' : 'config.speech_lab.hardware_pending')) + '</div>';
+        }
+        status.innerHTML = info;
+    };
+    profile.addEventListener('change', showProfile);
+    showProfile();
 }
 
 async function speechLabDeploymentAction(action) {
