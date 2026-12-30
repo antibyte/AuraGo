@@ -558,6 +558,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Disk Management uses the Desktop app loader and `lang/disk_management`. The Virtual Desktop Config section sends the masked pairing field to `/api/vault/secrets` and checks the saved state through the existing disk inventory endpoint. Keep the field outside the config draft. The File Manager keeps `host_volume` mount IDs in tabs and favorites and refreshes source permissions on the mount-change event. Verify `TestDesktopDiskManagementBrowser`, `TestDesktopDiskManagementTranslations` and the existing cloud-storage smokes.
 
+- AuraGo DynDNS loads its script, CSS and `lang/dyndns` on demand. Keep it out of taskbar previews and window snapshots. Verify the app through `TestDesktopDynDNSLocales` and `TestDesktopDynDNSBrowser`. See `js/desktop/apps/AGENTS.md`.
 - SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan, Guardian event and monitoring views. Follow `js/desktop/apps/AGENTS.md` for lifecycle and verification.
 - TurboFlash lazy-loads its own scripts, stylesheet and `lang/turboflash` dictionaries. Its Web Serial and WebUSB operations use the projected Desktop policy. See `js/desktop/apps/turboflash/AGENTS.md`.
 - ESPSDR loads `lang/espsdr` and `lang/turboflash`, the shared ESP modules and the local ESPARGOS receiver. The instrument has a theme-independent palette. See `js/desktop/apps/espsdr/AGENTS.md`.

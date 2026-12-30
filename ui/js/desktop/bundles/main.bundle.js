@@ -4170,6 +4170,7 @@
             'video-studio': 'VideoStudioApp',
             'rtl-sdr': 'RTLSDRApp',
             bluetooth: 'BluetoothApp',
+            dyndns: 'DynDNSApp',
             'ha-switchboard': 'HASwitchboardApp',
             'fritz-deluxe': 'FritzDeluxeApp',
             kaggle: 'KaggleApp',
@@ -14448,6 +14449,7 @@ void main(){
         if (appearanceAppKind(appById(appId))) return { width: 920, height: 676 };
         const presets = {
             kaggle: { width: 1180, height: 780 },
+            dyndns: { width: 760, height: 610 },
             'ha-switchboard': { width: 1300, height: 820 },
             'fritz-deluxe': { width: 1160, height: 760 },
             files: { width: 920, height: 600 },
@@ -14529,6 +14531,7 @@ void main(){
         if (appId === 'infra') return { width: 360, height: 480 };
         if (appId === 'docker-manager') return { width: 440, height: 400 };
         if (appId === 'homedash') return { width: 420, height: 360 };
+        if (appId === 'dyndns') return { width: 350, height: 435 };
         if (appId === 'ha-switchboard') return { width: 360, height: 540 };
         if (appId === 'fritz-deluxe') return { width: 340, height: 460 };
         if (appId === 'findit') return { width: 360, height: 480 };
@@ -15044,7 +15047,7 @@ void main(){
     const THUMB_SHOW_DELAY_MS = 360;
     const THUMB_HIDE_DELAY_MS = 140;
     const SENSITIVE_PREVIEW_APPS = new Set([
-        'agent-chat', 'calendar', 'code-studio', 'contacts', 'editor', 'files', 'mailer',
+        'agent-chat', 'calendar', 'code-studio', 'contacts', 'dyndns', 'editor', 'files', 'mailer',
         'notes', 'people', 'quick-connect', 'quickconnect', 'settings', 'sheets', 'systemguard', 'terminal', 'tresor', 'virtual-computers', 'writer'
     ]);
     const PREVIEW_MAX_NODES = 512;
@@ -32753,6 +32756,9 @@ function renderNetworkCamerasWidget(container, widget) {
         }
         if (appId === 'fritz-deluxe' && window.FritzDeluxeApp) {
             return window.FritzDeluxeApp.render(contentEl(id), id, { esc, t, openApp, readonly: desktopReadonly() });
+        }
+        if (appId === 'dyndns' && window.DynDNSApp) {
+            return window.DynDNSApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
         if (appId === 'ha-switchboard' && window.HASwitchboardApp) {
             return window.HASwitchboardApp.render(contentEl(id), id, { esc, t, api, saveSetting, settingValue, state });

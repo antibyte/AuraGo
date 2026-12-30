@@ -256,6 +256,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | CYD Creator icon artwork | `assets/cyd-icons/AGENTS.md`, `internal/cydcreator/AGENTS.md`, `ui/js/desktop/apps/AGENTS.md` | Shared motif IDs, ImageGen masters/prompts, deterministic sprite exports, translated picker and firmware frame acceptance. |
 | Decisions service | `internal/decisions/AGENTS.md` | Optional shared service, verified artifacts/device placement/CPU permission/bounded scoring. |
 | Decisions runtime | `decisions_runtime/AGENTS.md` | Pinned llama.cpp/mtmd scorer, private protocol/offload evidence/native-Docker packaging, HTTP `runtime_busy`. |
+| AuraGo DynDNS | `internal/dyndns/AGENTS.md`, `cmd/aurago-dyndns/AGENTS.md`, `deploy/dyndns/AGENTS.md`, `internal/server/AGENTS.md`, `ui/js/desktop/apps/AGENTS.md` | Desktop and router setup, shared protocol and separate hosted registrar. See `documentation/dyndns.md`. |
 | Desktop files/archives | `internal/desktop/AGENTS.md` | Rooted operations; owns pets-assets child index. |
 | Desktop 3D pets | `assets/desktop-pets/AGENTS.md`, `internal/desktop/AGENTS.md`, `internal/desktop/pets_assets/AGENTS.md`, `ui/AGENTS.md` | 31 separate model pets (incl. chess king/queen white/black pairs); compact humanoid/anatomical rigs, pinned CC0 Mesh2Motion or original creature movements, local rendering, gaze and interaction layers; existing sprite pets and selection remain supported. |
 | Store application clients | `internal/storeapps/AGENTS.md` | Bounded upstream APIs; server owns connection grants and revocation. |

@@ -3,7 +3,7 @@
     const THUMB_SHOW_DELAY_MS = 360;
     const THUMB_HIDE_DELAY_MS = 140;
     const SENSITIVE_PREVIEW_APPS = new Set([
-        'agent-chat', 'calendar', 'code-studio', 'contacts', 'editor', 'files', 'mailer',
+        'agent-chat', 'calendar', 'code-studio', 'contacts', 'dyndns', 'editor', 'files', 'mailer',
         'notes', 'people', 'quick-connect', 'quickconnect', 'settings', 'sheets', 'systemguard', 'terminal', 'tresor', 'virtual-computers', 'writer'
     ]);
     const PREVIEW_MAX_NODES = 512;

@@ -32,6 +32,12 @@ METRICS_DASHBOARD_DATA_SOURCES.md
 /deploy/*
 !/deploy/docker/
 !/deploy/docker/**
+!/deploy/dyndns/
+/deploy/dyndns/*
+!/deploy/dyndns/40-dyndns-privacy.conf
+!/deploy/dyndns/aurago-dyndns.service
+!/deploy/dyndns/http.conf
+!/deploy/dyndns/https.conf
 deploy_linux.ps1
 
 # Secrets & Configuration (CRITICAL!)

@@ -114,6 +114,7 @@ var blockedSecretExact = map[string]struct{}{
 	"koofr_password":                      {},
 	"proxmox_secret":                      {},
 	"desktop_disk_service_token":          {},
+	"desktop_dyndns_updates":              {},
 	"frigate_api_token":                   {},
 	"github_token":                        {},
 	"rocketchat_auth_token":               {},

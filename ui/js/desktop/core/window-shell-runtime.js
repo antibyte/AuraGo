@@ -1385,6 +1385,7 @@
         if (appearanceAppKind(appById(appId))) return { width: 920, height: 676 };
         const presets = {
             kaggle: { width: 1180, height: 780 },
+            dyndns: { width: 760, height: 610 },
             'ha-switchboard': { width: 1300, height: 820 },
             'fritz-deluxe': { width: 1160, height: 760 },
             files: { width: 920, height: 600 },
@@ -1466,6 +1467,7 @@
         if (appId === 'infra') return { width: 360, height: 480 };
         if (appId === 'docker-manager') return { width: 440, height: 400 };
         if (appId === 'homedash') return { width: 420, height: 360 };
+        if (appId === 'dyndns') return { width: 350, height: 435 };
         if (appId === 'ha-switchboard') return { width: 360, height: 540 };
         if (appId === 'fritz-deluxe') return { width: 340, height: 460 };
         if (appId === 'findit') return { width: 360, height: 480 };

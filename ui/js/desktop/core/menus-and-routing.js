@@ -1812,6 +1812,9 @@
         if (appId === 'fritz-deluxe' && window.FritzDeluxeApp) {
             return window.FritzDeluxeApp.render(contentEl(id), id, { esc, t, openApp, readonly: desktopReadonly() });
         }
+        if (appId === 'dyndns' && window.DynDNSApp) {
+            return window.DynDNSApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
+        }
         if (appId === 'ha-switchboard' && window.HASwitchboardApp) {
             return window.HASwitchboardApp.render(contentEl(id), id, { esc, t, api, saveSetting, settingValue, state });
         }

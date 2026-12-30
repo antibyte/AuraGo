@@ -617,6 +617,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/agodesk/knowledge/upload/", handleAgodeskKnowledgeUpload(s))
 	registerDesktopStoreRoutes(mux, s)
 	registerSystemGuardRoutes(mux, s)
+	registerDynDNS(serverCtx, mux, s)
 	registerDesktopInfraRoutes(mux, s)
 	s.startFindIt()
 	registerFindItRoutes(mux, s)

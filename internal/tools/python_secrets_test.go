@@ -79,6 +79,7 @@ func TestIsPythonAccessibleSecret_BlocksExactKeys(t *testing.T) {
 
 func TestIsPythonAccessibleSecret_BlocksSystemVaultKeysAddedByIntegrations(t *testing.T) {
 	for _, key := range []string{
+		"desktop_dyndns_updates",
 		"mcp_server_token",
 		"copilot_github_token",
 		"onedrive_client_secret",

@@ -10,6 +10,8 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ## Local Contracts
 
+- Keep `desktop_dyndns_updates` on the system secret denylist. The Desktop updater alone uses its per-name credentials. Verify `TestIsPythonAccessibleSecret` and the server's `TestDesktopDynDNSIdentityAndRotation`.
+
 - `TranscribeAudio` handles `cohere_nano` before provider heuristics. Require an enabled local runtime, preserve the external-data wrapper and zero cloud cost, and propagate local failures without fallback to a provider. Keep the workspace path guard for `TranscribeAudioFile`.
 
 - `browser_linux_bridge.go` is the core of the `browser_linux` tool (the Linux the user runs in their browser; `internal/unkernel` owns the bridge). Operations: `status` (answered from the hub's last page report, no round trip), `exec`, `read_file` and `write_file`. `SetBrowserLinuxBridge` publishes the server's hub; `WithdrawBrowserLinuxBridge` removes it only while it is still the published one. `BrowserLinuxAvailable` means a published bridge, not an open page, so the schema does not change when the user opens or closes the Linux; a request then answers "not open". Limits: command 32 KiB, stdin 1 MiB, file 5 MiB, path 4096 bytes, `timeout_seconds` 1 to 600 (default 60).

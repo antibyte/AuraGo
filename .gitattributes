@@ -6,6 +6,8 @@
 *.sh    text eol=lf
 *.bash  text eol=lf
 deploy/docker/docker-entrypoint.sh text eol=lf
+deploy/dyndns/*.conf text eol=lf
+deploy/dyndns/*.service text eol=lf
 
 # Go source files use LF
 *.go    text eol=lf

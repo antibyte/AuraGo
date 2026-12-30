@@ -682,6 +682,7 @@
             'video-studio': 'VideoStudioApp',
             'rtl-sdr': 'RTLSDRApp',
             bluetooth: 'BluetoothApp',
+            dyndns: 'DynDNSApp',
             'ha-switchboard': 'HASwitchboardApp',
             'fritz-deluxe': 'FritzDeluxeApp',
             kaggle: 'KaggleApp',

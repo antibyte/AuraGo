@@ -127,6 +127,12 @@
 
 - The native `turboflash` window owns browser-local firmware flashing and its lifecycle. The profile, transport, write-plan and verification contracts live in `turboflash/AGENTS.md`.
 
+## AuraGo DynDNS
+
+- `dyndns.js` contacts only the same-origin `/api/desktop/dyndns` endpoint. Keep the 16 locales, three-name limit, explicit publishing choice and typed release confirmation aligned with `internal/dyndns`.
+- Show the router password only in the live input property. No credentials in URLs, markup, persisted app state or thumbnails. Dispose timers, listeners and fetches with the window. Live policy changes must preserve unfinished input while blocking writes. The server owns automatic updates even after the window closes.
+- Test via the real Desktop loader, including a narrow window and both themes, with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopDynDNS`.
+
 ## SystemGuard
 
 - `systemguard.js` mounts the overview, paginated Guardian decisions and check-level scan report. Use the existing Desktop admin HTTP session. The action follows live read-only policy and scan state. Stop remains available during read-only. Cancel polling and requests when the window closes.
