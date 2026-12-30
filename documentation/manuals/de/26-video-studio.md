@@ -60,6 +60,8 @@ Einstellungen deaktiviert.“
 5. Klicke oben rechts auf **Exportieren**, wenn das Video fertig ist.
 
 **Das Fenster.** In der Kopfzeile stehen der Projektknopf, der Speicherstand, die Arbeitsbereiche und **Befehl suchen**.
+Sie liegt in der Titelleiste, zusammen mit den Menüs und den Fensterknöpfen, damit der Schnitt mehr Platz hat. An einer
+freien Stelle verschiebst du damit das Fenster. Ist das Fenster schmal, werden die Menüs zu einem Menüknopf.
 Ein Arbeitsbereich ordnet das Fenster für eine bestimmte Arbeit an:
 
 - **Plan** macht aus einer Idee ein Storyboard (siehe [Planmodus](#planmodus)). Er erscheint nur, wenn der Planmodus

@@ -403,7 +403,7 @@
     // Opening a folder from the keyboard moves focus to the crumb of the open folder, since the activated row is gone.
     function openFolder(s, path) {
         P.showFolder(s, path);
-        if (!s.host.contains(document.activeElement)) (s.q('[data-media-bar] [aria-current="page"]') || s.q('[data-assets] [tabindex="0"]'))?.focus({ preventScroll: true });
+        if (!P.inside(s, document.activeElement)) (s.q('[data-media-bar] [aria-current="page"]') || s.q('[data-assets] [tabindex="0"]'))?.focus({ preventScroll: true });
     }
     // Clicks in the media panel. Returns true when the click was handled. Folder, sort, view and selection clicks only
     // change what this viewer sees; the editing buttons refuse in read-only mode, so the generic gate in handleClick

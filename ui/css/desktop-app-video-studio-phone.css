@@ -13,7 +13,7 @@
     .vs-app .vs-phone-bar button[aria-expanded="true"] .vs-icon { color: var(--vs-accent-ink); }
 
     /* What the header opens lies above the bar and the sheets. */
-    .vs-toolbar:has(.vs-popover:not([hidden])) { z-index: 32; }
+    .vs-app .vs-popovers > .vs-popover { z-index: 32; }
 
     /* ---------------------------------------------------------------------------------------- sheets */
     .vs-app .vs-library, .vs-app .vs-inspector, .vs-app.vs-hide-inspector .vs-inspector {
@@ -132,26 +132,8 @@
     /* A tall window gives the picture its full width (the same rule as in fit(), video-studio-workspace.js). */
     .vs-app > * { --vs-shot-h: min(56.25cqw, max(34cqh, 44cqh - 60px)); }
 
-    /* ---------------------------------------------------------------------------------------- header */
-    .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
-    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-jobs-button, .vs-project-poster, .vd-email-export-button), .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { display: none; }
-    .vs-app .vs-toolbar .vs-tb-project { gap: 0; margin-left: 0; }
-    .vs-app .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
-    .vs-app .vs-toolbar .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
-    .vs-app .vs-toolbar .vs-back { height: 40px; }
-    .vs-app:not([data-mode="edit"]) .vs-toolbar .vs-menu-anchor:has(> .vs-project-button), .vs-app[data-mode="export"] .vs-toolbar .vs-export-button { display: none; }
-    .vs-tb-actions { gap: 0; }
-    .vs-app .vs-toolbar .vs-icon-button { width: 40px; height: 40px; }
-    /* The transparent edges above and below belong to the button. */
-    .vs-app .vs-toolbar .vs-export-button { height: 42px; margin: 0 0 0 4px; padding: 0 12px; border-block: 3px solid transparent; border-radius: calc(var(--vs-btn-radius) + 3px) / calc(var(--vs-btn-radius) + 3px); background-clip: padding-box; }
-    /* Saving is quiet here; only what went wrong shows. */
-    .vs-app .vs-toolbar .vs-save-chip { display: none; }
-    .vs-app .vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { display: flex; justify-content: center; width: 40px; height: 40px; padding: 0; }
-    .vs-save-chip .vs-save-word { display: none; }
-    .vs-app .vs-save-chip .vs-save-dot { width: 10px; height: 10px; border-radius: 5px; }
-    /* What the header opens hangs below it over the whole width. */
-    .vs-toolbar .vs-menu-anchor { position: static; }
-    .vs-app .vs-toolbar .vs-popover { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
+    /* What the header opens hangs below it over the whole width (the header itself: video-studio.css, data-phone). */
+    .vs-app .vs-popovers > .vs-popover { left: 8px; right: 8px; width: auto; max-width: none; }
 
     /* ---------------------------------------------------------------------------------------- picture and transport */
     .vs-workspace { flex-direction: column; }
@@ -201,21 +183,11 @@
     .vs-app .vs-scenes .vs-plan-issue { padding-inline: 0; }
 }
 
-/* Between a phone and a small window the name of the project needs the room of its picture. */
-@container vs-app (min-width: 650.02px) and (max-width: 760px) {
-    .vs-app .vs-toolbar .vs-project-poster { display: none; }
-    .vs-app .vs-toolbar { gap: 4px; padding: 0 8px; }
-}
-
 /* A phone on its side (or a very low window): the picture keeps the left, the timeline the right, and the bar stands at the
    edge for the thumb. Its sheets cover the timeline only. The numbers are the picture's height and the width that follows. */
 @container vs-app (min-width: 650.02px) and (max-height: 420px) {
     .vs-app > * { --vs-header-h: 40px; --vs-transport-h: 44px; --vs-tools-h: 40px; --vs-ruler-h: 34px; --vs-bar-h: 56px; --vs-low-w: min(44cqw, calc((100cqh - 84px) * 1.7778)); --vs-lib-now: 0px; --vs-insp-now: 0px; --vs-air: 0px; }
-    .vs-app .vs-toolbar :is(.vs-icon-button, .vs-command, .vs-jobs-button, .vs-save-chip) { width: 40px; height: 40px; }
-    .vs-app .vs-toolbar :is(.vs-project-button, .vs-back) { height: 40px; }
-    .vs-app.vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 0; }
-    .vs-app .vs-toolbar .vs-export-button { height: 40px; border-block: 4px solid transparent; background-clip: padding-box; }
-    .vs-app .vs-toolbar .vs-popover { max-height: calc(100cqh - 48px); }
+    .vs-app .vs-popovers > .vs-popover { max-height: calc(100cqh - var(--vs-header-h) - 8px); }
 
     .vs-app[data-mode="edit"] .vs-workspace { flex: 1; width: var(--vs-low-w); }
     .vs-app[data-mode="edit"] :is(.vs-monitor-bar, .vs-scopes-dock), .vs-app .vs-split { display: none; }

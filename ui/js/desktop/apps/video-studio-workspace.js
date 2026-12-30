@@ -77,9 +77,9 @@
     function wireHold(s) {
         const signal = s.abort.signal, later = () => { const token = s.heldToken; window.setTimeout(() => release(s, token), 0); };
         s.held = ''; s.heldToken = 0; s.heldQueue = new Map();
-        s.app.addEventListener('pointerdown', event => { const region = event.target.closest('[data-region]'); s.held = region ? region.dataset.region : ''; s.heldToken++; }, { signal, capture: true });
+        s.listen(s.app, 'pointerdown', event => { const region = event.target.closest('[data-region]'); s.held = region ? region.dataset.region : ''; s.heldToken++; }, { signal, capture: true });
         // The handlers of a click or a change draw at once and can set the focus in what they drew.
-        ['click', 'change'].forEach(type => s.app.addEventListener(type, () => { s.held = ''; }, { signal, capture: true }));
+        ['click', 'change'].forEach(type => s.listen(s.app, type, () => { s.held = ''; }, { signal, capture: true }));
         ['pointerup', 'pointercancel', 'blur'].forEach(type => window.addEventListener(type, later, { signal, capture: true }));
         // The list of a native select swallows the pointerup: the next move without a button ends the hold.
         window.addEventListener('pointermove', event => { if (s.held && !event.buttons) later(); }, { signal, capture: true, passive: true });
@@ -107,7 +107,8 @@
     function markWorkspace(s) {
         const name = s.workspace, exportButton = s.q('.vs-export-button');
         s.app.dataset.mode = name;
-        const tabs = Array.from(s.app.querySelectorAll('[role="tab"][data-workspace]')), here = tabs.some(tab => tab.dataset.workspace === name) ? name : 'edit';
+        if (s.header) s.header.dataset.mode = name;
+        const tabs = Array.from(s.qa('[role="tab"][data-workspace]')), here = tabs.some(tab => tab.dataset.workspace === name) ? name : 'edit';
         tabs.forEach(tab => { tab.setAttribute('aria-selected', String(tab.dataset.workspace === name)); tab.tabIndex = tab.dataset.workspace === here ? 0 : -1; });
         if (exportButton) exportButton.setAttribute('aria-pressed', String(name === 'export'));
         const title = s.q('[data-mode-name]'), back = s.q('[data-back-name]');
@@ -115,6 +116,7 @@
         if (back) back.textContent = s.project ? tr(s, 'backToProject', 'Back to “{{name}}”').split('{{name}}').join(s.project.name || tr(s, 'untitled', 'Untitled project')) : '';
         const backButton = s.q('[data-action="back-to-project"]');
         if (backButton) backButton.hidden = !s.project;
+        if (P.fitHeader) P.fitHeader(s);
     }
     // Shows a workspace; false when it was refused and nothing changed. The project, the playhead and the loaded media stay.
     function setWorkspace(s, name, { focus = true } = {}) {
@@ -126,7 +128,7 @@
             if (!P.refuse(s) && exportButton) showNotice(s, '', exportButton.title, false, { kind: 'info' });
             return false;
         }
-        const active = document.activeElement, inApp = !!active && s.app.contains(active), Plan = window.VideoStudioPlan;
+        const active = document.activeElement, inApp = !!active && P.inside(s, active), Plan = window.VideoStudioPlan;
         s.wsBusy = true;
         try {
             if (name === 'plan' && !s.planMode && !Plan.setMode(s, true)) return false;
@@ -148,7 +150,7 @@
     // A control that is no longer visible has lost the focus to the page: the app takes it, so its keys go on working.
     function keepFocus(s) {
         const active = document.activeElement;
-        if (!active || active === document.body || s.app.contains(active) && !active.getClientRects().length) s.app.focus({ preventScroll: true });
+        if (!active || active === document.body || P.inside(s, active) && !active.getClientRects().length) s.app.focus({ preventScroll: true });
     }
     function focusWorkspace(s, name, from, active) {
         const onTab = active && active.matches('[data-workspace]') && active.getClientRects().length;
@@ -202,7 +204,7 @@
         if (event.key === 'Escape' && target.matches('[data-project-rename]')) { target.value = s.project ? s.project.name || '' : ''; return false; }
         const tab = target.closest('[role="tab"][data-workspace]');
         if (!tab || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return false;
-        const tabs = Array.from(s.app.querySelectorAll('[role="tab"][data-workspace]')).filter(item => item.getClientRects().length), at = tabs.indexOf(tab);
+        const tabs = Array.from(s.qa('[role="tab"][data-workspace]')).filter(item => item.getClientRects().length), at = tabs.indexOf(tab);
         const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
         event.preventDefault();
         event.stopPropagation();
@@ -222,7 +224,9 @@
         if (!s.app) return;
         const modal = !!s.palette || !!s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal');
         const drawer = s.app.classList.contains('vs-show-inspector'), covered = !!s.sheet;
-        s.app.querySelectorAll(':scope > .vs-toolbar, :scope > .vs-disabled, :scope > .vs-start, :scope > .vs-deck, :scope > .vs-resize, :scope > .vs-timeline-panel, :scope > .vs-phone-bar').forEach(el => {
+        // Of the header only its own parts: the window menus beside them stay usable.
+        if (s.header) s.header.querySelectorAll(':scope > .vs-tb').forEach(el => { el.inert = modal || drawer; });
+        s.app.querySelectorAll(':scope > .vs-popovers > *, :scope > .vs-disabled, :scope > .vs-start, :scope > .vs-deck, :scope > .vs-resize, :scope > .vs-timeline-panel, :scope > .vs-phone-bar').forEach(el => {
             el.inert = modal || drawer || covered && el.matches('.vs-resize, .vs-timeline-panel');
         });
         s.app.querySelectorAll(':scope > .vs-workspace > *').forEach(el => { el.inert = modal || drawer && !el.matches('.vs-inspector, .vs-inspector-scrim'); });
@@ -369,7 +373,7 @@
             // While the picture fills the screen, its own size says nothing about the window. (The whole desktop in full
             // screen is an ordinary window size.)
             if (s.disposed || !W || full && app.contains(full)) return;
-            const phone = W <= PHONE, compact = H < COMPACT_HEIGHT, top = height('.vs-toolbar') + height('[data-disabled]');
+            const phone = W <= PHONE, compact = H < COMPACT_HEIGHT, top = (s.header && s.header.dataset.place === 'titlebar' ? 0 : height('.vs-toolbar')) + height('[data-disabled]');
             app.style.setProperty('--vs-top', top + 'px');
             syncPanels(s);
             applyWidths(s);
@@ -456,10 +460,11 @@
         closePopovers(s);
         if (!open) return;
         if (P.closeMenu) P.closeMenu(s, false);
-        s.popoverFocus = active && active !== s.app && s.app.contains(active) && !pop.contains(active) ? active : name === 'shortcuts' ? s.app : button;
+        s.popoverFocus = active && active !== s.app && P.inside(s, active) && !pop.contains(active) ? active : name === 'shortcuts' ? s.app : button;
         if (name === 'project') { renderProjectPopover(s); if (!s.featureDisabled) loadProjects(s).catch(() => {}); }
         if (name === 'jobs') renderJobs(s);
         pop.hidden = false;
+        P.placePopovers(s);
         if (name !== 'shortcuts') button.setAttribute('aria-expanded', 'true');
         // The name of the project comes first in the popover but is not what most people open it for: typing must not change it.
         const items = Array.from(pop.querySelectorAll('input:not(:disabled),button:not(:disabled),a[href]')).filter(item => item.getClientRects().length), first = items.find(item => item.tagName !== 'INPUT') || items[0];
@@ -484,10 +489,9 @@
         renderJobsButton(s);
     }
     function closePopoversOutside(s, target) {
-        const anchor = target.closest('.vs-menu-anchor');
-        Object.values(POPOVERS).forEach(([, selector]) => {
+        Object.values(POPOVERS).forEach(([action, selector]) => {
             const pop = s.q(selector);
-            if (pop && !pop.hidden && (!anchor || !anchor.contains(pop))) closePopovers(s);
+            if (pop && !pop.hidden && !pop.contains(target) && !target.closest(`[data-action="${action}"]`)) closePopovers(s);
         });
     }
 

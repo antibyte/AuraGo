@@ -3,7 +3,9 @@
    The skin keeps the look and the side of its window buttons. Loaded after all skins: the base selector equals their strongest
    title bar rules, so the order decides.
 
-   For the app:    --vd-titlebar-slot-height, --vd-titlebar-slot-bg and --vd-titlebar-slot-text can be set on its .vd-window.
+   For the app:    --vd-titlebar-slot-height, --vd-titlebar-slot-bg and --vd-titlebar-slot-text can be set on its .vd-window,
+                   --vd-titlebar-slot-edge draws a line under the whole bar (a border value, none by default). data-collapsed on
+                   its [data-window-menu-host] shows the menus as one button.
    For the skins:  --vd-titlebar-buttons is end (right), start (left) or split (close left, the others right). */
 .desktop-body {
     --vd-titlebar-slot-height: 44px;
@@ -33,7 +35,7 @@
     height: var(--vd-titlebar-slot-height);
     min-height: var(--vd-titlebar-slot-height);
     padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 env(safe-area-inset-left, 0px) !important;
-    border-bottom: 0;
+    border-bottom: var(--vd-titlebar-slot-edge, 0);
     background: var(--vd-titlebar-slot-bg, var(--vd-mat-canvas-color, var(--vd-theme-app-bg)));
     color: var(--vd-titlebar-slot-text, var(--vd-text));
     text-shadow: none;
@@ -115,6 +117,30 @@
 }
 @media (pointer: coarse) {
     .desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menu-button { height: 44px; }
+}
+
+/* Where the words do not fit, the app sets data-collapsed on its menu host: one button with three lines holds all menus. Its
+   text stays its name. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot [data-collapsed] .vd-window-menu:not(.vd-window-menu-compact) { display: none; }
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot [data-collapsed] .vd-window-menu-compact { display: inline-flex; }
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot [data-collapsed] .vd-window-menu-compact > .vd-window-menu-button {
+    display: grid;
+    place-content: center;
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+}
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot [data-collapsed] .vd-window-menu-compact > .vd-window-menu-button::before {
+    content: "";
+    width: 16px;
+    height: 12px;
+    background: linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+        linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat;
+}
+@media (pointer: coarse) {
+    .desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot [data-collapsed] .vd-window-menu-compact > .vd-window-menu-button { width: 40px; min-width: 40px; }
 }
 
 /* inlineMenus: false keeps the menus in a second row, while the desktop has no global menu bar. */

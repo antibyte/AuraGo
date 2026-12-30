@@ -1,4 +1,4 @@
-/* Video Studio: roles, header, frame, splitters, popovers of the header, messages, dialogs. Every other sheet follows this one.
+/* Video Studio: roles, header and title bar, frame, splitters, popovers of the header, messages, dialogs. Every other sheet follows this one.
    Chrome comes from the desktop theme (--vd-mat-*); picture areas (viewer surround, scopes, meter, film) are neutral dark in every theme.
    Regions are separated by one hairline that the splitters draw; the panels themselves have no border.
    The frame never scrolls: `overflow: clip` instead of `hidden`, because focus() and scrollIntoView() still move a `hidden` box. */
@@ -8,7 +8,9 @@
 .vd-window-content:has(> .vs-app) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 
 /* ------------------------------------------------------------------------------------------------ roles */
-.vs-app {
+/* The header carries them too: it may stand outside the app, in the title bar of the window. */
+.vs-app,
+.vs-toolbar[data-place="titlebar"] {
     /* Surfaces. The names with -color tokens are plain colours and may stand in color-mix(); --vs-canvas, --vs-bar and --vs-side
        are full backgrounds (with texture or gradient) and are used only as `background`. */
     --vs-bg: var(--vd-mat-canvas-color, var(--vd-theme-app-bg, #11151c));
@@ -132,7 +134,8 @@
     --vs-cap-font: inherit;
     --vs-cap-color: var(--vs-muted);
     --vs-mono: inherit;
-
+}
+.vs-app {
     position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: clip;
     background: var(--vs-canvas); color: var(--vs-text);
     font: 400 var(--vs-fs)/20px var(--vd-font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
@@ -155,80 +158,116 @@
 .vs-app.vs-hide-inspector { --vs-insp-now: 0px; }
 
 /* ------------------------------------------------------------------------------------------------ base */
-.vs-app *, .vs-app *::before, .vs-app *::after { box-sizing: border-box; }
-.vs-app * { scrollbar-width: thin; scrollbar-color: var(--vs-track) transparent; }
-.vs-app [hidden] { display: none !important; }
-.vs-app button, .vs-app select, .vs-app input, .vs-app textarea { margin: 0; font: inherit; color: inherit; letter-spacing: inherit; }
+/* The rules of the controls reach the app and the parts of the header (.vs-tb), which may stand outside it; the window menus
+   of the shell beside them keep their own look. */
+:is(.vs-app, .vs-tb) *, :is(.vs-app, .vs-tb) *::before, :is(.vs-app, .vs-tb) *::after { box-sizing: border-box; }
+:is(.vs-app, .vs-tb) * { scrollbar-width: thin; scrollbar-color: var(--vs-track) transparent; }
+:is(.vs-app, .vs-tb) [hidden] { display: none !important; }
+:is(.vs-app, .vs-tb) button, :is(.vs-app, .vs-tb) select, :is(.vs-app, .vs-tb) input, :is(.vs-app, .vs-tb) textarea { margin: 0; font: inherit; color: inherit; letter-spacing: inherit; }
 /* One element's weight, so that a region's plain class still draws its own button. */
-:where(.vs-app) button { padding: 0; border: 0; background: none; text-align: left; }
-.vs-app button { cursor: default; }
-.vs-app button:disabled { opacity: .38; cursor: default; }
-:where(.vs-app) :is(canvas, img) { display: block; }
-.vs-app:focus, .vs-app :focus { outline: none; }
-.vs-app :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
-.vs-app ::selection { background: color-mix(in srgb, var(--vs-accent) 40%, transparent); }
+:where(.vs-app, .vs-tb) button { padding: 0; border: 0; background: none; text-align: left; }
+:is(.vs-app, .vs-tb) button { cursor: default; }
+:is(.vs-app, .vs-tb) button:disabled { opacity: .38; cursor: default; }
+:where(.vs-app, .vs-tb) :is(canvas, img) { display: block; }
+.vs-app:focus, :is(.vs-app, .vs-tb) :focus { outline: none; }
+:is(.vs-app, .vs-tb) :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
+:is(.vs-app, .vs-tb) ::selection { background: color-mix(in srgb, var(--vs-accent) 40%, transparent); }
 .vs-icon { flex: none; display: block; pointer-events: none; }
 .vs-spin { animation: vs-spin 1s linear infinite; }
 @keyframes vs-spin { to { transform: rotate(360deg); } }
 .vs-hint { margin: 8px 0 0; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; }
 /* Visually hidden text that screen readers still read: the time button's name continues with what the button does. */
-.vs-app .vs-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+:is(.vs-app, .vs-tb) .vs-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* What belongs to another workspace is gone. Region rules that set `display` stay below this weight. */
-.vs-app[data-mode="edit"] [data-ws]:not([data-ws~="edit"]),
-.vs-app[data-mode="plan"] [data-ws]:not([data-ws~="plan"]),
-.vs-app[data-mode="colour"] [data-ws]:not([data-ws~="colour"]),
-.vs-app[data-mode="export"] [data-ws]:not([data-ws~="export"]),
-.vs-app[data-mode="start"] [data-ws]:not([data-ws~="start"]) { display: none; }
+:is(.vs-app, .vs-toolbar)[data-mode="edit"] [data-ws]:not([data-ws~="edit"]),
+:is(.vs-app, .vs-toolbar)[data-mode="plan"] [data-ws]:not([data-ws~="plan"]),
+:is(.vs-app, .vs-toolbar)[data-mode="colour"] [data-ws]:not([data-ws~="colour"]),
+:is(.vs-app, .vs-toolbar)[data-mode="export"] [data-ws]:not([data-ws~="export"]),
+:is(.vs-app, .vs-toolbar)[data-mode="start"] [data-ws]:not([data-ws~="start"]) { display: none; }
+
+/* ------------------------------------------------------------------------------------------------ title bar */
+/* The header is one row in the title bar of the window (video-studio-header.js). The bar takes the material of the header over its
+   whole width, also behind the window buttons, and draws the hairline under all of it. */
+.desktop-body .vd-window[data-app-id="video-studio"] {
+    --vd-titlebar-slot-bg: var(--vd-mat-bar, var(--vd-mat-bar-color, var(--vd-theme-chrome-bg, var(--vd-mat-side-color, var(--vd-theme-panel-bg, #191f28)))));
+    --vd-titlebar-slot-text: var(--vd-text, #eef1f6);
+    --vd-titlebar-slot-edge: 1px solid var(--vd-mat-divider, var(--vd-theme-border, rgba(191, 210, 235, .14)));
+}
+/* A phone on its side has little height: the bar gives some back (420 px for the app and 44 px for the bar). */
+@media (max-height: 464px) {
+    .desktop-body .vd-window[data-app-id="video-studio"] { --vd-titlebar-slot-height: 44px; }
+}
+/* The header takes no height of the app then. */
+.vs-app[data-bar="titlebar"] > * { --vs-header-h: 0px; }
 
 /* ------------------------------------------------------------------------------------------------ header */
+/* No rule here needs the app around it: the header may stand outside. --vs-half is half the height of its content; the
+   underline of the pressed export button lies at the lower edge. */
 .vs-toolbar {
-    position: relative; z-index: 20; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 16px;
+    --vs-half: calc((var(--vs-header-h) - 1px) / 2);
+    position: relative; z-index: 20; flex: none; display: flex; align-items: center; gap: 16px;
     height: var(--vs-header-h); padding: 0 12px; background: var(--vs-bar); border-bottom: 1px solid var(--vs-border);
 }
-.vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
-.vs-tb-project { grid-column: 1; display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: -4px; }
-.vs-workspaces { grid-column: 2; display: flex; align-self: stretch; margin-bottom: -1px; }
-.vs-tb-actions { grid-column: -2; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.vs-toolbar.vs-toolbar[data-place="titlebar"] {
+    --vs-half: calc((var(--vd-titlebar-slot-height, 44px) - 1px) / 2);
+    /* No layer of its own: the menus of the window open out of it, over the app. */
+    z-index: auto; align-self: stretch; height: auto; border: 0; background: none; color: var(--vs-text);
+    font: 400 var(--vs-fs)/20px var(--vd-font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
+    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; letter-spacing: normal; text-transform: none;
+    user-select: none; -webkit-user-select: none;
+}
+.vs-toolbar, .vs-tb { box-sizing: border-box; }
+.vs-toolbar > [data-window-menu-host] { flex: none; display: flex; align-items: center; }
+.vs-toolbar > [data-window-menu-host]:empty { display: none; }
+/* The quiet mark of the app at the left end of the bar. It is no control, so the window can always be moved by it. */
+.vs-tb-sign { display: none; flex: none; order: -1; color: var(--vs-accent-ink); }
+.vs-toolbar[data-place="titlebar"]:not([data-phone]) > .vs-tb-sign { display: grid; margin-right: -6px; }
+/* A dialog, the command search and the drawer make the parts of the header inert; its backdrop does not reach the title bar. */
+.vs-toolbar[data-place="titlebar"] > .vs-tb[inert] { opacity: .4; }
+
+.vs-tb-project { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: -4px; }
+.vs-workspaces { flex: none; display: flex; align-self: stretch; margin-bottom: -1px; margin-left: var(--vs-tabs-push, 0px); }
+.vs-tb-actions { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; min-width: 0; }
 .vs-menu-anchor { position: relative; display: flex; min-width: 0; }
-.vs-app .vs-project-button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: var(--vs-btn-radius); background: none; transition: background-color .12s; }
-.vs-app .vs-project-button:hover { background: var(--vs-hover); }
-.vs-app .vs-project-button[aria-expanded="true"] { background: var(--vs-press); }
+.vs-toolbar .vs-project-button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: var(--vs-btn-radius); background: none; transition: background-color .12s; }
+.vs-toolbar .vs-project-button:hover { background: var(--vs-hover); }
+.vs-toolbar .vs-project-button[aria-expanded="true"] { background: var(--vs-press); }
 .vs-project-poster { flex: none; width: 40px; height: 24px; border-radius: 3px; background: var(--vs-stage); }
 .vs-project-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--vs-fs-lg); font-weight: 600; }
+.vs-toolbar .vs-project-name { max-width: var(--vs-name-w, 180px); }
 .vs-project-button > .vs-icon { color: var(--vs-muted); }
-.vs-app .vs-toolbar :is(.vs-back, .vs-phone-back) { align-items: center; gap: 4px; min-width: 0; height: 36px; padding: 0 10px 0 4px; border-radius: var(--vs-btn-radius); font-size: var(--vs-fs-lg); font-weight: 600; transition: background-color .12s; }
-.vs-app .vs-toolbar :is(.vs-back, .vs-phone-back):hover { background: var(--vs-hover); }
-.vs-app .vs-toolbar .vs-back { display: flex; }
-.vs-app .vs-toolbar .vs-phone-back { display: none; }
+.vs-toolbar.vs-toolbar :is(.vs-back, .vs-phone-back) { align-items: center; gap: 4px; min-width: 0; height: 36px; padding: 0 10px 0 4px; border-radius: var(--vs-btn-radius); font-size: var(--vs-fs-lg); font-weight: 600; transition: background-color .12s; }
+.vs-toolbar.vs-toolbar :is(.vs-back, .vs-phone-back):hover { background: var(--vs-hover); }
+.vs-toolbar.vs-toolbar .vs-back { display: flex; }
+.vs-toolbar.vs-toolbar .vs-phone-back { display: none; }
 .vs-toolbar :is(.vs-back, .vs-phone-back) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.vs-app .vs-save-chip { flex: none; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; }
-.vs-app .vs-save-chip:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
-.vs-app .vs-save-chip:disabled { opacity: 1; }
+.vs-toolbar .vs-save-chip { flex: none; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; }
+.vs-toolbar .vs-save-chip:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
+.vs-toolbar .vs-save-chip:disabled { opacity: 1; }
 .vs-save-dot { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--vs-ok); }
 .vs-save-chip[data-save-state="dirty"] .vs-save-dot { background: var(--vs-warn); }
 .vs-save-chip[data-save-state="saving"] .vs-save-dot { background: none; box-shadow: inset 0 0 0 1.5px var(--vs-muted); }
-.vs-app .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { background: color-mix(in srgb, var(--vs-danger) 14%, transparent); color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
-.vs-app .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]):hover { background: color-mix(in srgb, var(--vs-danger) 22%, transparent); color: var(--vs-text); }
+.vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { background: color-mix(in srgb, var(--vs-danger) 14%, transparent); color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); }
+.vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]):hover { background: color-mix(in srgb, var(--vs-danger) 22%, transparent); color: var(--vs-text); }
 .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) .vs-save-dot { background: var(--vs-danger); }
 
 .vs-plan-tab { display: flex; }
-.vs-app .vs-workspaces button { position: relative; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 16px; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs-lg); font-weight: 600; white-space: nowrap; transition: color .12s; }
-.vs-app .vs-workspaces button:hover, .vs-app .vs-workspaces button[aria-selected="true"] { color: var(--vs-text); }
-.vs-app .vs-workspaces button[aria-selected="true"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; background: var(--vs-accent); }
-.vs-app .vs-workspaces button:focus-visible { --ring: -4px; outline-offset: -4px; }
+.vs-toolbar .vs-workspaces button { position: relative; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 16px; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs-lg); font-weight: 600; white-space: nowrap; transition: color .12s; }
+.vs-toolbar .vs-workspaces button:hover, .vs-toolbar .vs-workspaces button[aria-selected="true"] { color: var(--vs-text); }
+.vs-toolbar .vs-workspaces button[aria-selected="true"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; background: var(--vs-accent); }
+.vs-toolbar .vs-workspaces button:focus-visible { --ring: -4px; outline-offset: -4px; }
 
-.vs-app .vs-toolbar .vs-command { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 32px; padding: 0 7px 0 9px; border-radius: var(--vs-field-radius); background: var(--vs-control); color: color-mix(in srgb, var(--vs-muted) 82%, var(--vs-text)); transition: background-color .12s, color .12s; }
-.vs-app .vs-toolbar .vs-command:is(:hover, [aria-expanded="true"]) { background: var(--vs-on); color: var(--vs-text); }
+.vs-toolbar.vs-toolbar .vs-command { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 32px; padding: 0 7px 0 9px; border-radius: var(--vs-field-radius); background: var(--vs-control); color: color-mix(in srgb, var(--vs-muted) 82%, var(--vs-text)); transition: background-color .12s, color .12s; }
+.vs-toolbar.vs-toolbar .vs-command:is(:hover, [aria-expanded="true"]) { background: var(--vs-on); color: var(--vs-text); }
 .vs-tb-actions > * { flex: none; }
-.vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { flex: 0 1 clamp(196px, calc(196px + (100cqw - 1360px)), 256px); margin: 0 4px 0 12px; }
-.vs-app[data-mode="start"] .vs-menu-anchor:has(> .vs-command) { width: 196px; }
+.vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { width: var(--vs-search-w, 140px); margin: 0 4px 0 12px; }
 .vs-command-word { flex: 1 1 0; width: 0; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.vs-app .vs-toolbar .vs-jobs-button { display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: var(--vs-btn-radius); background: none; box-shadow: none; transition: background-color .12s; }
-.vs-app .vs-toolbar .vs-jobs-button:hover { background: var(--vs-hover); }
-.vs-app .vs-toolbar .vs-jobs-button[aria-expanded="true"] { background: var(--vs-press); }
+.vs-toolbar.vs-toolbar .vs-jobs-button { display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: var(--vs-btn-radius); background: none; box-shadow: none; transition: background-color .12s; }
+.vs-toolbar.vs-toolbar .vs-jobs-button:hover { background: var(--vs-hover); }
+.vs-toolbar.vs-toolbar .vs-jobs-button[aria-expanded="true"] { background: var(--vs-press); }
 .vs-jobs-ring { position: relative; display: grid; place-items: center; width: 24px; height: 24px; font-size: var(--vs-fs-xs); font-weight: 600; line-height: 1; }
 .vs-jobs-ring > span { display: contents; }
 .vs-jobs-ring svg { position: absolute; inset: 0; }
@@ -237,16 +276,80 @@
 .vs-ring-value { stroke: var(--vs-accent); }
 .vs-jobs-button.has-failure .vs-ring-track { stroke: var(--vs-danger); }
 
-.vs-app .vs-toolbar .vs-export-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: 32px; min-height: 0; margin-left: 8px; padding: 0 14px 0 11px; border-radius: var(--vs-btn-radius); box-shadow: none; font-weight: 600; white-space: nowrap; }
+.vs-toolbar.vs-toolbar .vs-export-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: 32px; min-height: 0; margin-left: 8px; padding: 0 14px 0 11px; border-radius: var(--vs-btn-radius); box-shadow: none; font-weight: 600; white-space: nowrap; }
 /* Inside the export workspace the button is a tab that is on: the one primary button there starts the export. */
-.vs-app .vs-toolbar .vs-export-button[aria-pressed="true"] { position: relative; border-color: transparent; background: none; color: var(--vs-text); }
-.vs-app .vs-toolbar .vs-export-button[aria-pressed="true"]::after { content: ""; position: absolute; left: 11px; right: 14px; bottom: -9px; height: 2px; background: var(--vs-accent); }
+.vs-toolbar.vs-toolbar .vs-export-button[aria-pressed="true"] { position: relative; border-color: transparent; background: none; color: var(--vs-text); }
+.vs-toolbar.vs-toolbar .vs-export-button[aria-pressed="true"]::after { content: ""; position: absolute; left: 11px; right: 14px; top: calc(50% + var(--vs-half) - .5px); height: 2px; background: var(--vs-accent); }
 
 /* Sending a finished export by e-mail: there as soon as there is one. The shared sheet lets the row wrap; this one never does. */
-.vs-app .vs-toolbar .vs-tb-actions.vs-tb-actions { flex-wrap: nowrap; }
-.vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { border: 0; border-radius: var(--vs-btn-radius); background: none; box-shadow: none; transition: background-color .12s; }
-.vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button:hover { background: var(--vs-hover); }
-.vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button:disabled:not([aria-busy="true"]) { display: none; }
+.vs-toolbar.vs-toolbar .vs-tb-actions.vs-tb-actions { flex-wrap: nowrap; }
+.vs-toolbar.vs-toolbar .vs-tb-actions .vd-email-export-button { border: 0; border-radius: var(--vs-btn-radius); background: none; box-shadow: none; transition: background-color .12s; }
+.vs-toolbar.vs-toolbar .vs-tb-actions .vd-email-export-button:hover { background: var(--vs-hover); }
+.vs-toolbar.vs-toolbar .vs-tb-actions .vd-email-export-button:disabled:not([aria-busy="true"]) { display: none; }
+
+/* ------------------------------------------------------------------------------------------------ widths of the header */
+/* fit() (video-studio-header.js) writes data-level, every step the header has taken, and data-phone. While it measures
+   (data-measure) every part has its natural width. */
+.vs-toolbar[data-measure] > * { flex: none !important; }
+.vs-toolbar[data-measure] > :is(.vs-tb-actions, .vs-workspaces) { margin-left: 0; }
+.vs-toolbar.vs-toolbar[data-level~="1"] .vs-command-word { display: none; }
+.vs-toolbar.vs-toolbar[data-level~="1"] .vs-menu-anchor:has(> .vs-command) { width: auto; }
+.vs-toolbar.vs-toolbar[data-level~="2"] .vs-save-word { display: none; }
+.vs-toolbar.vs-toolbar[data-level~="2"] .vs-save-chip { justify-content: center; width: 28px; padding: 0; }
+.vs-toolbar.vs-toolbar[data-level~="2"] .vs-menu-anchor:has(> .vs-command) { margin-left: 4px; }
+.vs-toolbar.vs-toolbar[data-level~="2"] .vs-workspaces button { padding: 0 12px; }
+.vs-toolbar.vs-toolbar[data-level~="2"] .vs-workspaces button[aria-selected="true"]::after { left: 12px; right: 12px; }
+/* Level 3: with a task and an export to send the right side needs the room of the key hint. */
+.vs-toolbar.vs-toolbar[data-level~="3"] .vs-menu-anchor:has(> .vs-command) { margin: 0; }
+.vs-toolbar.vs-toolbar[data-level~="3"] .vs-command { justify-content: center; width: 32px; padding: 0; background: none; }
+.vs-toolbar.vs-toolbar[data-level~="3"] .vs-command:is(:hover, [aria-expanded="true"]) { background: var(--vs-hover); }
+.vs-toolbar.vs-toolbar[data-level~="3"] .vs-command kbd { display: none; }
+/* Level 4: the menu words become one button (the title bar slot, desktop-window-titlebar-slot.css). */
+.vs-toolbar.vs-toolbar[data-level~="5"] :is(.vs-workspaces, .vs-export-button) .vs-icon { display: none; }
+.vs-toolbar.vs-toolbar[data-level~="5"] .vs-export-button { padding: 0 14px; }
+.vs-toolbar.vs-toolbar[data-level~="5"] .vs-export-button[aria-pressed="true"]::after { left: 14px; }
+.vs-toolbar.vs-toolbar[data-level~="6"] { gap: 8px; padding: 0 8px; }
+.vs-toolbar.vs-toolbar[data-level~="6"] .vs-workspaces button { padding: 0 8px; }
+.vs-toolbar.vs-toolbar[data-level~="6"] .vs-workspaces button[aria-selected="true"]::after { left: 8px; right: 8px; }
+.vs-toolbar.vs-toolbar[data-level~="6"] .vs-project-poster { display: none; }
+
+/* Without room for its word Export keeps only the icon; the word stays its name. A narrow window gives up its mark too. */
+.vs-toolbar.vs-toolbar[data-level~="7"] .vs-export-button { position: relative; min-width: 36px; padding: 0 9px; }
+.vs-toolbar.vs-toolbar[data-level~="7"] .vs-export-button .vs-icon { display: block; }
+.vs-toolbar.vs-toolbar[data-level~="7"] .vs-export-button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vs-toolbar.vs-toolbar[data-level~="7"] .vs-export-button[aria-pressed="true"]::after { left: 8px; right: 8px; }
+.vs-toolbar.vs-toolbar[data-level~="7"] > .vs-tb-sign { display: none; }
+
+/* A phone upright: no workspaces, search, tasks, e-mail or picture; saving is quiet, only what went wrong shows. These rules
+   stay below the weight of the data-mode rules above: what a workspace hides stays hidden. */
+.vs-toolbar.vs-toolbar[data-phone="portrait"] { gap: 4px; padding: 0 8px 0 4px; }
+.vs-toolbar[data-phone="portrait"] :is(.vs-workspaces, .vs-project-poster),
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-menu-anchor:has(> :is(.vs-command, .vs-jobs-button)),
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-tb-actions .vd-email-export-button { display: none; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-tb-project { gap: 0; margin-left: 0; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
+.vs-toolbar[data-phone="portrait"] .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-back { height: 40px; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"]:not([data-mode="edit"]) .vs-menu-anchor:has(> .vs-project-button),
+.vs-toolbar.vs-toolbar[data-phone="portrait"][data-mode="export"] .vs-export-button { display: none; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-tb-actions { gap: 0; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-icon-button { width: 40px; height: 40px; }
+/* The transparent edges above and below belong to the button. */
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-export-button { height: 42px; margin: 0 0 0 4px; padding: 0 12px; border-block: 3px solid transparent; border-radius: calc(var(--vs-btn-radius) + 3px) / calc(var(--vs-btn-radius) + 3px); background-clip: padding-box; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-save-chip { display: none; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { display: flex; justify-content: center; width: 40px; height: 40px; padding: 0; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-save-word { display: none; }
+.vs-toolbar.vs-toolbar[data-phone="portrait"] .vs-save-dot { width: 10px; height: 10px; border-radius: 5px; }
+.vs-toolbar.vs-toolbar[data-level~="8"] .vs-tb-actions [data-action="redo"] { display: none; }
+/* A phone on its side: the same header with areas for fingers. */
+.vs-toolbar.vs-toolbar[data-phone="landscape"] :is(.vs-icon-button, .vs-command, .vs-jobs-button, .vs-save-chip) { width: 40px; height: 40px; }
+.vs-toolbar.vs-toolbar[data-phone="landscape"] .vs-menu-anchor:has(> .vs-command) { width: auto; margin: 0; }
+.vs-toolbar.vs-toolbar[data-phone="landscape"] .vs-command { justify-content: center; padding: 0; }
+.vs-toolbar.vs-toolbar[data-phone="landscape"] :is(.vs-command-word, .vs-command kbd) { display: none; }
+.vs-toolbar.vs-toolbar[data-phone="landscape"] :is(.vs-project-button, .vs-back) { height: 40px; }
+.vs-toolbar.vs-toolbar.vs-toolbar[data-phone="landscape"] .vs-tb-actions .vd-email-export-button { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 0; }
+.vs-toolbar.vs-toolbar[data-phone="landscape"] .vs-export-button { height: 40px; border-block: 4px solid transparent; background-clip: padding-box; }
+
 /* ------------------------------------------------------------------------------------------------ banner */
 .vs-disabled { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--vs-border); background: color-mix(in srgb, var(--vs-warn) 14%, transparent); }
 .vs-disabled-icon { display: grid; color: var(--vs-warn); }
@@ -323,6 +426,9 @@
 }
 
 /* ------------------------------------------------------------------------------------------------ popovers of the header */
+/* They live in the app, above the header and the panels, and are placed below what opened them (video-studio-header.js). */
+.vs-popovers { display: contents; }
+.vs-app .vs-popovers > .vs-popover { z-index: 21; top: var(--vs-pop-y, 54px); right: auto; left: var(--vs-pop-x, 8px); }
 .vs-app .vs-popover.vs-project-popover { width: 344px; max-width: calc(100cqw - 16px); max-height: calc(100cqh - var(--vs-header-h) - 16px); padding: 8px; }
 .vs-project-popover hr { height: 1px; margin: 8px; border: 0; background: var(--vs-border); }
 .vs-project-now { display: flex; gap: 12px; padding: 8px; }
@@ -451,36 +557,6 @@
 
 /* ------------------------------------------------------------------------------------------------ widths */
 @container vs-app (min-width: 921px) { .vs-app .vs-monitor-tools .vs-drawer-button { display: none; } }
-/* The words go before one of them would be cut. */
-@container vs-app (max-width: 1299px) {
-    .vs-command-word { display: none; }
-    .vs-app .vs-toolbar .vs-menu-anchor:has(> .vs-command) { flex: none; width: auto; }
-}
-@container vs-app (max-width: 1239px) {
-    .vs-save-word { display: none; }
-    .vs-app .vs-save-chip { justify-content: center; width: 28px; padding: 0; }
-    .vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { margin-left: 4px; }
-    .vs-app .vs-workspaces button { padding: 0 12px; }
-    .vs-app .vs-workspaces button[aria-selected="true"]::after { left: 12px; right: 12px; }
-}
-/* With a task and an export to send the right side needs the room of the key hint. */
-@container vs-app (max-width: 1040px) {
-    .vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { margin: 0; }
-    .vs-app .vs-toolbar .vs-command { justify-content: center; width: 32px; padding: 0; background: none; }
-    .vs-app .vs-toolbar .vs-command:hover { background: var(--vs-hover); }
-    .vs-app .vs-toolbar .vs-command kbd { display: none; }
-}
-@container vs-app (max-width: 980px) {
-    .vs-workspaces .vs-icon, .vs-export-button .vs-icon { display: none; }
-    .vs-app .vs-toolbar .vs-export-button { padding: 0 14px; }
-    .vs-app .vs-toolbar .vs-export-button[aria-pressed="true"]::after { left: 14px; }
-}
-/* Below 760 px the tabs move aside, before anything could overlap. */
-@container vs-app (max-width: 840px) {
-    .vs-toolbar { gap: 8px; }
-    .vs-app .vs-workspaces button { padding: 0 8px; }
-    .vs-app .vs-workspaces button[aria-selected="true"]::after { left: 8px; right: 8px; }
-}
 /* Looks and scopes, form and queue step back before the picture does. */
 @container vs-app (max-width: 1199px) {
     .vs-app > * { --vs-scopes-w: 236px; }
@@ -507,5 +583,5 @@
     .vs-modal { width: 100%; border-width: 1px 0 0; border-radius: 14px 14px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .vs-app *, .vs-app *::before, .vs-app *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    :is(.vs-app, .vs-tb) *, :is(.vs-app, .vs-tb) *::before, :is(.vs-app, .vs-tb) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

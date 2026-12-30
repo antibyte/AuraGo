@@ -204,7 +204,7 @@
         return s.jobs.filter(job => !s.jobLocalStops.has(job.id) && !QUIET_KINDS.includes(job.kind) && !(job.kind === 'probe' && job.status === 'succeeded'));
     }
     function installEmailExports(s) {
-        window.AuraDesktopEmail?.attach(s.id, '.vs-tb-actions', () => {
+        window.AuraDesktopEmail?.attach(s.id, () => s.q && s.q('.vs-tb-actions'), () => {
             const jobs=visibleJobs(s).filter(job=>job.status==='succeeded'&&job.artifact?.download_url&&safeSameOrigin(job.artifact.download_url));
             return {key:s.projectEpoch,signal:s.abort.signal,disabled:s.disposed||!jobs.length,subject:s.project?.name,
                 formats:jobs.map(job=>({id:job.id,label:job.kind==='render'?exportName(s,job):String(job.artifact.download_url).split('/').pop()})),
@@ -614,7 +614,7 @@
         const host = s.q('[data-modal-host]');
         closePopovers(s);
         // Closing gives the focus back to the control that opened the dialog.
-        const from = document.activeElement, opener = from !== s.app && s.app.contains(from) && !host.contains(from) ? from : null;
+        const from = document.activeElement, opener = from !== s.app && P.inside(s, from) && !host.contains(from) ? from : null;
         host.innerHTML = `<div class="vs-modal-backdrop">${markup}</div>`;
         host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => {
             host.replaceChildren();

@@ -259,6 +259,7 @@ func TestDesktopVideoStudioCameraImportBrowser(t *testing.T) {
 		"js/desktop/apps/video-studio-palette.js",
 		"js/desktop/apps/video-studio-phone.js",
 		"js/desktop/apps/video-studio-layout.js",
+		"js/desktop/apps/video-studio-header.js",
 		"js/desktop/apps/video-studio.js",
 	}
 	for _, name := range scripts {

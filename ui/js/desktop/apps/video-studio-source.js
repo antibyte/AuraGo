@@ -473,7 +473,7 @@
     // <body>, where the editor ignores every key. The keys go back to the editor, as after a click on the picture.
     function keepKeyFocus(s) {
         const active = document.activeElement;
-        if (active && active.isConnected && !active.disabled && s.host.contains(active)) return;
+        if (active && active.isConnected && !active.disabled && P.inside(s, active)) return;
         if (s.app && s.app.isConnected) s.app.focus({ preventScroll: true });
     }
 
