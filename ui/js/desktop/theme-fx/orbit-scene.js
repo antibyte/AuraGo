@@ -6,7 +6,7 @@
     // dust, a moon, a nebula sky, three star layers, the sun with a lens flare, comets and shooting stars, the Blender
     // models (orbit-models.js), and a post chain (bloom, grade with chromatic aberration, grain, meteors and the scanner
     // pulse, tone mapping). The surface of the giant and the nebula are baked once into textures; frames only sample them.
-    // The quality ladder, the cadence and the pause/dispose rules mirror the Voxel World scene (voxel-scene.js).
+    // The scene has its own quality ladder, cadence and pause/dispose rules.
     //
     // World: the planet sits at the origin with radius R = 100. The camera looks at it from a fixed direction at a
     // distance that is solved from the screen composition (choreo.composition); a lens shift moves the planet to its

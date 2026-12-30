@@ -127,7 +127,7 @@
     .desktop-body[data-scheme="dark"] .vd-start-search:focus-within::before { background: var(--vd-accent); }
     .desktop-body[data-theme] .vd-start-menu .vd-start-search input { padding-inline-start: 39px; }
     .desktop-body[data-theme="fruity"] .vd-start-menu .vd-start-search input { padding-inline-end: 39px; }
-    .desktop-body:is([data-theme="amiga"], [data-theme="voxel_world"]) .vd-start-search::before {
+    .desktop-body[data-theme="amiga"] .vd-start-search::before {
         width: 16px;
         height: 16px;
         mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 0h8v2h2v8h-2v2H2v-2H0V2h2zm0 2v8h8V2zm8 8h3v2h2v2h1v2h-3v-2h-2v-2h-1z'/%3E%3C/svg%3E");
@@ -864,7 +864,7 @@
 /* Soften a partially visible category at either end of the swipe strip.
    The clear area ends inside the strip's padding, before the first chip. */
 @media (max-width: 640px) and (forced-colors: none) {
-    .desktop-body:not([data-start-menu="xp"], [data-high-contrast="true"], [data-theme="amiga"], [data-theme="voxel_world"]) .vd-start-rail {
+    .desktop-body:not([data-start-menu="xp"], [data-high-contrast="true"], [data-theme="amiga"]) .vd-start-rail {
         mask-image: linear-gradient(90deg, transparent, black 10px, black calc(100% - 10px), transparent);
         scroll-padding-inline: 12px;
     }

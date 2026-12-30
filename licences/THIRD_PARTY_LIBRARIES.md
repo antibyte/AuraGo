@@ -561,7 +561,9 @@ Tela, Candy and Fluent (GPL-3.0) and Buuf For Many Desktops (CC BY-NC-SA 2.5,
 noncommercial) are pinned local asset selections. See `THIRD_PARTY_NOTICES.md`,
 `documentation/desktop-icon-themes.md` and the packaged per-file provenance and
 license texts under `ui/img/{tela,candy,fluent,buuf-nestort}/`. Original AuraGo
-supplements are identified separately as MIT.
+supplements are identified separately as MIT. Voxel Harbour (`ui/img/voxel-harbour/`)
+and the Voxel World pictures (`ui/img/themes/voxel-world/`) are original AuraGo
+artwork (MIT) with their sources in `assets/voxel-harbour/`.
 
 ## Optional native application automation
 

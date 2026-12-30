@@ -469,6 +469,11 @@ Motiv. Der vollständige CC-Text liegt zusätzlich in `texts/CC-BY-NC-SA-2.5.txt
 Eigene AuraGo-Ergänzungen sind gesondert als MIT gekennzeichnet. Einzelheiten und
 Quellen: `documentation/desktop-icon-themes.md`.
 
+Das Symbolset Voxel Harbour (`ui/img/voxel-harbour/`) und die Bilder des Designs
+Voxelwelt (`ui/img/themes/voxel-world/`) sind eigene AuraGo-Grafiken unter MIT. Die
+Symbolbögen hat ein Bildmodell nach eigenen Vorgaben erzeugt, die Stadt ist mit
+eigenen Skripten in Blender gebaut. Quellen: `assets/voxel-harbour/`.
+
 ## Native Anwendungen in Agent Workspaces
 
 `vercel-labs/agent-desktop` v1.3.1: Apache-2.0. Die unveränderte CLI und der

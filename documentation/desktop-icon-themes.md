@@ -1,8 +1,8 @@
 # Desktop icons and fonts
 
 Papirus remains the default. Settings → Appearance also offers WhiteSur,
-Windows XP, Tela, Candy, Fluent and Buuf. Tela and Fluent each remember their
-own folder color (`standard` initially). Selecting a complete Desktop design
+Windows XP, Tela, Candy, Fluent, Buuf and Voxel Harbour. Tela and Fluent each
+remember their own folder color (`standard` initially). Selecting a complete Desktop design
 applies that design's icon preset atomically. Individual app overrides persist.
 Registry version 6 adds installed resources with a pre-migration backup.
 
@@ -135,6 +135,13 @@ small Candy and Fluent controls legible on their intended surface.
 All outputs and `.txt` license notices travel through the versioned web resource
 set. The importer only prunes unreferenced generated images inside its four owned
 output directories.
+
+Voxel Harbour, the set of the Voxel World design, is original AuraGo artwork
+(MIT) and not part of this import. Its sheets were generated with an image model
+from the prompts in `assets/voxel-harbour/icons/prompts.json`.
+`py -3 scripts/build-voxel-harbour-icons.py` cuts, scales and combines them into
+`ui/img/voxel-harbour/`, and `--check` verifies the committed output. The script
+needs Pillow, NumPy and SciPy. Workflow: `assets/voxel-harbour/AGENTS.md`.
 
 ## License evidence
 

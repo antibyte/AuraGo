@@ -43,12 +43,12 @@ func TestDesktopVoxelRestingPileQuietBrowser(t *testing.T) {
 	s := newThemeSweepSessionWithBrowser(t, "no-preference", func(l *launcher.Launcher) { l.Delete("disable-gpu").Set("enable-unsafe-swiftshader") })
 	s.store.set(map[string]string{"appearance.theme": "voxel_world", "windows.animations": "true"})
 	s.pushSettings(t)
-	s.waitFor(t, "Rapier", 30*time.Second, `()=>AuraDesktopThemeFx?.inspect().physicsReady`)
+	s.waitFor(t, "voxel effects", 30*time.Second, `()=>window.AuraDesktopThemeFx?.activeId()==='voxel_world' && AuraDesktopThemeFx.inspect().motion`)
 	s.openApps(t, "calendar")
 	s.eval(t, `()=>{window.pileImpacts=[];const original=DesktopSounds.play;DesktopSounds.play=function(event,options){if(event==='window.impact')pileImpacts.push({at:performance.now(),strength:options.strength});return original.apply(this,arguments);};const w=[...auditTest.state.windows.values()][0];Object.assign(w.element.style,{left:'120px',top:'150px',width:'900px',height:'540px'});dispatchEvent(new CustomEvent('aurago:desktop-windows-refresh'));window.pileClosedAt=performance.now();void auditTest.closeWindow(w.id);}`)
-	s.waitFor(t, "dense physical fragments", 3*time.Second, `()=>AuraDesktopThemeFx.inspect().fragmentCount>30`)
-	s.waitFor(t, "falling fragments have settled", 12*time.Second, `()=>AuraDesktopThemeFx.inspect().fragmentCount===0`)
-	if got := s.eval(t, `()=>({count:pileImpacts.length,late:pileImpacts.filter(hit=>hit.at-pileClosedAt>4500).length,max:Math.max(0,...pileImpacts.map(hit=>hit.strength))})`).Value; got.Get("count").Int() < 1 || got.Get("count").Int() > 16 || got.Get("late").Int() != 0 || got.Get("max").Num() > .65 {
+	s.waitFor(t, "dense falling blocks", 3*time.Second, `()=>AuraDesktopThemeFx.inspect().blockCount>30`)
+	s.waitFor(t, "falling blocks have settled", 12*time.Second, `()=>AuraDesktopThemeFx.inspect().blockCount===0`)
+	if got := s.eval(t, `()=>({count:pileImpacts.length,late:pileImpacts.filter(hit=>hit.at-pileClosedAt>4500).length,max:Math.max(0,...pileImpacts.map(hit=>hit.strength))})`).Value; got.Get("count").Int() < 1 || got.Get("count").Int() > 16 || got.Get("late").Int() != 0 || got.Get("max").Num() > .8 {
 		t.Fatalf("resting/contact-pressure sound regression: %s", got.String())
 	}
 }

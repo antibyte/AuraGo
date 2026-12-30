@@ -1,0 +1,148 @@
+{
+ "head": "A sprite sheet of exactly nine separate app icons in a strictly regular grid of three columns by three rows, square picture. Style: exactly the exquisite little voxel sculptures used as desktop icons in the attached reference picture (use it for style, material, colours and lighting only, do not copy its layout): built from hundreds of SMALL fine voxel cubes, MagicaVoxel look, path traced, soft warm light from the upper left, gentle ambient occlusion, tiny bevelled edges that catch the light, crisp silhouette. Shared palette: ivory and honey limestone, brushed brass, deep petrol teal, walnut, with sparing coral, turquoise and amber glow. Each object is seen from the front with a slight three-quarter view from above, is centred in its cell, fills about 78 percent of its cell and never touches or overlaps a neighbour or the picture edge. All nine have the same scale of voxels and the same light. Genuinely transparent alpha background (a real alpha channel, no painted checkerboard, no backdrop, no floor plane, no cast shadow on the ground, no glow halo around the objects). No text, no letters, no digits, no labels, no grid lines, no frames around the cells.\nThe nine objects in reading order (left to right, top row first):",
+ "sheets": {
+  "i01": [
+   "a closed document folder made of warm honey-gold limestone voxels with a tab at the upper left, a slim brass edge line and a completely plain empty front",
+   "the same honey-gold folder opened, ivory parchment sheets standing inside",
+   "the same honey-gold folder with a round deep-teal enamel badge at the lower right carrying a brass plus sign",
+   "one upright ivory parchment document page, seen frontally, with a folded upper right corner, a slim brass edge and a completely empty face",
+   "a small stack of ivory parchment sheets tied with a deep-teal ribbon and a brass seal",
+   "a closed wooden cargo crate with brass corner fittings and a teal stripe",
+   "a rolled canvas bundle held together by a big brass zipper",
+   "a wrapped cardboard parcel tied with a teal cord and bow",
+   "a strong round brass safe door set in a limestone block with a circular arrow around its handle"
+  ],
+  "i02": [
+   "an empty open bronze-and-teal waste bin without a lid",
+   "the same bronze-and-teal waste bin filled to the brim with crumpled parchment",
+   "a small cream villa with a teal dome, a glowing doorway and one cypress on a limestone base",
+   "a brass-framed desktop monitor on a limestone foot whose screen shows a tiny turquoise lagoon with a lighthouse",
+   "a brass-framed wall instrument with a dark teal screen and a glowing heartbeat line",
+   "a tall teal server cabinet with brass rails and small glowing amber lights on a limestone base",
+   "three stacked round teal drums with brass rings",
+   "three small limestone towers linked by glowing brass cables",
+   "one fluffy white voxel cloud with a warm golden underside"
+  ],
+  "i03": [
+   "a dark teal slate tablet in a brass frame showing a glowing amber prompt arrow and a cursor block",
+   "an old green-glowing CRT terminal with a brass case and a small keyboard",
+   "two overlapping dark slate tablets in brass frames with a rope mooring knot between them",
+   "two big brass angle brackets with a teal slash between them standing on a limestone base",
+   "an open teal toolbox with brass angle brackets and glowing blueprints sticking out",
+   "a ship captain speaking trumpet of brass in front of a dark slate with a glowing prompt",
+   "a mounted brass compass rose with a teal needle over a small globe",
+   "an antique globe with turquoise seas and cream continents in a brass armillary ring stand",
+   "one big ornate brass key with a teal gem in its bow"
+  ],
+  "i04": [
+   "two interlocking brass gears, one large and one small, with teal hubs",
+   "a crossed hammer and wrench with wooden and teal handles",
+   "a brass magnifying glass with a teal handle over a limestone chip",
+   "a red-and-ivory life ring with a brass rope",
+   "a brass ship bell on a small limestone stand",
+   "one chunky golden five-pointed star",
+   "one glossy coral-red heart with a brass rim",
+   "a brass tray with nine small colourful voxel gems in a three by three pattern",
+   "a small ivory-and-teal rocket with a brass nose standing on a round stone launch pad"
+  ],
+  "i05": [
+   "a tiny market stall with a teal-and-ivory striped awning and glowing goods",
+   "an ivory calculator with a dark teal display and brass-edged keys",
+   "an ivory desk calendar with a teal header, brass rings and one coral day marked, no digits",
+   "two overlapping speech bubbles, one teal enamel and one ivory, with brass dots",
+   "a friendly small ivory robot with teal glowing eyes and a brass antenna, a speech bubble beside its head",
+   "an ivory envelope with a teal wax seal",
+   "an antique brass-and-teal telephone with its handset on the cradle",
+   "two small round-headed figurines side by side, one in a teal cloak and one in a coral cloak",
+   "an index card box of wood with ivory cards and small portrait silhouettes"
+  ],
+  "i06": [
+   "an open leather journal with a white quill and an ink bottle",
+   "a closed treasure chest in teal with brass bands and a ship wheel lock",
+   "one thick closed teal book with brass corners and a coral ribbon",
+   "a small wooden bookshelf filled with teal, coral and cream books",
+   "a folded newspaper with an engraved harbour picture and grey text lines, no readable letters",
+   "a brass-and-teal typewriter with an ivory sheet",
+   "a sheet of parchment with a big golden pencil lying across it",
+   "a wooden clipboard with a brass clip and an ivory sheet",
+   "an ivory tablet with a green enamel table grid and a brass frame"
+  ],
+  "i07": [
+   "a brass picture frame showing a tiny voxel landscape with sun, hill and sea",
+   "three overlapping framed pictures of blossoms, a dome and a ship",
+   "a vintage teal camera with brass lens rings and a deep blue glass lens",
+   "a wooden painter palette with colourful cube-shaped paint blobs and a brush",
+   "a film reel of dark metal with a strip of film running out",
+   "a film clapperboard in teal and ivory with a small brass projector light behind it",
+   "a retro television with a wooden case, two antennas and a glowing turquoise screen",
+   "a golden lyre on a small laurel wreath",
+   "a gramophone with a big brass horn and a teal record"
+  ],
+  "i08": [
+   "an antique wooden table radio with a glowing amber dial and brass knobs",
+   "a brass studio microphone with a glowing teal on-air lamp",
+   "a pair of teal-and-brass headphones with a sound wave of glowing bars between the cups",
+   "a small antenna mast on a rock with a glowing waterfall spectrum panel at its foot",
+   "a deep blue enamel shield with an ivory angular radio rune made of crossing lines",
+   "a brass infinity loop carrying a glowing teal bead",
+   "a hexagonal net of brass rods with glowing teal knots",
+   "a golden sun half behind a white voxel cloud with three turquoise raindrops",
+   "an unrolled treasure map with a coral route line and a brass compass on it"
+  ],
+  "i09": [
+   "an ivory slab with four rising bars in teal, brass and coral",
+   "three enamel tiles in teal, coral and gold linked by brass pipes",
+   "a brass crane hook lowering a teal puzzle block onto a second block",
+   "a coral-red signal box with three plugs and curved cables",
+   "a row of coral-pink round beads linked by a brass branch",
+   "a small blue cargo ship stacked with colourful containers",
+   "a brass log-book scroll running over a glowing green lamp",
+   "a shelf rack with four retro game cartridges in teal, coral, gold and grey",
+   "a glowing teal human figure inside brass radio wave rings"
+  ],
+  "i10": [
+   "three floating stacked layers of different colours forming a small island",
+   "a walnut switchboard panel with silver levers and amber lamps",
+   "an ivory-and-red internet router with small glowing lamps and two brass antennas",
+   "a potted olive tree in a teal ceramic pot",
+   "a small yellow circuit board with a glowing turquoise touch display",
+   "a brass observatory telescope pointing up beside a small orbiting satellite",
+   "a drafting compass and set square on a teal blueprint with circuit lines",
+   "a teal wireframe gear on a limestone block with brass calipers",
+   "a yellow cube with a perfectly round hole bored through it and a cylinder beside it"
+  ],
+  "i11": [
+   "one big ivory cube with teal inlays and brass edges, seen from a corner",
+   "a brass-and-ivory printer with a page coming out at the front",
+   "a rusty iron gauntlet holding a glowing orange rune stone",
+   "a small ivory-and-coral space fighter with blue engine flames",
+   "an ivory chess knight and a teal pawn on a piece of a chess board",
+   "a teal enamel game controller with brass sticks and coral buttons",
+   "an open metal tin with green olives and a teal label",
+   "a round ivory window porthole with a glowing speech bubble inside",
+   "a brass seismograph drum with a coral line"
+  ],
+  "i12": [
+   "a teal enamel arrow pointing down into an open wooden crate",
+   "a teal enamel arrow pointing up out of an open wooden crate",
+   "a teal floppy disk with a brass shutter and an ivory label",
+   "a pair of brass scissors with teal handles",
+   "an ivory panel with three brass sliders at different heights in teal grooves",
+   "an open almond-shaped eye with a turquoise iris in a brass frame",
+   "a coral-red octagonal enamel sign with an empty face and a brass rim",
+   "two brass arrows forming a circle around a teal stone",
+   "a brass ship steering wheel with eight spokes and a teal hub, seen exactly from the front"
+  ],
+  "i13": [
+   "a deep blue enamel shield with a brass rim carrying one ivory rune: a single vertical stroke with two small triangles on its right side, one above the other, and two short diagonal strokes on its left side",
+   "a rusty iron gauntlet holding a glowing orange lava stone, the stone is plain and carries no sign or rune at all",
+   "an antique brass street lantern with warm glowing glass on a short carved limestone post, green ivy growing around the foot of the post and trailing far out to the right",
+   "a wide horizontal garland of green ivy with small leaves and three tiny pink blossoms, hanging down in soft uneven curves, much wider than high",
+   "a round deep-teal enamel medallion with a thick stepped brass rim and a brass ship steering wheel with eight spokes in its centre, seen exactly from the front without any perspective, perfectly circular",
+   "a small brass bell with a teal handle",
+   "a closed document folder made of deep-teal voxels with a tab at the upper left, a slim brass edge line and a completely plain empty front, the same shape as an ordinary computer folder icon",
+   "a low wide tuft of moss with a few grass blades and two tiny white flowers, much wider than high",
+   "a blossoming cherry twig with pink petals growing diagonally"
+  ]
+ }
+}

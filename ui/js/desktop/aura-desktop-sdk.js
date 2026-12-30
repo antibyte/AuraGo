@@ -6,7 +6,7 @@
 // Shared by the shell and the generated SDK bundle; manifests own semantic mappings.
 (function () {
     'use strict';
-    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort'];
+    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour'];
     function normalize(name) { return String(name || '').trim().toLowerCase().replace(/[^a-z0-9:_-]+/g, '_'); }
     function path(manifests, settings, scheme, name, usage) {
         let key = normalize(name), theme = settings['appearance.icon_theme'] || 'papirus';
@@ -33,7 +33,7 @@
         for (const candidate of candidates) {
             const value = icons[candidate];
             // Manifest paths are local assets; never turn a malformed entry into a request.
-            if (typeof value === 'string' && /^img\/[a-z0-9_/-]+\.(svg|png)$/.test(value) && !value.includes('..')) return '/' + value;
+            if (typeof value === 'string' && /^img\/[a-z0-9_/-]+\.(svg|png|webp)$/.test(value) && !value.includes('..')) return '/' + value;
         }
         return '';
     }

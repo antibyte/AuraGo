@@ -45,7 +45,7 @@ func TestDesktopAdditionalIconSettingsPersistAndRejectInvalidWrites(t *testing.T
 	if boot.Settings["appearance.accent"] != "theme" {
 		t.Fatal("failed atomic settings write changed another setting")
 	}
-	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort"} {
+	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
 		got, err := NormalizeDesktopIconName(theme+":folder", "test")
 		if err != nil || got != "folder" {
 			t.Fatalf("prefix %s: %q, %v", theme, got, err)

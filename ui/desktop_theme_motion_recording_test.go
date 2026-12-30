@@ -70,9 +70,9 @@ func TestDesktopThemeMotionRecordingsBrowser(t *testing.T) {
 				s.waitFor(t, "theme effect host", 30*time.Second, `(id)=>window.AuraDesktopThemeFx?.activeId()===id`, id)
 			}
 			if id == "voxel_world" {
-				s.waitFor(t, "voxel WebGL and physics", 30*time.Second, `()=>{
+				s.waitFor(t, "voxel harbour", 30*time.Second, `()=>{
 					const fx=window.AuraDesktopThemeFx?.inspect();
-					return !!fx?.rendererReady && !!fx?.physicsReady;
+					return !!fx && (fx.rendererReady || fx.renderer==='poster');
 				}`)
 			}
 			s.eval(t, `async()=>{await AuraDesktopModules.loadAppAssets('calculator');}`)

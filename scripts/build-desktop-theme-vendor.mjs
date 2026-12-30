@@ -8,7 +8,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceDir = path.join(root, 'ui/js/desktop/theme-fx');
 const outDir = path.join(root, 'ui/js/vendor/desktop-themes');
 const bundles = [
-    { entry: 'voxel-runtime-entry.js', out: 'voxel-runtime.js', label: 'voxel' },
     { entry: 'orbit-runtime-entry.js', out: 'orbit-runtime.js', label: 'orbit' }
 ].map(bundle => ({
     ...bundle,
@@ -22,8 +21,7 @@ const requireFromDependencies = createRequire(path.join(dependencyRoot, 'package
 const { build } = requireFromDependencies('esbuild');
 
 const packages = [
-    { name: 'Three.js', version: '0.188.0', license: 'MIT', path: 'three/LICENSE' },
-    { name: 'Rapier3D Compat', version: '0.21.0', license: 'Apache-2.0', path: '@dimforge/rapier3d-compat/LICENSE' }
+    { name: 'Three.js', version: '0.188.0', license: 'MIT', path: 'three/LICENSE' }
 ];
 
 const licenseSections = [];
@@ -32,7 +30,7 @@ for (const pkg of packages) {
     const licenseText = (await readFile(licensePath, 'utf8')).trim();
     licenseSections.push(`${pkg.name} ${pkg.version} (${pkg.license})\n${licenseText}`);
 }
-const licenses = `Third-party licenses bundled with AuraGo Desktop theme effects (Voxel World, Orbit).\n\n${licenseSections.join('\n\n---\n\n')}\n`;
+const licenses = `Third-party licenses bundled with AuraGo Desktop theme effects (Orbit).\n\n${licenseSections.join('\n\n---\n\n')}\n`;
 
 async function buildBundle(bundle) {
     const result = await build({

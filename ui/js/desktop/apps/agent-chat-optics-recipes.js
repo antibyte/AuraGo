@@ -91,7 +91,7 @@
         },
         voxel_world: {
             optics: 'facet',
-            palette: { primary: '#1b2a1a', secondary: '#7cb342', accent: '#f0f4c3' },
+            palette: { primary: '#0d2f33', secondary: '#2e9c97', accent: '#f3d79a' },
             intensity: 0.58,
             speed: 0.5,
             blend: 'screen'

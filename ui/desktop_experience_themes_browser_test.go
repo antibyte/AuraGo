@@ -93,7 +93,7 @@ func TestDesktopExperienceThemeAtomicSelectionBrowser(t *testing.T) {
 	s.waitFor(t, "customized preset after reload", 10*time.Second, `()=>document.body.dataset.theme==='windows_xp' && auditTest.settingValue('appearance.wallpaper')==='forest' && auditTest.settingValue('appearance.wallpaper_by_space')==='{"2":"midnight"}' && auditTest.settingValue('sound.theme')==='wood' && document.body.dataset.cursorTheme!=='windows_xp'`)
 }
 
-// Real WebGL rendering and Rapier loading are checked separately from the CPU-only theme sweep.
+// Real WebGL rendering is checked separately from the CPU-only theme sweep.
 func TestDesktopExperienceMaterialsBrowser(t *testing.T) {
 	s := newThemeSweepSessionWithBrowser(t, "no-preference", func(l *launcher.Launcher) { l.Delete("disable-gpu").Set("enable-unsafe-swiftshader") })
 	s.page.MustSetViewport(1920, 1080, 1, false)
@@ -127,15 +127,11 @@ func TestDesktopExperienceMaterialsBrowser(t *testing.T) {
 				t.Log("slime renderer:", s.eval(t, `()=>{const f=AuraDesktopThemeFx.inspect();return f.renderer+' backdrop='+f.backdrop+' compileMs='+f.compileMs;}`).Value.String())
 			}
 			if id == "voxel_world" {
-				s.waitFor(t, "real WebGL and Rapier", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.rendererReady && f.physicsReady;}`)
-				t.Log("real rendering:", s.eval(t, `()=>AuraDesktopThemeFx.inspect()`).Value.String())
-				// The diorama behind the shell is a second WebGL context; on software WebGL it keeps to the
-				// poster wallpaper on purpose and only reports that.
-				s.waitFor(t, "diorama scene", 30*time.Second, `()=>{const s=AuraDesktopThemeFx.inspect().scene;return !!s && ((s.ready && s.frames>0) || s.backend==='software');}`)
-				if s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.backend`).Value.Str() == "software" {
-					t.Logf("diorama scene stays on the poster wallpaper (software WebGL): %s", s.eval(t, `()=>JSON.stringify(AuraDesktopThemeFx.inspect().scene)`).Value.Str())
-				} else if got := s.eval(t, `()=>({voxels:AuraDesktopThemeFx.inspect().backdropVoxelCount,hosts:document.querySelectorAll('.vd-fx-voxel-scene').length})`).Value; got.Get("voxels").Int() <= 10000 || got.Get("hosts").Int() != 1 {
-					t.Fatalf("diorama scene voxels or host wrong: %s", got.String())
+				// Software WebGL keeps the poster wallpaper on purpose; everything else draws the live harbour.
+				s.waitFor(t, "harbour scene", 60*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return (f.rendererReady && f.scene.frames>0) || (f.renderer==='poster' && f.software);}`)
+				t.Log("harbour:", s.eval(t, `()=>JSON.stringify(AuraDesktopThemeFx.inspect())`).Value.Str())
+				if got := s.eval(t, `()=>{const f=AuraDesktopThemeFx.inspect();return document.querySelectorAll('.vd-fx-voxel-scene').length===(f.software?0:1);}`).Value.Bool(); !got {
+					t.Fatal("the harbour must have exactly one host behind the shell, and none on software WebGL")
 				}
 			}
 			s.settle(t)
@@ -150,19 +146,15 @@ func TestDesktopExperienceMaterialsBrowser(t *testing.T) {
 // Compare the actual composited pixels with the effect layer hidden: the front
 // frame must cross a lower window, while its contents must remain unobscured.
 func TestDesktopExperienceEffectOcclusionBrowser(t *testing.T) {
-	for _, id := range []string{"electronic_dreams", "green_slime", "voxel_world"} {
-		t.Run(id, func(t *testing.T) { checkDesktopThemeOcclusion(t, id, false) })
+	for _, id := range []string{"electronic_dreams", "green_slime"} {
+		t.Run(id, func(t *testing.T) { checkDesktopThemeOcclusion(t, id) })
 	}
-	t.Run("voxel_without_webgl", func(t *testing.T) { checkDesktopThemeOcclusion(t, "voxel_world", true) })
 }
 
-func checkDesktopThemeOcclusion(t *testing.T, id string, fallback bool) {
+func checkDesktopThemeOcclusion(t *testing.T, id string) {
 	t.Helper()
 	s := newThemeSweepSessionWithBrowser(t, "reduce", func(l *launcher.Launcher) { l.Delete("disable-gpu").Set("enable-unsafe-swiftshader") })
 	s.page.MustSetViewport(1920, 1080, 1, false)
-	if fallback {
-		s.eval(t, `()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};}`)
-	}
 	s.store.set(map[string]string{"appearance.theme": id, "appearance.wallpaper": id, "windows.animations": "false"})
 	s.pushSettings(t)
 	s.openApps(t, "files", "calculator")
@@ -171,9 +163,6 @@ func checkDesktopThemeOcclusion(t *testing.T, id string, fallback bool) {
 	s.eval(t, `()=>{for(const [name,top] of [['vd-widget',320],['vd-icon',460]]){const el=document.createElement('div');el.className=name;el.style.cssText='position:fixed;left:560px;top:'+top+'px;width:160px;height:120px;background:#604c80;z-index:10;';document.body.appendChild(el);}}`)
 	s.eval(t, `()=>{for(const w of auditTest.state.windows.values()){Object.assign(w.element.style,w.appId==='files'?{left:'140px',top:'120px',width:'700px',height:'560px'}:{left:'620px',top:'300px',width:'380px',height:'480px'});}dispatchEvent(new CustomEvent('aurago:desktop-windows-refresh'));}`)
 	s.waitFor(t, "two rendered windows", 30*time.Second, `(id)=>{const f=window.AuraDesktopThemeFx?.inspect();return f?.activeId===id && (f.ready || f.renderer==='fallback') && f.windowCount===2;}`, id)
-	if id == "voxel_world" {
-		s.waitFor(t, "selected voxel renderer", 30*time.Second, `(fallback)=>{const f=AuraDesktopThemeFx.inspect();return fallback?f.renderer==='fallback':f.rendererReady && f.windowOccluderCount===2;}`, fallback)
-	}
 	s.settle(t)
 	var contentBounds []int
 	s.evalInto(t, &contentBounds, `()=>{
@@ -213,11 +202,7 @@ func checkDesktopThemeOcclusion(t *testing.T, id string, fallback bool) {
 		return img
 	}
 	visible := capture()
-	name := id + "-overlap.png"
-	if fallback {
-		name = id + "-fallback-overlap.png"
-	}
-	s.screenshot(t, filepath.Join("..", "reports", "desktop-experience-themes", name))
+	s.screenshot(t, filepath.Join("..", "reports", "desktop-experience-themes", id+"-overlap.png"))
 	s.eval(t, `()=>{document.querySelector('.vd-theme-fx-layer').style.visibility='hidden';}`)
 	s.settle(t)
 	hidden := capture()
@@ -258,11 +243,14 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 	// Exercise context creation failure even on machines where software WebGL is available.
 	s.eval(t, `()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};}`)
 	for _, id := range []string{"electronic_dreams", "green_slime", "voxel_world"} {
-		s.store.set(map[string]string{"appearance.theme": id, "windows.animations": "true"})
+		s.store.set(map[string]string{"appearance.theme": id, "appearance.wallpaper": id, "windows.animations": "true"})
 		s.pushSettings(t)
 		s.waitFor(t, "static materials", 30*time.Second, `(id)=>window.AuraDesktopThemeFx?.activeId()===id`, id)
 		if id == "voxel_world" {
-			s.waitFor(t, "no-WebGL fallback", 30*time.Second, `()=>AuraDesktopThemeFx.inspect().renderer==='fallback'`)
+			// The poster, the moulding of the windows and the shelf are plain CSS: the theme is complete without WebGL.
+			s.waitFor(t, "poster wallpaper without WebGL", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),win=document.querySelector('.vd-window');
+				return f.renderer==='poster' && !document.querySelector('.vd-fx-voxel-scene') && getComputedStyle(win,'::after').borderImageSource.includes('/voxel-world/ui/frame') &&
+					[document.body,...document.body.querySelectorAll('*')].some(el=>getComputedStyle(el).backgroundImage.includes('wallpapers/themes/voxel_world'));}`)
 		}
 		s.settle(t)
 		// Initial wallpaper, mask and resize updates can each request a static frame.
@@ -288,28 +276,33 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 	}
 }
 
-// With reduced motion the diorama draws once and again only on demand: no animation loop of its own.
+// With reduced motion the harbour draws once and again only on demand: no animation loop of its own. The hook draws the
+// still on software WebGL as well, so the shaders are compiled on machines without a graphics card.
 func TestDesktopExperienceVoxelSceneStaticBrowser(t *testing.T) {
 	s := newThemeSweepSessionWithBrowser(t, "reduce", func(l *launcher.Launcher) { l.Delete("disable-gpu").Set("enable-unsafe-swiftshader") })
-	s.page.MustSetViewport(1920, 1080, 1, false)
+	s.page.MustSetViewport(1280, 720, 1, false)
+	s.eval(t, `()=>{window.__auraVoxelSoftwareGL=true;}`)
 	s.store.set(map[string]string{"appearance.theme": "voxel_world", "appearance.wallpaper": "voxel_world", "windows.animations": "true"})
 	s.pushSettings(t)
-	s.waitFor(t, "static diorama", 60*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),s=f.scene;return f.activeId==='voxel_world' && !f.motion && !!s && ((s.ready && s.frames>0) || s.backend==='software');}`)
-	if backend := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.backend`).Value.Str(); backend == "software" {
-		t.Skip("software WebGL: the diorama stays on the poster wallpaper")
+	s.waitFor(t, "still harbour", 90*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.activeId==='voxel_world' && !f.motion && (f.renderer==='poster' || (f.scene?.ready && f.scene.frames>0));}`)
+	if s.eval(t, `()=>AuraDesktopThemeFx.inspect().renderer`).Value.Str() == "poster" {
+		t.Skip("this browser offers no WebGL2")
 	}
+	s.settle(t)
 	if got := s.eval(t, `async()=>{const before=AuraDesktopThemeFx.inspect().scene.frames;await new Promise(r=>setTimeout(r,600));return AuraDesktopThemeFx.inspect().scene.frames-before;}`).Value.Int(); got != 0 {
-		t.Fatalf("the static diorama rendered %d frames in 600 ms", got)
+		t.Fatalf("the still harbour rendered %d frames in 600 ms", got)
 	}
-	// An explicit change (here the hour) re-renders once.
-	before := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
-	if got := s.eval(t, `()=>AuraDesktopThemeFx.command('voxel.time',{hour:20.5}).phase`).Value.Str(); got != "dusk" {
-		t.Fatalf("hour 20.5 should be dusk, got %q", got)
+	// An explicit change (here the hour) draws one picture and lights the lanterns of the taskbar.
+	before := s.eval(t, `()=>{window.duskAt=hour=>{AuraDesktopThemeFx.command('voxel.time',{hour});return Number(getComputedStyle(document.body).getPropertyValue('--vd-theme-voxel-dusk'));};return AuraDesktopThemeFx.inspect().scene.frames;}`).Value.Int()
+	if noon := s.eval(t, `()=>duskAt(12)`).Value.Num(); noon != 0 {
+		t.Fatalf("the lanterns shine at noon: %v", noon)
 	}
-	if after := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int(); after != before+1 {
-		t.Fatalf("setting the hour should draw one frame: %d -> %d", before, after)
+	s.waitFor(t, "one picture for the new hour", 30*time.Second, `n=>AuraDesktopThemeFx.inspect().scene.frames===n+1`, before)
+	if night := s.eval(t, `()=>duskAt(23)`).Value.Num(); night != 1 {
+		t.Fatalf("the lanterns are not fully lit at night: %v", night)
 	}
-	if got := s.eval(t, `()=>fixtureErrors`).Value.String(); got != "[]" {
+	s.waitFor(t, "one picture for the night", 30*time.Second, `n=>AuraDesktopThemeFx.inspect().scene.frames===n+2`, before)
+	if got := s.eval(t, `()=>JSON.stringify([fixtureErrors,AuraDesktopThemeFx.inspect().error])`).Value.Str(); got != `[[],""]` {
 		t.Fatal(got)
 	}
 }
@@ -349,51 +342,42 @@ func TestDesktopExperienceWindowOperationsBrowser(t *testing.T) {
 	}
 }
 
-func TestDesktopExperienceVoxelPhysicsBrowser(t *testing.T) {
+// Windows are assembled from blocks and crumble onto the taskbar; the loop of the block canvas ends with the last block.
+func TestDesktopExperienceVoxelBlocksBrowser(t *testing.T) {
 	s := newThemeSweepSessionWithBrowser(t, "no-preference", func(l *launcher.Launcher) { l.Delete("disable-gpu").Set("enable-unsafe-swiftshader") })
 	s.page.MustSetViewport(1920, 1080, 1, false)
-	s.store.set(map[string]string{"appearance.theme": "voxel_world", "appearance.wallpaper": "voxel_world", "windows.animations": "true"})
+	s.store.set(map[string]string{"appearance.theme": "voxel_world", "appearance.wallpaper": "midnight", "windows.animations": "true"})
 	s.pushSettings(t)
-	s.waitFor(t, "Rapier and Three", 30*time.Second, `()=>window.AuraDesktopThemeFx?.inspect().physicsReady`)
-	s.openApps(t, "settings", "files", "editor", "terminal", "system-info", "calculator")
-	s.eval(t, `()=>{let i=0;for(const w of auditTest.state.windows.values()){Object.assign(w.element.style,{left:(80+i*220)+'px',top:(80+i*45)+'px',width:w.appId==='calculator'?'380px':'520px',height:'650px'});i++;}dispatchEvent(new CustomEvent('aurago:desktop-windows-refresh'));window.breakWindow=[...auditTest.state.windows.values()].find(w=>w.appId==='calculator');}`)
-	s.waitFor(t, "six geometric frames", 5*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.windowCount===6 && f.frameVoxelCount>400;}`)
-	s.eval(t, `()=>{window.closeGeometry=AuraDesktopWindowEffects.snapshot().find(w=>w.id===breakWindow.id).rect;void auditTest.closeWindow(breakWindow.id);}`)
-	s.waitFor(t, "actual cube destruction", 3*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.fragmentCount>20 && f.fragmentCount<=256 && f.fragmentSamples.length>0;}`)
-	s.eval(t, `()=>{window.firstFragment=AuraDesktopThemeFx.inspect().fragmentSamples[0];}`)
-	s.waitFor(t, "integrated motion and rotation", 5*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),p=f.fragmentSamples[0];return f.physicsSteps>10 && p && p.age>firstFragment.age && Math.abs(p.y-firstFragment.y)>.05 && JSON.stringify(p.rotation)!==JSON.stringify(firstFragment.rotation);}`)
-	s.screenshot(t, filepath.Join("..", "reports", "desktop-experience-themes", "voxel-fracture.png"))
-	s.waitFor(t, "Rapier contact-force events", 7*time.Second, `()=>AuraDesktopThemeFx.inspect().physicsCollisionCount>0`)
-	t.Log("six-window physics:", s.eval(t, `()=>AuraDesktopThemeFx.inspect()`).Value.String())
-	s.waitFor(t, "bounded fragment retirement", 12*time.Second, `()=>AuraDesktopThemeFx.inspect().fragmentCount===0 && !AuraDesktopThemeFx.inspect().rafPending`)
-	// A window that leaves the snapshot while it assembles (space switch, minimise) and a drag whose end never arrives must not keep
-	// the overlay loop alive: the orphaned assembly is reaped on the next frame, a held drag damage is repaired 3 s after the last drag.
-	if !s.eval(t, `()=>{dispatchEvent(new CustomEvent('aurago:desktop-window',{detail:{id:'orphan-assembly',phase:'open',visible:true,minimized:false,rect:{x:300,y:300,width:200,height:150}}}));return AuraDesktopThemeFx.inspect().rafPending;}`).Value.Bool() {
-		t.Fatal("the overlay loop did not start for the opened window")
+	s.waitFor(t, "theme without its wallpaper", 30*time.Second, `()=>{const f=window.AuraDesktopThemeFx?.inspect();return f?.activeId==='voxel_world' && f.motion && f.renderer==='none' && !document.querySelector('.vd-fx-voxel-scene');}`)
+	s.openApps(t, "calculator")
+	s.waitFor(t, "window assembled from blocks", 5*time.Second, `()=>AuraDesktopThemeFx.inspect().blocksSpawned>60`)
+	idle := func(what string) {
+		t.Helper()
+		s.waitFor(t, what, 15*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.blockCount===0 && !f.rafPending;}`)
 	}
-	s.waitFor(t, "orphaned assembly reaped", 2*time.Second, `()=>!AuraDesktopThemeFx.inspect().rafPending`)
+	idle("assembly to end")
+	s.eval(t, `()=>{const w=[...auditTest.state.windows.values()].find(w=>w.appId==='calculator');Object.assign(w.element.style,{left:'620px',top:'300px',width:'420px',height:'480px'});dispatchEvent(new CustomEvent('aurago:desktop-windows-refresh'));void auditTest.closeWindow(w.id);}`)
+	s.waitFor(t, "crumbling window", 5*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.blockCount>20 && f.blockCount<=f.maxBlocks && f.blockSamples.length>0;}`)
+	s.waitFor(t, "blocks landing on the taskbar", 10*time.Second, `()=>AuraDesktopThemeFx.inspect().blocksLanded>0`)
+	idle("blocks to retire")
 	// A touch on the bare desktop bursts only as a tap (released within 500 ms and 8 px, not cancelled); a pan that starts on it does not.
-	touch := s.eval(t, `()=>{const el=document.elementFromPoint(400,800);let id=0;const fire=(type,x)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:true,button:0,clientX:x,clientY:800}));
-		const count=()=>AuraDesktopThemeFx.inspect().fragmentCount;
-		id=7;fire('pointerdown',400);fire('pointermove',440);fire('pointercancel',440);const afterPan=count();
-		id=8;fire('pointerdown',400);fire('pointermove',440);fire('pointerup',440);const afterDrag=count();
-		id=9;fire('pointerdown',400);const afterDown=count();fire('pointerup',402);
+	touch := s.eval(t, `()=>{const el=document.elementFromPoint(1200,500);let id=0;const fire=(type,x)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:true,button:0,clientX:x,clientY:500}));
+		const count=()=>AuraDesktopThemeFx.inspect().blockCount;
+		id=7;fire('pointerdown',1200);fire('pointermove',1240);fire('pointercancel',1240);const afterPan=count();
+		id=8;fire('pointerdown',1200);fire('pointermove',1240);fire('pointerup',1240);const afterDrag=count();
+		id=9;fire('pointerdown',1200);const afterDown=count();fire('pointerup',1202);
 		return {target:el.className||el.tagName,afterPan,afterDrag,afterDown,afterTap:count()};}`).Value
 	if touch.Get("afterPan").Int() != 0 || touch.Get("afterDrag").Int() != 0 || touch.Get("afterDown").Int() != 0 || touch.Get("afterTap").Int() == 0 {
 		t.Fatalf("touch burst must fire on the release of a tap only: %s", touch.String())
 	}
-	s.eval(t, `()=>{const r=AuraDesktopWindowEffects.snapshot()[0];dispatchEvent(new CustomEvent('aurago:desktop-window',{detail:{...r,phase:'drag',velocity:{x:1500,y:0}}}));}`)
-	s.waitFor(t, "held drag damage repaired", 15*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.fragmentCount===0 && !f.rafPending;}`)
-	// Exercise a real visibility event through the host and ensure simulation does not advance.
+	// A hidden page stops the blocks where they are; they finish when it comes back.
 	s.eval(t, `()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));}`)
-	if !s.eval(t, `async()=>{const before=AuraDesktopThemeFx.inspect();await new Promise(r=>setTimeout(r,200));const after=AuraDesktopThemeFx.inspect();return after.paused && after.frameCount===before.frameCount && after.physicsSteps===before.physicsSteps;}`).Value.Bool() {
-		t.Fatal("hidden document continued rendering/physics")
+	if !s.eval(t, `async()=>{const before=AuraDesktopThemeFx.inspect();await new Promise(r=>setTimeout(r,200));const after=AuraDesktopThemeFx.inspect();return after.paused && !after.rafPending && after.blockCount===before.blockCount && JSON.stringify(after.blockSamples)===JSON.stringify(before.blockSamples);}`).Value.Bool() {
+		t.Fatal("the hidden page kept moving the blocks")
 	}
 	s.eval(t, `()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));}`)
-	s.store.set(map[string]string{"appearance.wallpaper": "midnight"})
-	s.pushSettings(t)
-	s.waitFor(t, "custom wallpaper without terrain", 10*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.wallpaper==='custom' && f.rendererReady && f.backdropVoxelCount===0 && document.querySelectorAll('.vd-fx-voxel-scene').length===0;}`)
-	if got := s.eval(t, `()=>fixtureErrors`).Value.String(); got != "[]" {
+	idle("blocks to finish after the page came back")
+	if got := s.eval(t, `()=>JSON.stringify([fixtureErrors,AuraDesktopThemeFx.inspect().error])`).Value.Str(); got != `[[],""]` {
 		t.Fatal(got)
 	}
 }

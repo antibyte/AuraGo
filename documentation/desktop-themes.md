@@ -19,7 +19,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Electronic Dreams | Taskbar | Dark | Papirus | Fixed amber | Graphite circuit boards, copper traces and quiet signal lights. |
 | Windows XP | Taskbar | Light | Windows XP | Fixed blue | Luna blue gradients, a green Start button, warm controls, balloon-style notifications, Luna caption bars on dialogs and a two-column Start menu. |
 | Green Slime | Taskbar | Dark | Papirus | Fixed lime | Glossy lime drips, mossy frames and soft, squishy controls. |
-| Voxel World | Taskbar | Light | Papirus | Fixed forest green | A live voxel island behind the shell, with block-framed windows, advancement-banner notifications, menus that move in block steps and an inventory-style taskbar. |
+| Voxel World | Taskbar | Light | Voxel Harbour | Fixed petrol | A live harbour city of small cubes that follows the clock from dawn to lantern light, ivory windows in stone and brass mouldings, a limestone taskbar with lanterns and ivy, and a symbol set of its own. |
 | Orbit | Taskbar | Dark | Papirus | Fixed ice cyan | A live 3D orbit behind the shell: a ringed gas giant, a space station, a shuttle and asteroids, with smoked-glass windows that fly in and out in 3D. |
 | Dimension | Taskbar | Dark | WhiteSur | Ice blue | A glass trefoil winds around a mirrored sphere. A cut lens turns in the Start button and a chrome ornament reflects the pointer in the active title bar. |
 | Giger | Taskbar | Dark | Papirus | Sea green | An original biomechanical mask, bony arches and corrugated hoses. An iris follows the pointer in the active window and the Start button. |
@@ -50,7 +50,7 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
 - **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
-- **Theme motion.** Electronic Dreams' signal light and the Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Electronic Dreams' signal packet and start-button ring, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and block edges when glass polish is off.
+- **Theme motion.** Electronic Dreams' signal light and the Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Electronic Dreams' signal packet and start-button ring, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
 ## Developer Guide
@@ -608,7 +608,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 | Electronic Dreams | Graphite circuit board with copper traces | Anodised graphite, copper trace, amber LED | Solder-mask green-black with copper edge trace | Dark board with copper via dots, radius 8 | Amber, dark text, glow | Amber-white headings, teal mono labels |
 | Windows XP | Luna cream | Luna toolbar gradient | Light blue task pane | White panel with blue header band, radius 3 | Luna blue gel, white text | Blue Trebuchet headings, Tahoma labels |
 | Green Slime | Moss with sparse soft gel bubbles | Glossy moss with a lime gel lip, fat drops hanging in, staggered by width | Swamp with a glossy gel rail on the right, teardrop beads sliding down | Blobby gel shape, squishy shade | Lime gel, dark text | Bold lime Trebuchet headings |
-| Voxel World | Parchment with a faint pixel checker | Light oak planks | Light cobblestone | Inventory slot with 2 px bevel, radius 0 | Forest green with grass fringe | Bold dark-green Trebuchet headings |
+| Voxel World | Ivory plaster with sparse trowel marks | Limestone blocks | Pale plaster shelf | Ivory key with a brass edge, radius 8 to 10 px | Petrol enamel with a brass line | Bold petrol headings |
 | Orbit | Deep space with stars and a violet nebula | Smoked glass with cyan underline glow | Dark glass with violet rail | Dark glass with cyan HUD corners, radius 6 | Cyan, near-black text, glow | Barlow Condensed capitals, violet labels |
 | Minimal | White; graphite in dark | Paper with hairline | Paper with hairline | Plain, hairline border, no shadow | Solid ink, paper text | Geist 600, muted tracked labels |
 
@@ -657,7 +657,7 @@ Standard and Fruity add only hover, press and motion states, in the block at the
 - **Electronic Dreams:** copper traces and solder pads on panels, a signal packet running along the titlebar trace of the active window, status LEDs on task buttons and toasts, a copper trace growing under hovered menu rows, and icon labels on graphite chips.
 - **Windows XP:** balloon toasts, a Luna caption strip on dialogs, the notification centre and the clock popup, menus that fade in, a Start menu that slides up, and short fades and scales for windows.
 - **Green Slime:** icon labels on gel pills, panels as gel slabs with a glossy top lip and a lime bottom rim, squishy hover and press states, and a jelly settle on menus, the start menu and toasts.
-- **Voxel World:** advancement-banner toasts, menus and popovers that move in `steps()`, an inventory-slot hover on taskbar buttons, and icon labels on pixel plates.
+- **Voxel World:** plaster panels in a thin rendered moulding for menus, popovers, dialogs and toasts, ivory taskbar buttons that turn to petrol enamel for the active window, and icon labels on dark rounded plates.
 - **Orbit:** targeting-reticle corners on hovered desktop icons, a marker that slides in on hovered menu rows, a scan line across new toasts, radar rings on unread notifications, and a slow beacon blink on the active task dot.
 - **Minimal:** the hairline under the active task button draws in, press feedback of 1 px, an underline on hovered icon labels, and monochrome bells on the notification cards, with no ring for read entries.
 
@@ -694,7 +694,7 @@ Round 5 themed the secondary shell surfaces, which until then only took the them
 - **Lollipop:** switcher entries are candy capsules, and the active one is glossy and hops. The snap frame is dotted pink, and the marquee is dotted in pastel colours. Spotlight and the F1 overlay are candy panels with sprinkles. Spotlight has a pill input, and key caps are jelly. Widgets are marshmallow cards. Scrollbars are candy pills. `::selection` is pink.
 - **Organic:** switcher entries are wooden tiles in brass frames. The active one has a brass inlay and an amber glow. The snap preview is an amber sheet in a brass inlay frame. The marquee is a brass hairline. Spotlight has a brass search plate, and its rows have a brass inlay line. Key caps are round and brass. The drawer is a wooden side board. Scrollbar thumbs are brass.
 - **Green Slime:** the gel slab material now also covers the switcher tiles, Spotlight, the F1 panel, widgets, the drawer and the widget manager. The active switcher tile gets a lime rim and a jelly pop. The snap preview is a gel sheet with a thick lime rim. The marquee is a lime film. The gel pill behind the icon labels now extends to the whole icon on hover, focus and selection. Key caps and scrollbars are gel. There are no drips.
-- **Voxel World:** the snap preview is a block-selection outline: dark, square, with a two-step fade. The marquee is white and dashed, and selected icons get a pressed inventory slot. Widgets are item frames. The drawer is an inventory panel with slot cards. Sticky notes have a hard pixel edge. Key caps are pixel-styled. Entrances use `steps()`.
+- **Voxel World:** the snap preview is a light plaster field with a brass outline, the marquee is petrol with the same outline, and selected icons sit on a petrol plate with a brass edge. Widgets are plaster panels in a stone and brass edge, and sticky notes have an inked paper edge. Key caps are ivory with a brass edge.
 - **Minimal:** hairline treatment throughout. Spotlight has a small-caps label, an underlined input and a 2 px ink marker on the active row. Key caps are hairline. Widgets, the drawer and the switcher use hairline cards. The active file-dialog sidebar item has an ink marker. Sticky notes are quiet paper in the panel colour, with a hairline instead of yellow. Selected icon labels have an underline.
 
 ### Shell contracts for skins (round 6)
@@ -724,8 +724,8 @@ These rules live in the base shell files, so every skin gets them. A skin change
 - `stop()` runs before the signal is aborted and the layer is removed. Bind listeners to `signal` and release everything in `stop()`.
 - `options.motion` separates material rendering from movement. Electronic Dreams, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Crazy remains entirely inert in this mode. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
 - `window.AuraDesktopWindowEffects.snapshot()` exposes visible window geometry. The `aurago:desktop-window` event reports open, focus, drag/resize start/update/end, minimize, restore, maximize, snap and accepted close, with window ID, rectangle, z order, workspace, velocity and restoration-silence information. An `open` precedes focus; a rejected close never emits destruction. Effects must not mutate application state or intercept input.
-- The voxel island renders in `voxel-scene.js`, the block frames and fragments in `voxel-graphics.js`; `voxel_world.js` owns physics and lifecycle. The separate `vendor/desktop-themes/voxel-runtime.js` ESM bundle loads Three.js and Rapier only when needed. Frame cubes use instancing and ranked depth occlusion; shell overlays and window contents are stencil masked. WebGL failure retains the Canvas/CSS fallback.
-- Voxel physics advances at 60 fixed steps per second with at most 256 pooled fragments. Long frame intervals lower render resolution before reducing scenery and fragment budgets. Hidden tabs suspend work; switching themes releases observers, bodies, render targets and WebGL contexts. Hardware frame-rate acceptance is separate from the software-WebGL browser fixture.
+- The voxel harbour renders in `voxel-harbour-scene.js`, the flying and falling cubes in `voxel-harbour-blocks.js`; `voxel_world.js` owns window events, pointer, sounds and lifecycle. The theme needs no library: both canvases are plain WebGL2, and the frames of the windows are CSS border images.
+- The cubes use ballistic motion with at most 420 instances on one canvas whose loop ends with the last cube. Long frame intervals lower the render resolution of the harbour. Hidden tabs suspend work; switching themes releases observers, textures and WebGL contexts. Hardware frame-rate acceptance is separate from the software-WebGL browser fixture.
 - Budget pattern (`theme-fx/crazy.js`): pools of spans created once, one Web Animation per particle on `transform` and `opacity`, no per-frame loop and no timer. Crazy has 36 confetti and 14 sparkle spans, one confetti burst at a time, at most one sparkle every 33 ms, and no sparkles over app content, the taskbar, menus, dialogs or toasts.
 
 ### Green Slime
@@ -806,91 +806,68 @@ Ambient bubbles follow a Poisson process with a mean interval of about 9 s per w
 
 ### Voxel World
 
-Voxel World has two layers: a live 3D island behind the shell, and pixel-art block frames around windows. Its effect is registered as `voxel_world` and declares `staticFx: true`, so reduced motion keeps a still frame (see *Effects API*).
+Voxel World shows a harbour city built from small cubes: a domed cathedral above red roofs, a gorge with a waterfall and a bridge, a lighthouse, cherry trees and sailing boats in a turquoise lagoon. Its effect is registered as `voxel_world` and declares `staticFx: true`, so reduced motion keeps a still picture (see *Effects API*).
 
-**Island.** With the theme wallpaper, a 3D voxel diorama renders on its own canvas, `.vd-fx-voxel-scene`. The canvas is fixed at z-index -1, on the same layer as the live wallpapers, so it sits behind the whole shell. The island comes from a procedural generator with a fixed seed:
+**Harbour.** With the theme wallpaper, the city renders on its own canvas, `.vd-fx-voxel-scene`, fixed at z-index -1 like the live wallpapers. The city itself is path-traced once in Blender, from one camera and with one picture per light: sky, morning sun (also the moon), high sun, evening sun and lamps. The shader mixes these pictures with the light of the current hour. Depth, water and material classes come from a further data picture. Everything that moves is drawn live:
 
-- a snowy stone mountain with pines;
-- a lake with a dock and a rowing boat;
-- a river that falls over the rim as a waterfall into a sea of voxel clouds, with spray, foam, mist and a daytime rainbow;
-- a village of three houses with chimney smoke;
-- a windmill with turning sails, a wheat field, flowers, lanterns and hanging vines;
-- an underside of stone, ore and glowing crystals.
+- waves with the reflection of the city, sun glitter and light bars under the lamps;
+- the waterfall with its spray, mist over the water, drifting clouds and rays of the evening sun;
+- one ship and three sloops, swaying trees and flags, chimney smoke, gulls and blossom petals;
+- at night stars, lit windows, the sweeping light of the lighthouse and floating paper lanterns.
 
-Two small islets bob nearby.
+A terrace with a cherry tree stands out of focus in the foreground. The pointer shifts the layers gently (parallax).
 
-**Look.** Sun shadows, per-vertex ambient occlusion, subtle texel noise, drifting cloud shadows and depth haze. The top quality level adds a tilt-shift blur and a vignette.
+**Light of the day.** `moodAt(hour)` in `voxel-harbour-scene.js` interpolates nine moods over the local clock, from night over dawn, noon and the golden hour to lantern light. The value `--vd-theme-voxel-dusk` on the body carries the strength of the lamps (0 by day, 1 at night), and the lanterns of the taskbar follow it, also with another wallpaper.
 
-**Day and night.** Dawn, day, golden hour, dusk and night follow the local clock. A pixel sun and moon cross the sky. Stars and shooting stars appear at night, when windows, lanterns and crystals glow and fireflies drift. A bird flock circles by day.
+**Shell.** Windows have ivory plaster bodies in a limestone moulding with a brass line. The moulding, the thinner frame of menus and dialogs and the taskbar shelf are rendered from the same cubes in Blender and stored as nine-slice images in `ui/img/themes/voxel-world/ui/`. The taskbar is a stone shelf with two lanterns, ivy and moss. Under a maximised window its decoration stays inside the shelf. On narrow screens the lanterns go, and touch phones get a floating plaster tray.
 
-**Interaction.** The pointer turns the camera gently (parallax), and the idle camera breathes. A left click on the empty desktop knocks loose a few grass and dirt blocks with physics and plays `window.impact` (earth), at most once per 350 ms. A mouse or pen click does it on press. A touch does it on release, and only for a tap: it must end within 500 ms, move less than 8 px and not be cancelled, so the start of a pan or a pinch does nothing.
+**Cubes.** `voxel-harbour-blocks.js` draws all cube effects on `.vd-fx-voxel-blocks` in the effect layer:
 
-**Window frames.** Each app's frame is built from pixel-art blocks in one of three materials:
+- an opening window is assembled from cubes that fly to its frame;
+- a closing window crumbles, and the cubes land on the taskbar shelf; minimising sheds fewer of them;
+- maximise, snap and restore send a short ring of cubes out of the frame;
+- a hard drag sheds crumbs, and so does putting a window down on the shelf;
+- a click on the empty desktop throws up a few crumbs and petals, at most once per 350 ms. A mouse or pen click does it on press. A touch does it on release, and only for a tap: it must end within 500 ms, move less than 8 px and not be cancelled, so the start of a pan or a pinch does nothing.
 
-| Material | Design |
-| --- | --- |
-| Oak planks | Log-end corners, with the boards running along the edge |
-| Cobblestone | Smooth-stone corners |
-| Dirt | A grass top edge |
+They play `window.fracture` and `window.impact`, as listed under *Effect sounds*.
 
-- Each 8×8 pattern is drawn crisp, with a baked bevel.
-- On open, the tiles drop in around the perimeter over 620 ms, with dust at the corners.
-- On close, the window crumbles into textured Rapier fragments. They pile up on the taskbar line and fade.
-- A fast drag shears tiles off the frame, and the frame repairs itself. The holes stay open while the drag goes on, but at most 3 s after its last drag or resize event.
-- A window that leaves the desktop snapshot while it assembles (space switch, minimise) drops its assembly at once, so the overlay loop can go idle.
-- Closing a window and shearing tiles play `window.fracture`, as listed under *Effect sounds*.
-
-**Shell.** The shell is styled like an inventory: a hotbar taskbar with bevelled slots and a white frame on the active window, a grass-block start button, oak-plank titlebars with a name plate, stone window buttons with a redstone close button, grey bevelled panels for menus, the start menu, toasts and dialogs, and light parchment window content.
-
-**Wallpaper and fallback.** The image `/img/wallpapers/themes/voxel_world.webp` is a render of the island. It shows while the scene loads and wherever WebGL is unavailable. With any other wallpaper, the theme keeps only the block frames and fragments and builds no scene.
+**Wallpaper and fallback.** The image `/img/wallpapers/themes/voxel_world.webp` is a frame of the harbour at the golden hour. It shows while the pictures load, on software WebGL (SwiftShader, llvmpipe and similar) and without WebGL2. The shell looks the same then, because it does not depend on WebGL. With any other wallpaper, the theme keeps the shell and the cubes and builds no harbour.
 
 **Performance.**
 
-- The ambient loop runs at about 30 fps.
-- The quality ladder follows the achieved frame cadence:
+| Level | Resolution | Frame rate |
+| --- | --- | --- |
+| 0 | 100 % | 40 fps |
+| 1 | 78 % | 30 fps |
+| 2 | 58 % | 24 fps |
 
-| Level | Behaviour |
-| --- | --- |
-| Q0 | Tilt-shift and a 2048 × 2048 shadow map |
-| Q1 | A 1024 × 1024 shadow map |
-| Q2 | No shadows, life effects at half scale |
-| Q3 | Static, with a probe render every 5 s that can step back up |
-| Q4 | Poster only |
+- The level follows the achieved frame cadence: slow frames step down, a long run of fast frames steps back up.
+- Large screens (more than 2150 device pixels) load the 3072 x 1728 pictures, all others the smaller `-m` set.
+- While a window covers more than 98.5 % of the desktop, the harbour draws one frame per second. It pauses while the page is hidden.
+- With reduced motion or disabled animations, the harbour shows one still picture for the current time of day, refreshed every minute, and no cubes fly.
 
-- The scene canvas has a pixel budget per level: Q0 3.7 million, Q1 3.0 million, Q2 2.2 million, Q3 1.6 million pixels. The pixel ratio is the lowest of the device ratio, the level's cap (1.5, 1.25, 1, 0.85) and the ratio at which the window fits the budget; CSS scales the canvas up.
-- Multisampling is requested only when the window at a pixel ratio of at most 1.5 fits 3.7 million pixels when the scene is built.
-- The loop drops to 2 fps while a window covers 96% or more of the screen.
-- It pauses while the page is hidden.
-- With reduced motion or disabled animations, the scene shows one still frame for the current time of day, refreshed every minute.
-- Software GL (SwiftShader, llvmpipe and similar) is refused, and the poster wallpaper shows. The scene needs a hardware WebGL context.
-
-**Commands.** Tests and screenshots drive the scene through `AuraDesktopThemeFx.command(name, payload)`:
+**Commands.** Tests and screenshots drive the harbour through `AuraDesktopThemeFx.command(name, payload)`:
 
 - `voxel.time` `{hour: 0..24 | null}` sets or clears a fixed hour.
-- `voxel.freeze` `{t: seconds | null}` freezes the life clock.
-- `voxel.quality` `{level: 0..4 | null}` locks the quality level.
+- `voxel.freeze` `{t: seconds | null}` freezes the clock of everything that moves.
+- `voxel.quality` `{level: 0..2 | null}` locks the quality level.
 
-`AuraDesktopThemeFx.inspect().scene` reports `backend`, `gpu`, `quality`, `pixels` (the size of the canvas backbuffer), `fps`, `frames`, `buildMs`, `hour`, `phase`, `night`, `triangles`, `voxels`, `shadows`, `tiltShift`, `throttled`, `anchors` and the life counts.
+`AuraDesktopThemeFx.inspect()` returns `renderer` (`webgl2`, `poster` or `none`), `software`, `rendererReady`, `blockCount`, `blocksSpawned`, `blocksLanded`, `blockSamples`, `maxBlocks`, `rafPending`, `windowCount`, `coverage` and `error`. Its `scene` reports `ready`, `lost`, `frames`, `tier`, `hour`, `dusk`, `stars`, `quality`, `frozen`, `canvas`, `costMs`, `boats` and `running`. Set `window.__auraVoxelSoftwareGL = true` before the theme starts to draw the harbour on software WebGL anyway.
 
-**Files.** All in `ui/js/desktop/theme-fx/`:
+**Files.** In `ui/js/desktop/theme-fx/`:
 
-- `voxel-sky.js`: time-of-day model
-- `voxel-island.js`: generator
-- `voxel-mesher.js`: ambient-occlusion mesher
-- `voxel-blocks.js`: pixel-art atlas and material patches
-- `voxel-shaders.js`: sky and tilt-shift GLSL
-- `voxel-life.js`: clouds, waterfall, windmill, smoke, birds, fireflies, halos, islets and the boat
-- `voxel-scene.js`: renderer, camera, light and quality
-- `voxel-graphics.js`: overlay frames, fragments and dust
-- `voxel-fragments.js`: the pool of fragment bodies (create, reuse, recycle)
-- `voxel-runtime-entry.js`: entry of the vendor bundle that loads Three.js and Rapier
+- `voxel-harbour-shaders.js`: GLSL of the light mix, the view, the sprites and the cubes
+- `voxel-harbour-scene.js`: light of the day, boat lanes, pictures, quality and the frame
+- `voxel-harbour-blocks.js`: flying and falling cubes
 - `voxel_world.js`: orchestrator, registered with fx-core
+
+The pictures are in `ui/img/themes/voxel-world/`, their Blender sources in `assets/voxel-harbour/world/`. The symbols are described in `documentation/desktop-icon-themes.md`. `assets/voxel-harbour/AGENTS.md` owns the workflow for both.
 
 **Tests.**
 
-- `node scripts/test-ui-regressions.mjs` covers the generator, the mesher and the sky. It needs no browser.
+- `node scripts/test-ui-regressions.mjs` covers the light of the day, the boat lanes and the limits of the cubes. It needs no browser.
 - The browser tests in `ui/desktop_experience_themes_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`.
-- The screenshot run writes day-cycle shots, close-ups and frame, assembly and fracture shots to the ignored `reports/desktop-experience-themes/voxel/` folder:
+- The screenshot run writes the day cycle, a poster frame, framed windows and the cubes to the ignored `reports/desktop-experience-themes/voxel/` folder:
 
 ```bash
 AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_RECORDINGS=1 go test ./ui -run '^TestDesktopVoxelWorldCloseUpsBrowser$' -count=1 -timeout 10m

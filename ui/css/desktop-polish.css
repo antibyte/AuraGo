@@ -32,7 +32,7 @@
 .desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 40, 34; --vd-ambient-bottom: 12, 30, 24; --vd-ambient-glow: 230, 168, 58; }
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
-.desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 155, 200, 219; --vd-ambient-bottom: 90, 128, 54; --vd-ambient-glow: 255, 211, 126; }
+.desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 176, 184, 206; --vd-ambient-bottom: 46, 140, 142; --vd-ambient-glow: 255, 214, 142; }
 .desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 14, 18, 44; --vd-ambient-bottom: 4, 6, 16; --vd-ambient-glow: 92, 225, 255; }
 .desktop-body[data-wallpaper="dimension"] { --vd-ambient-top: 85, 151, 214; --vd-ambient-bottom: 20, 33, 79; --vd-ambient-glow: 126, 223, 255; }
 .desktop-body[data-wallpaper="giger"] { --vd-ambient-top: 106, 101, 80; --vd-ambient-bottom: 15, 17, 15; --vd-ambient-glow: 131, 224, 202; }
@@ -906,7 +906,7 @@
         background: linear-gradient(90deg, currentColor, transparent);
         opacity: .24;
     }
-    .desktop-body:is([data-theme="amiga"], [data-theme="windows_xp"], [data-theme="voxel_world"]) .vd-start-section-label::after {
+    .desktop-body:is([data-theme="amiga"], [data-theme="windows_xp"]) .vd-start-section-label::after {
         height: 2px;
         opacity: .86;
     }
@@ -1025,8 +1025,8 @@
     --vd-emblem-duration: 400ms;
 }
 .desktop-body[data-theme="voxel_world"] {
-    --vd-emblem-radius: 0;
-    --vd-emblem-shadow: inset 1px 1px #fffff575, 2px 2px #130a0580;
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
     --vd-emblem-motion: vd-emblem-lock;
     --vd-emblem-duration: 190ms;
 }

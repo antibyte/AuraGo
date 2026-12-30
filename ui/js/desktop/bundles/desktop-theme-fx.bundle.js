@@ -5750,4259 +5750,912 @@ void main() {
 })();
 
 ;
-/* ui/js/desktop/theme-fx/voxel-sky.js */
+/* ui/js/desktop/theme-fx/voxel-harbour-shaders.js */
 (function () {
     'use strict';
 
-    const SUNRISE = 6.5;
-    const SUNSET = 19.5;
-    const DEG = Math.PI / 180;
-
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
-    function rgb(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-
-    // hour, skyTop, skyHorizon, skyBottom, fogColor, keyColor, keyI, hemiSky, hemiGround, hemiI, cloudTint, night, stars
-    const KEYS = [
-        [0, '#08102b', '#1e2f63', '#141c38', '#1b2648', '#a9bcff', .55, '#3b4f8c', '#121622', .55, '#5d6c9c', 1, 1],
-        [4.8, '#08102b', '#1e2f63', '#141c38', '#1b2648', '#a9bcff', .55, '#3b4f8c', '#121622', .55, '#5d6c9c', 1, 1],
-        [6.0, '#36559c', '#ffb08a', '#d9a3a0', '#eab4a2', '#ffb47e', 1.5, '#c6b4d8', '#5a4636', .85, '#ffd4c0', .25, .2],
-        [7.6, '#4f8fe0', '#cfe7f6', '#e6eef2', '#d9e9f3', '#fff0d8', 2.6, '#bcd8f5', '#6b5a40', 1.0, '#ffffff', 0, 0],
-        [12, '#3b84e6', '#bfe2ff', '#eaf3f8', '#cfe6f8', '#fff6e6', 3.0, '#c4e0ff', '#6e6042', 1.05, '#ffffff', 0, 0],
-        [16.8, '#4b88d8', '#ffe6bf', '#f1ece2', '#f3e2c8', '#ffe4b4', 2.6, '#cfdcf0', '#6e5a3c', .95, '#fff4e4', 0, 0],
-        [18.8, '#4a5ea6', '#ff9a5a', '#f0b089', '#f2a87c', '#ffa04f', 2.3, '#e2aa90', '#4b3628', .8, '#ffc69c', .1, 0],
-        [19.9, '#272c66', '#c2688a', '#6d4f7e', '#84588a', '#dc8c9c', .8, '#6b5b9c', '#201829', .6, '#b07ca2', .6, .4],
-        [21.2, '#08102b', '#1e2f63', '#141c38', '#1b2648', '#a9bcff', .55, '#3b4f8c', '#121622', .55, '#5d6c9c', 1, 1]
-    ].map(r => ({
-        hour: r[0], skyTop: rgb(r[1]), skyHorizon: rgb(r[2]), skyBottom: rgb(r[3]), fogColor: rgb(r[4]),
-        keyColor: rgb(r[5]), keyIntensity: r[6], hemiSky: rgb(r[7]), hemiGround: rgb(r[8]), hemiIntensity: r[9],
-        cloudTint: rgb(r[10]), night: r[11], stars: r[12]
-    }));
-    KEYS.push(Object.assign({}, KEYS[0], { hour: 24 }));
-
-    const COLOR_FIELDS = ['skyTop', 'skyHorizon', 'skyBottom', 'fogColor', 'keyColor', 'hemiSky', 'hemiGround', 'cloudTint'];
-    const NUMBER_FIELDS = ['keyIntensity', 'hemiIntensity', 'night', 'stars'];
-
-    function normalize(v) {
-        const len = Math.hypot(v[0], v[1], v[2]) || 1;
-        return [v[0] / len, v[1] / len, v[2] / len];
-    }
-
-    function phaseFor(hour) {
-        if (hour >= 21.2 || hour < 5.4) return 'night';
-        if (hour < 7.0) return 'dawn';
-        if (hour < 18.3) return 'day';
-        return 'dusk';
-    }
-
-    function sunPath(hour) {
-        let elevation;
-        let azimuth;
-        if (hour >= SUNRISE && hour < SUNSET) {
-            const dayT = (hour - SUNRISE) / (SUNSET - SUNRISE);
-            elevation = 62 * Math.sin(Math.PI * dayT);
-            azimuth = Math.PI * dayT;
-        } else {
-            const nightT = ((hour - SUNSET + 24) % 24) / 11;
-            elevation = -40 * Math.sin(Math.PI * nightT);
-            azimuth = Math.PI + Math.PI * nightT;
-        }
-        const el = elevation * DEG;
-        return {
-            elevation,
-            dir: [Math.cos(azimuth) * Math.cos(el), Math.sin(el), Math.sin(azimuth) * Math.cos(el)]
-        };
-    }
-
-    function at(hourIn) {
-        const raw = Number.isFinite(Number(hourIn)) ? Number(hourIn) : 12;
-        const hour = ((raw % 24) + 24) % 24;
-        let i = 0;
-        while (i < KEYS.length - 2 && hour >= KEYS[i + 1].hour) i++;
-        const a = KEYS[i];
-        const b = KEYS[i + 1];
-        const s = clamp((hour - a.hour) / (b.hour - a.hour), 0, 1);
-        const t = s * s * (3 - 2 * s);
-        const out = { hour };
-        for (const key of COLOR_FIELDS) out[key] = [0, 1, 2].map(c => a[key][c] + (b[key][c] - a[key][c]) * t);
-        for (const key of NUMBER_FIELDS) out[key] = a[key] + (b[key] - a[key]) * t;
-
-        const sun = sunPath(hour);
-        const sunDir = sun.dir;
-        const moonDir = normalize([-sunDir[0], -sunDir[1], .35 + .5 * Math.abs(sunDir[2])]);
-        out.phase = phaseFor(hour);
-        out.sunDir = sunDir;
-        out.moonDir = moonDir;
-        out.keyDir = sunDir[1] > -.05 ? sunDir.slice() : moonDir.slice();
-        out.elevation = sun.elevation;
-        out.sunVisible = clamp(sun.elevation / 4 + 1, 0, 1);
-        out.moonVisible = clamp(-sun.elevation / 4, 0, 1);
-        out.rainbow = out.phase === 'day'
-            ? clamp((sun.elevation - 8) / 6, 0, 1) * clamp((45 - sun.elevation) / 8, 0, 1)
-            : 0;
-        return out;
-    }
-
-    function hourFromDate(date) {
-        const d = date || new Date();
-        return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-    }
-
-    window.AuraVoxelSky = Object.freeze({ at, hourFromDate });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-island.js */
-(function () {
-    'use strict';
-
-    // Feature x/z are cell indices (fractional for decorations); every y in features, decorations and waterfall.bottomY is a WORLD y (grid y index = world y + yBase).
-    const SIZE = Object.freeze({ w: 64, d: 56, h: 64, yBase: 30 });
-    const MATERIAL = Object.freeze({
-        AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, DEEP_STONE: 4, SNOW: 5, SAND: 6, WATER: 7, OAK_LOG: 8,
-        OAK_LEAVES: 9, PINE_LEAVES: 10, BIRCH_LOG: 11, BIRCH_LEAVES: 12, PLANKS: 13, PLASTER: 14, ROOF_RED: 15,
-        ROOF_BLUE: 16, COBBLE: 17, GRAVEL: 18, WHEAT: 19, WINDOW: 20, LANTERN: 21, CRYSTAL: 22, ROOT: 23,
-        GOLD_ORE: 24, MOSS: 25
-    });
-    const M = MATERIAL;
-
-    const INFO = [];
-    function def(id, name, color, jitter, group, glow) {
-        INFO[id] = Object.freeze(glow ? { name, color, jitter, group, glow } : { name, color, jitter, group });
-    }
-    def(M.AIR, 'air', '#000000', 0, 'solid');
-    def(M.GRASS, 'grass', '#6fae44', .07, 'solid');
-    def(M.DIRT, 'dirt', '#8a5e3c', .06, 'solid');
-    def(M.STONE, 'stone', '#8e9192', .07, 'solid');
-    def(M.DEEP_STONE, 'deep_stone', '#5f6470', .06, 'solid');
-    def(M.SNOW, 'snow', '#f2f5f7', .03, 'solid');
-    def(M.SAND, 'sand', '#e2d39a', .05, 'solid');
-    def(M.WATER, 'water', '#3f8fc4', 0, 'water');
-    def(M.OAK_LOG, 'oak_log', '#6e5232', .05, 'solid');
-    def(M.OAK_LEAVES, 'oak_leaves', '#4f8f34', .1, 'foliage');
-    def(M.PINE_LEAVES, 'pine_leaves', '#2f6b3e', .08, 'foliage');
-    def(M.BIRCH_LOG, 'birch_log', '#e8e4d8', .06, 'solid');
-    def(M.BIRCH_LEAVES, 'birch_leaves', '#82b84a', .1, 'foliage');
-    def(M.PLANKS, 'planks', '#b38a55', .05, 'solid');
-    def(M.PLASTER, 'plaster', '#efe7d6', .03, 'solid');
-    def(M.ROOF_RED, 'roof_red', '#b5443a', .06, 'solid');
-    def(M.ROOF_BLUE, 'roof_blue', '#4f6fa8', .06, 'solid');
-    def(M.COBBLE, 'cobble', '#85878a', .08, 'solid');
-    def(M.GRAVEL, 'gravel', '#a39d93', .08, 'solid');
-    def(M.WHEAT, 'wheat', '#e0bd4e', .1, 'foliage');
-    def(M.WINDOW, 'window', '#39506e', 0, 'glow', '#ffc76a');
-    def(M.LANTERN, 'lantern', '#f6d27a', 0, 'glow', '#ffb84a');
-    def(M.CRYSTAL, 'crystal', '#9b6be0', .08, 'glow', '#c48dff');
-    def(M.ROOT, 'root', '#6b4a2c', .05, 'solid');
-    def(M.GOLD_ORE, 'gold_ore', '#d9b23a', .05, 'solid');
-    def(M.MOSS, 'moss', '#5f8a46', .08, 'solid');
-    const MATERIAL_INFO = Object.freeze(INFO);
-
-    const CX = 32;
-    const CZ = 28;
-    const WATER_LEVEL = 3;
-    // The mountain: a gaussian of this amplitude and sigma (cells) around MOUNTAIN.x/z, plus a +-2 slope noise.
-    // Tops are stone from STONE_FROM, snow from SNOW_FROM and, where the noise is positive, from SNOW_PATCH_FROM;
-    // moss patches grow between MOSS_FROM and MOSS_TO. The peak reaches about world y 26.
-    const MOUNTAIN = Object.freeze({ x: 21, z: 17, amplitude: 21, sigma: 6, stoneFrom: 12, snowFrom: 22, snowPatchFrom: 19, mossFrom: 8, mossTo: 13 });
-    const PINES = Object.freeze({ count: 9, minH: 6, maxH: 12 });
-    const ROOTS = Object.freeze({ count: 10, min: 1, max: 3 });                // strands under the rim, voxels per strand
-    const VINES = Object.freeze({ count: 14, min: 2, max: 5, spacing: 4 });    // leaf strands down the rim's outside, voxels per strand, cells apart
-    const UNDERSIDE_SOLID = -3;           // underside cells above this world y use the top's own rock (stone) instead of dirt
-    const LANTERN_POST = 2;               // oak log cells below a lantern
-    const LANTERN_DECO = Object.freeze({ size: .5, color: '#ffd27a' });
-    const ISLET_B_RADIUS = 4.2;
-    // Island-relative offsets (world units); chosen so neither islet overlaps the island on screen at 1920x1080.
-    const ISLET_OFFSETS = Object.freeze([Object.freeze([-34, 6, 22]), Object.freeze([29, -2, -24])]);
-    const LAKE = Object.freeze({ x: 44, z: 34, r: 4.5 });
-    const PLATEAU = Object.freeze({ x0: 29, z0: 23, x1: 41, z1: 33, top: 4 });
-    const HOUSES = [
-        { x: 30, z: 24, w: 6, d: 5, roof: M.ROOF_RED },
-        { x: 36, z: 25, w: 5, d: 5, roof: M.ROOF_BLUE },
-        { x: 31, z: 30, w: 5, d: 4, roof: M.ROOF_RED }
-    ];
-    const WINDMILL = Object.freeze({ x0: 42, z0: 15, hubZ: 18 });
-    // Windmill -> village -> dock (the land end is appended once the dock is known), village -> mountain foot.
-    // The plan's village point (35, 28) lies inside house 0, so both routes bend through the free cells around it.
-    const PATH_TO_DOCK = [[43, 18], [42, 24], [41, 30], [37, 30]];
-    const PATH_TO_MOUNTAIN = [[37, 30], [36, 30], [35, 29], [29, 29], [26, 24]];
-    const FLOWER_COLORS = ['#e8453c', '#f5d33f', '#f4f1ea', '#b66be0'];
-
-    // Per-cell planning flags used to keep trees, flowers and lanterns off structures.
-    const F_LAKE = 1;
-    const F_SHORE = 2;
-    const F_RIVER = 4;
-    const F_PATH = 8;
-    const F_FIELD = 16;
-    const F_BUILD = 32;
-    const F_PLATEAU = 64;
-    const F_POST = 128;
-
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
-
-    function mulberry32(seed) {
-        let a = seed >>> 0;
-        return function () {
-            a = (a + 0x6d2b79f5) >>> 0;
-            let t = a;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-    }
-
-    // Signed value noise (-1..1) on a seeded permutation table.
-    function makeNoise(rng) {
-        const perm = new Uint8Array(512);
-        const vals = new Float32Array(256);
-        for (let i = 0; i < 256; i++) { perm[i] = i; vals[i] = rng() * 2 - 1; }
-        for (let i = 255; i > 0; i--) {
-            const j = Math.floor(rng() * (i + 1));
-            const t = perm[i];
-            perm[i] = perm[j];
-            perm[j] = t;
-        }
-        for (let i = 0; i < 256; i++) perm[i + 256] = perm[i];
-        const lattice = (ix, iy) => vals[perm[perm[ix & 255] + (iy & 255)]];
-        return function noise(x, y) {
-            const ix = Math.floor(x);
-            const iy = Math.floor(y);
-            const fx = x - ix;
-            const fy = y - iy;
-            const u = fx * fx * (3 - 2 * fx);
-            const v = fy * fy * (3 - 2 * fy);
-            const top = lattice(ix, iy) + (lattice(ix + 1, iy) - lattice(ix, iy)) * u;
-            const bottom = lattice(ix, iy + 1) + (lattice(ix + 1, iy + 1) - lattice(ix, iy + 1)) * u;
-            return top + (bottom - top) * v;
-        };
-    }
-
-    function makeGrid(w, d, h, yBase) {
-        const voxels = new Uint8Array(w * d * h);
-        const plane = w * d;
-        return {
-            w, d, h, yBase, voxels,
-            // Writes are clamped to the grid; y is a world y.
-            put(x, y, z, m) {
-                const gy = y + yBase;
-                if (x < 0 || z < 0 || gy < 0 || x >= w || z >= d || gy >= h) return false;
-                voxels[x + z * w + gy * plane] = m;
-                return true;
-            },
-            putIfAir(x, y, z, m) {
-                const gy = y + yBase;
-                if (x < 0 || z < 0 || gy < 0 || x >= w || z >= d || gy >= h) return false;
-                const i = x + z * w + gy * plane;
-                if (voxels[i] !== M.AIR) return false;
-                voxels[i] = m;
-                return true;
-            },
-            get(x, y, z) {
-                const gy = y + yBase;
-                if (x < 0 || z < 0 || gy < 0 || x >= w || z >= d || gy >= h) return M.AIR;
-                return voxels[x + z * w + gy * plane];
-            }
-        };
-    }
-
-    function countSolid(voxels) {
-        let n = 0;
-        for (let i = 0; i < voxels.length; i++) if (voxels[i] !== M.AIR && voxels[i] !== M.WATER) n++;
-        return n;
-    }
-
-    function shuffled(list, rng) {
-        const out = list.slice();
-        for (let i = out.length - 1; i > 0; i--) {
-            const j = Math.floor(rng() * (i + 1));
-            const t = out[i];
-            out[i] = out[j];
-            out[j] = t;
-        }
-        return out;
-    }
-
-    function inRect(x, z, x0, z0, x1, z1) { return x >= x0 && x <= x1 && z >= z0 && z <= z1; }
-
-    // Cells the lake must leave alone: the houses with a one cell margin.
-    function reservedForHouse(x, z) {
-        for (const hs of HOUSES) if (inRect(x, z, hs.x - 2, hs.z - 2, hs.x + hs.w + 1, hs.z + hs.d + 1)) return true;
-        return false;
-    }
-
-    function newState(seed) {
-        const rng = mulberry32(seed);
-        const noise = makeNoise(rng);
-        const w = SIZE.w;
-        const d = SIZE.d;
-        const cells = w * d;
-        return {
-            seed, rng, noise, w, d, cells,
-            fbm: (x, y) => (noise(x, y) + .5 * noise(x * 2 + 17, y * 2 + 9) + .25 * noise(x * 4 + 31, y * 4 + 5)) / 1.75,
-            g: makeGrid(SIZE.w, SIZE.d, SIZE.h, SIZE.yBase),
-            inside: new Uint8Array(cells),
-            rr: new Float32Array(cells),
-            H: new Int16Array(cells),
-            mountain: new Float32Array(cells),
-            flags: new Uint8Array(cells),
-            water: new Uint8Array(cells),
-            topSet: new Uint8Array(cells),
-            topMat: new Uint8Array(cells),
-            bottom: new Int16Array(cells),
-            underDepth: new Int16Array(cells),
-            features: {
-                center: [CX, CZ], waterLevel: WATER_LEVEL, lake: { x: LAKE.x, z: LAKE.z, r: LAKE.r },
-                waterfall: null, chimneys: [], windmill: null, lanterns: [], windows: [], crystals: [],
-                dock: null, boat: { x: 46, y: WATER_LEVEL + 1, z: 35, heading: .4 }, meadow: null, trees: []
-            },
-            decorations: [],
-            pathCells: []
-        };
-    }
-
-    // Steps 1-5, 9, 12: footprint, heights, plateau, lake, river, paths and field marks.
-    function planTerrain(s) {
-        const { w, d, noise, fbm, inside, rr, H, mountain, flags, water, topSet, features } = s;
-        for (let z = 0; z < d; z++) {
-            for (let x = 0; x < w; x++) {
-                const i = x + z * w;
-                const dx = x - CX;
-                const dz = z - CZ;
-                const dist = Math.hypot(dx, dz);
-                const cs = dist > 0 ? dx / dist : 1;
-                const sn = dist > 0 ? dz / dist : 0;
-                const R = 22 + 3.2 * noise(cs * 1.7, sn * 1.7) + 1.6 * noise(cs * 4.3 + 9, sn * 4.3 + 9);
-                if (dist >= R) continue;
-                const r = dist / R;
-                inside[i] = 1;
-                rr[i] = r;
-                const gm = Math.exp(-((x - MOUNTAIN.x) ** 2 + (z - MOUNTAIN.z) ** 2) / (2 * MOUNTAIN.sigma * MOUNTAIN.sigma));
-                const mt = MOUNTAIN.amplitude * gm + (gm > .002 ? 2 * noise(x * .3 + 40, z * .3 + 40) * clamp(4 * gm * (1 - gm), 0, 1) : 0);
-                const hill = 4 * Math.exp(-((x - 43) ** 2 + (z - 16) ** 2) / (2 * 3.5 * 3.5));
-                mountain[i] = mt;
-                let h = Math.round(3 + Math.round(1.6 * fbm(x * .09, z * .09)) + mt + hill);
-                if (r > .9) h -= 1;
-                if (r > .97) h -= 1;
-                H[i] = Math.max(1, h);
-            }
-        }
-        const isIn = (x, z) => x >= 0 && z >= 0 && x < w && z < d && inside[x + z * w] === 1;
-
-        for (let z = PLATEAU.z0; z <= PLATEAU.z1; z++) {
-            for (let x = PLATEAU.x0; x <= PLATEAU.x1; x++) {
-                if (!isIn(x, z)) continue;
-                H[x + z * w] = PLATEAU.top;
-                flags[x + z * w] |= F_PLATEAU;
-            }
-        }
-
-        // Lake with a sand shore ring; the village keeps its footprint.
-        for (let z = 0; z < d; z++) {
-            for (let x = 0; x < w; x++) {
-                const i = x + z * w;
-                if (!inside[i] || Math.abs(x - LAKE.x) > 8 || Math.abs(z - LAKE.z) > 8 || reservedForHouse(x, z)) continue;
-                const dx = x - LAKE.x;
-                const dz = z - LAKE.z;
-                const dist = Math.hypot(dx, dz);
-                const lakeR = LAKE.r + .8 * noise((dist > 0 ? dx / dist : 1) * 2 + 20, (dist > 0 ? dz / dist : 0) * 2 + 20);
-                if (dist < lakeR) {
-                    H[i] = dist < lakeR * .55 ? 1 : 2;
-                    water[i] = 1;
-                    topSet[i] = M.SAND;
-                    flags[i] |= F_LAKE;
-                } else if (dist < lakeR + 1.4) {
-                    H[i] = WATER_LEVEL;
-                    topSet[i] = M.SAND;
-                    flags[i] |= F_SHORE;
-                }
-            }
-        }
-
-        // River from the lake eastwards until the footprint ends; the last full cell is the lip.
-        let lipX = LAKE.x;
-        let lipZ = LAKE.z;
-        const riverCells = [];
-        for (let x = LAKE.x; x < w; x++) {
-            const z0 = LAKE.z + Math.round(Math.sin(x * .4));
-            if (!isIn(x, z0) || !isIn(x, z0 + 1)) break;
-            lipX = x;
-            lipZ = z0;
-            for (let k = 0; k < 2; k++) {
-                const i = x + (z0 + k) * w;
-                if (flags[i] & F_LAKE) continue;
-                H[i] = 2;
-                water[i] = 1;
-                topSet[i] = M.GRAVEL;
-                flags[i] |= F_RIVER;
-                riverCells.push(i);
-            }
-        }
-        // Banks stay at least at water level so the river never hangs over low ground.
-        for (const i of riverCells) {
-            const x = i % w;
-            const z = (i - x) / w;
-            for (let nz = -1; nz <= 1; nz++) {
-                for (let nx = -1; nx <= 1; nx++) {
-                    if (!isIn(x + nx, z + nz)) continue;
-                    const j = x + nx + (z + nz) * w;
-                    if (water[j]) continue;
-                    H[j] = Math.max(H[j], WATER_LEVEL);
-                    flags[j] |= F_RIVER;
-                }
-            }
-        }
-        features.waterfall = { x: lipX + 1, y: WATER_LEVEL, z: lipZ, dx: 1, dz: 0, width: 2, bottomY: -SIZE.yBase };
-
-        // Dock: first lake cell west of the lake centre on the dock row, deck three cells into the lake.
-        let dockX = LAKE.x;
-        while (dockX > 0 && water[(dockX - 1) + 34 * w]) dockX--;
-        features.dock = { x: dockX, y: WATER_LEVEL, z: 34 };
-
-        // Gravel paths (Bresenham, width 1) avoid water and buildings.
-        const routes = [PATH_TO_DOCK.concat([[dockX - 1, 34]]), PATH_TO_MOUNTAIN];
-        for (const route of routes) {
-            for (let k = 0; k + 1 < route.length; k++) {
-                let [x, z] = route[k];
-                const [tx, tz] = route[k + 1];
-                const sx = x < tx ? 1 : -1;
-                const sz = z < tz ? 1 : -1;
-                const ddx = Math.abs(tx - x);
-                const ddz = -Math.abs(tz - z);
-                let err = ddx + ddz;
-                for (;;) {
-                    markPath(s, x, z, isIn);
-                    if (x === tx && z === tz) break;
-                    const e2 = 2 * err;
-                    if (e2 >= ddz) { err += ddz; x += sx; }
-                    if (e2 <= ddx) { err += ddx; z += sz; }
-                }
-            }
-        }
-
-        // Wheat field marks (applied to grass tops when the columns are built).
-        for (let z = 19; z <= 23; z++) {
-            for (let x = 45; x <= 50; x++) if (isIn(x, z)) s.flags[x + z * w] |= F_FIELD;
-        }
-        return { isIn };
-    }
-
-    function markPath(s, x, z, isIn) {
-        if (!isIn(x, z)) return;
-        const i = x + z * s.w;
-        if (s.water[i] || (s.flags[i] & (F_LAKE | F_RIVER | F_BUILD)) || s.H[i] >= 12) return;
-        for (const hs of HOUSES) if (inRect(x, z, hs.x, hs.z, hs.x + hs.w - 1, hs.z + hs.d - 1)) return;
-        if (inRect(x, z, WINDMILL.x0, WINDMILL.z0, WINDMILL.x0 + 2, WINDMILL.z0 + 2)) return;
-        if (!(s.flags[i] & F_PATH)) s.pathCells.push([x, z]);
-        s.flags[i] |= F_PATH;
-        if (s.topSet[i] === 0) s.topSet[i] = M.GRAVEL;
-    }
-
-    // Steps 6-8: columns, underside, stalactites, crystals and roots.
-    function buildColumns(s, plan) {
-        const { w, d, g, rng, noise, inside, rr, H, flags, water, topSet, topMat, bottom, underDepth, features } = s;
-        const yBase = SIZE.yBase;
-        const vox = g.voxels;
-        const plane = w * d;
-        // Heights stay far below the grid top and the underside is clamped to the grid bottom, so column writes skip bounds checks.
-        const idx = (col, y) => col + (y + yBase) * plane;
-        const drop = (x, z, hh) => {
-            let best = 0;
-            if (plan.isIn(x + 1, z)) best = Math.max(best, hh - H[x + 1 + z * w]);
-            if (plan.isIn(x - 1, z)) best = Math.max(best, hh - H[x - 1 + z * w]);
-            if (plan.isIn(x, z + 1)) best = Math.max(best, hh - H[x + (z + 1) * w]);
-            if (plan.isIn(x, z - 1)) best = Math.max(best, hh - H[x + (z - 1) * w]);
-            return best;
-        };
-        for (let z = 0; z < d; z++) {
-            for (let x = 0; x < w; x++) {
-                const i = x + z * w;
-                if (!inside[i]) continue;
-                const hh = H[i];
-                let top = topSet[i];
-                if (!top) {
-                    const mossy = hh >= MOUNTAIN.mossFrom && hh < MOUNTAIN.mossTo && noise(x * .45 + 50, z * .45 + 50) > .1;
-                    if (hh >= MOUNTAIN.snowFrom) top = M.SNOW;
-                    else if (hh >= MOUNTAIN.stoneFrom) {
-                        top = hh >= MOUNTAIN.snowPatchFrom && noise(x * .4 + 80, z * .4 + 80) > 0 ? M.SNOW : mossy ? M.MOSS : M.STONE;
-                    } else if (drop(x, z, hh) >= 3) top = mossy || (hh >= MOUNTAIN.mossFrom && rng() < .15) ? M.MOSS : M.STONE;
-                    else top = mossy ? M.MOSS : M.GRASS;
-                }
-                if ((flags[i] & F_FIELD) && top === M.GRASS) top = M.WHEAT;
-                topMat[i] = top;
-                const rocky = top === M.STONE || top === M.SNOW || top === M.MOSS;
-                const subsoil = rocky ? M.STONE : M.DIRT;
-                vox[idx(i, hh)] = top;
-                for (let y = hh - 1; y >= 0; y--) vox[idx(i, y)] = hh - y <= 3 ? subsoil : M.STONE;
-                if (water[i]) for (let y = hh + 1; y <= WATER_LEVEL; y++) vox[idx(i, y)] = M.WATER;
-
-                const u = clamp(Math.round(Math.pow(1 - rr[i], .75) * 24 + 3 * noise(x * .2 + 70, z * .2 + 70)), 2, 26);
-                underDepth[i] = u;
-                let low = -u;
-                for (let y = -1; y >= -u; y--) {
-                    let m = y > UNDERSIDE_SOLID ? (rocky ? M.STONE : M.DIRT) : y > -.55 * u ? M.STONE : M.DEEP_STONE;
-                    if (m !== M.DIRT && rng() < .02) m = M.GOLD_ORE;
-                    vox[idx(i, y)] = m;
-                }
-                if (rng() < .06) {
-                    const extra = 1 + Math.floor(rng() * 4);
-                    for (let k = 1; k <= extra && -u - k >= -yBase; k++) {
-                        vox[idx(i, -u - k)] = M.DEEP_STONE;
-                        low = -u - k;
-                    }
-                }
-                bottom[i] = low;
-            }
-        }
-
-        // The waterfall column stays open down to the bottom of the grid.
-        const wf = features.waterfall;
-        for (let k = 0; k < wf.width; k++) {
-            for (let y = wf.y; y >= -yBase; y--) g.put(wf.x, y, wf.z + k, M.AIR);
-            if (wf.x < w && wf.z + k < d) inside[wf.x + (wf.z + k) * w] = 0;
-        }
-
-        // Crystals hang from the deepest third of the underside.
-        const deep = [];
-        for (let z = 0; z < d; z++) {
-            for (let x = 0; x < w; x++) {
-                const i = x + z * w;
-                if (inside[i] && underDepth[i] >= 17 && bottom[i] > -yBase + 2) deep.push([x, z]);
-            }
-        }
-        for (const [x, z] of shuffled(deep, rng)) {
-            if (features.crystals.length >= 14) break;
-            if (features.crystals.some(c => Math.abs(c[0] - x) < 3 && Math.abs(c[2] - z) < 3)) continue;
-            const i = x + z * w;
-            let y = bottom[i] - 1;
-            g.put(x, y, z, M.CRYSTAL);
-            if (rng() < .5) { y -= 1; g.put(x, y, z, M.CRYSTAL); }
-            features.crystals.push([x, y, z]);
-            bottom[i] = y;
-        }
-
-        // A few short roots dangle below the rim. The candidate walk and its draws are those of the original eighteen long roots (so
-        // trees, flowers and the rest are generated exactly as before); only the first ROOTS.count get a strand of 1-3 voxels.
-        const rim = [];
-        for (let i = 0; i < s.cells; i++) if (inside[i] && rr[i] > .85) rim.push(i);
-        const rooted = [];
-        for (const i of shuffled(rim, rng)) {
-            if (rooted.length >= 18) break;
-            const x = i % w;
-            const z = (i - x) / w;
-            if (rooted.some(c => Math.abs(c[0] - x) < 3 && Math.abs(c[1] - z) < 3)) continue;
-            rooted.push([x, z]);
-            const len = 2 + Math.floor(rng() * 5);
-            if (rooted.length > ROOTS.count) continue;
-            const strand = ROOTS.min + (len - 2) % (ROOTS.max - ROOTS.min + 1);
-            for (let k = 1; k <= strand; k++) g.putIfAir(x, bottom[i] - k, z, M.ROOT);
-        }
-    }
-
-    // Lush rim: hanging vines (oak leaves, so they sway with the foliage) down the outside faces of the rim, each from a grass edge
-    // cell into the air cell beside it. The ones the camera sees (outside faces towards +x or +z) come first. Own random stream.
-    function buildVines(s) {
-        const { g, w, d, inside, H, flags, topMat, features } = s;
-        const rng = mulberry32((s.seed ^ 0x71ae5) >>> 0);
-        const wf = features.waterfall;
-        const skip = F_LAKE | F_SHORE | F_RIVER | F_PATH | F_BUILD | F_POST | F_FIELD;
-        const candidates = [];
-        for (let z = 0; z < d; z++) {
-            for (let x = 0; x < w; x++) {
-                const i = x + z * w;
-                if (!inside[i] || topMat[i] !== M.GRASS || (flags[i] & skip)) continue;
-                if (Math.abs(x - wf.x) <= 3 && z >= wf.z - 3 && z <= wf.z + wf.width + 2) continue;
-                for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-                    const nx = x + dx;
-                    const nz = z + dz;
-                    if (nx < 0 || nz < 0 || nx >= w || nz >= d || inside[nx + nz * w] || g.get(nx, H[i], nz) !== M.AIR) continue;
-                    candidates.push({ x, z, nx, nz, y: H[i], seen: dx + dz > 0 ? 0 : 1 });
-                }
-            }
-        }
-        const order = shuffled(candidates, rng).sort((a, b) => a.seen - b.seen);
-        features.vines = [];
-        for (const c of order) {
-            if (features.vines.length >= VINES.count) break;
-            if (features.vines.some(v => Math.abs(v[0] - c.nx) < VINES.spacing && Math.abs(v[2] - c.nz) < VINES.spacing)) continue;
-            const len = VINES.min + Math.floor(rng() * (VINES.max - VINES.min + 1));
-            for (let k = 0; k < len; k++) g.putIfAir(c.nx, c.y - k, c.nz, M.OAK_LEAVES);
-            features.vines.push([c.nx, c.y, c.nz, len]);
-        }
-    }
-
-    function foundation(s, x0, z0, x1, z1, topY) {
-        const { g, w, H } = s;
-        for (let z = z0; z <= z1; z++) {
-            for (let x = x0; x <= x1; x++) {
-                if (x < 0 || z < 0 || x >= w || z >= s.d) continue;
-                const i = x + z * w;
-                const from = s.inside[i] ? H[i] + 1 : 0;
-                for (let y = from; y <= topY; y++) g.put(x, y, z, M.COBBLE);
-            }
-        }
-    }
-
-    // Step 10: three gabled houses on the plateau.
-    function buildHouses(s) {
-        const { g, features, flags, w } = s;
-        HOUSES.forEach((hs, n) => {
-            const x1 = hs.x + hs.w - 1;
-            const z1 = hs.z + hs.d - 1;
-            foundation(s, hs.x, hs.z, x1, z1, PLATEAU.top);
-            for (let z = hs.z - 1; z <= z1 + 1; z++) for (let x = hs.x - 1; x <= x1 + 1; x++) if (x >= 0 && z >= 0 && x < w) flags[x + z * w] |= F_BUILD;
-            for (let y = 5; y <= 7; y++) {
-                for (let z = hs.z; z <= z1; z++) {
-                    for (let x = hs.x; x <= x1; x++) {
-                        const edgeX = x === hs.x || x === x1;
-                        const edgeZ = z === hs.z || z === z1;
-                        if (!edgeX && !edgeZ) continue;
-                        g.put(x, y, z, edgeX && edgeZ ? M.OAK_LOG : M.PLASTER);
-                    }
-                }
-            }
-            const doorX = hs.x + (hs.w >> 1);
-            g.put(doorX, 5, z1, M.PLANKS);
-            g.put(doorX, 6, z1, M.PLANKS);
-            const sideX = hs.x + 1 === doorX ? hs.x + hs.w - 2 : hs.x + 1;
-            const windows = [
-                [hs.x + (hs.w >> 1), hs.z],
-                [sideX, z1],
-                [hs.x, hs.z + (hs.d >> 1)],
-                [x1, hs.z + (hs.d >> 1)]
-            ];
-            for (const [x, z] of windows) {
-                g.put(x, 6, z, M.WINDOW);
-                features.windows.push([x, 6, z]);
-            }
-            // Roof layers step inwards from both z sides; the end walls carry a plank gable.
-            let ridge = 8;
-            for (let k = 0; ; k++) {
-                const zl = hs.z - 1 + k;
-                const zr = z1 + 1 - k;
-                if (zl > zr) break;
-                ridge = 8 + k;
-                for (let z = zl; z <= zr; z++) {
-                    for (let x = hs.x; x <= x1; x++) {
-                        const gable = (x === hs.x || x === x1) && z >= hs.z + k && z <= z1 - k;
-                        g.put(x, 8 + k, z, gable ? M.PLANKS : hs.roof);
-                    }
-                }
-            }
-            if (n === 0) {
-                for (let y = 8; y <= ridge + 2; y++) g.put(x1, y, hs.z, M.COBBLE);
-                features.chimneys.push([x1, ridge + 3, hs.z]);
-            }
-        });
-    }
-
-    // Steps 11, 13: windmill tower and dock deck.
-    function buildLandmarks(s) {
-        const { g, w, H, features, flags } = s;
-        const x0 = WINDMILL.x0;
-        const z0 = WINDMILL.z0;
-        let base = 0;
-        for (let z = z0; z < z0 + 3; z++) for (let x = x0; x < x0 + 3; x++) base = Math.max(base, H[x + z * w]);
-        for (let z = z0; z < z0 + 3; z++) {
-            for (let x = x0; x < x0 + 3; x++) {
-                for (let y = H[x + z * w] + 1; y <= base + 7; y++) g.put(x, y, z, M.COBBLE);
-                g.put(x, base + 8, z, M.PLANKS);
-                flags[x + z * w] |= F_BUILD;
-            }
-        }
-        g.put(x0 + 1, base + 9, z0 + 1, M.PLANKS);
-        features.windmill = { hub: [x0 + 1, base + 8, WINDMILL.hubZ], axis: [0, 0, 1] };
-
-        const dock = features.dock;
-        for (let k = 0; k < 3; k++) {
-            g.put(dock.x + k, WATER_LEVEL, dock.z, M.PLANKS);
-            flags[dock.x + k + dock.z * w] |= F_BUILD;
-        }
-    }
-
-    // Step 14: six lanterns, an oak post beside the path with a glowing lantern decoration on top. features.lanterns
-    // holds the lantern centres (x/z cell indices, y world), the decoration is rendered by the scene with the glow treatment.
-    function buildLanterns(s) {
-        const { g, w, d, features, flags, H, topMat, inside, decorations } = s;
-        const cells = s.pathCells;
-        if (!cells.length) return;
-        for (let n = 0; n < 6; n++) {
-            const start = Math.floor((n + .5) * cells.length / 6);
-            let placed = false;
-            for (let off = 0; off < cells.length && !placed; off++) {
-                const [px, pz] = cells[(start + off) % cells.length];
-                for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-                    const x = px + nx;
-                    const z = pz + nz;
-                    if (x < 0 || z < 0 || x >= w || z >= d) continue;
-                    const i = x + z * w;
-                    if (!inside[i] || (flags[i] & (F_PATH | F_LAKE | F_RIVER | F_SHORE | F_BUILD | F_FIELD | F_POST))) continue;
-                    if (topMat[i] !== M.GRASS || H[i] >= 12) continue;
-                    if (features.lanterns.some(l => Math.abs(l[0] - x) < 3 && Math.abs(l[2] - z) < 3)) continue;
-                    for (let k = 1; k <= LANTERN_POST; k++) g.put(x, H[i] + k, z, M.OAK_LOG);
-                    const base = H[i] + LANTERN_POST + 1;
-                    decorations.push({ x, y: base, z, size: LANTERN_DECO.size, height: LANTERN_DECO.size, color: LANTERN_DECO.color, glow: 1, sway: 0 });
-                    flags[i] |= F_POST;
-                    features.lanterns.push([x, base + LANTERN_DECO.size / 2, z]);
-                    placed = true;
-                    break;
-                }
-            }
-        }
-    }
-
-    // Step 15: pines on the mountain, oaks on low grass, birches around the lake.
-    function buildTrees(s) {
-        const { g, rng, w, d, inside, rr, H, flags, topMat, mountain, features } = s;
-        const all = [];
-        for (let i = 0; i < s.cells; i++) if (inside[i] && rr[i] <= .88) all.push(i);
-        const order = shuffled(all, rng);
-        const blocked = (x, z) => {
-            for (let nz = -1; nz <= 1; nz++) {
-                for (let nx = -1; nx <= 1; nx++) {
-                    const ax = x + nx;
-                    const az = z + nz;
-                    if (ax < 0 || az < 0 || ax >= w || az >= d) return true;
-                    if (flags[ax + az * w] & (F_LAKE | F_SHORE | F_RIVER | F_PATH | F_FIELD | F_BUILD | F_PLATEAU | F_POST)) return true;
-                }
-            }
-            return false;
-        };
-        // Greedy spacing-4 packing over shuffled candidates; a few reshuffles reach the target on tight slopes.
-        const plant = (kind, count, accept, grow) => {
-            const candidates = order.filter(i => {
-                const x = i % w;
-                return accept(i, x, (i - x) / w) && !blocked(x, (i - x) / w);
-            });
-            const placed = features.trees;
-            let best = [];
-            for (let attempt = 0; attempt < 16 && best.length < count; attempt++) {
-                const picks = [];
-                for (const i of attempt ? shuffled(candidates, rng) : candidates) {
-                    if (picks.length >= count) break;
-                    const x = i % w;
-                    const z = (i - x) / w;
-                    if (placed.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
-                    if (picks.some(j => Math.hypot(j % w - x, (j - j % w) / w - z) < 4)) continue;
-                    picks.push(i);
-                }
-                if (picks.length > best.length) best = picks;
-            }
-            for (const i of best) {
-                const x = i % w;
-                const z = (i - x) / w;
-                placed.push({ kind, x, y: grow(x, z, H[i]), z });
-                flags[i] |= F_POST;
-            }
-        };
-        const rootable = i => topMat[i] === M.GRASS || topMat[i] === M.MOSS;
-        plant('pine', PINES.count, (i) => rootable(i) && H[i] >= PINES.minH && H[i] <= PINES.maxH && mountain[i] >= 1, (x, z, h) => {
-            const top = h + 4 + Math.floor(rng() * 3);
-            for (let y = h + 1; y <= top; y++) g.put(x, y, z, M.OAK_LOG);
-            const radii = [2, 2, 1, 1, 0];
-            radii.forEach((r, k) => {
-                const y = top - 3 + k;
-                for (let dz = -r; dz <= r; dz++) {
-                    for (let dx = -r; dx <= r; dx++) {
-                        if (r > 0 && dx * dx + dz * dz > r * r + 1) continue;
-                        g.putIfAir(x + dx, y, z + dz, M.PINE_LEAVES);
-                    }
-                }
-            });
-            return top;
-        });
-        plant('oak', 9, (i) => topMat[i] === M.GRASS && H[i] <= 6 && H[i] >= 2 && mountain[i] < 3, (x, z, h) => {
-            const top = h + 4 + Math.floor(rng() * 2);
-            for (let y = h + 1; y <= top; y++) g.put(x, y, z, M.OAK_LOG);
-            sphere(g, rng, x, top + 1, z, 2.6, .4, M.OAK_LEAVES);
-            return top;
-        });
-        plant('birch', 4, (i, x, z) => {
-            const dist = Math.hypot(x - LAKE.x, z - LAKE.z);
-            return topMat[i] === M.GRASS && dist >= 6 && dist <= 9 && H[i] <= 6;
-        }, (x, z, h) => {
-            const top = h + 5 + Math.floor(rng() * 2);
-            for (let y = h + 1; y <= top; y++) g.put(x, y, z, M.BIRCH_LOG);
-            sphere(g, rng, x, top + 1, z, 2, 0, M.BIRCH_LEAVES);
-            return top;
-        });
-    }
-
-    function sphere(g, rng, cx, cy, cz, radius, wobble, m) {
-        const reach = Math.ceil(radius + wobble);
-        for (let dy = -reach; dy <= reach; dy++) {
-            for (let dz = -reach; dz <= reach; dz++) {
-                for (let dx = -reach; dx <= reach; dx++) {
-                    const r = radius + (wobble ? (rng() * 2 - 1) * wobble : 0);
-                    if (dx * dx + dy * dy + dz * dz <= r * r) g.putIfAir(cx + dx, cy + dy, cz + dz, m);
-                }
-            }
-        }
-    }
-
-    // Step 16: flowers and grass tufts on free grass; also picks the meadow rectangle for fireflies.
-    function buildDecorations(s) {
-        const { g, rng, w, inside, H, flags, topMat, decorations, features } = s;
-        const free = [];
-        for (let i = 0; i < s.cells; i++) {
-            if (!inside[i] || topMat[i] !== M.GRASS || H[i] >= 12) continue;
-            if (flags[i] & (F_LAKE | F_SHORE | F_RIVER | F_PATH | F_FIELD | F_BUILD | F_POST)) continue;
-            const x = i % w;
-            const z = (i - x) / w;
-            if (g.get(x, H[i] + 1, z) !== M.AIR) continue;
-            free.push(i);
-        }
-        const order = shuffled(free, rng);
-        const place = (i, size, color) => {
-            const x = i % w;
-            const z = (i - x) / w;
-            decorations.push({ x: x + (rng() - .5) * .5, y: H[i] + 1, z: z + (rng() - .5) * .5, size, color, sway: 1 });
-        };
-        for (let k = 0; k < order.length && k < 190; k++) {
-            if (k < 70) place(order[k], .32, FLOWER_COLORS[k % FLOWER_COLORS.length]);
-            else place(order[k], .22, '#5d9c3c');
-        }
-        // Meadow: the 14 x 10 window holding the most free grass cells.
-        const grass = new Uint8Array(s.cells);
-        for (const i of free) grass[i] = 1;
-        let best = -1;
-        for (let z0 = 0; z0 + 9 < s.d; z0 += 2) {
-            for (let x0 = 0; x0 + 13 < w; x0 += 2) {
-                let n = 0;
-                for (let z = z0; z < z0 + 10; z++) for (let x = x0; x < x0 + 14; x++) n += grass[x + z * w];
-                if (n > best) { best = n; features.meadow = { x0, z0, x1: x0 + 13, z1: z0 + 9 }; }
-            }
-        }
-    }
-
-    function buildIslets(rng) {
-        // A: grass disc with a cone underneath and one small oak.
-        const a = makeGrid(11, 11, 14, 8);
-        for (let z = 0; z < 11; z++) {
-            for (let x = 0; x < 11; x++) {
-                const dist = Math.hypot(x - 5, z - 5);
-                if (dist > 4.2) continue;
-                a.put(x, 0, z, M.GRASS);
-                const depth = clamp(Math.round(6 * (1 - dist / 4.6)), 1, 6);
-                for (let k = 1; k <= depth; k++) a.put(x, -k, z, k <= 2 ? M.DIRT : k >= depth - 1 && depth >= 4 ? M.DEEP_STONE : M.STONE);
-            }
-        }
-        for (let y = 1; y <= 3; y++) a.put(5, y, 5, M.OAK_LOG);
-        sphere(a, rng, 5, 4, 5, 1.6, .2, M.OAK_LEAVES);
-
-        // B: grass disc with a crystal cluster in the middle and a small ruin (a broken cobble gate) beside it.
-        const b = makeGrid(11, 11, 14, 8);
-        for (let z = 0; z < 11; z++) {
-            for (let x = 0; x < 11; x++) {
-                const dist = Math.hypot(x - 5, z - 5);
-                if (dist > ISLET_B_RADIUS) continue;
-                b.put(x, 0, z, M.GRASS);
-                const depth = clamp(Math.round(6 * (1 - dist / (ISLET_B_RADIUS + .4))), 1, 6);
-                for (let k = 1; k <= depth; k++) b.put(x, -k, z, k <= 2 ? M.DIRT : k >= depth - 1 && depth >= 4 ? M.DEEP_STONE : M.STONE);
-            }
-        }
-        const cluster = [[5, 1, 5], [5, 2, 5], [4, 1, 5], [6, 1, 5]];
-        for (const [x, y, z] of cluster) b.put(x, y, z, M.CRYSTAL);
-        for (let y = 1; y <= 3; y++) b.put(3, y, 7, M.COBBLE);
-        for (let y = 1; y <= 2; y++) b.put(7, y, 7, M.COBBLE);
-        b.put(3, 4, 7, M.COBBLE);
-        b.put(4, 4, 7, M.COBBLE);
-        b.put(6, 1, 8, M.COBBLE);
-
-        const finish = (grid, offset, phase, trees, extra) => Object.assign({
-            w: grid.w, d: grid.d, h: grid.h, yBase: grid.yBase, voxels: grid.voxels,
-            solidCount: countSolid(grid.voxels), offset, phase, trees
-        }, extra);
-        return [
-            finish(a, ISLET_OFFSETS[0], 0, 1),
-            finish(b, ISLET_OFFSETS[1], 2.1, 0, { crystals: cluster.map(c => c.slice()) })
-        ];
-    }
-
-    function generate(seed) {
-        const s = newState(seed === undefined ? 0x5eed1e : seed >>> 0);
-        const plan = planTerrain(s);
-        buildColumns(s, plan);
-        buildHouses(s);
-        buildLandmarks(s);
-        buildLanterns(s);
-        buildTrees(s);
-        buildDecorations(s);
-        buildVines(s);
-        const islets = buildIslets(s.rng);
-        const g = s.g;
-        return {
-            seed: s.seed, w: g.w, d: g.d, h: g.h, yBase: g.yBase, voxels: g.voxels, solidCount: countSolid(g.voxels),
-            features: s.features, decorations: s.decorations, islets
-        };
-    }
-
-    window.AuraVoxelIsland = Object.freeze({ generate, MATERIAL, MATERIAL_INFO, SIZE });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-mesher.js */
-(function () {
-    'use strict';
-
-    const GROUPS = ['solid', 'foliage', 'water', 'glow'];
-    const WATER = 2;
-    const GLOW = 3;
-    // Face order: +x, -x, +y, -y, +z, -z. Quad corners are origin + u*U + v*V with U x V = normal
-    // (counter-clockwise from outside); V points up on side faces.
-    const FN = new Int8Array([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1]);
-    const FO = new Int8Array([1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0]);
-    const FU = new Int8Array([0, 0, -1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0]);
-    const FV = new Int8Array([0, 1, 0, 0, 1, 0, 0, 0, -1, 0, 0, 1, 0, 1, 0, 0, 1, 0]);
-    const CU = [0, 1, 1, 0];
-    const CV = [0, 0, 1, 1];
-
-    function rgb(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-
-    function hash3(x, y, z) {
-        let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177);
-        h = Math.imul(h ^ (h >>> 13), 1103515245);
-        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    }
-
-    function allocate(faces, withEmissive) {
-        return {
-            faces: 0,
-            positions: new Float32Array(faces * 12),
-            normals: new Float32Array(faces * 12),
-            colors: new Float32Array(faces * 12),
-            ao: new Float32Array(faces * 4),
-            uvs: new Float32Array(faces * 8),
-            seeds: new Float32Array(faces * 4),
-            indices: new Uint32Array(faces * 6),
-            emissive: withEmissive ? new Float32Array(faces * 12) : null
-        };
-    }
-
-    // Face-culled mesher with per-vertex ambient occlusion; water is a separate group so it can be translucent.
-    function mesh(grid, info, options) {
-        const opts = options || {};
-        const { w, d, h, yBase, voxels } = grid;
-        const origin = opts.origin || [w / 2, yBase, d / 2];
-        const ox = origin[0];
-        const oy = origin[1];
-        const oz = origin[2];
-        const plane = w * d;
-
-        const groupOf = new Int8Array(256).fill(-1);
-        const occluder = new Uint8Array(256);
-        const base = new Float32Array(256 * 3);
-        const jitter = new Float32Array(256);
-        const glow = new Float32Array(256 * 3);
-        let grassId = -1;
-        let dirtId = -1;
-        for (let m = 1; m < info.length && m < 256; m++) {
-            const e = info[m];
-            if (!e) continue;
-            groupOf[m] = GROUPS.indexOf(e.group);
-            occluder[m] = e.group === 'water' ? 0 : 1;
-            base.set(rgb(e.color), m * 3);
-            jitter[m] = e.jitter || 0;
-            if (e.glow) glow.set(rgb(e.glow), m * 3);
-            if (e.name === 'grass') grassId = m;
-            if (e.name === 'dirt') dirtId = m;
-        }
-
-        // Pass 1: which faces are visible (bit f of mask), counted per group so buffers are allocated exactly.
-        const masks = new Uint8Array(voxels.length);
-        const listed = [];
-        const counts = [0, 0, 0, 0];
-        for (let y = 0, i = 0; y < h; y++) {
-            for (let z = 0; z < d; z++) {
-                for (let x = 0; x < w; x++, i++) {
-                    const m = voxels[i];
-                    if (m === 0) continue;
-                    const gi = groupOf[m];
-                    if (gi < 0) continue;
-                    // Water only faces air; others face air, water, or a different group.
-                    const solidLike = gi !== WATER;
-                    let mask = 0;
-                    let n = x < w - 1 ? voxels[i + 1] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 1;
-                    n = x > 0 ? voxels[i - 1] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 2;
-                    n = y < h - 1 ? voxels[i + plane] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 4;
-                    n = y > 0 ? voxels[i - plane] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 8;
-                    n = z < d - 1 ? voxels[i + w] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 16;
-                    n = z > 0 ? voxels[i - w] : 0;
-                    if (n === 0 || (solidLike && groupOf[n] !== gi)) mask |= 32;
-                    if (mask === 0) continue;
-                    masks[i] = mask;
-                    listed.push(i);
-                    for (let bits = mask; bits; bits &= bits - 1) counts[gi]++;
-                }
-            }
-        }
-        const builders = GROUPS.map((name, gi) => allocate(counts[gi], gi === GLOW));
-
-        const occ = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d ? 0 : occluder[voxels[x + z * w + y * plane]]);
-        const around = new Uint8Array(9);
-        const ao4 = [0, 0, 0, 0];
-        const color = [0, 0, 0];
-
-        // Pass 2: emit quads.
-        for (let li = 0; li < listed.length; li++) {
-            const i = listed[li];
-            const m = voxels[i];
-            const mask = masks[i];
-            const b = builders[groupOf[m]];
-            const y = (i / plane) | 0;
-            const rest = i - y * plane;
-            const z = (rest / w) | 0;
-            const x = rest - z * w;
-            const seed = hash3(x, y, z);
-            const factor = 1 + (seed - .5) * 2 * jitter[m];
-            const bm = m * 3;
-            for (let f = 0; f < 6; f++) {
-                if (!(mask & (1 << f))) continue;
-                const f3 = f * 3;
-                const fx = x + FN[f3];
-                const fy = y + FN[f3 + 1];
-                const fz = z + FN[f3 + 2];
-                if (m === grassId && dirtId > 0 && f !== 2) {
-                    const dm = dirtId * 3;
-                    const t = f === 3 ? 1 : .65;
-                    for (let c = 0; c < 3; c++) color[c] = Math.min(1, (base[bm + c] + (base[dm + c] - base[bm + c]) * t) * factor);
-                } else {
-                    for (let c = 0; c < 3; c++) color[c] = Math.min(1, base[bm + c] * factor);
-                }
-
-                const ux = FU[f3];
-                const uy = FU[f3 + 1];
-                const uz = FU[f3 + 2];
-                const vx = FV[f3];
-                const vy = FV[f3 + 1];
-                const vz = FV[f3 + 2];
-                for (let a = -1; a <= 1; a++) {
-                    for (let c = -1; c <= 1; c++) {
-                        around[(a + 1) * 3 + c + 1] = a === 0 && c === 0 ? 0 : occ(fx + a * ux + c * vx, fy + a * uy + c * vy, fz + a * uz + c * vz);
-                    }
-                }
-
-                const fi = b.faces;
-                for (let k = 0; k < 4; k++) {
-                    const cu = CU[k];
-                    const cv = CV[k];
-                    const su = cu ? 2 : 0;
-                    const sv = cv ? 2 : 0;
-                    const s1 = around[su * 3 + 1];
-                    const s2 = around[3 + sv];
-                    const cc = around[su * 3 + sv];
-                    const ao = 1 - (s1 && s2 ? 3 : s1 + s2 + cc) * .25;
-                    ao4[k] = ao;
-
-                    const vi = fi * 4 + k;
-                    const p = vi * 3;
-                    b.positions[p] = x + FO[f3] + cu * ux + cv * vx - ox;
-                    b.positions[p + 1] = y + FO[f3 + 1] + cu * uy + cv * vy - oy;
-                    b.positions[p + 2] = z + FO[f3 + 2] + cu * uz + cv * vz - oz;
-                    b.normals[p] = FN[f3];
-                    b.normals[p + 1] = FN[f3 + 1];
-                    b.normals[p + 2] = FN[f3 + 2];
-                    b.colors[p] = color[0];
-                    b.colors[p + 1] = color[1];
-                    b.colors[p + 2] = color[2];
-                    b.ao[vi] = ao;
-                    b.uvs[vi * 2] = cu;
-                    b.uvs[vi * 2 + 1] = cv;
-                    b.seeds[vi] = seed;
-                    if (b.emissive) {
-                        b.emissive[p] = glow[bm];
-                        b.emissive[p + 1] = glow[bm + 1];
-                        b.emissive[p + 2] = glow[bm + 2];
-                    }
-                }
-                const vb = fi * 4;
-                const ii = fi * 6;
-                if (ao4[0] + ao4[2] < ao4[1] + ao4[3]) {
-                    b.indices[ii] = vb; b.indices[ii + 1] = vb + 1; b.indices[ii + 2] = vb + 3;
-                    b.indices[ii + 3] = vb + 1; b.indices[ii + 4] = vb + 2; b.indices[ii + 5] = vb + 3;
-                } else {
-                    b.indices[ii] = vb; b.indices[ii + 1] = vb + 1; b.indices[ii + 2] = vb + 2;
-                    b.indices[ii + 3] = vb; b.indices[ii + 4] = vb + 2; b.indices[ii + 5] = vb + 3;
-                }
-                b.faces++;
-            }
-        }
-
-        const groups = {};
-        let faceCount = 0;
-        GROUPS.forEach((name, gi) => {
-            const b = builders[gi];
-            groups[name] = {
-                positions: b.positions, normals: b.normals, colors: b.colors, ao: b.ao, uvs: b.uvs,
-                seeds: b.seeds, indices: b.indices, faceCount: b.faces
-            };
-            if (b.emissive) groups[name].emissive = b.emissive;
-            faceCount += b.faces;
-        });
-        return { groups, faceCount, vertexCount: faceCount * 4 };
-    }
-
-    window.AuraVoxelMesher = Object.freeze({ mesh });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-blocks.js */
-(function () {
-    'use strict';
-
-    // Pixel-art block atlas (window frames, fragments) and the shader patches that give the diorama its
-    // blocky look: texel noise, ambient occlusion in the creases, cloud shadows, foliage sway, glowing
-    // windows and sparkling water. Every number that decides how the terrain looks lives in this block.
-    const BEVEL_LIGHT = 1.12;      // atlas pixel bevel: row 0 and column 0 brightened ...
-    const BEVEL_DARK = .85;        // ... row 7 and column 7 darkened
-    const UV_INSET = .002;         // u range kept away from the atlas tile borders (a fraction of a tile)
-    const TEXEL_WATER = .08;       // texel noise of the water (the terrain uses uniforms.uTexel)
-    const AO_FLOOR = .42;          // brightness of a fully occluded corner
-    const AO_POWER = 1.15;
-    const EDGE_SHADE = .07;        // darkening of the outer rim of every voxel face (reads as a bevel)
-    const EDGE_START = .40;        // distance from the face centre (0 .. .5) where the rim starts
-    const CLOUD_SHADOW_LOW = .52;
-    const CLOUD_SHADOW_HIGH = .78;
-    const CLOUD_SHADOW_SCALE = .045;
-    const WATER_SURFACE_Y = 3.9;   // water vertices above this world height belong to the moving surface
-    const WATER_WAVE = .05;
-    // Water never goes black: its colour is a blend of a deep and a shallow tone (varying over the surface), mixed towards the
-    // sky horizon by a fresnel term (strongest at grazing view angles), plus a floor of self-light relative to that colour.
-    const WATER_DEEP = '#2a6fa8';
-    const WATER_SHALLOW = '#4fb0d8';
-    const WATER_TONE_SCALE = .3;   // size of the deep/shallow patches (1 / world units)
-    const WATER_FRESNEL = { grazing: .5, facing: .25, facingDot: .7 };   // mix towards the horizon; |view.y| where it reaches the facing value
-    const WATER_FLOOR = { day: .12, night: .4 };   // self-light as a share of the water colour
-    // Sparkles: every texel (SPARKLE_CELLS per world unit) glints once per SPARKLE_PERIOD seconds for SPARKLE_LIFE seconds, so about
-    // SPARKLE_LIFE / SPARKLE_PERIOD (1.5 %) of the texels glint at any time. At night the glints are dim and moon-tinted.
-    const SPARKLE_CELLS = 6;
-    const SPARKLE_PERIOD = 20;
-    const SPARKLE_LIFE = .3;
-    const SPARKLE_GAIN = 1.7;
-    const SPARKLE_NIGHT = { gain: .45, tint: [.72, .82, 1] };
-    const DECO_SWAY = 2;           // decorations sway this much more than the foliage blocks
-    const GLOW_BASE = .85;
-    const GLOW_FLICKER = .15;
-    const GLOW_DECO_NIGHT = 1.7;   // glowing decorations (lanterns): emissive share of their own colour at night
-    const SHARED_UNIFORMS = ['uTime', 'uSway', 'uNight', 'uCloudOffset', 'uCloudShadow', 'uSun', 'uTexel', 'uSkyHorizon'];
-
-    // 8x8 patterns, row 0 is the top. The palette letters are per pattern.
-    const PATTERNS = {
-        oak_planks: {
-            palette: { H: '#d9b67a', L: '#c39a5d', M: '#ad854e', D: '#8a6539', S: '#6b4c2a' },
-            rows: ['HLLLLDHL', 'LMLLMDLM', 'MMLMMDMM', 'SSSSSSSS', 'LDHLLLLL', 'MDLMLLML', 'MDMMMLMM', 'SSSSSSSS']
-        },
-        oak_log_end: {
-            palette: { B: '#5f4527', R: '#b38b55', L: '#cfa96f' },
-            rows: ['BBBBBBBB', 'BRRRRRRB', 'BRLLLLRB', 'BRLRRLRB', 'BRLRRLRB', 'BRLLLLRB', 'BRRRRRRB', 'BBBBBBBB']
-        },
-        cobble: {
-            palette: { H: '#b9b9b9', L: '#9e9e9e', M: '#8a8a8a', D: '#5e5e5e' },
-            rows: ['HLLDHLLM', 'LMMDLMMD', 'DDMDDDDD', 'HLDDHLLL', 'LMMDLMMM', 'DDDDDMDD', 'LLDHLLDH', 'MMDLMMDL']
-        },
-        smooth_stone: {
-            palette: { H: '#c9c9c9', L: '#adadad', M: '#8f8f8f', D: '#6e6e6e' },
-            rows: ['HHHHHHHL', 'HLLLLLLM', 'HLLLLLLM', 'HLLLLLLM', 'HLLLLLLM', 'HLLLLLLM', 'HLLLLLLM', 'LMMMMMMD']
-        },
-        dirt: {
-            palette: { L: '#8f6342', M: '#7a5236', D: '#5f3e27' },
-            rows: ['LMLDLMLL', 'MLLMLLDM', 'LDMLMLML', 'MLLLDMLL', 'LMDLLLMD', 'LLMMLDLM', 'DMLLMLLL', 'LLMDLMDL']
-        },
-        grass_side: {
-            palette: { G: '#7cbd4a', g: '#62a03a', L: '#8f6342', M: '#7a5236', D: '#5f3e27' },
-            rows: ['GGgGGGgG', 'gGGgGgGG', 'GgDgGDgG', 'DLgDLDgL', 'LMDLMLDM', 'MLLMLLDM', 'LDMLMLML', 'MLLLDMLL']
-        }
-    };
-    // The same pattern turned a quarter turn counter-clockwise (the top row becomes the left column), so the
-    // light bevel stays on the left and the plank seams on the right. The side frames use it: boards that run
-    // along the edge like a picture frame instead of a ladder.
-    function turnedLeft(pattern) {
-        const rows = [];
-        for (let r = 0; r < 8; r++) {
-            let row = '';
-            for (let c = 0; c < 8; c++) row += pattern.rows[c][7 - r];
-            rows.push(row);
-        }
-        return { palette: pattern.palette, rows };
-    }
-    PATTERNS.oak_planks_side = turnedLeft(PATTERNS.oak_planks);
-    // side: the left and right edges. Cobble and dirt have no grain, so they keep the edge pattern.
-    const FRAME_PATTERNS = {
-        wood: { edge: 'oak_planks', corner: 'oak_log_end', top: 'oak_planks', side: 'oak_planks_side' },
-        stone: { edge: 'cobble', corner: 'smooth_stone', top: 'cobble', side: 'cobble' },
-        earth: { edge: 'dirt', corner: 'dirt', top: 'grass_side', side: 'dirt' }
-    };
-
-    function hexBytes(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [n >> 16 & 255, n >> 8 & 255, n & 255];
-    }
-    function srgbToLinear(c) { return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }
-    function hexLinear(hex) { return hexBytes(hex).map(c => srgbToLinear(c / 255)); }
-
-    // The 8x8 RGBA pixels of one pattern, top row first, with the pixel bevel baked in. The atlas and the
-    // 2D fallback frames both draw from it.
-    function tilePixels(name) {
-        const pattern = PATTERNS[name];
-        const out = new Uint8Array(8 * 8 * 4);
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                const rgb = hexBytes(pattern.palette[pattern.rows[r][c]] || '#ff00ff');
-                let factor = 1;
-                if (r === 0 || c === 0) factor *= BEVEL_LIGHT;
-                if (r === 7 || c === 7) factor *= BEVEL_DARK;
-                const at = (r * 8 + c) * 4;
-                out[at] = Math.min(255, Math.round(rgb[0] * factor));
-                out[at + 1] = Math.min(255, Math.round(rgb[1] * factor));
-                out[at + 2] = Math.min(255, Math.round(rgb[2] * factor));
-                out[at + 3] = 255;
-            }
-        }
-        return out;
-    }
-
-    // One RGBA strip (8*N x 8) holding every pattern next to each other, with a pixel bevel on each tile.
-    function buildAtlas(THREE) {
-        const names = Object.keys(PATTERNS);
-        const width = names.length * 8;
-        const data = new Uint8Array(width * 8 * 4);
-        names.forEach((name, tile) => {
-            const pixels = tilePixels(name);
-            for (let r = 0; r < 8; r++) {
-                // Texture row 0 is the bottom (v = 0), the patterns are written top-down.
-                data.set(pixels.subarray(r * 32, r * 32 + 32), ((7 - r) * width + tile * 8) * 4);
-            }
-        });
-        const texture = new THREE.DataTexture(data, width, 8, THREE.RGBAFormat);
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.NearestFilter;
-        texture.generateMipmaps = false;
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.needsUpdate = true;
-        const index = {};
-        names.forEach((name, i) => { index[name] = i; });
-        return { texture, index, count: names.length };
-    }
-
-    // The material samples tile aPattern (an InstancedBufferAttribute on the geometry) of the atlas. The u
-    // coordinate is pulled in by UV_INSET so a tumbling cube never samples the neighbouring pattern at its rim.
-    function patchAtlasMaterial(THREE, material, atlas) {
-        material.map = atlas.texture;
-        material.onBeforeCompile = shader => {
-            shader.vertexShader = 'attribute float aPattern;\n' + shader.vertexShader.replace('#include <uv_vertex>',
-                '#include <uv_vertex>\n\tvMapUv = vec2((uv.x * ' + glsl(1 - 2 * UV_INSET) + ' + ' + glsl(UV_INSET) + ' + aPattern) / ' + atlas.count + '.0, uv.y);');
-        };
-        material.customProgramCacheKey = () => 'voxel-atlas-' + atlas.count;
-        material.needsUpdate = true;
-        return material;
-    }
-
-    function glsl(number) {
-        return Number.isInteger(number) ? number.toFixed(1) : String(number);
-    }
-
-    const FRAGMENT_HEAD = `
-uniform float uTime;
-uniform float uTexel;
-uniform vec2 uCloudOffset;
-uniform float uCloudShadow;
-uniform float uNight;
-uniform float uSun;
-uniform vec3 uSkyHorizon;
-varying float vAo;
-varying float vSeed;
-varying vec2 vTUv;
-varying vec3 vWorld;
-varying float vNy;
-float vxHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vxNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(vxHash(i), vxHash(i + vec2(1.0, 0.0)), f.x), mix(vxHash(i + vec2(0.0, 1.0)), vxHash(i + vec2(1.0, 1.0)), f.x), f.y);
+    // GLSL of the Voxel World harbour (voxel-harbour-scene.js). The city is a set of rendered pictures, one per light,
+    // from one fixed camera (assets/voxel-harbour/world/render.py). `light` adds them up for the hour, `view` puts them
+    // over a live sky and a live lagoon that is computed on the same camera, `sprite` draws ships and the garden wall,
+    // `life` draws petals, gulls, smoke and floating lanterns, `blocks` draws the cubes of the window effects.
+
+    const HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+
+    // Camera of the pictures: eye (-12,-620,150) looking at (-12,300,98), 40 degrees wide, 16:9, sea level z = 0.
+    const CAMERA = `
+const vec3 EYE = vec3(-12., -620., 150.);
+const vec3 FWD = vec3(0., .998407, -.056432);
+const vec3 UPV = vec3(0., .056432, .998407);
+const vec2 LENS = vec2(.363970, .204733);
+const float HORIZON = .36196;
+vec3 ray(vec2 p) { return FWD + vec3((p.x * 2. - 1.) * LENS.x, 0., 0.) + UPV * ((1. - 2. * p.y) * LENS.y); }
+vec3 project(vec3 w) {
+    vec3 q = w - EYE; float z = dot(q, FWD);
+    return vec3(q.x / z / LENS.x * .5 + .5, .5 - dot(q, UPV) / z / LENS.y * .5, z);
+}
+`;
+    const COLOUR = `
+vec3 tone(vec3 x) {
+    x = max(x, 0.) * .72;
+    x = clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
+    return mix(x * 12.92, 1.055 * pow(x, vec3(1. / 2.4)) - .055, step(.0031308, x));
+}
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float reach(float code) { return 200. * pow(40., (code - 1.) / 62.); }
+float haze(float z) { return 1. - exp(-max(z - 900., 0.) / 5200.); }
+`;
+
+    const FULL = HEAD + `
+out vec2 vUv;
+void main() { vec2 q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = vec2(q.x, 1. - q.y); gl_Position = vec4(q * 2. - 1., 0., 1.); }
+`;
+
+    // Sum of sky, three suns and moon light for the current hour, with air in front of far things. Lamps stay separate.
+    const LIGHT = HEAD + COLOUR + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSky, uSunA, uSunB, uSunC, uData;
+uniform vec4 uScale; uniform vec3 cSky, cA, cB, cC, cAir; uniform float uFar;
+vec2 at() { return vec2(vUv.x, 1. - vUv.y); }                    // framebuffer rows run upwards, picture rows downwards
+vec3 plate(sampler2D t, float s) { return pow(texture(t, at()).rgb, vec3(2.2)) * s; }
+void main() {
+    vec2 d = texture(uData, at()).rg;
+    vec3 c = plate(uSky, uScale.x) * cSky + plate(uSunA, uScale.y) * cA + plate(uSunB, uScale.z) * cB + plate(uSunC, uScale.w) * cC;
+    float z = d.g > 0. ? reach(floor(d.g * 255. / 4. + .5)) : 900.;
+    c = mix(c, cAir, haze(z) * uFar);
+    o = vec4(c * d.r, d.r);
 }
 `;
 
-    const CLOUD_SHADOW = `
-float vxCloud = smoothstep(${glsl(CLOUD_SHADOW_LOW)}, ${glsl(CLOUD_SHADOW_HIGH)}, vxNoise(vWorld.xz * ${glsl(CLOUD_SHADOW_SCALE)} + uCloudOffset));
-diffuseColor.rgb *= 1.0 - uCloudShadow * vxCloud;
-`;
+    const VIEW = HEAD + CAMERA + COLOUR + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uLit, uData, uMask, uLamp, uMirror, uMirrorLamp, uClouds, uShore;
+uniform vec4 uCrop, uPlate, uCloudScale, uShoreBox, uBeam;
+uniform vec3 cSky, cA, cB, cC, cLamp, cAir, uZenith, uHorizon, cGlow, cGlint, uGlint;
+uniform float uTime, uExposure, uDusk, uStars, uMist, uRays, uLampScale, uMirrorLampScale, uDetail;
+uniform vec4 uWake[4];
 
-    // Instanced cubes with instance colours: 'deco' (flowers, tufts: they sway) and 'glowdeco' (lanterns: still, glowing at night).
-    function isInstanced(kind) { return kind === 'deco' || kind === 'glowdeco'; }
-
-    function vertexHead(kind) {
-        let head = 'uniform float uTime;\nuniform float uSway;\nvarying float vAo;\nvarying float vSeed;\nvarying vec2 vTUv;\nvarying vec3 vWorld;\nvarying float vNy;\n';
-        if (!isInstanced(kind)) head += 'attribute float aAo;\nattribute float aSeed;\n';
-        if (kind === 'glow') head += 'attribute vec3 aGlow;\nvarying vec3 vGlow;\n';
-        return head;
-    }
-
-    function vertexBody(kind) {
-        if (isInstanced(kind)) {
-            // Instanced cubes: the instance origin drives the phase, the top of the cube sways (flowers only), and the
-            // offset is divided by the instance scale so it is in world units.
-            const sway = kind === 'deco' ? `
-float vxTop = clamp(position.y + 0.5, 0.0, 1.0);
-float vxScale = max(instanceMatrix[0][0], 0.01);
-transformed.x += sin(uTime * 1.6 + vxOrigin.x * 0.37 + vxOrigin.z * 0.23) * uSway * ${glsl(DECO_SWAY)} * vxTop / vxScale;
-transformed.z += cos(uTime * 1.3 + vxOrigin.x * 0.21 + vxOrigin.z * 0.41) * uSway * ${glsl(DECO_SWAY)} * 0.6 * vxTop / vxScale;` : '';
-            return `
-vec3 vxOrigin = instanceMatrix[3].xyz;${sway}
-vNy = normal.y;
-vAo = 1.0;
-vSeed = fract(sin(dot(vxOrigin.xz, vec2(12.9898, 78.233))) * 43758.5453);
-vTUv = uv;
-vWorld = (modelMatrix * vec4(vxOrigin, 1.0)).xyz;
-`;
-        }
-        let body = '\nvNy = normal.y;\nvAo = aAo;\nvSeed = aSeed;\nvTUv = uv;\n';
-        if (kind === 'glow') body += 'vGlow = aGlow;\n';
-        if (kind === 'foliage') {
-            // The displacement depends only on the world position, so corners shared by two blocks stay together.
-            body += `vec3 vxWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
-transformed.x += sin(uTime * 1.6 + vxWp.x * 0.37 + vxWp.z * 0.23) * uSway;
-transformed.z += cos(uTime * 1.3 + vxWp.x * 0.21 + vxWp.z * 0.41) * uSway * 0.6;
-`;
-        }
-        if (kind === 'water') {
-            body += `vec3 vxWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
-transformed.y += sin(uTime * 1.2 + vxWp.x * 0.6) * cos(uTime * 0.9 + vxWp.z * 0.5) * ${glsl(WATER_WAVE)} * step(${glsl(WATER_SURFACE_Y)}, vxWp.y);
-`;
-        }
-        return body + 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n';
-    }
-
-    function glslVec(rgb) { return 'vec3(' + rgb.map(c => glsl(Number(c.toFixed(5)))).join(', ') + ')'; }
-
-    function fragmentColor(kind) {
-        if (kind === 'water') {
-            return `
-vec3 vxView = normalize(cameraPosition - vWorld);
-float vxFresnel = mix(${glsl(WATER_FRESNEL.grazing)}, ${glsl(WATER_FRESNEL.facing)}, clamp(abs(vxView.y) / ${glsl(WATER_FRESNEL.facingDot)}, 0.0, 1.0));
-vec3 vxTone = mix(${glslVec(hexLinear(WATER_DEEP))}, ${glslVec(hexLinear(WATER_SHALLOW))}, vxNoise(vWorld.xz * ${glsl(WATER_TONE_SCALE)}));
-diffuseColor.rgb = mix(vxTone, uSkyHorizon, vxFresnel);
-diffuseColor.rgb *= 1.0 + (vxHash(floor(vWorld.xz * 8.0 - vec2(uTime * 2.0, 0.0))) - 0.5) * ${glsl(TEXEL_WATER)};
-diffuseColor.rgb *= mix(${glsl(AO_FLOOR)}, 1.0, pow(vAo, ${glsl(AO_POWER)}));
-${CLOUD_SHADOW}`;
-        }
-        if (isInstanced(kind)) {
-            return `
-diffuseColor.rgb *= 1.0 + (vxHash(floor(vTUv * 8.0) + vSeed * 91.7) - 0.5) * uTexel;
-${CLOUD_SHADOW}`;
-        }
-        return `
-diffuseColor.rgb *= 1.0 + (vxHash(floor(vTUv * 8.0) + vSeed * 91.7) - 0.5) * uTexel;
-diffuseColor.rgb *= mix(${glsl(AO_FLOOR)}, 1.0, pow(vAo, ${glsl(AO_POWER)}));
-vec2 vxRim = abs(vTUv - 0.5);
-diffuseColor.rgb *= 1.0 - ${glsl(EDGE_SHADE)} * smoothstep(${glsl(EDGE_START)}, 0.5, max(vxRim.x, vxRim.y));
-${CLOUD_SHADOW}`;
-    }
-
-    function fragmentEmissive(kind) {
-        if (kind === 'glow') {
-            return '\ntotalEmissiveRadiance += vGlow * uNight * (' + glsl(GLOW_BASE) + ' + ' + glsl(GLOW_FLICKER) + ' * sin(uTime * 7.0 + vSeed * 40.0));\n';
-        }
-        if (kind === 'glowdeco') {
-            return '\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * ' + glsl(GLOW_DECO_NIGHT) + ' * (' + glsl(GLOW_BASE) + ' + ' + glsl(GLOW_FLICKER) + ' * sin(uTime * 7.0 + vSeed * 40.0));\n';
-        }
-        if (kind === 'water') {
-            return `
-totalEmissiveRadiance += diffuseColor.rgb * mix(${glsl(WATER_FLOOR.day)}, ${glsl(WATER_FLOOR.night)}, uNight);
-float vxGlintAge = fract(uTime / ${glsl(SPARKLE_PERIOD)} + vxHash(floor(vWorld.xz * ${glsl(SPARKLE_CELLS)}))) * ${glsl(SPARKLE_PERIOD)};
-float vxGlint = step(vxGlintAge, ${glsl(SPARKLE_LIFE)}) * (1.0 - vxGlintAge / ${glsl(SPARKLE_LIFE)}) * step(0.5, vNy);
-vec3 vxGlintColor = mix(vec3(1.0), ${glslVec(SPARKLE_NIGHT.tint)} * ${glsl(SPARKLE_NIGHT.gain)}, uNight);
-totalEmissiveRadiance += vxGlintColor * vxGlint * ${glsl(SPARKLE_GAIN)} * mix(uSun, 1.0, uNight);
-`;
-        }
-        return '';
-    }
-
-    // kind: 'solid' | 'foliage' | 'glow' | 'water' (per-vertex aAo, aSeed, uv; glow adds aGlow) or 'deco' / 'glowdeco'
-    // (instanced cubes with instance colours). uniforms is the scene's shared uniform object:
-    // { uTime, uSway, uNight, uCloudOffset, uCloudShadow, uSun, uTexel, uSkyHorizon }; shaders share the very objects.
-    function patchTerrainMaterial(THREE, material, uniforms, kind) {
-        material.onBeforeCompile = shader => {
-            for (const name of SHARED_UNIFORMS) shader.uniforms[name] = uniforms[name];
-            shader.vertexShader = shader.vertexShader
-                .replace('#include <common>', '#include <common>\n' + vertexHead(kind))
-                .replace('#include <begin_vertex>', '#include <begin_vertex>' + vertexBody(kind));
-            shader.fragmentShader = shader.fragmentShader
-                .replace('#include <common>', '#include <common>\n' + FRAGMENT_HEAD + (kind === 'glow' ? 'varying vec3 vGlow;\n' : ''))
-                .replace('#include <color_fragment>', '#include <color_fragment>' + fragmentColor(kind));
-            const emissive = fragmentEmissive(kind);
-            if (emissive) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
-        };
-        // Three keys its program cache on the source of onBeforeCompile, which is the same for every kind.
-        material.customProgramCacheKey = () => 'voxel-terrain-' + kind;
-        material.needsUpdate = true;
-        return material;
-    }
-
-    window.AuraVoxelBlocks = Object.freeze({ PATTERNS, buildAtlas, patchAtlasMaterial, patchTerrainMaterial, FRAME_PATTERNS, tilePixels });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-shaders.js */
-(function () {
-    'use strict';
-
-    // GLSL of the floating-isle diorama (voxel-scene.js): the screen-space sky and the tilt-shift composite pass.
-
-    function srgbToLinear(c) { return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }
-    function hexRGB(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-
-    function glslFloat(value) { return Number.isInteger(value) ? value.toFixed(1) : String(Number(value.toFixed(5))); }
-    function glslVec2(pair) { return 'vec2(' + pair.map(glslFloat).join(', ') + ')'; }
-    function glslVec3(rgb) { return 'vec3(' + rgb.map(glslFloat).join(', ') + ')'; }
-    function linearHex(hex, gain) { return hexRGB(hex).map(c => srgbToLinear(c) * (gain || 1)); }
-
-    // The sky is one full-screen triangle pair drawn first: a vertical gradient over the picture height, the sun and the moon as
-    // crisp pixel squares, and a pixel star field. Everything is in screen pixels (gl_FragCoord), so no horizon is needed.
-    const SKY_VERTEX = `
-void main() {
-    gl_Position = vec4(position.xy, 1.0, 1.0);
-}`;
-
-    // sky: the SKY tunables of voxel-scene.js (horizonAt, sun, moon, stars).
-    function skyFragment(sky) {
-        const sun = sky.sun;
-        const moon = sky.moon;
-        const stars = sky.stars;
-        // Halos only ever add light: max() keeps a halo from darkening a sky that is brighter than the sun colour.
-        const haloCode = sun.halos.map(h => '    col = max(col, mix(col, uSunColor, pxSquare(p, sunC, sunHalf * ' + glslFloat(h[0]) + ') * ' + glslFloat(h[1]) + ' * uSunVisible));').join('\n');
-        const craterCode = moon.craters.map(c => '    crater += step(abs(mc.x - ' + glslFloat(c[0]) + '), 0.01) * step(abs(mc.y - ' + glslFloat(c[1]) + '), 0.01);').join('\n');
-        return `
-uniform vec3 uTop;
-uniform vec3 uHorizon;
-uniform vec3 uBottom;
-uniform vec3 uKey;
-uniform vec3 uSunColor;
-uniform vec2 uSunPos;
-uniform vec2 uMoonPos;
-uniform vec2 uResolution;
-uniform float uSunVisible;
-uniform float uMoonVisible;
-uniform float uStars;
-uniform float uTime;
-uniform float uYaw;
-float skyHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-// 1 inside the axis-aligned square of half size h around c, else 0
-float pxSquare(vec2 p, vec2 c, float h) { vec2 d = abs(p - c); return step(max(d.x, d.y), h); }
-float pxRange(float v, float lo, float hi) { return step(lo, v) * (1.0 - step(hi, v)); }
-void main() {
-    float H = uResolution.y;
-    vec2 p = vec2(gl_FragCoord.x, H - gl_FragCoord.y);
-    float sy = p.y / H;
-    vec3 col = mix(mix(uTop, uHorizon, smoothstep(0.0, ${glslFloat(sky.horizonAt)}, sy)), uBottom, smoothstep(${glslFloat(sky.horizonAt)}, 1.0, sy));
-
-    // Stars: a grid of cells; a hashed share of them holds a 2x2 star, a few a bright 3x3 plus. The grid scales with the height and
-    // slides sideways with the camera yaw.
-    float unit = H / 1080.0;
-    vec2 lp = vec2(p.x / unit + uYaw * ${glslFloat(stars.parallax)}, p.y / unit);
-    vec2 cell = floor(lp / ${glslFloat(stars.cell)});
-    vec2 q = lp - cell * ${glslFloat(stars.cell)} - floor(vec2(skyHash(cell + 3.1), skyHash(cell + 9.4)) * ${glslFloat(stars.cell - 3)});
-    float h = skyHash(cell);
-    float density = 1.0 - smoothstep(${glslFloat(stars.fadeFrom)}, ${glslFloat(stars.fadeTo)}, sy);
-    float twinkle = 0.55 + 0.45 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
-    float small = step(h, ${glslFloat(stars.small)} * density) * pxRange(q.x, 0.0, 2.0) * pxRange(q.y, 0.0, 2.0) * 0.75 * twinkle;
-    float plus = max(pxRange(q.x, 1.0, 2.0) * pxRange(q.y, 0.0, 3.0), pxRange(q.y, 1.0, 2.0) * pxRange(q.x, 0.0, 3.0));
-    float bright = step(1.0 - ${glslFloat(stars.bright)} * density, h) * plus * (0.7 + 0.3 * twinkle);
-    col += vec3(0.82, 0.88, 1.0) * (small + bright) * uStars * ${glslFloat(stars.gain)};
-
-    // Sun: a soft glow, two stepped square halos and a crisp square.
-    vec2 sunC = uSunPos * uResolution;
-    float sunHalf = ${glslFloat(sun.size)} * H * 0.5;
-    col += uKey * exp(-length(p - sunC) / (sunHalf * ${glslFloat(sun.glowReach)})) * ${glslFloat(sun.glow)} * uSunVisible;
-${haloCode}
-    col = mix(col, uSunColor, pxSquare(p, sunC, sunHalf) * uSunVisible);
-
-    // Moon: a soft round blue glow (added to the sky, no edge) and a pixel-art crescent: a disc of moon.cells blocks across minus an
-    // offset disc, with a few darker one-block craters. mc is the block centre relative to the moon's centre, in blocks.
-    vec2 moonC = uMoonPos * uResolution;
-    float moonSize = ${glslFloat(moon.size)} * H;
-    float moonGlow = max(1.0 - length(p - moonC) / (moonSize * 0.5 * ${glslFloat(moon.halo)}), 0.0);
-    col += ${glslVec3(linearHex(moon.haloColor, moon.haloGain))} * (moonGlow * moonGlow) * ${glslFloat(moon.haloAlpha)} * uMoonVisible;
-    vec2 mc = floor((p - moonC) / (moonSize / ${glslFloat(moon.cells)})) + 0.5;
-    float lit = step(length(mc), ${glslFloat(moon.cells / 2)}) * (1.0 - step(length(mc - ${glslVec2(moon.cut)}), ${glslFloat(moon.cutRadius)}));
-    float crater = 0.0;
-${craterCode}
-    col = mix(col, ${glslVec3(linearHex(moon.color, moon.gain))} * (1.0 - ${glslFloat(moon.crater)} * min(crater, 1.0)), lit * uMoonVisible);
-
-    gl_FragColor = vec4(col, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
-    }
-
-    const POST_VERTEX = `
-varying vec2 vUv;
-void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-}`;
-
-    // Tilt-shift: a 12-tap golden-angle disc blur that grows towards the top and bottom of the picture, plus a
-    // light vignette and a little extra saturation. It runs in linear light and ends with the renderer's tone mapping
-    // and colour conversion.
-    const POST_FRAGMENT = `
-uniform sampler2D tDiffuse;
-uniform vec2 uPx;
-uniform float uMaxBlur;
-uniform float uBand;
-uniform float uFeather;
-uniform float uFocusY;
-uniform float uVignette;
-uniform float uSaturation;
-varying vec2 vUv;
-void main() {
-    float amount = smoothstep(uBand, uBand + uFeather, abs(vUv.y - uFocusY));
-    float radius = uMaxBlur * amount;
-    vec3 color = texture2D(tDiffuse, vUv).rgb;
-    if (radius > 0.25) {
-        vec3 sum = color;
-        for (int i = 0; i < 12; i++) {
-            float fi = float(i) + 0.5;
-            float r = sqrt(fi / 12.0) * radius;
-            float a = fi * 2.39996323;
-            sum += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r * uPx).rgb;
-        }
-        color = sum / 13.0;
-    }
-    color *= 1.0 - uVignette * pow(length((vUv - 0.5) * vec2(1.1, 1.0)) * 1.25, 2.2);
-    color = mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, uSaturation);
-    gl_FragColor = vec4(color, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
-
-    window.AuraVoxelShaders = Object.freeze({ SKY_VERTEX, skyFragment, POST_VERTEX, POST_FRAGMENT });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-life.js */
-(function () {
-    'use strict';
-
-    // Everything that moves on the floating isle besides the foliage sway: the cloud sea and the sky clouds (and the cloud
-    // shadows they cast on the terrain), the waterfall with spray, foam, mist and a rainbow, the windmill sails, chimney smoke, a flock
-    // of birds, fireflies, glow halos at lanterns, windows and crystals, a shooting star, the bobbing islets and the boat.
-    //
-    // Every motion is a closed-form function of the clock t (no integration, no state beyond the instance buffers), so a frozen
-    // clock gives a still picture and a static (reduced motion) scene needs one update to place everything. Nothing here casts
-    // a shadow. Positions come from island.features (x/z are cell indices, y is a world y); world x = x + .5 - origin x.
-
-    // ---- Look tunables ------------------------------------------------------------------------
-    // The camera rig of voxel-scene.js at its base pose; the sky clouds and the shooting star are placed in the camera's frame.
-    const VIEW = { yaw: 40, pitch: 26, distance: 215, fov: 21, target: [0, 4, 0] };
-    const DRIFT_SPEED = .9;                       // u/s of the sky clouds and their shadows, along the screen's right
-    // The cloud sea: a smooth hazy floor under and around the island with puffy clouds on it, in a bowl: its surface is `top` below the
-    // island and rises by `rise` between the radii `bowl`, clearing the island's underside and meeting the waterfall where the camera
-    // sees it. A puff is a rigid cluster of 3-7 boxes in 1-3 tiers (a wide box in the middle, smaller ones around it and on top, each at
-    // least 45 % as high as wide) standing in the floor and drifting along the screen's right. Puffs shrink where the bowl is steep
-    // (slopeFade, height per distance) and around the waterfall's landing (clear, units), where the floor is a flat ledge (pad). They sit
-    // on a lattice (pitch across and along the view, skip = share left empty) whose half width per depth (span) follows the camera's view
-    // cone; near/far are depths along the view direction away from the island, eye the camera's horizontal distance from its axis. From
-    // haze[0] to haze[1] the sea blends into the horizon colour and the puffs shrink away around far, so the far edge melts into the sky.
-    // look: tops are the cloud tint x topGain, sides the tint mixed shadowMix towards the sky (mean of horizon and top colours) x shadowGain.
-    const SEA = {
-        top: -36, rise: 19, bowl: [14, 28], near: -110, far: 40, haze: [4, 34], eye: 193, speed: .6, fadeBand: 16,
-        span: { slope: .55, base: 10, min: 66, max: 150 }, pitch: [11.5, 9], spread: .35, skip: .12,
-        slopeFade: [.45, 1.15], clear: [8, 15], pad: [4.5, 11],
-        floor: { drop: -3, sink: .8, rows: 40, cols: 48, wobble: .45, shade: [.9, 1], normalY: .5 },
-        puff: { w: [4.2, 8], aspect: [.85, 1.1], h: [.47, .56], ring: [.6, .85], bump: .9, tiers: [.3, .75], shade: { low: [.92, 1], high: [.97, 1.04] } },
-        look: { topGain: 1.55, shadowMix: .5, shadowGain: .9, sideLow: .78, key: .12 }
-    };
-    const SKY_CLOUD_LOOK = { gain: .92, glow: .42 };   // the sky clouds are lit like terrain: tint x gain as colour, tint x glow as emissive
-    const SEA_LEGACY_DRAWS = 10350;                    // random draws the old sea took from the shared stream (keeps the sky clouds and fireflies where they were)
-    // Sky clouds in the camera frame: d = distance along the view axis, q = height on screen in half pictures at that distance,
-    // lat = world units right of the axis, w = cluster width, n = boxes.
-    const SKY_CLOUDS = [
-        { d: 330, q: .72, lat: -90, w: 36, n: 14 }, { d: 300, q: .5, lat: 120, w: 32, n: 12 }, { d: 250, q: .82, lat: 20, w: 28, n: 11 },
-        { d: 175, q: .5, lat: -40, w: 16, n: 8 }, { d: 360, q: .4, lat: -170, w: 40, n: 14 }, { d: 215, q: .66, lat: 150, w: 24, n: 10 }
-    ];
-    const CLOUD_SHADOW = { scale: .045, strength: .28 };   // scale must match CLOUD_SHADOW_SCALE of voxel-blocks.js
-    // Where the sheet meets the clouds: `foam` white cubes churn in a ring around the landing (rx/rz: reach along x and z, lift: height of
-    // the bobbing, size: edge length) and `mist` soft cubes billow up from it (they grow from mistFrom to mistTo while they rise
-    // mistRise over mistLife seconds and fade; mistAlpha is their peak opacity).
-    const FALL = {
-        vx: 1.2, gravity: 14, segments: 28, thickTop: .8, thickBottom: .4, sink: 1.2, spray: 140, sprayMin: .55, sprayMax: .8,
-        foam: 26, foamRx: [.4, 3.4], foamRz: [.3, 2.6], foamLift: 3, foamSize: [1, 2.1],
-        mist: 30, mistLife: 2.8, mistFrom: .8, mistTo: 2.3, mistRise: 3.6, mistAlpha: .5,
-        deep: '#2a6fa8', shallow: '#4fb0d8', white: '#ffffff', sprayFrom: '#8fd3ff', rainbow: { alpha: .22, width: 30, height: 17, inner: 9.5, outer: 12.8 }
-    };
-    const SAILS = { turn: .6, spar: [.3, 7, .3], cloth: [1.6, 5, .12], clothOffset: .95, spar_color: '#b38a55', cloth_color: '#efe6d2', hubOut: .55 };
-    const SMOKE = { perChimney: 10, from: .5, to: 1.6, rise: .9, drift: .35, life: 4, alpha: .65 };
-    const BIRDS = { count: 7, a: 46, b: 34, yLow: 14, yHigh: 20, period: 48, flapHz: 6, flap: 35, glide: 8, bank: .32, back: 1.8, side: 1.5, color: '#3b3b4a', wing: '#4a4a5e' };
-    const FIREFLIES = { count: 48, size: .18, glow: 1.6, color: '#d8ff7a' };
-    const HALO = { lantern: 3.5, window: 2.2, crystal: 2.8, pull: 1.4, gain: .9, lanternColor: '#ffb84a', windowColor: '#ffc76a', crystalColor: '#c48dff' };
-    const SHOOTING = { every: 42, spread: 17, duration: .8, length: 7, d: 300, q: .8 };
-    const ISLET = { bob: .6, period: 9, turn: 1.5, turnPeriod: 41 };
-    const BOAT = { size: [3, .8, 1.6], draft: .3, bob: .08, rock: 3, color: '#b38a55', rim: '#8a6539' };
-    const QUALITY_HALF = { spray: .5, mist: .5, foam: .6, smoke: .5, birds: 4 / 7, fireflies: .5, seaDetails: .4 };
-
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-    function lerp(a, b, t) { return a + (b - a) * t; }
-    function smooth(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-    function wrap(v, half) { return ((v + half) % (2 * half) + 2 * half) % (2 * half) - half; }
-    function hexRGB(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-    function mulberry32(seed) {
-        let a = seed >>> 0;
-        return function () {
-            a = (a + 0x6d2b79f5) >>> 0;
-            let t = a;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-    }
-    function hash1(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
-
-    // ---- GLSL ---------------------------------------------------------------------------------
-    // The waterfall sheet: blocky streaks flowing down, white foam at the lip and where it dives into the clouds.
-    const FALL_VERTEX = `
-#include <fog_pars_vertex>
-varying vec2 vUv;
-void main() {
-    vUv = uv;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-}`;
-
-    const FALL_FRAGMENT = `
-#include <fog_pars_fragment>
-uniform float uTime;
-uniform float uLen;
-uniform vec3 uDeep;
-uniform vec3 uShallow;
-uniform vec3 uFoam;
-uniform vec3 uLight;
-varying vec2 vUv;
-float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float fNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y);
+vec4 cloudLayer(vec2 q, float seed) {
+    if (q.y < 0. || q.y > 1.) return vec4(0.);
+    float v = clamp(q.y, .004, .996);
+    #define BAND(b) texture(uClouds, vec2(q.x, (float(b) + v) / 5.)).r
+    float a = BAND(4);
+    if (a < .01) return vec4(0.);
+    vec4 l = pow(vec4(BAND(0), BAND(1), BAND(2), BAND(3)), vec4(2.2)) * uCloudScale;
+    vec3 c = l.x * cSky * 1.15 + l.y * cA + l.z * cB + l.w * cC;
+    return vec4(c, a);
 }
-void main() {
-    float flow = vUv.y - uTime * 7.0;
-    vec2 q = floor(vec2(vUv.x * 12.0, flow * 2.5));
-    float body = mix(fNoise(q * vec2(0.9, 0.35)), fNoise(q * vec2(1.7, 0.8) + 5.0), 0.5);
-    vec3 col = mix(uDeep, uShallow, body);
-    col = mix(col, uFoam, smoothstep(0.62, 0.9, body) * 0.55);
-    vec2 fq = floor(vec2(vUv.x * 10.0 + uTime * 0.4, (vUv.y + uTime * 3.0) * 1.6));
-    float foamNoise = fHash(fq);
-    float lip = 1.0 - smoothstep(0.0, 1.8, vUv.y);
-    float sink = smoothstep(uLen - 4.5, uLen - 0.4, vUv.y);
-    float foam = clamp(lip * (0.45 + 0.75 * foamNoise) + sink * (0.55 + 0.6 * foamNoise), 0.0, 1.0);
-    col = mix(col, uFoam, foam);
-    gl_FragColor = vec4(col * uLight, mix(0.88, 1.0, foam));
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    #include <fog_fragment>
-}`;
 
-    // The rainbow: seven stepped bands of an arc around the quad's bottom centre.
-    const RAINBOW_FRAGMENT = `
-uniform float uAlpha;
-uniform vec2 uSize;
-uniform vec2 uRadius;
-varying vec2 vUv;
-vec3 band(int i) {
-    if (i == 0) return vec3(0.90, 0.12, 0.10);
-    if (i == 1) return vec3(0.95, 0.45, 0.08);
-    if (i == 2) return vec3(0.98, 0.82, 0.12);
-    if (i == 3) return vec3(0.25, 0.75, 0.20);
-    if (i == 4) return vec3(0.15, 0.55, 0.95);
-    if (i == 5) return vec3(0.25, 0.20, 0.80);
-    return vec3(0.55, 0.20, 0.75);
-}
-void main() {
-    vec2 p = (vUv - vec2(0.5, 0.0)) * uSize;
-    float t = (length(p) - uRadius.x) / (uRadius.y - uRadius.x);
-    if (t < 0.0 || t > 1.0 || p.y < 0.0) discard;
-    int i = int(floor((1.0 - t) * 7.0));
-    float edge = smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t) * smoothstep(0.0, 2.5, p.y);
-    gl_FragColor = vec4(band(i), uAlpha * edge);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
-
-    // Additive glow sprites (halos, fireflies): per-point size (world units), alpha and colour.
-    const POINT_VERTEX = `
-attribute float aSize;
-attribute float aAlpha;
-attribute vec3 aColor;
-uniform float uScale;
-uniform float uPull;
-varying float vAlpha;
-varying vec3 vColor;
-void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    mv.z += uPull;
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = clamp(aSize * uScale / max(-mv.z, 1.0), 1.0, 256.0);
-    vAlpha = aAlpha;
-    vColor = aColor;
-}`;
-
-    const POINT_FRAGMENT = `
-varying float vAlpha;
-varying vec3 vColor;
-void main() {
-    float r = length(gl_PointCoord - 0.5) * 2.0;
-    float a = pow(max(1.0 - r, 0.0), 2.2) * vAlpha;
-    gl_FragColor = vec4(vColor, a);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
-
-    // ---- Factory ------------------------------------------------------------------------------
-    // create({ THREE, scene, island, origin: [ox, oy, oz], uniforms, patch, islets: [Group, Group], quality: life scale 1 / .5 / 0 })
-    //   -> { update(dt, t, sky, motion), setQuality(scale), inspect(), dispose() }
-    function create(options) {
-        const THREE = options.THREE;
-        const island = options.island;
-        const features = island.features;
-        const ox = options.origin[0];
-        const oz = options.origin[2];
-        const uniforms = options.uniforms;
-        const isletGroups = options.islets || [];
-        const rng = mulberry32(0x11fe);
-        const rand = (range) => range[0] + (range[1] - range[0]) * rng();
-
-        const root = new THREE.Group();
-        root.name = 'voxel-life';
-        const dyn = new THREE.Group();          // everything but the clouds: hidden at life scale 0
-        root.add(dyn);
-        options.scene.add(root);
-        const owned = [];
-        let scale = clamp(Number(options.quality), 0, 1);
-        if (!Number.isFinite(scale)) scale = 1;
-        let disposed = false;
-        let skyNow = null;
-        const counts = { clouds: 0, seaPuffs: 0, skyClusters: SKY_CLOUDS.length, spray: 0, foam: 0, mist: 0, smoke: 0, birds: 0, fireflies: 0, halos: 0 };
-
-        const rad = Math.PI / 180;
-        const yaw = VIEW.yaw * rad;
-        const pitch = VIEW.pitch * rad;
-        const fwd = [-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
-        const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
-        const upv = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
-        const fh = [-Math.sin(yaw), 0, -Math.cos(yaw)];   // horizontal view direction
-        const camPos = VIEW.target.map((c, i) => c - fwd[i] * VIEW.distance);
-        const tanHalf = Math.tan(VIEW.fov / 2 * rad);
-        // A point in the camera frame: d along the view axis, q (half pictures) up, lat world units right.
-        function framePoint(d, q, lat) {
-            return [0, 1, 2].map(i => camPos[i] + fwd[i] * d + upv[i] * q * d * tanHalf + right[i] * lat);
-        }
-        const toWorld = (x, z) => [x + .5 - ox, z + .5 - oz];
-
-        function own(item) { owned.push(item); return item; }
-        function setSrgb(color, rgb) { return color.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace); }
-        function colorOf(hex) { return setSrgb(new THREE.Color(), hexRGB(hex)); }
-        function lambert(hex, extra) { return own(new THREE.MeshLambertMaterial(Object.assign({ color: colorOf(hex) }, extra))); }
-        const unitBox = own(new THREE.BoxGeometry(1, 1, 1));
-        function mesh(geometry, material, parent) {
-            const m = new THREE.Mesh(geometry, material);
-            m.castShadow = false;
-            m.receiveShadow = false;
-            (parent || dyn).add(m);
-            return m;
-        }
-        function instanced(material, count, parent, geometry) {
-            const m = new THREE.InstancedMesh(geometry || unitBox, material, count);
-            m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            m.frustumCulled = false;
-            m.castShadow = false;
-            m.receiveShadow = false;
-            const white = new THREE.Color(1, 1, 1);
-            for (let i = 0; i < count; i++) m.setColorAt(i, white);
-            (parent || dyn).add(m);
-            return m;
-        }
-        // Writes a translation + scale matrix straight into the instance buffer.
-        function putBox(array, i, x, y, z, sx, sy, sz) {
-            const o = i * 16;
-            array[o] = sx; array[o + 1] = 0; array[o + 2] = 0; array[o + 3] = 0;
-            array[o + 4] = 0; array[o + 5] = sy; array[o + 6] = 0; array[o + 7] = 0;
-            array[o + 8] = 0; array[o + 9] = 0; array[o + 10] = sz; array[o + 11] = 0;
-            array[o + 12] = x; array[o + 13] = y; array[o + 14] = z; array[o + 15] = 1;
-        }
-        // Basic material whose opacity is a per-instance attribute (smoke, mist). `shaded` darkens the sides of the cubes a little so
-        // that they read as puffs, not as flat patches.
-        function fadeMaterial(color, shaded) {
-            const material = own(new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
-            const shade = shaded ? '\n\tvShade = .72 + .28 * clamp(normal.y * .8 + .4, 0., 1.);' : '';
-            material.onBeforeCompile = shader => {
-                shader.vertexShader = 'attribute float aFade;\nvarying float vFade;\nvarying float vShade;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFade = aFade;\n\tvShade = 1.;' + shade);
-                shader.fragmentShader = 'varying float vFade;\nvarying float vShade;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vFade;\n\tdiffuseColor.rgb *= vShade;');
-            };
-            material.customProgramCacheKey = () => shaded ? 'voxel-life-fade-shaded' : 'voxel-life-fade';
-            return material;
-        }
-        function fadeBoxes(material, count) {
-            const geometry = own(new THREE.BoxGeometry(1, 1, 1));
-            const fade = new THREE.InstancedBufferAttribute(new Float32Array(count), 1);
-            fade.setUsage(THREE.DynamicDrawUsage);
-            geometry.setAttribute('aFade', fade);
-            const m = instanced(material, count, dyn, geometry);
-            m.renderOrder = 5;
-            return { mesh: m, fade };
-        }
-        // Additive glow sprites with per-point position, size, alpha and colour (alpha and position are dynamic).
-        function glowPoints(points, parent, pull) {
-            const n = points.length;
-            const geometry = own(new THREE.BufferGeometry());
-            const position = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
-            const alpha = new THREE.BufferAttribute(new Float32Array(n), 1);
-            const size = new Float32Array(n);
-            const color = new Float32Array(n * 3);
-            position.setUsage(THREE.DynamicDrawUsage);
-            alpha.setUsage(THREE.DynamicDrawUsage);
-            points.forEach((p, i) => {
-                position.setXYZ(i, p.x, p.y, p.z);
-                size[i] = p.size;
-                const c = setSrgb(new THREE.Color(), hexRGB(p.color));
-                color[i * 3] = c.r; color[i * 3 + 1] = c.g; color[i * 3 + 2] = c.b;
-            });
-            geometry.setAttribute('position', position);
-            geometry.setAttribute('aAlpha', alpha);
-            geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-            geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 3));
-            const material = own(new THREE.ShaderMaterial({
-                uniforms: { uScale: { value: 500 }, uPull: { value: pull } }, vertexShader: POINT_VERTEX, fragmentShader: POINT_FRAGMENT,
-                transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
-            }));
-            const object = new THREE.Points(geometry, material);
-            object.frustumCulled = false;
-            object.renderOrder = 6;
-            const buffer = new THREE.Vector2();
-            // pixels per world unit at distance 1: half the render height times the projection's y scale
-            object.onBeforeRender = (renderer, _scene, camera) => {
-                const target = renderer.getRenderTarget();
-                const h = target ? target.height : renderer.getDrawingBufferSize(buffer).y;
-                material.uniforms.uScale.value = h * .5 * camera.projectionMatrix.elements[5];
-            };
-            parent.add(object);
-            return { object, position, alpha, size: n };
-        }
-        // First solid, non-vegetation surface at a cell column (world y of its top face).
-        function groundY(cx, cz) {
-            const M = window.AuraVoxelIsland ? window.AuraVoxelIsland.MATERIAL : null;
-            const plane = island.w * island.d;
-            for (let y = island.h - 1; y >= 0; y--) {
-                const m = island.voxels[cx + cz * island.w + y * plane];
-                if (!m || (M && (m === M.WATER || m === M.OAK_LEAVES || m === M.PINE_LEAVES || m === M.BIRCH_LEAVES || m === M.OAK_LOG || m === M.BIRCH_LOG))) continue;
-                return y - island.yBase + 1;
-            }
-            return features.waterLevel + 1;
-        }
-
-        // ---- 1. Cloud sea ----------------------------------------------------------------------
-        // The surface height at distance r from the island's axis (a bowl that clears the island's underside and rises to the level
-        // where the waterfall lands) and its slope.
-        function bowl(r) { return SEA.top + SEA.rise * smooth(SEA.bowl[0], SEA.bowl[1], r); }
-        function bowlSlope(r) {
-            const width = SEA.bowl[1] - SEA.bowl[0];
-            const t = clamp((r - SEA.bowl[0]) / width, 0, 1);
-            return SEA.rise * 6 * t * (1 - t) / width;
-        }
-        // Half width of the lattice at a depth: the view cone of wide pictures, never less than the narrow ones need.
-        function seaSpan(depth) { return clamp(SEA.span.slope * (SEA.eye + depth) + SEA.span.base, SEA.span.min, SEA.span.max); }
-
-        // Basic material (no scene lights) that shades by face: the top of a box gets the top colour, its sides the shadow colour (lighter
-        // towards the top of the box and towards the key light); the floor mesh (normal.y = SEA.floor.normalY) mixes the two. The result
-        // blends into the horizon colour with the distance behind the island (uniforms.uHaze is the sky colour at the horizon row), so the
-        // far edge of the sea melts into the sky. Mixed before tone mapping, like the sky itself.
-        const seaLook = { uTop: { value: new THREE.Color() }, uSide: { value: new THREE.Color() }, uKey: { value: new THREE.Vector3(0, 1, 0) } };
-        function seaMaterial(floor) {
-            const material = own(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, vertexColors: floor, side: floor ? THREE.DoubleSide : THREE.FrontSide }));
-            const range = new THREE.Vector4(fh[0], fh[2], SEA.haze[0], SEA.haze[1]);
-            const low = SEA.look.sideLow;
-            material.onBeforeCompile = shader => {
-                Object.assign(shader.uniforms, seaLook, { uHaze: uniforms.uHaze, uHazeRange: { value: range } });
-                shader.vertexShader = 'uniform vec4 uHazeRange;\nuniform vec3 uKey;\nvarying float vHaze;\nvarying float vTop;\nvarying float vShade;\n' +
-                    shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-	vec4 cw = vec4(transformed, 1.0);
-	vShade = 1.0;
-	#ifdef USE_INSTANCING
-	cw = instanceMatrix * cw;
-	vShade = (${low.toFixed(3)} + ${(1 - low).toFixed(3)} * smoothstep(-0.5, 0.5, position.y)) * (1.0 + ${SEA.look.key.toFixed(3)} * dot(normal, uKey));
-	#endif
-	cw = modelMatrix * cw;
-	vHaze = smoothstep(uHazeRange.z, uHazeRange.w, dot(cw.xz, uHazeRange.xy));
-	vTop = clamp(normal.y, 0.0, 1.0);`);
-                shader.fragmentShader = 'uniform vec3 uHaze;\nuniform vec3 uTop;\nuniform vec3 uSide;\nvarying float vHaze;\nvarying float vTop;\nvarying float vShade;\n' +
-                    shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(mix(uSide * vShade, uTop, vTop) * diffuseColor.rgb, uHaze, vHaze);\n\t#include <opaque_fragment>');
-            };
-            material.customProgramCacheKey = () => 'voxel-life-sea';
-            return material;
-        }
-
-        const STRIDE = 11;
-        const sea = { n: 0, bases: 0, data: null, mesh: null, floor: null, material: null, floorMaterial: null };
-        // Appends one puff at a lattice site to the box lists (core: the bottom tier, detail: what stands on it). A box is: site
-        // lateral, site depth, offset across and along the view, bottom above the puff's base, size x/y/z, the row's half span, how far
-        // its foot reaches from the site, shade. The bottom tier's boxes include the part of them sunk into the floor.
-        function addPuff(srng, lat, depth, span, core, detail) {
-            const P = SEA.puff;
-            const pick = range => range[0] + (range[1] - range[0]) * srng();
-            const w0 = pick(P.w);
-            const d0 = w0 * pick(P.aspect);
-            const roll = srng();
-            const tiers = roll < P.tiers[0] ? 1 : roll < P.tiers[1] ? 2 : 3;
-            const sink = SEA.floor.sink;
-            // a box is at least 45 % as high as it is wide (the part sunk into the floor does not count)
-            const tall = (sx, sz, h, sunk) => Math.max(h, .46 * Math.max(sx, sz) + (sunk || 0));
-            const put = (list, dl, dd, y0, sx, sy, sz, foot, shade) => list.push([lat, depth, dl, dd, y0, sx, sy, sz, span, foot, shade]);
-            const h0 = tall(w0, d0, Math.max(w0, d0) * pick(P.h) + sink + srng() * P.bump, sink);
-            put(core, 0, 0, 0, w0, h0, d0, Math.max(w0, d0) / 2, pick(P.shade.low));
-            const ring = 3 + (srng() < .5 ? 1 : 0);
-            const a0 = srng() * 6.2832;
-            for (let k = 0; k < ring; k++) {
-                const a = a0 + (k + (srng() - .5) * .4) * 6.2832 / ring;
-                const wk = w0 * pick(P.ring);
-                const dk = wk * pick(P.aspect);
-                const hk = tall(wk, dk, h0 * pick([.55, .92]), sink);
-                const dl = Math.cos(a) * (w0 + wk) * .38;
-                const dd = Math.sin(a) * (d0 + dk) * .38;
-                put(core, dl, dd, 0, wk, hk, dk, Math.max(Math.abs(dl), Math.abs(dd)) + Math.max(wk, dk) / 2, pick(P.shade.low));
-                if (tiers === 2 && ring === 3 && k === 0 && srng() < .6) put(detail, dl, dd, hk, wk * .62, tall(wk * .62, dk * .62, hk * .55), dk * .62, 0, pick(P.shade.high));
-            }
-            if (tiers > 1) {
-                const wt = w0 * pick([.55, .75]);
-                const dt = wt * pick(P.aspect);
-                const ht = tall(wt, dt, h0 * pick([.4, .55]));
-                const ol = (srng() - .5) * .5 * w0;
-                const od = (srng() - .5) * .5 * d0;
-                put(detail, ol, od, h0, wt, ht, dt, 0, pick(P.shade.high));
-                if (tiers > 2) {
-                    const wc = wt * pick([.55, .7]);
-                    const dc = wc * pick(P.aspect);
-                    put(detail, ol * 1.2, od * 1.2, h0 + ht, wc, tall(wc, dc, ht * .5), dc, 0, pick(P.shade.high));
-                }
-            }
-        }
-
-        function buildSea() {
-            for (let i = 0; i < SEA_LEGACY_DRAWS; i++) rng();
-            const srng = mulberry32(0x5ea1c);
-            const core = [];
-            const detail = [];
-            let puffs = 0;
-            for (let row = SEA.near; row <= SEA.far + 8; row += SEA.pitch[1]) {
-                const span = seaSpan(row);
-                const cols = Math.max(2, Math.round(2 * span / SEA.pitch[0]));
-                for (let c = 0; c < cols; c++) {
-                    if (srng() < SEA.skip) continue;
-                    const lat = -span + (c + .5 + (srng() - .5) * 2 * SEA.spread) * 2 * span / cols;
-                    addPuff(srng, lat, row + (srng() - .5) * 2 * SEA.spread * SEA.pitch[1], span, core, detail);
-                    puffs++;
-                }
-            }
-            const all = core.concat(detail);
-            sea.n = all.length;
-            sea.bases = core.length;
-            sea.data = new Float32Array(all.length * STRIDE);
-            sea.material = seaMaterial(false);
-            sea.mesh = instanced(sea.material, all.length, root);
-            const color = new THREE.Color();
-            all.forEach((row, i) => {
-                sea.data.set(row, i * STRIDE);
-                sea.mesh.setColorAt(i, color.setRGB(row[10], row[10], row[10], THREE.LinearSRGBColorSpace));
-            });
-            sea.mesh.instanceColor.needsUpdate = true;
-            counts.seaPuffs = puffs;
-            buildSeaFloor();
-        }
-
-        // The floor: one smooth mesh over the lattice's trapezoid that follows the bowl, with a flat ledge where the waterfall lands.
-        function buildSeaFloor() {
-            const F = SEA.floor;
-            const verts = (F.rows + 1) * (F.cols + 1);
-            const position = new Float32Array(verts * 3);
-            const normal = new Float32Array(verts * 3);
-            const color = new Float32Array(verts * 3);
-            const index = [];
-            let v = 0;
-            for (let j = 0; j <= F.rows; j++) {
-                const depth = lerp(SEA.near - 8, SEA.far + 14, j / F.rows);
-                const span = seaSpan(depth) + 10;
-                for (let i = 0; i <= F.cols; i++, v++) {
-                    const lat = lerp(-span, span, i / F.cols);
-                    const x = lat * right[0] + depth * fh[0];
-                    const z = lat * right[2] + depth * fh[2];
-                    const ledge = 1 - smooth(SEA.pad[0], SEA.pad[1], Math.hypot(x - landing.x, z - landing.z));
-                    const rolling = F.wobble * Math.sin(lat * .11 + depth * .07) * Math.cos(depth * .09 - lat * .05);
-                    position[v * 3] = x;
-                    position[v * 3 + 1] = lerp(bowl(Math.hypot(x, z)) + F.drop + rolling, seaFloor, ledge);
-                    position[v * 3 + 2] = z;
-                    normal[v * 3 + 1] = F.normalY;
-                    const blotch = lerp(F.shade[0], F.shade[1], .5 + .5 * Math.sin(lat * .08 + 1.1) * Math.sin(depth * .1 - .4));
-                    color[v * 3] = blotch * (1 - .3 * ledge);
-                    color[v * 3 + 1] = blotch * (1 - .1 * ledge);
-                    color[v * 3 + 2] = blotch;
-                    if (i < F.cols && j < F.rows) index.push(v, v + 1, v + F.cols + 1, v + 1, v + F.cols + 2, v + F.cols + 1);
-                }
-            }
-            const geometry = own(new THREE.BufferGeometry());
-            for (const [name, array] of [['position', position], ['normal', normal], ['color', color]]) geometry.setAttribute(name, new THREE.BufferAttribute(array, 3));
-            geometry.setIndex(index);
-            sea.floorMaterial = seaMaterial(true);
-            sea.floor = mesh(geometry, sea.floorMaterial, root);
-            sea.floor.frustumCulled = false;
-        }
-
-        function updateSea(t) {
-            const array = sea.mesh.instanceMatrix.array;
-            const d = sea.data;
-            const shift = SEA.speed * t;
-            const baseDrop = SEA.floor.drop - SEA.floor.sink;
-            for (let i = 0; i < sea.n; i++) {
-                const o = i * STRIDE;
-                const span = d[o + 8];
-                const lat = wrap(d[o] + shift, span);
-                const depth = d[o + 1];
-                const x = lat * right[0] + depth * fh[0];
-                const z = lat * right[2] + depth * fh[2];
-                const r = Math.hypot(x, z);
-                const slope = bowlSlope(r);
-                // dissolves at the lattice's side and far edges, on the bowl's steep wall and around the waterfall's landing
-                const s = (1 - smooth(span - SEA.fadeBand, span, Math.abs(lat))) * (1 - smooth(SEA.far - 10, SEA.far + 8, depth)) *
-                    (1 - smooth(SEA.slopeFade[0], SEA.slopeFade[1], slope)) * smooth(SEA.clear[0], SEA.clear[1], Math.hypot(x - landing.x, z - landing.z));
-                const foot = slope * d[o + 9] * s;      // the bottom tier reaches down to the floor on the low side of a slope
-                const sy = d[o + 6] * s;
-                const dl = d[o + 2] * s;
-                const dd = d[o + 3] * s;
-                putBox(array, i, x + dl * right[0] + dd * fh[0], bowl(r) + baseDrop + d[o + 4] * s + (sy - foot) / 2, z + dl * right[2] + dd * fh[2], d[o + 5] * s, sy + foot, d[o + 7] * s);
-            }
-            sea.mesh.instanceMatrix.needsUpdate = true;
-        }
-
-        // ---- 2. Sky clouds ---------------------------------------------------------------------
-        const skyCloud = { n: 0, data: null, mesh: null, material: null, cluster: [] };
-        function buildSkyClouds() {
-            const rows = [];
-            SKY_CLOUDS.forEach((c, k) => {
-                for (let i = 0; i < c.n; i++) {
-                    const u = (i + .5) / c.n * 2 - 1;
-                    const hf = 1 - u * u;
-                    const layer = i % 3 === 2 ? 1 : 0;
-                    const h = (2.2 + 3 * hf) * (layer ? .8 : 1) * (.85 + .3 * rng());
-                    const w = c.w * (.18 + rng() * .1) * (.6 + .5 * hf);
-                    const dpt = 5 + rng() * 4;
-                    rows.push([k, u * c.w / 2 + (rng() - .5) * c.w * .12, layer * 2.4 + h / 2, (rng() - .5) * dpt * .6, w, h, dpt, .94 + rng() * .08]);
-                }
-            });
-            skyCloud.n = rows.length;
-            skyCloud.data = new Float32Array(rows.length * 8);
-            rows.forEach((row, i) => skyCloud.data.set(row, i * 8));
-            skyCloud.material = lambert('#ffffff', { fog: true });
-            skyCloud.mesh = instanced(skyCloud.material, rows.length, root);
-            const color = new THREE.Color();
-            rows.forEach((row, i) => skyCloud.mesh.setColorAt(i, color.setRGB(row[7], row[7], row[7], THREE.LinearSRGBColorSpace)));
-            skyCloud.mesh.instanceColor.needsUpdate = true;
-            // a cluster's wrap-around half width: a bit more than the view at its depth
-            skyCloud.span = SKY_CLOUDS.map(c => c.d * tanHalf * 1.8 * 1.3 + c.w);
-        }
-
-        function updateSkyClouds(t) {
-            const array = skyCloud.mesh.instanceMatrix.array;
-            const d = skyCloud.data;
-            const centers = SKY_CLOUDS.map((c, k) => {
-                const lat = wrap(c.lat + DRIFT_SPEED * t, skyCloud.span[k]);
-                const fade = 1 - smooth(skyCloud.span[k] - c.w * 1.4, skyCloud.span[k], Math.abs(lat));
-                return { p: framePoint(c.d, c.q, lat), fade };
-            });
-            for (let i = 0; i < skyCloud.n; i++) {
-                const o = i * 8;
-                const c = centers[d[o]];
-                const dl = d[o + 1];
-                const dd = d[o + 3];
-                putBox(array, i, c.p[0] + right[0] * dl + fh[0] * dd, c.p[1] + d[o + 2], c.p[2] + right[2] * dl + fh[2] * dd, d[o + 4] * c.fade, d[o + 5] * c.fade, d[o + 6] * c.fade);
-            }
-            skyCloud.mesh.instanceMatrix.needsUpdate = true;
-            // the terrain's cloud shadows drift the same way (the noise coordinate is world position * scale + offset)
-            uniforms.uCloudOffset.value.set(-CLOUD_SHADOW.scale * DRIFT_SPEED * t * right[0], -CLOUD_SHADOW.scale * DRIFT_SPEED * t * right[2]);
-        }
-
-        function updateClouds(t, sky) {
-            const tint = skyNow.cloudTint;
-            const horizon = skyNow.skyHorizon;
-            const look = SEA.look;
-            // tops: the tint; sides: the tint towards the sky's horizon colour, a little darker (sky-tinted shadow, never neutral grey)
-            seaLook.uTop.value.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace).multiplyScalar(look.topGain);
-            seaLook.uSide.value.setRGB(...tint.map((c, i) => (c + ((horizon[i] + skyNow.skyTop[i]) / 2 - c) * look.shadowMix) * look.shadowGain), THREE.SRGBColorSpace);
-            seaLook.uKey.value.fromArray(skyNow.keyDir);
-            skyCloud.material.color.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace).multiplyScalar(SKY_CLOUD_LOOK.gain);
-            skyCloud.material.emissive.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace).multiplyScalar(SKY_CLOUD_LOOK.glow);
-            updateSea(t);
-            updateSkyClouds(t);
-            uniforms.uCloudShadow.value = CLOUD_SHADOW.strength * (1 - sky.night);
-        }
-
-        // ---- 3. Waterfall ----------------------------------------------------------------------
-        const fall = { sheet: null, material: null, spray: null, sprayN: 0, mist: null, mistN: 0, mistMaterial: null, foam: null, foamMaterial: null, foamSeed: [], rainbow: null, rainbowMaterial: null };
-        const wf = features.waterfall;
-        const lip = { x: wf.x - ox, z0: wf.z - oz, z1: wf.z + wf.width - oz, top: wf.y + 1 };
-        const seaFloor = bowl(Math.hypot(lip.x + 2.6, (lip.z0 + lip.z1) / 2));   // where the sheet lands
-        const landing = { x: 0, z: 0 };                                          // the centre of the foam, on the sea ledge
-        let fallDrop = 0;
-        let fallTime = 0;
-        function fallX(drop) { return lip.x + FALL.vx * Math.sqrt(2 * Math.max(drop, 0) / FALL.gravity); }
-
-        function buildFall() {
-            const bottom = seaFloor - FALL.sink;
-            fallDrop = lip.top - bottom;
-            fallTime = Math.sqrt(2 * fallDrop / FALL.gravity);
-            landing.x = fallX(fallDrop) + .3;
-            landing.z = (lip.z0 + lip.z1) / 2;
-            const rows = FALL.segments;
-            const positions = [];
-            const uvs = [];
-            const indices = [];
-            let arc = 0;
-            let prev = null;
-            const rowStart = [];
-            for (let k = 0; k <= rows; k++) {
-                const u = k / rows;
-                const y = lip.top - fallDrop * u;
-                const x = fallX(lip.top - y);
-                if (prev) arc += Math.hypot(x - prev[0], y - prev[1]);
-                prev = [x, y];
-                const half = lerp(FALL.thickTop, FALL.thickBottom, u) / 2;
-                const base = positions.length / 3;
-                positions.push(x + half, y, lip.z0, x + half, y, (lip.z0 + lip.z1) / 2, x + half, y, lip.z1, x - half, y, lip.z0, x - half, y, lip.z1);
-                uvs.push(0, arc, .5, arc, 1, arc, .02, arc, .98, arc);
-                rowStart.push(base);
-            }
-            fall.length = arc;
-            for (let k = 0; k < rows; k++) {
-                const a = rowStart[k];
-                const b = rowStart[k + 1];
-                // front: two quads across; sides: the outer edge to the back edge on each side
-                indices.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
-                indices.push(a, a + 3, b, b, a + 3, b + 3, a + 2, b + 2, a + 4, a + 4, b + 2, b + 4);
-            }
-            const geometry = own(new THREE.BufferGeometry());
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-            geometry.setIndex(indices);
-            const fogUniforms = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
-            const u = {
-                uTime: uniforms.uTime, uLen: { value: arc }, uDeep: { value: colorOf(FALL.deep) }, uShallow: { value: colorOf(FALL.shallow) },
-                uFoam: { value: colorOf(FALL.white) }, uLight: { value: new THREE.Color(1, 1, 1) }
-            };
-            fall.material = own(new THREE.ShaderMaterial({
-                uniforms: Object.assign(fogUniforms, u), vertexShader: FALL_VERTEX, fragmentShader: FALL_FRAGMENT, side: THREE.DoubleSide, transparent: true, fog: true
-            }));
-            fall.sheet = mesh(geometry, fall.material);
-            fall.sheet.frustumCulled = false;
-
-            // spray cubes leave the lip with the sheet's velocity and fall with it
-            fall.sprayN = FALL.spray;
-            fall.spray = instanced(own(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: colorOf('#2a4a66') })), FALL.spray, dyn);
-            const mist = fadeBoxes(fadeMaterial(new THREE.Color(1, 1, 1), true), FALL.mist);
-            fall.mist = mist.mesh;
-            fall.mistFade = mist.fade;
-            fall.mistMaterial = mist.mesh.material;
-            fall.mistN = FALL.mist;
-
-            // foam: opaque white cubes churning on the ledge where the sheet lands (hashed, so the shared random stream is left alone)
-            fall.foamMaterial = own(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-            fall.foam = instanced(fall.foamMaterial, FALL.foam, dyn);
-            for (let i = 0; i < FALL.foam; i++) {
-                const h = k => hash1(i * 4.13 + k * 17.9);
-                fall.foamSeed.push({
-                    a: h(1) * 6.2832, rx: lerp(FALL.foamRx[0], FALL.foamRx[1], h(2)), rz: lerp(FALL.foamRz[0], FALL.foamRz[1], h(3)),
-                    phase: h(4) * 6.2832, rate: 1.6 + h(5) * 2.2, size: lerp(FALL.foamSize[0], FALL.foamSize[1], h(6)), spin: (h(7) - .5) * .7
-                });
-            }
-
-            // the rainbow: a camera-facing quad in the mist
-            const rb = FALL.rainbow;
-            fall.rainbowMaterial = own(new THREE.ShaderMaterial({
-                uniforms: { uAlpha: { value: 0 }, uSize: { value: new THREE.Vector2(rb.width, rb.height) }, uRadius: { value: new THREE.Vector2(rb.inner, rb.outer) } },
-                vertexShader: 'varying vec2 vUv;\nvoid main() {\n    vUv = uv;\n    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
-                fragmentShader: RAINBOW_FRAGMENT, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide
-            }));
-            const quad = own(new THREE.PlaneGeometry(rb.width, rb.height));
-            quad.translate(0, rb.height / 2, 0);
-            fall.rainbow = mesh(quad, fall.rainbowMaterial);
-            fall.rainbow.renderOrder = 4;
-            fall.rainbow.frustumCulled = false;
-            fall.rainbow.position.set(fallX(fallDrop) + 3, seaFloor - .6, (lip.z0 + lip.z1) / 2);
-            fall.rainbow.onBeforeRender = (_renderer, _scene, camera) => {
-                fall.rainbow.quaternion.copy(camera.quaternion);
-                fall.rainbow.updateMatrix();
-                fall.rainbow.updateMatrixWorld(true);
-            };
-        }
-
-        function updateFall(t, sky) {
-            const night = sky.night;
-            // light on the sheet: warm daylight, cool moonlight, never black
-            const key = sky.keyColor;
-            const day = 1 - night;
-            fall.material.uniforms.uLight.value.setRGB(
-                lerp(.3, .55 + .45 * lerp(1, key[0], .5), day), lerp(.42, .55 + .45 * lerp(1, key[1], .5), day), lerp(.68, .55 + .45 * lerp(1, key[2], .5), day), THREE.LinearSRGBColorSpace);
-            const count = Math.round(FALL.spray * (scale >= 1 ? 1 : QUALITY_HALF.spray));
-            fall.spray.count = count;
-            counts.spray = count;
-            const cycle = fallTime + .35;
-            const array = fall.spray.instanceMatrix.array;
-            const colors = fall.spray.instanceColor.array;
-            const from = hexRGB(FALL.sprayFrom).map(c => c * c);     // ~linear
-            const lowLight = lerp(.45, 1, day);
-            const width = lip.z1 - lip.z0;
-            for (let i = 0; i < count; i++) {
-                const clock = t + i / count * cycle;
-                const n = Math.floor(clock / cycle);
-                const age = clock - n * cycle;
-                const r1 = hash1(i * 7.1 + n * 3.7);
-                const r2 = hash1(i * 3.3 + n * 9.1 + 1);
-                const r3 = hash1(i * 5.9 + n * 1.3 + 2);
-                const size = lerp(FALL.sprayMin, FALL.sprayMax, r3);
-                const vx = FALL.vx * (.8 + .6 * r1);
-                const drop = .5 * FALL.gravity * age * age;
-                const y = lip.top - .3 - r2 * .3 - drop;
-                const alive = y > seaFloor - .5 && age < fallTime ? 1 : 0;
-                const shrink = alive * smooth(0, .25, age) * (1 - smooth(fallTime - .5, fallTime, age) * .5);
-                putBox(array, i, lip.x + vx * age + .4, y, lip.z0 + .15 + (width - .3) * r1 + (r2 - .5) * .6 * smooth(0, 1, age), size * shrink, size * shrink, size * shrink);
-                const w = smooth(.35, 1, age / fallTime);
-                colors[i * 3] = lerp(from[0], 1, w) * lowLight;
-                colors[i * 3 + 1] = lerp(from[1], 1, w) * lowLight;
-                colors[i * 3 + 2] = lerp(from[2], 1, w) * lowLight;
-            }
-            fall.spray.instanceMatrix.needsUpdate = true;
-            fall.spray.instanceColor.needsUpdate = true;
-            // foam: the cubes bob and pulse in a ring around the landing; the nearer its middle, the higher they churn
-            const foamCount = Math.round(FALL.foam * (scale >= 1 ? 1 : QUALITY_HALF.foam));
-            fall.foam.count = foamCount;
-            counts.foam = foamCount;
-            const farray = fall.foam.instanceMatrix.array;
-            for (let i = 0; i < foamCount; i++) {
-                const f = fall.foamSeed[i];
-                const a = f.a + t * f.spin;
-                const s = f.size * (.78 + .22 * Math.sin(t * f.rate * 1.7 + f.phase));
-                const y = seaFloor + .1 + (.5 + .5 * Math.sin(t * f.rate + f.phase)) * FALL.foamLift * (1 - .6 * f.rx / FALL.foamRx[1]);
-                putBox(farray, i, landing.x + Math.cos(a) * f.rx, y + s * .5, landing.z + Math.sin(a) * f.rz, s, s, s);
-            }
-            fall.foam.instanceMatrix.needsUpdate = true;
-            fall.foamMaterial.emissive.setRGB(lerp(.08, .16, day), lerp(.1, .2, day), lerp(.2, .26, day), THREE.SRGBColorSpace);
-            // mist: soft cubes rise from the foam, grow, pulse and fade over mistLife
-            const mistCount = Math.round(FALL.mist * (scale >= 1 ? 1 : QUALITY_HALF.mist));
-            fall.mist.count = mistCount;
-            counts.mist = mistCount;
-            const marray = fall.mist.instanceMatrix.array;
-            for (let i = 0; i < mistCount; i++) {
-                const phase = t / FALL.mistLife + i / mistCount;
-                const life = phase % 1;
-                const n = Math.floor(phase);
-                const r1 = hash1(i * 2.3 + n * 5.1);
-                const r2 = hash1(i * 6.7 + n * 1.9 + 4);
-                const size = lerp(FALL.mistFrom, FALL.mistTo, smooth(0, 1, life)) * (.75 + .5 * r1) * (1 + .1 * Math.sin(t * 3 + i * 1.7));
-                putBox(marray, i, landing.x + (r1 - .4) * 4 + life, seaFloor + .2 + life * FALL.mistRise + size * .5, landing.z + (r2 - .5) * 3.8, size, size, size);
-                fall.mistFade.array[i] = FALL.mistAlpha * Math.sin(Math.PI * Math.min(life * 1.1, 1)) * (1 - life * .4);
-            }
-            fall.mist.instanceMatrix.needsUpdate = true;
-            fall.mistFade.needsUpdate = true;
-            fall.mistMaterial.color.setRGB(lerp(.5, .82, day), lerp(.62, .93, day), lerp(.85, 1, day), THREE.SRGBColorSpace);
-            fall.rainbowMaterial.uniforms.uAlpha.value = FALL.rainbow.alpha * sky.rainbow;
-            fall.rainbow.visible = sky.rainbow > .01;
-        }
-
-        // ---- 4. Windmill sails -----------------------------------------------------------------
-        const sails = { group: null };
-        function buildWindmill() {
-            const hub = features.windmill.hub;
-            const [hx, hz] = toWorld(hub[0], hub[2]);
-            const group = new THREE.Group();
-            group.position.set(hx, hub[1] + .5, hz - .5 + SAILS.hubOut + .15);
-            dyn.add(group);
-            const wood = lambert(SAILS.spar_color);
-            const cloth = lambert(SAILS.cloth_color, { side: THREE.DoubleSide });
-            const hubMesh = mesh(unitBox, wood, group);
-            hubMesh.scale.set(.8, .8, .8);
-            const shaft = mesh(unitBox, wood, dyn);
-            shaft.scale.set(.4, .4, SAILS.hubOut + .5);
-            shaft.position.set(hx, hub[1] + .5, hz - .5 + (SAILS.hubOut + .5) / 2 - .15);
-            const spin = new THREE.Group();
-            group.add(spin);
-            for (let k = 0; k < 4; k++) {
-                const arm = new THREE.Group();
-                arm.rotation.z = k * Math.PI / 2;
-                const spar = mesh(unitBox, wood, arm);
-                spar.scale.set(SAILS.spar[0], SAILS.spar[1], SAILS.spar[2]);
-                spar.position.set(0, .4 + SAILS.spar[1] / 2, 0);
-                const sheet = mesh(unitBox, cloth, arm);
-                sheet.scale.set(SAILS.cloth[0], SAILS.cloth[1], SAILS.cloth[2]);
-                sheet.position.set(SAILS.clothOffset, 1.2 + SAILS.cloth[1] / 2, 0);
-                spin.add(arm);
-            }
-            sails.group = spin;
-        }
-
-        // ---- 5. Chimney smoke ------------------------------------------------------------------
-        const smoke = { mesh: null, fade: null, material: null, n: 0, per: SMOKE.perChimney };
-        function buildSmoke() {
-            const chimneys = features.chimneys || [];
-            if (!chimneys.length) return;
-            smoke.n = chimneys.length * SMOKE.perChimney;
-            smoke.material = fadeMaterial(new THREE.Color(1, 1, 1));
-            const parts = fadeBoxes(smoke.material, smoke.n);
-            smoke.mesh = parts.mesh;
-            smoke.fade = parts.fade;
-        }
-
-        function updateSmoke(t, sky) {
-            if (!smoke.mesh) return;
-            const chimneys = features.chimneys;
-            const per = Math.max(2, Math.round(SMOKE.perChimney * (scale >= 1 ? 1 : QUALITY_HALF.smoke)));
-            const array = smoke.mesh.instanceMatrix.array;
-            const fog = sky.fogColor;
-            smoke.material.color.setRGB(lerp(.5, fog[0], .7), lerp(.5, fog[1], .7), lerp(.52, fog[2], .7), THREE.SRGBColorSpace);
-            let n = 0;
-            chimneys.forEach(c => {
-                const [x, z] = toWorld(c[0], c[2]);
-                for (let k = 0; k < per; k++, n++) {
-                    const age = ((t / SMOKE.life + k / per) % 1);
-                    const size = lerp(SMOKE.from, SMOKE.to, age);
-                    const idx = n;
-                    putBox(array, idx, x + SMOKE.drift * age * SMOKE.life + Math.sin(age * 6 + k) * .12, c[1] + .3 + SMOKE.rise * age * SMOKE.life, z + Math.cos(age * 5 + k * 2) * .1, size, size, size);
-                    smoke.fade.array[idx] = SMOKE.alpha * (1 - age) * smooth(0, .08, age);
-                }
-            });
-            smoke.mesh.count = n;
-            counts.smoke = n;
-            smoke.mesh.instanceMatrix.needsUpdate = true;
-            smoke.fade.needsUpdate = true;
-        }
-
-        // ---- 6. Birds --------------------------------------------------------------------------
-        const birds = [];
-        function buildBirds() {
-            const material = lambert(BIRDS.color);
-            const wingMaterial = lambert(BIRDS.wing);
-            const wingGeometry = unitBox;
-            for (let k = 0; k < BIRDS.count; k++) {
-                const bird = new THREE.Group();
-                bird.rotation.order = 'YXZ';
-                const body = mesh(unitBox, material, bird);
-                body.scale.set(.5, .35, 1);
-                const wings = [1, -1].map(side => {
-                    const pivot = new THREE.Group();
-                    pivot.position.set(side * .22, .05, .05);
-                    const wing = mesh(wingGeometry, wingMaterial, pivot);
-                    wing.scale.set(1.1, .12, .5);
-                    wing.position.set(side * .55, 0, 0);
-                    bird.add(pivot);
-                    return pivot;
-                });
-                dyn.add(bird);
-                birds.push({ group: bird, wings, phase: k * 1.7 });
-            }
-        }
-
-        function updateBirds(t, sky) {
-            const count = sky.night > .55 ? 0 : Math.round(BIRDS.count * (scale >= 1 ? 1 : QUALITY_HALF.birds));   // the flock roosts at night
-            counts.birds = count;
-            const theta = 2 * Math.PI * t / BIRDS.period;
-            const fx = -BIRDS.a * Math.sin(theta);
-            const fz = BIRDS.b * Math.cos(theta);
-            const len = Math.hypot(fx, fz) || 1;
-            const dx = fx / len;
-            const dz = fz / len;
-            birds.forEach((bird, k) => {
-                bird.group.visible = k < count;
-                if (k >= count) return;
-                const rank = Math.ceil(k / 2);
-                const side = k === 0 ? 0 : (k % 2 ? -1 : 1);
-                const lead = k === 0 ? 0 : rank * BIRDS.back;
-                const lat = side * rank * BIRDS.side;
-                const x = BIRDS.a * Math.cos(theta) - dx * lead - dz * lat;
-                const z = BIRDS.b * Math.sin(theta) - dz * lead + dx * lat;
-                const y = lerp(BIRDS.yLow, BIRDS.yHigh, .5 + .5 * Math.sin(2 * Math.PI * t / 13 + bird.phase)) + .4 * Math.sin(t * 1.3 + k);
-                bird.group.position.set(x, y, z);
-                bird.group.rotation.y = Math.atan2(dx, dz);
-                bird.group.rotation.z = BIRDS.bank;
-                bird.group.rotation.x = -.06 * Math.cos(t * BIRDS.flapHz * 2 * Math.PI + bird.phase);
-                // flapping in bursts with glide pauses in between
-                const burst = smooth(.15, .45, Math.sin(2 * Math.PI * t / 6.5 + bird.phase * .6));
-                const angle = lerp(BIRDS.glide, BIRDS.flap * Math.sin(2 * Math.PI * BIRDS.flapHz * t + bird.phase), burst) * rad;
-                bird.wings[0].rotation.z = angle;
-                bird.wings[1].rotation.z = -angle;
-            });
-        }
-
-        // ---- 7. Fireflies and 8. glow halos ------------------------------------------------------
-        const flies = { homes: [], cubes: null, sprites: null, material: null };
-        function buildFireflies() {
-            const m = features.meadow;
-            const lake = features.lake;
-            for (let i = 0; i < FIREFLIES.count; i++) {
-                if (m && i % 3 !== 2) {
-                    const cx = Math.floor(lerp(m.x0, m.x1, rng()));
-                    const cz = Math.floor(lerp(m.z0, m.z1, rng()));
-                    const [x, z] = toWorld(cx, cz);
-                    flies.homes.push({ x, z, y: groundY(cx, cz) + 1.1, reach: 2.4, lift: 1.1 });
-                } else {
-                    const [x, z] = toWorld(lake.x, lake.z);
-                    const a = rng() * Math.PI * 2;
-                    flies.homes.push({ x: x + Math.cos(a) * lake.r * .6, z: z + Math.sin(a) * lake.r * .6, y: features.waterLevel + 1.7, reach: 1.6, lift: .8 });
-                }
-            }
-            flies.phase = flies.homes.map(() => [rng() * 40, rng() * 40, rng() * 40, .5 + rng() * .8, rng() * 6.28]);
-            flies.material = own(new THREE.MeshBasicMaterial({ color: colorOf(FIREFLIES.color), fog: false }));
-            flies.cubes = instanced(flies.material, FIREFLIES.count, dyn);
-            const points = flies.homes.map(h => ({ x: h.x, y: h.y, z: h.z, size: FIREFLIES.glow, color: FIREFLIES.color }));
-            flies.sprites = glowPoints(points, dyn, .3);
-        }
-
-        function updateFireflies(t, sky) {
-            const visible = smooth(.3, .7, sky.night);
-            const count = Math.round(FIREFLIES.count * (scale >= 1 ? 1 : QUALITY_HALF.fireflies));
-            counts.fireflies = visible > 0 ? count : 0;
-            flies.cubes.visible = flies.sprites.object.visible = visible > 0;
-            if (visible <= 0) return;
-            flies.cubes.count = count;
-            const array = flies.cubes.instanceMatrix.array;
-            const pos = flies.sprites.position;
-            const alpha = flies.sprites.alpha;
-            for (let i = 0; i < count; i++) {
-                const h = flies.homes[i];
-                const p = flies.phase[i];
-                const x = h.x + Math.sin(t * .31 * p[3] + p[0]) * h.reach + Math.sin(t * .83 + p[1]) * h.reach * .35;
-                const z = h.z + Math.cos(t * .27 * p[3] + p[1]) * h.reach + Math.cos(t * .71 + p[2]) * h.reach * .35;
-                const y = h.y + Math.sin(t * .6 * p[3] + p[2]) * h.lift * .5 + h.lift * .3;
-                const blink = smooth(.2, .75, Math.sin(t * (1.1 + p[3]) * 2 + p[4]) * .5 + .5);
-                const s = FIREFLIES.size * (.35 + .65 * blink) * visible;
-                putBox(array, i, x, y, z, s, s, s);
-                pos.setXYZ(i, x, y, z);
-                alpha.setX(i, blink * visible * HALO.gain);
-            }
-            for (let i = count; i < FIREFLIES.count; i++) alpha.setX(i, 0);
-            flies.cubes.instanceMatrix.needsUpdate = true;
-            pos.needsUpdate = true;
-            alpha.needsUpdate = true;
-        }
-
-        const halos = { main: null, islet: null, kinds: [] };
-        function buildHalos() {
-            const list = [];
-            (features.lanterns || []).forEach(l => { const [x, z] = toWorld(l[0], l[2]); list.push({ x, y: l[1], z, size: HALO.lantern, color: HALO.lanternColor, flicker: 7 }); });
-            (features.windows || []).forEach(w => { const [x, z] = toWorld(w[0], w[2]); list.push({ x, y: w[1] + .5, z, size: HALO.window, color: HALO.windowColor, flicker: 3 }); });
-            (features.crystals || []).forEach(c => { const [x, z] = toWorld(c[0], c[2]); list.push({ x, y: c[1] + .5, z, size: HALO.crystal, color: HALO.crystalColor, flicker: 2 }); });
-            halos.kinds = list;
-            halos.main = glowPoints(list, dyn, HALO.pull);
-            // crystals on an islet ride along with it
-            const withCrystals = island.islets.map((islet, i) => ({ islet, group: isletGroups[i] })).filter(e => e.group && e.islet.crystals);
-            halos.islet = [];
-            withCrystals.forEach(e => {
-                const pts = e.islet.crystals.map(c => ({ x: c[0] + .5 - e.islet.w / 2, y: c[1] + .5, z: c[2] + .5 - e.islet.d / 2, size: HALO.crystal, color: HALO.crystalColor }));
-                halos.islet.push(glowPoints(pts, e.group, HALO.pull));
-            });
-            counts.halos = list.length + halos.islet.reduce((sum, h) => sum + h.size, 0);
-        }
-
-        function updateHalos(t, sky) {
-            const night = smooth(0, .5, sky.night);
-            halos.main.object.visible = night > 0;
-            halos.islet.forEach(h => { h.object.visible = night > 0; });
-            if (night <= 0) return;
-            halos.kinds.forEach((k, i) => halos.main.alpha.setX(i, night * HALO.gain * (.85 + .15 * Math.sin(t * k.flicker + i * 40))));
-            halos.main.alpha.needsUpdate = true;
-            halos.islet.forEach(h => {
-                for (let i = 0; i < h.size; i++) h.alpha.setX(i, night * HALO.gain * (.85 + .15 * Math.sin(t * 2 + i * 5)));
-                h.alpha.needsUpdate = true;
-            });
-        }
-
-        // ---- 9. Shooting star ------------------------------------------------------------------
-        const star = { head: null, tail: null };
-        function buildStar() {
-            const material = own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-            const tailMaterial = own(new THREE.MeshBasicMaterial({ color: 0xb8ccff, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-            star.head = mesh(unitBox, material);
-            star.tail = mesh(unitBox, tailMaterial);
-            star.head.visible = star.tail.visible = false;
-        }
-
-        function updateStar(t, sky) {
-            const slot = Math.floor(t / SHOOTING.every);
-            const start = slot * SHOOTING.every + hash1(slot + .5) * SHOOTING.spread;
-            const age = (t - start) / SHOOTING.duration;
-            const on = sky.night > .6 && age >= 0 && age <= 1;
-            star.head.visible = star.tail.visible = on;
-            if (!on) return;
-            const flip = hash1(slot + 9.1) > .5 ? 1 : -1;
-            const lat0 = flip * (60 + hash1(slot + 3.3) * 90);
-            const q0 = SHOOTING.q - hash1(slot + 5.5) * .18;
-            const a = framePoint(SHOOTING.d, q0, lat0);
-            const b = framePoint(SHOOTING.d, q0 - .14, lat0 - flip * 150);
-            const px = lerp(a[0], b[0], age);
-            const py = lerp(a[1], b[1], age);
-            const pz = lerp(a[2], b[2], age);
-            const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-            const fadeIn = Math.sin(Math.PI * age);
-            star.head.position.set(px, py, pz);
-            star.head.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
-            star.head.scale.set(SHOOTING.length, .25, .25);
-            star.head.material.opacity = fadeIn;
-            star.tail.position.set(px - dir.x * SHOOTING.length * 1.6, py - dir.y * SHOOTING.length * 1.6, pz - dir.z * SHOOTING.length * 1.6);
-            star.tail.quaternion.copy(star.head.quaternion);
-            star.tail.scale.set(SHOOTING.length * 2.2, .12, .12);
-            star.tail.material.opacity = fadeIn * .45;
-        }
-
-        // ---- 10. Islets and 11. boat -----------------------------------------------------------
-        const boat = { group: null };
-        function buildBoat() {
-            const b = features.boat;
-            if (!b) return;
-            const [x, z] = toWorld(b.x, b.z);
-            const group = new THREE.Group();
-            group.position.set(x, b.y, z);
-            group.rotation.y = b.heading || 0;
-            dyn.add(group);
-            const hull = mesh(unitBox, lambert(BOAT.color), group);
-            hull.scale.set(BOAT.size[0], BOAT.size[1], BOAT.size[2]);
-            hull.position.y = BOAT.size[1] / 2 - BOAT.draft;
-            const rim = lambert(BOAT.rim);
-            const top = BOAT.size[1] - BOAT.draft;
-            [[0, -1], [0, 1]].forEach(([, s]) => {
-                const rail = mesh(unitBox, rim, group);
-                rail.scale.set(BOAT.size[0] + .1, .18, .18);
-                rail.position.set(0, top + .05, s * (BOAT.size[2] / 2 - .05));
-            });
-            [-1, 1].forEach(s => {
-                const rail = mesh(unitBox, rim, group);
-                rail.scale.set(.18, .18, BOAT.size[2]);
-                rail.position.set(s * (BOAT.size[0] / 2 - .05), top + .05, 0);
-            });
-            const seat = mesh(unitBox, rim, group);
-            seat.scale.set(.5, .14, BOAT.size[2] - .3);
-            seat.position.set(-.3, top - .25, 0);
-            boat.group = group;
-            boat.baseY = b.y;
-            boat.heading = b.heading || 0;
-        }
-
-        function updateMovers(t) {
-            island.islets.forEach((islet, i) => {
-                const g = isletGroups[i];
-                if (!g) return;
-                g.position.y = islet.offset[1] + Math.sin(2 * Math.PI * t / ISLET.period + islet.phase) * ISLET.bob;
-                g.rotation.y = Math.sin(2 * Math.PI * t / ISLET.turnPeriod + islet.phase * 1.7) * ISLET.turn * rad;
-            });
-            if (boat.group) {
-                boat.group.position.y = boat.baseY + Math.sin(t * 1.4) * BOAT.bob;
-                boat.group.rotation.z = Math.sin(t * 1.1 + 1) * BOAT.rock * rad;
-                boat.group.rotation.x = Math.sin(t * .9 + 2.4) * BOAT.rock * .5 * rad;
-            }
-            sails.group.rotation.z = -t * SAILS.turn;
-        }
-
-        // ---- Public surface --------------------------------------------------------------------
-        buildFall();
-        buildSea();
-        buildSkyClouds();
-        buildWindmill();
-        buildSmoke();
-        buildBirds();
-        buildFireflies();
-        buildHalos();
-        buildStar();
-        buildBoat();
-        counts.clouds = sea.n + skyCloud.n;
-
-        function setQuality(next) {
-            scale = clamp(Number(next), 0, 1);
-            if (!Number.isFinite(scale)) scale = 1;
-            dyn.visible = scale > 0;
-            sea.mesh.count = scale >= 1 ? sea.n : sea.bases + Math.floor((sea.n - sea.bases) * QUALITY_HALF.seaDetails);
-            counts.clouds = sea.mesh.count + skyCloud.n;
-        }
-        setQuality(scale);
-
-        function update(_dt, t, sky) {
-            if (disposed || !sky) return;
-            skyNow = sky;
-            updateClouds(t, sky);
-            if (scale <= 0) return;
-            updateFall(t, sky);
-            updateSmoke(t, sky);
-            updateBirds(t, sky);
-            updateFireflies(t, sky);
-            updateHalos(t, sky);
-            updateStar(t, sky);
-            updateMovers(t);
-        }
-
-        function inspect() {
-            return Object.assign({ visible: scale > 0, scale }, counts);
-        }
-
-        function dispose() {
-            if (disposed) return;
-            disposed = true;
-            options.scene.remove(root);
-            halos.islet.forEach(h => { h.object.parent && h.object.parent.remove(h.object); });
-            for (const item of owned) { try { item.dispose(); } catch (_) { /* best effort */ } }
-            for (const m of [sea.mesh, skyCloud.mesh, fall.spray, fall.foam, fall.mist, flies.cubes, smoke.mesh]) {
-                if (m && typeof m.dispose === 'function') { try { m.dispose(); } catch (_) { /* best effort */ } }
-            }
-            owned.length = 0;
-        }
-
-        return { update, setQuality, inspect, dispose };
+vec3 sky(vec2 p, bool full) {
+    float h = clamp(p.y / .40, 0., 1.);
+    vec3 c = mix(uZenith, uHorizon, pow(h, 1.35));
+    c += cGlow * exp(-3.2 * length((p - vec2(1.02, .27)) * vec2(1., 1.9)));
+    if (uStars > .01 && full) {
+        vec2 g = p * uPlate.zw / 5.; vec2 i = floor(g); float r = hash(i);
+        float s = step(.9972, r) * (.55 + .45 * sin(uTime * (.6 + r * 900. - 897.) + r * 5000.));
+        c += vec3(.75, .85, 1.) * s * uStars * (1. - h) * .9;
+        vec2 m = (p - vec2(.135, .125)) * vec2(16. / 9., 1.) / .046; m = (floor(m * 9.) + .5) / 9.;
+        float d = length(m), disc = step(d, 1.);
+        float crater = step(length(m - vec2(-.3, .25)), .26) + step(length(m - vec2(.38, -.2)), .2) + step(length(m - vec2(.1, .55)), .16);
+        c += (disc * (vec3(1.5, 1.45, 1.25) - crater * .5) + vec3(.09, .13, .22) / (.35 + d * d * .32)) * uStars;
     }
+    vec4 a = cloudLayer(vec2(p.x + .22 + uTime * .0005, 1. + (p.y - .315) / .379), 0.);   // strip is 4.69 times as wide as high
 
-    window.AuraVoxelLife = Object.freeze({ create });
+    vec3 far = mix(a.rgb, uHorizon * .82 + uZenith * .25, .42);
+    c = mix(c, far, a.a * .8);
+    if (full) {
+        vec4 b = cloudLayer(vec2(p.x * .56 + .72 + uTime * .0010, 1. + (p.y - .345) / .677), 1.);
+        c = mix(c, mix(b.rgb, uHorizon * .8 + uZenith * .2, .14), b.a * .96);
+    }
+    return c;
+}
+
+vec3 slope(vec2 P, float L, out float r) {                       // tilt of one flat water tile
+    vec2 cell = vec2(3.7, 3.1) * L, id = floor(P / cell), c = (id + .5) * cell;
+    id += L * 17.;
+    vec2 s = vec2(0.);
+    s += vec2(.55, .83) * .055 * cos(dot(c, vec2(.55, .83)) * .031 / L + uTime * .62);
+    s += vec2(-.80, .60) * .045 * cos(dot(c, vec2(-.80, .60)) * .052 / L - uTime * .84 + 1.7);
+    s += vec2(.96, .28) * .035 * cos(dot(c, vec2(.96, .28)) * .097 / L + uTime * 1.21 + .4);
+    float k = uTime * .9 + hash(id) * 40., i = floor(k), f = smoothstep(0., 1., fract(k));
+    vec2 a = vec2(hash(id + i * 7.1), hash(id - i * 3.7)), b = vec2(hash(id + (i + 1.) * 7.1), hash(id - (i + 1.) * 3.7));
+    a = mix(a, b, f) - .5; s += a * vec2(.11, .17);
+    r = mix(hash(id + i * 1.3), hash(id + (i + 1.) * 1.3), f);
+    vec2 e = fract(P / cell);
+    float edge = smoothstep(.0, .10, e.y) - smoothstep(.86, 1., e.y) * .5;
+    return vec3(s, edge);
+}
+
+vec3 water(vec2 p, vec3 dir, out float far) {
+    float t = -EYE.z / dir.z; vec3 P = EYE + dir * t; far = t;
+    float lod = max(log2(t / 560.), 0.), lo = floor(lod), k = smoothstep(.55, 1., lod - lo), r1, r2 = 0.;
+    vec3 w = slope(P.xy, exp2(lo), r1);
+    if (k > 0.) { vec3 w2 = slope(P.xy, exp2(lo + 1.), r2); w = mix(w, w2, k); r1 = mix(r1, r2, k); }
+    float near = 1. / (1. + t / 2600.);
+    vec3 N = normalize(vec3(-w.xy * near, 1.)), D = normalize(dir), R = reflect(D, N);
+    float fres = .03 + .97 * pow(1. - max(dot(-D, N), 0.), 5.);
+    vec2 q = p + vec2(w.x * .16, w.y * .34 - .006) * near * vec2(1., .6);
+    q = clamp(q, vec2(.002), vec2(.998));
+    vec4 m = texture(uMirror, q);
+    vec3 glass = sky(vec2(q.x, clamp(2. * HORIZON - q.y, 0., HORIZON)), false);
+    glass = glass * (1. - m.a) + m.rgb;
+    vec3 night = vec3(0.);                                       // window light runs down the water in long broken streaks
+    for (int i = 0; i < 4; i++) night += pow(textureLod(uMirrorLamp, q + vec2(w.x * .05, (float(i) - 1.) * .022 + w.y * .05), 1.5).rgb, vec3(2.2));
+    glass += night * .34 * uMirrorLampScale * cLamp;
+    vec2 sh = (P.xy - uShoreBox.xy) / uShoreBox.zw;
+    float d = 96.; if (sh.x > 0. && sh.x < 1. && sh.y > 0. && sh.y < 1.) { d = texture(uShore, sh).r; d = d * d * 96.; }
+    vec3 day = cSky * .85 + cA * .30 + cB * .55 + cC * .34;
+    vec3 body = mix(vec3(.004, .086, .108), vec3(.020, .330, .300), exp(-d / 26.)) * day * (1.5 + r1 * .55);
+    vec3 c = mix(body, glass, clamp(fres * 1.12, 0., 1.));
+    c *= 1. + (w.z - .8) * .11 * near;
+    float spec = pow(max(dot(normalize(R * vec3(1., 1., 1.)), uGlint), 0.), 90.) * smoothstep(.55, .98, r1);
+    c += cGlint * spec;
+    float ring = sin(d * .62 + uTime * 1.1) * .5 + .5;            // surf at walls and rocks
+    vec2 fc = floor(P.xy / 2.2); float fr = hash(fc + floor(uTime * 1.6 + hash(fc) * 6.));
+    float foam = step(.62, fr) * smoothstep(5.5, .5, d) + step(.86, fr) * smoothstep(17., 6., d) * smoothstep(.72, .98, ring);
+    for (int i = 0; i < 4; i++) {                                // wakes: x, y, heading, strength
+        vec4 b = uWake[i]; if (b.w < .01) continue;
+        vec2 e = P.xy - b.xy; float back = -e.x * b.z, side = abs(e.y);
+        if (back > -4. && back < 190.) {
+            float arm = abs(side - back * .15 - 1.5);
+            foam += b.w * exp(-max(back, 0.) / 62.) * (step(.35, fr) * smoothstep(3.6 + back * .02, 0., arm) + step(.70, fr) * smoothstep(9., 0., side + back * .02) * .8);
+        }
+    }
+    c = mix(c, day * .62 + glass * .25, clamp(foam, 0., 1.) * .82);
+    return mix(c, cAir, haze(t));
+}
+
+float beamAt(vec3 dir, float z) {                                // two arms of the lighthouse against the ray of this pixel
+    vec3 B = uBeam.xyz, D = normalize(dir); float sum = 0., stop = z * length(dir);
+    for (int i = 0; i < 2; i++) {
+        float a = uBeam.w + float(i) * 3.14159265; vec3 E = vec3(cos(a), sin(a), -.018), w = EYE - B;
+        float b = dot(D, E), d = dot(D, w), e = dot(E, w), den = max(1. - b * b, .0004);
+        float t = (b * e - d) / den, s = (e - b * d) / den;
+        if (s < 0. || t < 0.) continue;
+        t = min(t, stop); vec3 gap = EYE + D * t - (B + E * s); float r = 2.6 + s * .036;
+        sum += exp(-dot(gap, gap) / (r * r)) / (1. + s * .0042) * min(1. / sqrt(den), 7.) * .34;
+    }
+    return sum;
+}
+
+void main() {
+    vec2 p = uCrop.xy + vUv * uCrop.zw;                          // place on the 16:9 plate
+    vec3 mask = texture(uMask, p).rgb;
+    vec2 cell = floor(p * vec2(420., 236.));
+    float gust = sin(uTime * 1.25 + p.x * 21. + p.y * 9.) * .6 + sin(uTime * 2.3 + hash(cell) * 6.283) * .4;
+    vec2 q = p + vec2(gust, gust * .35) * (mask.g * .00052 + mask.b * .00085);
+    vec4 lit = texture(uLit, q);
+    vec2 data = texture(uData, q).rg;
+    vec3 dir = ray(p); float z = 1e5; vec3 back;
+    if (lit.a < .995) { if (dir.z < -.0009) back = water(p, dir, z); else back = sky(p, true); }
+    else back = vec3(0.);
+    float solid = step(.5, data.r); if (solid > .5) z = reach(floor(data.g * 255. / 4. + .5));
+    vec3 c = lit.rgb;
+    if (mask.r > .02) {                                          // falling water: bright threads that run down in steps
+        vec2 g = floor(p * vec2(620., 300.)); float v = noise(vec2(g.x * .55, g.y * .10 - uTime * 3.4)) * .7 + hash(vec2(g.x, floor(g.y * .25 - uTime * 7.))) * .3;
+        vec3 fall = (cSky * .95 + cA * .28 + cB * .34 + cC * .30) * (.24 + v * v * 1.45);
+        c = mix(c, mix(fall, cAir, .06), mask.r * .86);
+    }
+    c += back * (1. - lit.a);
+    for (int i = 0; i < 2; i++) {                                // spray at the foot of both falls
+        vec2 f = (p - (i == 0 ? vec2(.7835, .752) : vec2(.7825, .548))) * vec2(16. / 9., 1.);
+        float n = noise(vec2(p.x * 90., p.y * 70. + uTime * .9)) * noise(vec2(p.x * 40. - uTime * .3, p.y * 34. + uTime * .5));
+        c = mix(c, cSky * .9 + (cA + cB + cC) * .16, clamp(exp(-dot(f, f) * (i == 0 ? 900. : 2600.)) * n * 2.4, 0., .8));
+    }
+    float shut = hash(floor(p * vec2(150., 84.)) + 3.1);         // windows light up one after the other at dusk
+    float on = smoothstep(shut * .82, shut * .82 + .16, uDusk) * (.94 + .06 * sin(uTime * (2. + shut * 5.) + shut * 90.));
+    vec3 lamp = pow(texture(uLamp, q).rgb, vec3(2.2)) * uLampScale;
+    c += lamp * cLamp * on;
+    c += (pow(textureLod(uLamp, p, 4.).rgb, vec3(2.2)) * .55 + pow(textureLod(uLamp, p, 6.).rgb, vec3(2.2)) * .65) * uLampScale * cLamp * uDusk;
+    float veil = noise(vec2(p.x * 3.1 - uTime * .013, p.y * 11.)) * .65 + noise(vec2(p.x * 7.3 + uTime * .021, p.y * 23.)) * .35;
+    float band = smoothstep(.30, .43, p.y) * smoothstep(.60, .47, p.y) * smoothstep(950., 1900., z);
+    c = mix(c, cAir * 1.08, clamp(band * smoothstep(.34, .85, veil) * uMist, 0., .85));
+    if (uRays > .01) {
+        vec2 s = (p - vec2(1.06, -.10)) * vec2(16. / 9., 1.); float a = atan(s.y, -s.x);
+        float n = noise(vec2(a * 15. + uTime * .03, 1.)) * noise(vec2(a * 33. - uTime * .05, 7.));
+        c += cGlow * smoothstep(.12, .62, n) * exp(-length(s) * 1.25) * uRays * smoothstep(500., 2000., z);
+    }
+    if (uBeam.z > 0. && uDusk > .3) c += vec3(1., .80, .46) * beamAt(dir, z) * uDusk * .40;
+    c += max(textureLod(uLit, p, 5.).rgb - .35, 0.) * .10;
+    c = tone(c * uExposure);
+    float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, 1.07);
+    vec2 e = vUv - .5; c *= 1. - dot(e, e) * .30;
+    c *= 1. - smoothstep(.13, 0., vUv.x) * .20;                   // quieter ground behind the icon column
+    o = vec4(c + (hash(gl_FragCoord.xy + fract(uTime)) - .5) / 255., 1.);
+}
+`;
+
+    // Ships and the wall in front: one cut-out with all lights side by side. uBox = centre, half size on the plate.
+    const SPRITE_VS = HEAD + `
+uniform vec4 uBox, uCrop; uniform vec2 uTurn; uniform float uFlip, uPivot; out vec2 vUv, vPlate;
+void main() {
+    vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); vUv = q;
+    vec2 k = (q * 2. - 1.) * uBox.zw; k.y -= uPivot * uBox.w;
+    k *= vec2(16. / 9., 1.); k = vec2(k.x * uTurn.x - k.y * uTurn.y, k.x * uTurn.y + k.y * uTurn.x); k /= vec2(16. / 9., 1.);
+    k.y += uPivot * uBox.w;
+    if (uFlip > .5) { vUv.y = 1. - q.y; }
+    vPlate = uBox.xy + k; vec2 s = (vPlate - uCrop.xy) / uCrop.zw;
+    gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., 0., 1.);
+}
+`;
+    const SPRITE = HEAD + COLOUR + `
+in vec2 vUv, vPlate; out vec4 o;
+uniform sampler2D uSheet, uData; uniform float uScale[5]; uniform vec3 uLight[5], cAir;
+uniform float uSwap, uZ, uTime, uExposure, uFlip, uWater, uFade, uDepth;
+void main() {
+    vec2 uv = vUv; float fade = uFade;
+    if (uDepth > .5) {
+        vec2 d = texture(uData, vPlate).rg;
+        if (d.r > .5 && reach(floor(d.g * 255. / 4. + .5)) < uZ) discard;
+    }
+    if (uFlip > .5) {                                            // mirror image on moving water
+        if (uv.y > uWater) discard;
+        float k = uWater - uv.y, row = floor(vPlate.y * 300.);
+        uv.x += (sin(row * 1.7 + uTime * 2.1) * .6 + (hash(vec2(row, floor(uTime * 3.))) - .5) * .7) * (.010 + k * .030);
+        uv.y = uWater - k * 1.06; fade *= .62 * smoothstep(.95, .1, k / uWater) * (.72 + .28 * sin(row * 2.3 + uTime * 1.3));
+    } else if (uWater > 0. && uv.y > uWater + .012 + .006 * sin(uv.x * 60. + uTime * 2.)) discard;
+    if (uv.x < 0. || uv.x > 1. || uv.y < 0.) discard;
+    if (uSwap > .5) uv.x = 1. - uv.x;
+    uv.x = clamp(uv.x, .003, .997);
+    vec3 c = vec3(0.); float a = 0.;
+    for (int i = 0; i < 5; i++) {
+        vec4 t = texture(uSheet, vec2((float(i) + uv.x) / 5., uv.y));
+        c += pow(t.rgb, vec3(2.2)) * uScale[i] * uLight[i]; if (i == 0) a = t.a;
+    }
+    c = tone(mix(c, cAir, haze(uZ)) * uExposure); a *= fade;
+    o = vec4(c * a, a);
+}
+`;
+
+    // Small living things: a = place on the plate, size (plate heights), turn; b = kind, alpha, seed, depth.
+    const LIFE_VS = HEAD + `
+layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; layout(location = 2) in vec3 c;
+uniform vec4 uCrop; out vec2 vQ, vPlate; flat out vec4 vB; flat out vec3 vC;
+void main() {
+    vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vQ = q; vB = b; vC = c;
+    float s = sin(a.w), k = cos(a.w); q = vec2(q.x * k - q.y * s, q.x * s + q.y * k) * a.z;
+    vPlate = a.xy + q / vec2(16. / 9., 1.); vec2 e = (vPlate - uCrop.xy) / uCrop.zw;
+    gl_Position = vec4(e.x * 2. - 1., 1. - e.y * 2., 0., 1.);
+}
+`;
+    const LIFE = HEAD + COLOUR + `
+in vec2 vQ, vPlate; flat in vec4 vB; flat in vec3 vC; out vec4 o; uniform sampler2D uData; uniform float uTime, uExposure;
+void main() {
+    vec2 d = texture(uData, vPlate).rg; if (d.r > .5 && reach(floor(d.g * 255. / 4. + .5)) < vB.w) discard;
+    float a = 0.; vec3 c = vC; int kind = int(vB.x + .5);
+    if (kind == 0) { a = step(max(abs(vQ.x), abs(vQ.y)), .72); c *= 1. + .35 * step(vQ.y, 0.) * step(vQ.x, .1); }
+    else if (kind == 1) {                                        // gull: a few cubes that beat their wings
+        vec2 g = (floor(vQ * 7.) + .5) / 7.; float beat = sin(uTime * (5. + vB.z * 2.) + vB.z * 30.) * smoothstep(.2, .8, sin(uTime * .35 + vB.z * 9.) * .5 + .6);
+        float x = abs(g.x), wing = -.10 - x * (.75 * beat + .15) + x * x * .55;
+        a = step(abs(g.y - wing), .17 - x * .08) * step(x, .96); a = max(a, step(abs(g.y + .02), .2) * step(x, .16));
+        c *= mix(1., .38, step(.74, x)) * (1. - .25 * step(wing, g.y));
+    } else if (kind == 2) {                                      // smoke puff made of cubes
+        vec2 g = (floor(vQ * 5.) + .5) / 5.; float n = hash(g * 9. + vB.z * 77.); a = step(length(g) + n * .4, .95) * (.55 + n * .45);
+    } else if (kind == 4) {                                      // its light on the water: broken bars that shiver
+        float row = floor(vQ.y * 14.), n = hash(vec2(row, floor(uTime * 2.6 + vB.z * 9.))), w = mix(.03, .13, n) * (1. - max(vQ.y, 0.) * .55);
+        c = tone(c * uExposure * .62); a = step(abs(vQ.x + (n - .5) * .12), w) * step(.30, n) * smoothstep(-.42, -.30, vQ.y) * smoothstep(1., -.2, vQ.y);
+        o = vec4(c * a, a * .12) * vB.y; return;
+    } else {                                                     // floating paper lantern: wooden frame, warm core, glow
+        float r = length(vQ), fine = smoothstep(.9, .45, fwidth(vQ.x) / .026); vec2 g = floor(vQ / .026 + .5), e = abs(g);
+        float box = step(e.x, 3.) * step(-4., g.y) * step(g.y, 4.), cap = step(e.x, 1.) * step(-5., g.y) * step(g.y, -5.);
+        float wood = box * max(max(step(3., e.x), step(4., e.y)), step(e.x, 0.) * .55) + cap, core = exp(-dot(g - vec2(0., 1.5), g - vec2(0., 1.5)) * .11);
+        vec3 paper = mix(vec3(1.05, .30, .05), vec3(1.55, .92, .34), core) * (1.35 + core * .9);
+        vec3 lit = tone(mix(paper, vec3(.16, .055, .018), wood * fine) * uExposure), glow = tone(c * uExposure * .55);
+        float solid = max(box, cap), halo = (.40 * exp(-r * r * 11.) + .10 * exp(-r * r * 3.)) * smoothstep(1., .75, r);
+        c = mix(glow, lit, solid); a = mix(halo, 1., solid);
+        o = vec4(c * a, a * solid) * vB.y; return;
+    }
+    c = tone(c * uExposure); a *= vB.y; o = vec4(c * a, a);
+}
+`;
+
+    // Cubes of the window effects, in pixels: a = centre xyz and edge, r = rotation quaternion, c = colour and shine.
+    const BLOCK_VS = HEAD + `
+layout(location = 0) in vec4 a; layout(location = 1) in vec4 r; layout(location = 2) in vec4 c;
+uniform vec2 uSize; uniform float uShade; out vec3 vN, vP; flat out vec4 vC;
+const vec3 N[6] = vec3[6](vec3(0, 0, 1), vec3(0, 0, -1), vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0));
+vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void main() {
+    int f = gl_VertexID / 6, k = gl_VertexID % 6; vec3 n = N[f], u = abs(n.x) > .5 ? vec3(0, 1, 0) : vec3(1, 0, 0), v = cross(n, u);
+    vec2 q = k == 0 ? vec2(-1, -1) : (k == 1 || k == 3) ? vec2(1, -1) : (k == 2 || k == 5) ? vec2(-1, 1) : vec2(1, 1);
+    vec3 l = (n + u * q.x + v * q.y) * .5; vP = l; vN = turn(r, n); vC = c;
+    vec3 w = turn(r, l) * a.w * mix(1., 1.35, uShade) + a.xyz;
+    if (uShade > .5) w.xy += vec2(5. + a.z * .10, 9. + a.z * .16);
+    float s = 900. / (900. - min(w.z, 600.)); vec2 p = (w.xy - uSize * .5) * s + uSize * .5;
+    gl_Position = vec4(p.x / uSize.x * 2. - 1., 1. - p.y / uSize.y * 2., -w.z / 2000., 1.);
+}
+`;
+    const BLOCK = HEAD + `
+in vec3 vN, vP; flat in vec4 vC; out vec4 o; uniform float uShade; uniform vec3 uTint;
+void main() {
+    float a = clamp(vC.a, 0., 1.);
+    if (uShade > .5) { a *= .10; o = vec4(vec3(.10, .06, .03) * a, a); return; }
+    vec3 n = normalize(vN), L = normalize(vec3(-.45, -.72, .62)), e = abs(vP) * 2.;
+    float metal = step(1.5, vC.a), rim = max(max(min(e.x, e.y), min(e.y, e.z)), min(e.x, e.z));
+    float d = max(dot(n, L), 0.) * .72 + .42 + n.z * .08, s = pow(max(dot(n, normalize(L + vec3(0, 0, 1))), 0.), 28.);
+    vec3 c = vC.rgb * d + s * mix(.10, .75, metal) * vec3(1., .93, .78);
+    c += vC.rgb * smoothstep(.80, .97, rim) * .22;
+    o = vec4(c * uTint, 1.) * a;
+}
+`;
+
+    window.AuraVoxelHarbourShaders = Object.freeze({ FULL, LIGHT, VIEW, SPRITE_VS, SPRITE, LIFE_VS, LIFE, BLOCK_VS, BLOCK });
 })();
 
 ;
-/* ui/js/desktop/theme-fx/voxel-scene.js */
+/* ui/js/desktop/theme-fx/voxel-harbour-scene.js */
 (function () {
     'use strict';
 
-    // Live floating-isle diorama on its own canvas behind the desktop shell (z-index -1). It owns a
-    // three.js renderer, the island meshes, the sky dome, the camera rig, shadows, an optional tilt-shift
-    // pass and its own quality ladder. The overlay (voxel-graphics.js) never touches it.
-    //
-    // Colour handling: the mesher, the sky model and the palettes speak sRGB 0..1; three works in linear
-    // light, so every colour that reaches a buffer or a uniform is converted on the way in.
+    // Live harbour behind the desktop shell (z-index -1): one WebGL2 canvas over the poster of the wallpaper.
+    // The city comes as rendered light pictures (ui/img/themes/voxel-world), see voxel-harbour-shaders.js.
+    // Everything that moves is a function of `clock`, so a frozen frame is reproducible.
 
-    // ---- Look tunables ------------------------------------------------------------------------
-    const FOV = 21;
-    const TARGET = [0, 4, 0];             // look-at point in island world units (grid minus origin)
-    const BASE_YAW = 40;                  // degrees
-    const BASE_PITCH = 26;
-    const FIT_HALF_HEIGHT = 34;           // world units shown above and below the target at its distance
-    const NARROW_ASPECT = 1.5;            // narrower windows move the camera back by aspect / this
-    const VIEW_SHIFT = { minAspect: 1.45, x: .07, y: .05 };   // island shifted right and up (share of the view)
-    const PARALLAX = { yaw: 4, pitch: 2, tau: .35 };
-    const BREATH = { yaw: 1.2, yawPeriod: 70, pitch: .5, pitchPeriod: 53 };
-    const EXPOSURE = 1;
-    const SWAY = .045;                    // foliage sway amplitude in world units
-    const TEXEL = .14;                    // texel noise strength of the terrain
-    const DECO_TALL = 1.6;                // flowers and tufts are this much taller than wide
-    const SHADOW = { extent: 40, near: 1, far: 260, bias: -.0004, normalBias: .04, radius: 2, distance: 120, refreshMs: 4000 };
-    // Extra light on top of the sky model so dusk, night and the underside never go black: the cloud sea
-    // bounces light up onto the underside (ground colour = ground mixed towards the cloud tint, times gain),
-    // the sky light gains fill as the key light weakens, and moonlight is stronger. dayKey and dayHemi scale the key and the
-    // sky/fill light by day (more contrast; they fade out towards night). rim is a second directional light without shadows from
-    // behind the island (relative to the camera: away from it, a little to the right, above) that outlines the silhouette.
-    const LIGHT = {
-        groundBounce: .7, groundGain: 2.2, fill: 2, nightKey: 3.2, nightHemi: 1.4, dayKey: 1.15, dayHemi: .85,
-        rim: { day: .35, night: .55, nightColor: '#8fa8ff', side: .45, up: .55 }
-    };
-    const KEY_TAU = 1.2;                  // seconds the key light needs to swing to a new direction
-    // The fog colour and the cloud sea's haze (uniforms.uHaze) are the sky gradient at this screen row (share of the height from the
-    // top), where the sea meets the sky: the far edge of the sea disappears into the sky behind it.
-    const FOG = { near: .95, far: 2.3, skyRow: .5 };   // near and far in camera distances
-    // The tilt-shift target is drawn at min(dpr, 1) with 2 MSAA samples (a 4x half-float target costs about 56 bytes per pixel) and
-    // only when the picture is small enough: width x height x min(dpr, 1)^2 <= maxPixels.
-    const TILT = { focusY: .47, band: .16, feather: .28, maxBlur: 3.2, vignette: .16, saturation: 1.08, samples: 2, maxPixels: 2.4e6 };
-    // Screen-space sky. Positions are fractions of the screen (x from the left, y from the top), sizes fractions of its height.
-    // The sun crosses from x .88 to x .12 between the rise and set hours; the moon from x .85 to x .15 between set and rise.
-    // halos are [size multiple, alpha] of stepped square halos around the sun; craters are [x, y, half size] in moon sizes; the moon's
-    // halo is a round glow of halo / 2 moon sizes in radius, added to the sky with strength haloAlpha.
-    const SKY = {
-        horizonAt: .62,
-        sun: { size: .06, x: .88, dx: .76, y: .46, dy: .36, rise: 6.5, set: 19.5, gain: 2.2, tint: [1, .94, .72], halos: [[2.4, .15], [1.6, .35]], glow: .22, glowReach: 3.2 },
-        // moon: a pixel-art disc `cells` blocks across minus a disc of `cutRadius` blocks offset by `cut` (to the upper right), with
-        // one-block craters at the listed block centres.
-        moon: {
-            size: .044, x: .85, dx: .7, y: .42, dy: .3, color: '#e8ecff', gain: 1.8, cells: 10, cut: [2.3, -1.5], cutRadius: 4,
-            craters: [[-3.5, .5], [-2.5, 3.5], [-4.5, -1.5]], crater: .22, halo: 4.2, haloAlpha: .09, haloColor: '#8fa8ff', haloGain: 1.4
-        },
-        stars: { cell: 12, small: .04, bright: .006, fadeFrom: .35, fadeTo: .9, gain: 1.5, parallax: 6 }   // cell in px at 1080 high; parallax in px per degree of camera yaw
-    };
-    const OPACITY_FADE_MS = 700;
-
-    // ---- Performance tunables -----------------------------------------------------------------
-    // dpr: pixel ratio cap; shadow: map size (0 = off); interval: ms between frames (0 = one frame per minute).
-    const QUALITY = [
-        { dpr: 1.5, shadow: 2048, tilt: true, life: 1, interval: 33 },
-        { dpr: 1.25, shadow: 1024, tilt: false, life: 1, interval: 33 },
-        { dpr: 1, shadow: 0, tilt: false, life: .5, interval: 42 },
-        { dpr: .85, shadow: 0, tilt: false, life: 0, interval: 0 },
-        { dpr: 1, shadow: 0, tilt: false, life: 0, interval: 0, hidden: true }
-    ];
-    // Backbuffer budget per quality level in pixels: the pixel ratio is lowered until width x height x dpr^2 fits, and CSS scales
-    // the canvas up (Q4 is hidden and shares Q3's value). MSAA is only requested when the first Q0 picture fits the Q0 budget.
-    const PIXEL_BUDGET = [3.7e6, 3.0e6, 2.2e6, 1.6e6, 1.6e6];
-    const MSAA_MAX_PIXELS = PIXEL_BUDGET[0];
-    const FRAME_SLACK = 3;                // ms; requestAnimationFrame ticks are quantised
-    const THROTTLE = { coverage: .96, interval: 500 };   // a window that hides the scene slows it down
-    const STATIC_REFRESH_MS = 60000;
-    // The quality ladder follows the achieved cadence. Steps down: the 30-frame mean of the gaps between rendered frames exceeds
-    // downGap x the expected gap, or a single gap exceeds stallMs, or the mean CPU cost of renderer.render() exceeds downCost.
-    // Steps up (never above the initial level, never while locked): mean gap under upGap x the expected gap and mean cost under
-    // upCost for upAfterMs. The expected gap is the frame interval rounded up to whole display refreshes. Gaps across pause/resume,
-    // hidden pages, throttling and the first frame after a quality change are ignored.
-    const ADAPT = { window: 30, downCost: 12, upCost: 5, upAfterMs: 25000, downGap: 1.45, upGap: 1.1, stallMs: 250, warmup: 4 };
-    // Q3 renders one timed frame (including GPU time) every PROBE_MS; upAfterMs worth of probes under upCost step up to Q2.
-    const PROBE = { level: 3, everyMs: 5000 };
-    const RESIZE_DEBOUNCE_MS = 150;       // static redraw after a resize, and the stable-size wait before the tilt-shift target is recreated
-    const INITIAL_PIXELS = 4.2e6;         // a display demanding more (before the pixel budget caps it) starts at Q1
+    const S = window.AuraVoxelHarbourShaders;
+    const BASE = '/img/themes/voxel-world/';
+    const ASPECT = 16 / 9;
+    const EYE = [-12, -620, 150], FWD = [0, .998407, -.056432], LENS = [.363970, .204733];
+    const LIGHTS = ['sky', 'sunA', 'sunB', 'sunC', 'lamp'];
+    const QUALITY = [{ scale: 1, fps: 40 }, { scale: .78, fps: 30 }, { scale: .58, fps: 24 }];
+    const MAX_LIFE = 180;
     const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
 
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
-    function srgbToLinear(c) { return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }
-    function toLinearArray(source) {
-        const out = new Float32Array(source.length);
-        for (let i = 0; i < source.length; i++) out[i] = srgbToLinear(source[i]);
+    // Light of the day in linear colour: sky fill, three sun positions (A left and moon, B high, C right), zenith, horizon,
+    // glow around the low sun, glitter, exposure, lamps, stars, mist, rays.
+    const NIGHT = { sky: [.034, .058, .125], a: [.10, .15, .27], b: [0, 0, 0], c: [0, 0, 0], zenith: [.010, .022, .065], horizon: [.052, .088, .175], glow: [0, 0, 0], glint: [.30, .42, .62], exposure: 1.38, dusk: 1, stars: 1, mist: .34, rays: 0 };
+    const KEYS = [
+        [0, NIGHT], [4.8, NIGHT],
+        [6.4, { sky: [.42, .43, .60], a: [1.75, .92, .66], b: [0, 0, 0], c: [0, 0, 0], zenith: [.30, .40, .70], horizon: [1.04, .72, .60], glow: [.10, .05, .04], glint: [1.5, .85, .60], exposure: 1, dusk: .42, stars: .10, mist: .95, rays: 0 }],
+        [8.6, { sky: [.48, .60, .80], a: [1.95, 1.60, 1.20], b: [.45, .40, .32], c: [0, 0, 0], zenith: [.18, .41, .78], horizon: [.80, .86, .93], glow: [0, 0, 0], glint: [1.8, 1.6, 1.3], exposure: .92, dusk: 0, stars: 0, mist: .55, rays: 0 }],
+        [12.5, { sky: [.50, .64, .85], a: [.15, .13, .10], b: [2.35, 2.12, 1.75], c: [.1, .09, .07], zenith: [.13, .38, .78], horizon: [.70, .85, .95], glow: [0, 0, 0], glint: [2, 1.9, 1.6], exposure: .88, dusk: 0, stars: 0, mist: .25, rays: 0 }],
+        [15.8, { sky: [.48, .58, .76], a: [0, 0, 0], b: [1.15, 1.02, .80], c: [1.75, 1.30, .84], zenith: [.17, .39, .74], horizon: [.92, .87, .82], glow: [.22, .14, .06], glint: [2.4, 1.9, 1.2], exposure: .90, dusk: 0, stars: 0, mist: .25, rays: .25 }],
+        [18, { sky: [.44, .45, .60], a: [0, 0, 0], b: [.10, .06, .03], c: [3.25, 1.78, .82], zenith: [.24, .38, .70], horizon: [1.18, .76, .46], glow: [1.35, .66, .24], glint: [7.5, 4.0, 1.45], exposure: .93, dusk: .30, stars: 0, mist: .45, rays: 1 }],
+        [19.6, { sky: [.24, .24, .42], a: [0, 0, 0], b: [0, 0, 0], c: [.85, .32, .20], zenith: [.075, .11, .33], horizon: [.72, .34, .32], glow: [.80, .26, .14], glint: [2.0, .8, .5], exposure: 1.12, dusk: .92, stars: .22, mist: .5, rays: .2 }],
+        [21.2, NIGHT], [24, NIGHT]
+    ];
+
+    // x and y on the sea; every trip starts and ends out of sight. A ship sails back mirrored.
+    const LANES = [
+        { sheet: 'ship', from: [-520, 590], to: [70, 455], seconds: 210, rest: 20, phase: .36, half: 75.2, mid: 42, water: .779 },
+        { sheet: 'sloop', from: [-330, 44], to: [330, 26], seconds: 190, rest: 26, phase: .10, half: 43, mid: 28, water: .826 },
+        { sheet: 'sloop', from: [160, 1010], to: [-720, 1180], seconds: 260, rest: 5, phase: .55, half: 43, mid: 28, water: .826 },
+        { sheet: 'sloop', from: [-430, 330], to: [20, 372], seconds: 230, rest: 30, phase: .84, half: 43, mid: 28, water: .826 }
+    ];
+    const CHIMNEYS = [[.470, .492], [.588, .452], [.372, .600], [.652, .560], [.930, .455]];
+
+    const mix = (a, b, k) => a + (b - a) * k;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const scaled = (c, k) => c.map(v => v * k);
+    const frac = v => v - Math.floor(v);
+    const seeded = n => frac(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+
+    function moodAt(hour) {
+        let i = 1;
+        while (i < KEYS.length - 1 && KEYS[i][0] < hour) i++;
+        const [h0, a] = KEYS[i - 1], [h1, b] = KEYS[i];
+        let k = clamp((hour - h0) / Math.max(h1 - h0, .001), 0, 1);
+        k = k * k * (3 - 2 * k);
+        const out = {};
+        for (const key of Object.keys(a)) out[key] = Array.isArray(a[key]) ? a[key].map((v, j) => mix(v, b[key][j], k)) : mix(a[key], b[key], k);
+        out.air = out.horizon.map((v, j) => v * .75 + out.zenith[j] * .40);
+        out.lamp = [1.55, 1.42, 1.25].map(v => v * (.25 + .75 * out.dusk));
         return out;
     }
-    function hexRGB(hex) {
-        const n = parseInt(hex.slice(1), 16);
-        return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-    // three's ACESFilmicToneMapping on the CPU, for the one colour (the fog) that is blended after tone mapping
-    // when the scene is drawn straight to the canvas.
-    function acesFilmic(rgb) {
-        const k = EXPOSURE / .6;
-        const r = rgb[0] * k, g = rgb[1] * k, b = rgb[2] * k;
-        const fit = v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081);
-        const x = fit(.59719 * r + .35458 * g + .04823 * b);
-        const y = fit(.076 * r + .90834 * g + .01566 * b);
-        const z = fit(.0284 * r + .13383 * g + .83777 * b);
-        return [
-            clamp(1.60475 * x - .53108 * y - .07367 * z, 0, 1),
-            clamp(-.10208 * x + 1.10813 * y - .00605 * z, 0, 1),
-            clamp(-.00327 * x - .07276 * y + 1.07602 * z, 0, 1)
-        ];
+
+    function project(x, y, z) {
+        const q = [x - EYE[0], y - EYE[1], z - EYE[2]];
+        const depth = q[1] * FWD[1] + q[2] * FWD[2], up = q[1] * -FWD[2] + q[2] * FWD[1];
+        return [q[0] / depth / LENS[0] * .5 + .5, .5 - up / depth / LENS[1] * .5, depth];
     }
 
-    function create(options) {
-        const THREE = options.THREE;
-        const motion = !!options.motion;
-        const read = options.readState;
-        const noteError = typeof options.noteError === 'function' ? options.noteError : function () {};
-        const Island = window.AuraVoxelIsland;
-        const Mesher = window.AuraVoxelMesher;
-        const SkyModel = window.AuraVoxelSky;
-        const Blocks = window.AuraVoxelBlocks;
-        const Shaders = window.AuraVoxelShaders;
-
+    function create({ motion, noteError, readState, onReady }) {
         const host = document.createElement('div');
         host.className = 'vd-fx-voxel-scene';
         host.setAttribute('aria-hidden', 'true');
-        host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;' +
-            (motion ? 'transition:opacity ' + OPACITY_FADE_MS + 'ms ease;' : '');
+        host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 900ms ease;';
         const canvas = document.createElement('canvas');
-        canvas.style.cssText = 'display:block;width:100%;height:100%;';
+        canvas.style.cssText = 'width:100%;height:100%;display:block;';
         host.appendChild(canvas);
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'default', preserveDrawingBuffer: false });
+        if (!gl) throw new Error('WebGL2 is not available');
+        // Software WebGL cannot carry the harbour: the poster stays. The hook lets a test or a developer draw it anyway.
+        const names = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        if (SOFTWARE_GPU.test(gpu) && window.__auraVoxelSoftwareGL !== true) {
+            const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            return null;
+        }
         document.body.insertBefore(host, document.body.firstChild);
 
-        let renderer = null;
-        let scene = null;
-        let camera = null;
-        let hemi = null;
-        let key = null;
-        let rim = null;
-        let skyMesh = null;
-        let postScene = null;
-        let postCamera = null;
-        let postMaterial = null;
-        let target = null;
-        let life = null;
-        let island = null;
-        let disposed = false;
-        let built = false;
-        let ready = false;
-        let paused = false;
-        let contextLost = false;
-        let backend = 'loading';
-        let gpu = '';
-        let tiltCapable = false;
-        let buildTimer = 0;
-        let raf = 0;
-        let staticTimer = 0;
-        let quality = 0;
-        let initialQuality = 0;
-        let qualityLock = null;
-        let width = 1;
-        let height = 1;
-        let dpr = 1;
-        let frames = 0;
-        let buildMs = 0;
-        let triangles = 0;
-        let voxels = 0;
-        let lastCost = 0;
-        let lastRender = 0;
-        let lifeTime = 0;
-        let frozen = null;
-        let hourOverride = null;
-        let sky = null;
-        let lastSkyAt = -1e9;
-        let lastShadowAt = -1e9;
-        let shadowDirty = true;
-        let shadowOn = false;
-        let shadowSize = 0;
-        let tiltOn = false;
-        let throttled = false;
-        let lifeFailed = false;
-        let anchors = {};
-        let cameraDistance = 215;
-        let fogLinear = [.8, .9, 1];
-        let resizeTimer = 0;                  // static mode: coalesced redraw after a resize
-        let targetTimer = 0;                  // debounced re-creation of the tilt-shift target
-        let skipGap = true;                   // the next rendered frame's gap is not a cadence sample
-        let lastTick = 0;
-        let refresh = 34;                     // display refresh period: the shortest gap between animation frames seen (ms)
-        const stamps = [];
-        const costs = [];
-        const gaps = [];
-        const probeCosts = [];
-        let warm = ADAPT.warmup;
-        let fastSince = 0;
-        let parallax = { yaw: 0, pitch: 0, goalYaw: 0, goalPitch: 0 };
-        const sunTint = setSrgb(new THREE.Color(), SKY.sun.tint);   // pushes the sun towards yellow (white-yellow at noon, deep orange at golden hour)
-        const keyCurrent = new THREE.Vector3(0, 1, 0);
-        const keyGoal = new THREE.Vector3(0, 1, 0);
-        const shadowDir = new THREE.Vector3(0, 1, 0);
-        const disposables = [];
-        const materials = {};
-        const isletGroups = [];
-        const anchorPoints = {};
+        let disposed = false, paused = false, ready = false, lost = false, raf = 0, timer = 0;
+        let last = 0, started = performance.now(), idle = 0, frames = 0, cost = 0;
+        let hourOverride = null, freeze = null, quality = 0, qualityLock = null, slow = 0, quick = 0;
+        let width = 1, height = 1, tier = '', litHour = -1, info = null, res = null;
+        let pointerX = 0, pointerY = 0, eyeX = 0, eyeY = 0;
+        const life = new Float32Array(MAX_LIFE * 11);
 
-        const uniforms = {
-            uTime: { value: 0 },
-            uSway: { value: SWAY },
-            uNight: { value: 0 },
-            uCloudOffset: { value: new THREE.Vector2(0, 0) },
-            uCloudShadow: { value: 0 },
-            uSun: { value: 1 },
-            uTexel: { value: TEXEL },
-            uSkyHorizon: { value: new THREE.Color() },   // the water mixes towards it
-            uHaze: { value: new THREE.Color() }          // the sky colour at the horizon row (the cloud sea blends into it)
-        };
-        const skyUniforms = {
-            uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() },
-            uKey: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() },
-            uSunPos: { value: new THREE.Vector2(.5, .3) }, uMoonPos: { value: new THREE.Vector2(.5, .3) }, uResolution: { value: new THREE.Vector2(1, 1) },
-            uSunVisible: { value: 1 }, uMoonVisible: { value: 0 }, uStars: { value: 0 }, uTime: uniforms.uTime, uYaw: { value: 0 }
-        };
-        const postUniforms = {
-            tDiffuse: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, uMaxBlur: { value: TILT.maxBlur },
-            uBand: { value: TILT.band }, uFeather: { value: TILT.feather }, uFocusY: { value: TILT.focusY }, uVignette: { value: TILT.vignette },
-            uSaturation: { value: TILT.saturation }
-        };
-
-        function track(item) { disposables.push(item); return item; }
-        function state() {
-            try { return read() || {}; } catch (_) { return {}; }
+        function shader(type, source) {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, source); gl.compileShader(s);
+            return s;
         }
-        function setSrgb(color, rgb) { return color.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace); }
-        function hideHost() { host.style.display = 'none'; }
-        function showHost() { host.style.display = ''; }
-
-        // ---- Renderer ------------------------------------------------------------------------
-        function releaseRenderer() {
-            if (!renderer) return;
-            try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* the context may already be gone */ }
-            renderer = null;
-        }
-
-        function cssSize() {
-            const s = state();
-            return [Number(s.width) || window.innerWidth || 1, Number(s.height) || window.innerHeight || 1];
-        }
-
-        function createRenderer() {
-            // Multisampling a large backbuffer costs memory and fill rate that the budgeted size and CSS scaling make up for.
-            const [cssW, cssH] = cssSize();
-            const ratio = Math.min(window.devicePixelRatio || 1, QUALITY[0].dpr);
-            const antialias = cssW * cssH * ratio * ratio <= MSAA_MAX_PIXELS;
-            try {
-                renderer = new THREE.WebGLRenderer({ canvas, antialias, alpha: false, powerPreference: 'default', stencil: false, depth: true });
-            } catch (error) {
-                renderer = null;
-                backend = 'error';
-                hideHost();
-                noteError('scene WebGL initialization', error);
-                return false;
+        function program(vs, fs) {
+            const p = gl.createProgram(), a = shader(gl.VERTEX_SHADER, vs), b = shader(gl.FRAGMENT_SHADER, fs);
+            gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+                throw new Error('shader: ' + String(gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p)).slice(0, 300));
             }
-            try {
-                const gl = renderer.getContext();
-                const info = gl.getExtension('WEBGL_debug_renderer_info');
-                gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
-            } catch (_) { gpu = ''; }
-            // Software WebGL (SwiftShader, llvmpipe) cannot carry the diorama: leave the page to the poster wallpaper.
-            // The hook lets a browser test or a developer render it on software anyway.
-            if (SOFTWARE_GPU.test(gpu) && window.__auraVoxelSoftwareGL !== true) {
-                backend = 'software';
-                hideHost();
-                releaseRenderer();
-                return false;
+            gl.deleteShader(a); gl.deleteShader(b);
+            const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < n; i++) {
+                const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, '');
+                u[name] = gl.getUniformLocation(p, name);
             }
-            tiltCapable = !!(renderer.extensions && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')));
-            renderer.setClearColor(0x000000, 1);
-            renderer.outputColorSpace = THREE.SRGBColorSpace;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = EXPOSURE;
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFShadowMap;
-            renderer.shadowMap.autoUpdate = false;
-            canvas.addEventListener('webglcontextlost', event => {
-                event.preventDefault();
-                if (disposed) return;
-                contextLost = true;
-                backend = 'context-lost';
-                stopLoops();
-                host.style.opacity = '0';
-                noteError('scene WebGL', 'context lost');
+            return { p, u };
+        }
+
+        async function picture(name) {
+            const response = await fetch(BASE + name + '?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev'), { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(name + ' ' + response.status);
+            return createImageBitmap(await response.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        }
+        function texture(bitmap, { mips = false, nearest = false, repeat = false } = {}) {
+            const t = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+            if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+            if (bitmap.close) bitmap.close();
+            return t;
+        }
+        function target(w, h, deep) {
+            const t = gl.createTexture(), f = gl.createFramebuffer();
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            if (deep) gl.texStorage2D(gl.TEXTURE_2D, 7, gl.RGBA16F, w, h); else gl.texStorage2D(gl.TEXTURE_2D, 7, gl.RGBA8, w, h);
+            for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+            return { t, f, w, h };
+        }
+        function bind(prog, name, unit, tex) {
+            if (!prog.u[name]) return;
+            gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(prog.u[name], unit);
+        }
+
+        function wantedTier() {
+            const memory = Number(navigator.deviceMemory || 8);
+            return width * ASPECT > 0 && Math.max(width, height * ASPECT) * Math.min(window.devicePixelRatio || 1, 2) > 2150 && memory >= 4 ? '' : '-m';
+        }
+
+        async function loadPlates(want) {
+            const names = [...LIGHTS, 'data'];
+            const bitmaps = await Promise.all(names.map(n => picture('city' + want + '-' + n + '.webp')));
+            if (disposed || lost) { bitmaps.forEach(b => b.close()); return; }
+            const w = bitmaps[0].width, h = bitmaps[0].height, old = res.city;
+            const city = { tex: {} };
+            names.forEach((n, i) => { city.tex[n] = texture(bitmaps[i], n === 'data' ? { nearest: true } : { mips: n === 'lamp' }); });
+            city.lit = target(w, h, res.deep);
+            gl.bindTexture(gl.TEXTURE_2D, city.lit.t);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            res.city = city; tier = want; litHour = -1;
+            if (old) { Object.values(old.tex).forEach(t => gl.deleteTexture(t)); gl.deleteTexture(old.lit.t); gl.deleteFramebuffer(old.lit.f); }
+        }
+
+        async function build() {
+            const deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+            res = {
+                deep, light: program(S.FULL, S.LIGHT), view: program(S.FULL, S.VIEW), sprite: program(S.SPRITE_VS, S.SPRITE), life: program(S.LIFE_VS, S.LIFE),
+                empty: gl.createVertexArray(), vao: gl.createVertexArray(), buffer: gl.createBuffer(), city: null
+            };
+            gl.bindVertexArray(res.vao); gl.bindBuffer(gl.ARRAY_BUFFER, res.buffer); gl.bufferData(gl.ARRAY_BUFFER, life.byteLength, gl.DYNAMIC_DRAW);
+            [[0, 4, 0], [1, 4, 16], [2, 3, 32]].forEach(([slot, size, offset]) => {
+                gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 44, offset); gl.vertexAttribDivisor(slot, 1);
             });
-            canvas.addEventListener('webglcontextrestored', () => {
-                if (disposed) return;
-                contextLost = false;
-                backend = 'three-webgl';
-                shadowDirty = true;
-                host.style.opacity = ready ? '1' : '0';
-                startLoops();
-            });
-            backend = 'three-webgl';
-            return true;
+            gl.bindVertexArray(null);
+            if (!info) info = await (await fetch(BASE + 'scene.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev'), { credentials: 'same-origin' })).json();
+            const names = [...LIGHTS.map(n => 'mirror-' + n), 'mirror-data', 'city-mask', 'clouds', 'shore', 'ship', 'sloop', 'fore'];
+            const rest = Promise.all(names.map(n => picture(n + '.webp')));
+            measure();
+            await loadPlates(wantedTier());
+            const bitmaps = await rest;
+            if (disposed || lost) { bitmaps.forEach(b => b.close()); return; }
+            const t = {}, w = bitmaps[0].width, h = bitmaps[0].height;
+            names.forEach((n, i) => { t[n] = texture(bitmaps[i], { mips: n === 'mirror-lamp', nearest: n === 'mirror-data', repeat: n === 'clouds' }); });
+            res.t = t; res.mirror = target(w, h, deep);
+            ready = true; litHour = -1;
+            host.style.opacity = '1'; host.dataset.ready = 'true';
+            if (onReady) onReady();
+            schedule(true);
         }
 
-        // ---- World ---------------------------------------------------------------------------
-        function groupGeometry(group) {
-            const geometry = track(new THREE.BufferGeometry());
-            geometry.setAttribute('position', new THREE.BufferAttribute(group.positions, 3));
-            geometry.setAttribute('normal', new THREE.BufferAttribute(group.normals, 3));
-            geometry.setAttribute('color', new THREE.BufferAttribute(toLinearArray(group.colors), 3));
-            geometry.setAttribute('uv', new THREE.BufferAttribute(group.uvs, 2));
-            geometry.setAttribute('aAo', new THREE.BufferAttribute(group.ao, 1));
-            geometry.setAttribute('aSeed', new THREE.BufferAttribute(group.seeds, 1));
-            if (group.emissive) geometry.setAttribute('aGlow', new THREE.BufferAttribute(toLinearArray(group.emissive), 3));
-            geometry.setIndex(new THREE.BufferAttribute(group.indices, 1));
-            geometry.computeBoundingSphere();
-            return geometry;
+        function measure() {
+            const state = readState();
+            width = Math.max(1, state.width); height = Math.max(1, state.height);
+            const level = QUALITY[qualityLock === null ? quality : qualityLock], ratio = Math.min(window.devicePixelRatio || 1, 2) * level.scale;
+            const k = Math.min(ratio, 2880 / Math.max(width, height * ASPECT));
+            const w = Math.max(2, Math.round(width * k)), h = Math.max(2, Math.round(height * k));
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         }
+        // Part of the 16:9 plate that the screen shows; narrow screens keep the city, wide screens keep skyline and sea.
+        function crop() {
+            const a = width / height;
+            if (a >= ASPECT) { const h = ASPECT / a; return [0, (1 - h) * .52, 1, h]; }
+            const w = a / ASPECT; return [clamp(.545 - w / 2, 0, 1 - w), 0, w, 1];
+        }
+        const hourNow = () => { if (hourOverride !== null) return hourOverride; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+        const clockNow = now => freeze !== null ? freeze : motion ? 40 + (now - started - idle) / 1000 : 42;
 
-        function addGrid(grid, parent) {
-            const meshed = Mesher.mesh(grid, Island.MATERIAL_INFO);
-            for (const name of ['solid', 'foliage', 'glow', 'water']) {
-                const group = meshed.groups[name];
-                if (!group || !group.faceCount) continue;
-                const mesh = new THREE.Mesh(groupGeometry(group), materials[name]);
-                mesh.castShadow = name !== 'water';
-                mesh.receiveShadow = true;
-                mesh.frustumCulled = false;   // the foliage sways and the water moves
-                triangles += group.indices.length / 3;
-                parent.add(mesh);
+        function relight(m) {
+            const u = res.light.u, d = res.t;
+            gl.useProgram(res.light.p); gl.disable(gl.BLEND); gl.bindVertexArray(res.empty);
+            gl.uniform3fv(u.cSky, m.sky); gl.uniform3fv(u.cA, m.a); gl.uniform3fv(u.cB, m.b); gl.uniform3fv(u.cC, m.c); gl.uniform3fv(u.cAir, m.air); gl.uniform1f(u.uFar, 1);
+            for (const [key, set, out] of [['city', n => res.city.tex[n], res.city.lit], ['mirror', n => d['mirror-' + n], res.mirror]]) {
+                const s = info[key].scale;
+                gl.uniform4f(u.uScale, s.sky, s.sunA, s.sunB, s.sunC);
+                ['Sky', 'SunA', 'SunB', 'SunC', 'Data'].forEach((n, i) => bind(res.light, 'u' + n, i, set(n[0].toLowerCase() + n.slice(1))));
+                gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
             }
+            gl.bindTexture(gl.TEXTURE_2D, res.city.lit.t); gl.generateMipmap(gl.TEXTURE_2D);
         }
 
-        // Flowers and tufts are taller than wide; a decoration with its own height (lanterns) keeps it.
-        function addDecorations(parent, list, material) {
-            if (!list.length) return;
-            const geometry = track(new THREE.BoxGeometry(1, 1, 1));
-            const mesh = new THREE.InstancedMesh(geometry, material, list.length);
-            const matrix = new THREE.Matrix4();
-            const position = new THREE.Vector3();
-            const scale = new THREE.Vector3();
-            const quaternion = new THREE.Quaternion();
-            const color = new THREE.Color();
-            list.forEach((item, i) => {
-                const tall = item.height || item.size * DECO_TALL;
-                position.set(item.x + .5 - island.w / 2, item.y + tall / 2, item.z + .5 - island.d / 2);
-                scale.set(item.size, tall, item.size);
-                matrix.compose(position, quaternion, scale);
-                mesh.setMatrixAt(i, matrix);
-                mesh.setColorAt(i, color.setStyle(item.color));
-            });
-            mesh.instanceMatrix.needsUpdate = true;
-            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-            mesh.frustumCulled = false;
-            mesh.receiveShadow = true;
-            triangles += 12 * list.length;
-            parent.add(mesh);
+        function boats(t) {
+            return LANES.map((lane, i) => {
+                const leg = lane.seconds + lane.rest, k = t / leg + lane.phase * 2, back = Math.floor(k) % 2 === 1;
+                const s = clamp(frac(k) * leg / lane.seconds, 0, 1), at = back ? 1 - s : s;
+                const x = mix(lane.from[0], lane.to[0], at), y = mix(lane.from[1], lane.to[1], at) + Math.sin(at * 9 + i) * 6;
+                const dir = Math.sign(lane.to[0] - lane.from[0]) * (back ? -1 : 1);
+                return { lane, x, y, dir, seen: s > 0 && s < 1, roll: Math.sin(t * .9 + i * 2) * .016 + Math.sin(t * .53 + i) * .010, lift: Math.sin(t * .75 + i * 1.3) * .8 };
+            }).sort((a, b) => b.y - a.y);
         }
 
-        function worldPoint(x, y, z) { return new THREE.Vector3(x + .5 - island.w / 2, y, z + .5 - island.d / 2); }
+        function drawSprite(m, sheet, tex, opt) {
+            const u = res.sprite.u, s = info[sheet].scale, swap = !!opt.swap;
+            const shine = [m.sky, swap ? m.c : m.a, m.b, swap ? m.a : m.c, scaled(m.lamp, m.dusk)];
+            bind(res.sprite, 'uSheet', 0, tex);
+            gl.uniform1fv(u.uScale, LIGHTS.map(n => s[n])); gl.uniform3fv(u.uLight, shine.flat());
+            gl.uniform4fv(u.uBox, opt.box); gl.uniform2f(u.uTurn, Math.cos(opt.roll || 0), Math.sin(opt.roll || 0));
+            gl.uniform1f(u.uPivot, opt.pivot || 0); gl.uniform1f(u.uFlip, opt.flip ? 1 : 0); gl.uniform1f(u.uSwap, swap ? 1 : 0);
+            gl.uniform1f(u.uZ, opt.z); gl.uniform1f(u.uWater, opt.water || 0); gl.uniform1f(u.uFade, opt.fade === undefined ? 1 : opt.fade); gl.uniform1f(u.uDepth, opt.depth ? 1 : 0);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
 
-        function buildWorld() {
-            const patch = (material, kind) => track(Blocks.patchTerrainMaterial(THREE, material, uniforms, kind));
-            materials.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), 'solid');
-            materials.foliage = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), 'foliage');
-            materials.glow = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), 'glow');
-            materials.water = patch(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .84, roughness: .18, metalness: 0 }), 'water');
-            materials.deco = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), 'deco');
-            materials.glowDeco = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), 'glowdeco');
-            island = Island.generate();
-            const world = new THREE.Group();
-            scene.add(world);
-            addGrid(island, world);
-            addDecorations(world, island.decorations.filter(item => !item.glow), materials.deco);
-            addDecorations(world, island.decorations.filter(item => item.glow), materials.glowDeco);
-            voxels = island.solidCount;
-            for (const islet of island.islets) {
-                const group = new THREE.Group();
-                group.position.set(islet.offset[0], islet.offset[1], islet.offset[2]);
-                addGrid(islet, group);
-                world.add(group);
-                isletGroups.push(group);
-                voxels += islet.solidCount;
+        function fillLife(t, m) {
+            let n = 0;
+            const put = (x, y, size, turn, kind, alpha, seed, z, c) => { if (n < MAX_LIFE && alpha > .01) { life.set([x, y, size, turn, kind, alpha, seed, z, c[0], c[1], c[2]], n * 11); n++; } };
+            const shine = m.sky.map((v, i) => v * .95 + (m.a[i] + m.b[i] + m.c[i]) * .34);
+            for (let i = 0; i < 28; i++) {                                    // lanterns on the water, carried by a slow current
+                const s = seeded(i + 40), s2 = seeded(i + 90), on = clamp(m.dusk * 1.9 - .75 - s * .2, 0, 1);
+                if (on <= 0) continue;
+                const front = i % 3 === 0, y = front ? 6 + s2 * 70 : 130 + s2 * s2 * 760, span = (y + 620) * .40;
+                const x = -span + frac(s + t * .0011 * (.6 + s2)) * (front ? span * 2 : Math.max(span - 90, 60)), p = project(x, y, 3.2 + Math.sin(t * 1.1 + i * 2.1) * .5);
+                const r = project(x, y, -8);
+                put(r[0], r[1], 13 / r[2] / LENS[1], 0, 4, on * .9, s, r[2], [1.1, .38, .10]);
+                put(p[0], p[1], 15 / p[2] / LENS[1], 0, 3, on * (.86 + .14 * Math.sin(t * 3 + i * 7)), s, p[2], [1.35, .50, .13]);
             }
-            const f = island.features;
-            const windows = f.windows || [];
-            const village = windows.length
-                ? windows.reduce((sum, w) => [sum[0] + w[0] / windows.length, sum[1] + w[1] / windows.length, sum[2] + w[2] / windows.length], [0, 0, 0])
-                : [35, 6, 28];
-            anchorPoints.waterfall = worldPoint(f.waterfall.x + 2, f.waterfall.y - 8, f.waterfall.z);
-            anchorPoints.village = worldPoint(village[0], village[1], village[2]);
-            anchorPoints.windmill = worldPoint(f.windmill.hub[0], f.windmill.hub[1], f.windmill.hub[2]);
-            anchorPoints.lake = worldPoint(f.lake.x, 4, f.lake.z);
-        }
-
-        function buildLighting() {
-            hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
-            key = new THREE.DirectionalLight(0xffffff, 1);
-            key.castShadow = true;
-            key.shadow.camera.left = -SHADOW.extent;
-            key.shadow.camera.right = SHADOW.extent;
-            key.shadow.camera.top = SHADOW.extent;
-            key.shadow.camera.bottom = -SHADOW.extent;
-            key.shadow.camera.near = SHADOW.near;
-            key.shadow.camera.far = SHADOW.far;
-            key.shadow.camera.updateProjectionMatrix();
-            key.shadow.bias = SHADOW.bias;
-            key.shadow.normalBias = SHADOW.normalBias;
-            key.shadow.radius = SHADOW.radius;
-            key.target.position.set(TARGET[0], TARGET[1], TARGET[2]);
-            rim = new THREE.DirectionalLight(0xffffff, 0);
-            rim.castShadow = false;
-            rim.target.position.set(TARGET[0], TARGET[1], TARGET[2]);
-            scene.add(hemi, key, key.target, rim, rim.target);
-        }
-
-        function buildSky() {
-            const material = track(new THREE.ShaderMaterial({
-                uniforms: skyUniforms, vertexShader: Shaders.SKY_VERTEX, fragmentShader: Shaders.skyFragment(SKY),
-                side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false
-            }));
-            skyMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(2, 2)), material);
-            skyMesh.frustumCulled = false;
-            skyMesh.renderOrder = -1000;
-            scene.add(skyMesh);
-        }
-
-        function buildPost() {
-            postMaterial = track(new THREE.ShaderMaterial({
-                uniforms: postUniforms, vertexShader: Shaders.POST_VERTEX, fragmentShader: Shaders.POST_FRAGMENT,
-                toneMapped: true, depthTest: false, depthWrite: false
-            }));
-            const quad = new THREE.Mesh(track(new THREE.PlaneGeometry(2, 2)), postMaterial);
-            quad.frustumCulled = false;
-            postScene = new THREE.Scene();
-            postScene.add(quad);
-            postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-        }
-
-        function buildLife() {
-            if (!window.AuraVoxelLife || typeof window.AuraVoxelLife.create !== 'function') return;
-            try {
-                // quality is the life scale of the current level: 1, .5 or 0
-                life = window.AuraVoxelLife.create({
-                    THREE, scene, island, origin: [island.w / 2, island.yBase, island.d / 2], uniforms,
-                    patch: Blocks, islets: isletGroups, quality: QUALITY[quality].life
-                });
-            } catch (error) {
-                life = null;
-                noteError('scene life', error);
+            for (let i = 0; i < CHIMNEYS.length; i++) for (let k = 0; k < 6; k++) {
+                const age = frac(t * .052 + k / 6 + seeded(i) * .7), [x, y] = CHIMNEYS[i];
+                put(x - age * age * .030 + Math.sin(t * .4 + k) * .0012, y - age * .072, .004 + age * .011, age * .7, 2, Math.sin(age * Math.PI) * .30, seeded(k + i * 9), 0, scaled(shine, .82));
             }
-        }
-
-        // ---- Sky, light, camera --------------------------------------------------------------
-        function applyFog() {
-            if (!scene || !scene.fog) return;
-            // Drawn straight to the canvas the fog is mixed in after tone mapping; the tilt-shift pass tone-maps it later.
-            const rgb = tiltOn ? fogLinear : acesFilmic(fogLinear);
-            scene.fog.color.setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace);
-        }
-
-        // The sky gradient (linear colours, the same smoothsteps as the shader) at a screen row from the top (0..1).
-        function skyGradientAt(row) {
-            const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-            const toHorizon = smooth(0, SKY.horizonAt, row);
-            const toBottom = smooth(SKY.horizonAt, 1, row);
-            const top = skyUniforms.uTop.value;
-            const horizon = skyUniforms.uHorizon.value;
-            const bottom = skyUniforms.uBottom.value;
-            return ['r', 'g', 'b'].map(c => (top[c] + (horizon[c] - top[c]) * toHorizon) * (1 - toBottom) + bottom[c] * toBottom);
-        }
-
-        // Sun and moon paths in screen fractions: the sun from the rise hour to the set hour, the moon from the set hour to the rise hour.
-        function updateSkyPaths(hour) {
-            const sun = SKY.sun;
-            const moon = SKY.moon;
-            const dayT = clamp((hour - sun.rise) / (sun.set - sun.rise), 0, 1);
-            const nightT = clamp(((hour - sun.set + 24) % 24) / (24 - (sun.set - sun.rise)), 0, 1);
-            skyUniforms.uSunPos.value.set(sun.x - sun.dx * dayT, sun.y - sun.dy * Math.sin(Math.PI * dayT));
-            skyUniforms.uMoonPos.value.set(moon.x - moon.dx * nightT, moon.y - moon.dy * Math.sin(Math.PI * nightT));
-        }
-
-        function updateSky(snap, now) {
-            const hour = hourOverride !== null ? hourOverride : SkyModel.hourFromDate();
-            sky = SkyModel.at(hour);
-            lastSkyAt = now;
-            const day = 1 - sky.night;
-            setSrgb(hemi.color, sky.hemiSky);
-            setSrgb(hemi.groundColor, sky.hemiGround.map((c, i) => c + (sky.cloudTint[i] - c) * LIGHT.groundBounce)).multiplyScalar(LIGHT.groundGain);
-            hemi.intensity = sky.hemiIntensity * (1 + LIGHT.fill * (1 - clamp(sky.keyIntensity / 3, 0, 1))) * (1 + (LIGHT.dayHemi - 1) * day) * (1 + (LIGHT.nightHemi - 1) * sky.night);
-            setSrgb(key.color, sky.keyColor);
-            key.intensity = sky.keyIntensity * (1 + (LIGHT.nightKey - 1) * sky.night) * (1 + (LIGHT.dayKey - 1) * day);
-            const rimNight = hexRGB(LIGHT.rim.nightColor);
-            setSrgb(rim.color, sky.skyHorizon.map((c, i) => c + (rimNight[i] - c) * sky.night));
-            rim.intensity = LIGHT.rim.day + (LIGHT.rim.night - LIGHT.rim.day) * sky.night;
-            keyGoal.fromArray(sky.keyDir).normalize();
-            if (snap) keyCurrent.copy(keyGoal);
-            setSrgb(skyUniforms.uTop.value, sky.skyTop);
-            setSrgb(skyUniforms.uHorizon.value, sky.skyHorizon);
-            setSrgb(skyUniforms.uBottom.value, sky.skyBottom);
-            setSrgb(skyUniforms.uKey.value, sky.keyColor);
-            setSrgb(skyUniforms.uSunColor.value, sky.keyColor);
-            skyUniforms.uSunColor.value.multiply(sunTint).multiplyScalar(SKY.sun.gain);
-            setSrgb(uniforms.uSkyHorizon.value, sky.skyHorizon);
-            updateSkyPaths(sky.hour);
-            fogLinear = skyGradientAt(FOG.skyRow);
-            uniforms.uHaze.value.setRGB(fogLinear[0], fogLinear[1], fogLinear[2], THREE.LinearSRGBColorSpace);
-            applyFog();
-            skyUniforms.uSunVisible.value = sky.sunVisible;
-            skyUniforms.uMoonVisible.value = sky.moonVisible;
-            skyUniforms.uStars.value = sky.stars;
-            uniforms.uNight.value = sky.night;
-            uniforms.uSun.value = sky.sunVisible;
-        }
-
-        function updateCamera(dt, t) {
-            const aspect = width / height;
-            if (motion) {
-                const blend = 1 - Math.exp(-dt / PARALLAX.tau);
-                parallax.yaw += (parallax.goalYaw - parallax.yaw) * blend;
-                parallax.pitch += (parallax.goalPitch - parallax.pitch) * blend;
+            for (let i = 0; i < 9; i++) {
+                const s = seeded(i + 7), a = t * (.030 + s * .024) * (i % 2 ? 1 : -1) + s * 6.28, r = .10 + s * .16;
+                const day = clamp(1.3 - m.dusk * 1.5, 0, 1);
+                put(.40 + s * .22 + Math.cos(a) * r * 1.35, .20 + Math.sin(a) * r * .34 + s * .10, .0085 + .006 * (.5 + .5 * Math.sin(a)), Math.cos(a) * -.16 * (i % 2 ? 1 : -1), 1, day, s, 900, scaled(shine, 1.05));
             }
-            const rad = Math.PI / 180;
-            let yaw = BASE_YAW + parallax.yaw;
-            let pitch = BASE_PITCH + parallax.pitch;
-            if (motion) {
-                yaw += BREATH.yaw * Math.sin(2 * Math.PI * t / BREATH.yawPeriod);
-                pitch += BREATH.pitch * Math.sin(2 * Math.PI * t / BREATH.pitchPeriod);
+            for (let i = 0; i < 74; i++) {
+                const s = seeded(i + 200), s2 = seeded(i + 300), near = i % 6 === 0, life01 = frac(t * (.018 + s * .014) * (near ? 1.7 : 1) + s2), sway = Math.sin(t * (1.1 + s) + i) * .010;
+                const x = 1.06 - life01 * 1.24 + s * .16 - .08 + sway, y = .08 + s2 * .56 + life01 * (.20 + s * .30) + Math.sin(t * .8 + i * 1.7) * .012;
+                put(x, y, near ? .0058 + s * .004 : .0020 + s * .0022, t * (1.2 + s * 2) + i, 0, Math.sin(clamp(life01, 0, 1) * Math.PI) * (near ? .85 : .95), s, 0, [shine[0] * 1.02, shine[1] * (.44 + s2 * .16), shine[2] * (.60 + s2 * .14)]);
             }
-            cameraDistance = FIT_HALF_HEIGHT / Math.tan(FOV / 2 * rad);
-            if (aspect < NARROW_ASPECT) cameraDistance /= aspect / NARROW_ASPECT;
-            const cp = Math.cos(pitch * rad);
-            camera.position.set(
-                TARGET[0] + cameraDistance * Math.sin(yaw * rad) * cp,
-                TARGET[1] + cameraDistance * Math.sin(pitch * rad),
-                TARGET[2] + cameraDistance * Math.cos(yaw * rad) * cp
-            );
-            camera.lookAt(TARGET[0], TARGET[1], TARGET[2]);
-            camera.updateMatrixWorld();
-            scene.fog.near = cameraDistance * FOG.near;
-            scene.fog.far = cameraDistance * FOG.far;
-            skyUniforms.uYaw.value = yaw - BASE_YAW;
-            // Rim light: from behind the island (away from the camera), a little to the right of the view, and above.
-            const sy = Math.sin(yaw * rad);
-            const cy = Math.cos(yaw * rad);
-            const rx = -sy + cy * LIGHT.rim.side;
-            const rz = -cy - sy * LIGHT.rim.side;
-            const rl = Math.hypot(rx, LIGHT.rim.up, rz) || 1;
-            rim.position.set(TARGET[0] + rx / rl * SHADOW.distance, TARGET[1] + LIGHT.rim.up / rl * SHADOW.distance, TARGET[2] + rz / rl * SHADOW.distance);
+            return n;
         }
 
-        function applyViewOffset() {
-            if (width / height >= VIEW_SHIFT.minAspect) camera.setViewOffset(width, height, -width * VIEW_SHIFT.x, height * VIEW_SHIFT.y, width, height);
-            else camera.clearViewOffset();
-        }
+        function draw(now) {
+            const begin = performance.now(), t = clockNow(now), hour = hourNow(), m = moodAt(hour), u = res.view.u, c = crop();
+            if (Math.abs(hour - litHour) > .012 || litHour < 0) { relight(m); litHour = hour; }
+            eyeX += (pointerX - eyeX) * .06; eyeY += (pointerY - eyeY) * .06;
+            const fleet = boats(t), plateW = canvas.width / c[2], plateH = canvas.height / c[3];
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.useProgram(res.view.p); gl.disable(gl.BLEND); gl.bindVertexArray(res.empty);
+            bind(res.view, 'uLit', 0, res.city.lit.t); bind(res.view, 'uData', 1, res.city.tex.data); bind(res.view, 'uMask', 2, res.t['city-mask']); bind(res.view, 'uLamp', 3, res.city.tex.lamp);
+            bind(res.view, 'uMirror', 4, res.mirror.t); bind(res.view, 'uMirrorLamp', 5, res.t['mirror-lamp']); bind(res.view, 'uClouds', 6, res.t.clouds); bind(res.view, 'uShore', 7, res.t.shore);
+            const cs = info.clouds.scale, so = info.shore;
+            gl.uniform4fv(u.uCrop, c); gl.uniform4f(u.uPlate, canvas.width, canvas.height, plateW, plateH); gl.uniform4f(u.uCloudScale, cs.sky, cs.sunA, cs.sunB, cs.sunC);
+            gl.uniform4f(u.uShoreBox, so.origin[0], so.origin[1], so.size[0], so.size[1]); gl.uniform4f(u.uBeam, 255, 196, 175, t * .38);
+            gl.uniform3fv(u.cSky, m.sky); gl.uniform3fv(u.cA, m.a); gl.uniform3fv(u.cB, m.b); gl.uniform3fv(u.cC, m.c); gl.uniform3fv(u.cLamp, m.lamp); gl.uniform3fv(u.cAir, m.air);
+            gl.uniform3fv(u.uZenith, m.zenith); gl.uniform3fv(u.uHorizon, m.horizon); gl.uniform3fv(u.cGlow, m.glow); gl.uniform3fv(u.cGlint, m.glint);
+            const g = m.stars > .5 ? [-.34, .905, .25] : hour < 12 ? [-.20, .92, .33] : [.30, .905, .30]; gl.uniform3fv(u.uGlint, g);
+            gl.uniform1f(u.uTime, t % 4096); gl.uniform1f(u.uExposure, m.exposure); gl.uniform1f(u.uDusk, m.dusk); gl.uniform1f(u.uStars, m.stars); gl.uniform1f(u.uMist, m.mist); gl.uniform1f(u.uRays, m.rays);
+            gl.uniform1f(u.uLampScale, info.city.scale.lamp); gl.uniform1f(u.uMirrorLampScale, info.mirror.scale.lamp);
+            gl.uniform4fv(u.uWake, new Float32Array(fleet.flatMap(b => [b.x, b.y, b.dir, b.seen ? 1 : 0])));
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-        function projectAnchors() {
-            const out = {};
-            const v = new THREE.Vector3();
-            for (const name of Object.keys(anchorPoints)) {
-                v.copy(anchorPoints[name]).project(camera);
-                out[name] = [Math.round((v.x * .5 + .5) * width), Math.round((-v.y * .5 + .5) * height)];
+            gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            const sp = res.sprite.u;
+            gl.useProgram(res.sprite.p); bind(res.sprite, 'uData', 1, res.city.tex.data);
+            gl.uniform4fv(sp.uCrop, c); gl.uniform3fv(sp.cAir, m.air); gl.uniform1f(sp.uTime, t % 4096); gl.uniform1f(sp.uExposure, m.exposure);
+            for (const b of fleet) {
+                if (!b.seen) continue;
+                const L = b.lane, foot = project(b.x, b.y, 0), hw = L.half / foot[2] / LENS[0] * .5, hh = L.half / foot[2] / LENS[1] * .5;
+                const common = { swap: b.dir < 0, z: foot[2], water: L.water, depth: true, pivot: L.water * 2 - 1 };
+                drawSprite(m, L.sheet, res.t[L.sheet], { ...common, box: [foot[0], foot[1] - (1 - L.water) * 2 * hh + hh, hw, hh], flip: true, pivot: 0 });
+                drawSprite(m, L.sheet, res.t[L.sheet], { ...common, box: [foot[0], foot[1] - (L.water * 2 - 1) * hh + b.lift * .0009, hw, hh], roll: b.roll });
             }
-            anchors = out;
+            const count = fillLife(t, m);
+            gl.useProgram(res.life.p); gl.bindVertexArray(res.vao); gl.bindBuffer(gl.ARRAY_BUFFER, res.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, life.subarray(0, count * 11));
+            bind(res.life, 'uData', 1, res.city.tex.data);
+            gl.uniform4fv(res.life.u.uCrop, c); gl.uniform1f(res.life.u.uTime, t % 4096); gl.uniform1f(res.life.u.uExposure, m.exposure);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+
+            const f = info.fore, box = f.crop, fw = (box[2] - box[0]) / 1920, fh = (box[3] - box[1]) / 1080, k = .80;
+            const px = c[0] + fw * k / 2 - .030 - eyeX * .006, py = c[1] + c[3] - fh * k / 2 + .060 - eyeY * .004;
+            gl.useProgram(res.sprite.p); gl.bindVertexArray(res.empty);
+            if (c[2] > .55) drawSprite(m, 'fore', res.t.fore, { box: [px, py, fw * k / 2, fh * k / 2], z: 1 });
+            frames++; cost = cost * .9 + (performance.now() - begin) * .1;
         }
 
-        // ---- Quality, size -------------------------------------------------------------------
-        function readSize() {
-            const s = state();
-            width = Math.max(1, Math.round(Number(s.width) || window.innerWidth || 1));
-            height = Math.max(1, Math.round(Number(s.height) || window.innerHeight || 1));
-            dpr = Math.min(window.devicePixelRatio || 1, QUALITY[quality].dpr, Math.sqrt(PIXEL_BUDGET[quality] / (width * height)));
-        }
-
-        // The tilt-shift target is drawn at min(dpr, 1); the post pass scales it to the canvas.
-        function targetSize() {
-            const r = Math.min(dpr, 1);
-            return [Math.max(1, Math.round(width * r)), Math.max(1, Math.round(height * r))];
-        }
-
-        function tiltWanted() {
-            const r = Math.min(dpr, 1);
-            return !!QUALITY[quality].tilt && tiltCapable && width * height * r * r <= TILT.maxPixels;
-        }
-
-        function ensureTarget(w, h) {
-            if (!target || target.width !== w || target.height !== h) {
-                if (target) target.dispose();
-                target = new THREE.WebGLRenderTarget(w, h, { samples: TILT.samples, type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
-                postUniforms.tDiffuse.value = target.texture;
-            }
-            postUniforms.uPx.value.set(1 / w, 1 / h);
-            postUniforms.uMaxBlur.value = TILT.maxBlur * w / Math.max(1, width);
-        }
-
-        function clearTargetTimer() {
-            if (targetTimer) clearTimeout(targetTimer);
-            targetTimer = 0;
-        }
-
-        // Switches the tilt-shift pass on or off and keeps its target at the picture size. A changed size only re-creates the target
-        // once it has been stable for RESIZE_DEBOUNCE_MS (the old target keeps being used, scaled by the post pass, meanwhile) unless
-        // there is no target yet or `immediate` is set.
-        function updateTilt(immediate) {
-            const want = tiltWanted();
-            if (want !== tiltOn) {
-                tiltOn = want;
-                applyFog();
-                if (!want) {
-                    clearTargetTimer();
-                    if (target) { target.dispose(); target = null; postUniforms.tDiffuse.value = null; }
-                    return;
-                }
-            }
-            if (!tiltOn) return;
-            const size = targetSize();
-            if (target && target.width === size[0] && target.height === size[1]) { clearTargetTimer(); return; }
-            if (!target || immediate) { clearTargetTimer(); ensureTarget(size[0], size[1]); return; }
-            clearTargetTimer();
-            targetTimer = setTimeout(() => {
-                targetTimer = 0;
-                if (!tiltOn || disposed || !renderer) return;
-                const next = targetSize();
-                ensureTarget(next[0], next[1]);
-            }, RESIZE_DEBOUNCE_MS);
-        }
-
-        function applySize(immediate) {
-            if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = 0; }
-            if (!renderer || !camera || disposed) return;
-            readSize();
-            renderer.setPixelRatio(dpr);
-            renderer.setSize(width, height, false);
-            camera.aspect = width / height;
-            applyViewOffset();
-            camera.updateProjectionMatrix();
-            updateTilt(immediate);
-            if (!built || contextLost) return;
-            if (raf) { lastRender = 0; skipGap = true; }   // draw on the next frame: resizing cleared the canvas
-            else renderStatic();
-        }
-
-        // Without a frame loop (reduced motion, Q3) a resize is redrawn once, 150 ms after the last resize event.
-        function resize() {
-            if (!renderer || !camera || disposed) return;
-            if (built && !raf) {
-                if (resizeTimer) clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => applySize(true), RESIZE_DEBOUNCE_MS);
-                return;
-            }
-            applySize(false);
-        }
-
-        function applyQuality(level) {
-            const next = clamp(Math.round(level), 0, QUALITY.length - 1);
-            const spec = QUALITY[next];
-            const changed = next !== quality;
-            quality = next;
-            const wantShadow = spec.shadow > 0;
-            const shadowToggled = wantShadow !== shadowOn;
-            shadowOn = wantShadow;
-            renderer.shadowMap.enabled = wantShadow;
-            key.castShadow = wantShadow;
-            if (!wantShadow) {
-                // The shadow map is released while the shadows are off (2048 x 2048 depth is 16 MB or more).
-                if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
-                shadowSize = 0;
-            } else if (spec.shadow !== shadowSize) {
-                shadowSize = spec.shadow;
-                key.shadow.mapSize.set(shadowSize, shadowSize);
-                if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
-            }
-            shadowDirty = true;
-            if (shadowToggled) for (const name of Object.keys(materials)) materials[name].needsUpdate = true;
-            if (spec.hidden) hideHost();
-            else if (host.style.display === 'none' && backend === 'three-webgl') showHost();
-            if (life && typeof life.setQuality === 'function') {
-                try { life.setQuality(spec.life); } catch (error) { noteError('scene life', error); }
-            }
-            warm = ADAPT.warmup;
-            costs.length = 0;
-            gaps.length = 0;
-            probeCosts.length = 0;
-            fastSince = 0;
-            skipGap = true;
-            if (changed || !built) applySize(true);
-            else updateTilt(true);
-            if (changed) startLoops();
-        }
-
-        function setQualityLevel(level, automatic) {
-            if (automatic && qualityLock !== null) return;
-            applyQuality(level);
-        }
-
-        // ---- Adaptive quality ----------------------------------------------------------------
-        function mean(list) { return list.reduce((a, b) => a + b, 0) / list.length; }
-
-        // The display refresh period is the shortest gap between animation frames seen (a slow scene cannot raise it).
-        function trackRefresh(now) {
-            if (lastTick) {
-                const delta = now - lastTick;
-                if (delta >= 4 && delta < refresh) refresh = delta;
-            }
-            lastTick = now;
-        }
-
-        // The gap between rendered frames the display can deliver for an interval: whole refresh periods.
-        function expectedGap(interval) {
-            return Math.max(interval, Math.ceil((interval - FRAME_SLACK) / refresh) * refresh);
-        }
-
-        // cost: CPU ms of the frame; gap: ms since the previous rendered frame, or null when it is not a cadence sample.
-        function adapt(cost, gap, interval, now) {
-            if (throttled) { fastSince = 0; return; }
-            if (warm > 0) { warm--; return; }
-            costs.push(cost);
-            if (costs.length > ADAPT.window) costs.shift();
-            if (gap !== null) {
-                gaps.push(gap);
-                if (gaps.length > ADAPT.window) gaps.shift();
-            }
-            if (qualityLock !== null) { fastSince = 0; return; }
-            const expected = expectedGap(interval);
-            const full = costs.length >= ADAPT.window && gaps.length >= ADAPT.window;
-            const meanCost = mean(costs);
-            const meanGap = gaps.length ? mean(gaps) : 0;
-            const stalled = gap !== null && gap > ADAPT.stallMs;
-            if (quality < QUALITY.length - 1 && (stalled || (full && (meanCost > ADAPT.downCost || meanGap > expected * ADAPT.downGap)))) {
-                applyQuality(quality + 1);
-            } else if (quality > initialQuality && full && meanCost < ADAPT.upCost && meanGap < expected * ADAPT.upGap) {
-                if (!fastSince) fastSince = now;
-                else if (now - fastSince >= ADAPT.upAfterMs) applyQuality(quality - 1);
-            } else fastSince = 0;
-        }
-
-        // Q3 has no frame loop: one timed render (CPU and GPU, gl.finish) every PROBE.everyMs; probes worth ADAPT.upAfterMs under
-        // ADAPT.upCost step back up to Q2.
-        function probeTick() {
-            if (!built || disposed || paused || contextLost || !renderer || quality !== PROBE.level) return;
-            const begin = performance.now();
-            if (frozen === null) lifeTime += PROBE.everyMs / 1000;
-            drawFrame(0, begin);
-            try { renderer.getContext().finish(); } catch (_) { /* the probe then measures the CPU only */ }
-            lastCost = performance.now() - begin;
-            probeCosts.push(lastCost);
-            const needed = Math.ceil(ADAPT.upAfterMs / PROBE.everyMs);
-            while (probeCosts.length > needed) probeCosts.shift();
-            if (qualityLock === null && quality > initialQuality && probeCosts.length >= needed && mean(probeCosts) < ADAPT.upCost) applyQuality(quality - 1);
-        }
-
-        function onVisibility() {
-            // Frames stop while the page is hidden: the first gap after it says nothing about the cadence.
-            skipGap = true;
-            lastTick = 0;
-            gaps.length = 0;
-            fastSince = 0;
-        }
-
-        // ---- Frames --------------------------------------------------------------------------
-        function drawFrame(dt, now) {
-            if (!renderer || disposed || contextLost || !built) return;
-            const begin = performance.now();
-            const t = frozen !== null ? frozen : lifeTime;
-            uniforms.uTime.value = t;
-            if (!sky || hourOverride === null && now - lastSkyAt > 1000) updateSky(!sky, now);
-            if (keyCurrent.distanceToSquared(keyGoal) > 1e-10) {
-                keyCurrent.lerp(keyGoal, 1 - Math.exp(-Math.max(dt, .001) / KEY_TAU)).normalize();
-            }
-            key.position.set(TARGET[0] + keyCurrent.x * SHADOW.distance, TARGET[1] + keyCurrent.y * SHADOW.distance, TARGET[2] + keyCurrent.z * SHADOW.distance);
-            updateCamera(dt, t);
-            // The sky works in pixels of the surface it is drawn to: the tilt-shift target or the canvas.
-            if (tiltOn && target) skyUniforms.uResolution.value.set(target.width, target.height);
-            else skyUniforms.uResolution.value.set(Math.round(width * dpr), Math.round(height * dpr));
-            if (life && !lifeFailed) {
-                try { life.update(dt, t, sky, motion); } catch (error) { lifeFailed = true; noteError('scene life', error); }
-            }
-            if (shadowOn && (shadowDirty || keyCurrent.dot(shadowDir) < .99999 || (motion && now - lastShadowAt > SHADOW.refreshMs))) {
-                renderer.shadowMap.needsUpdate = true;
-                shadowDir.copy(keyCurrent);
-                lastShadowAt = now;
-                shadowDirty = false;
-            }
-            try {
-                if (tiltOn && target) {
-                    renderer.setRenderTarget(target);
-                    renderer.render(scene, camera);
-                    renderer.setRenderTarget(null);
-                    renderer.render(postScene, postCamera);
-                } else {
-                    renderer.render(scene, camera);
-                }
-            } catch (error) {
-                renderer.setRenderTarget(null);
-                backend = 'error';
-                stopLoops();
-                noteError('scene render', error);
-                return;
-            }
-            projectAnchors();
-            frames++;
-            lastCost = performance.now() - begin;
-            stamps.push(now);
-            while (stamps.length && now - stamps[0] > 2000) stamps.shift();
-            if (!ready) {
-                ready = true;
-                if (!QUALITY[quality].hidden) host.style.opacity = '1';
-            }
-        }
-
-        function renderStatic() {
-            if (!built || disposed || paused) return;
-            drawFrame(0, performance.now());
+        function adjust(delta) {                                         // long gaps between frames, not slow JavaScript, show a busy GPU
+            if (qualityLock !== null || document.hidden) return;
+            const budget = 1000 / QUALITY[quality].fps;
+            if (delta > budget * 1.7 && delta < 900) { slow++; quick = 0; } else { slow = Math.max(0, slow - .5); quick++; }
+            if (slow > 24 && quality < QUALITY.length - 1) { quality++; slow = 0; measure(); }
+            else if (quick > 2400 && quality > 0) { quality--; quick = 0; slow = -60; measure(); }
         }
 
         function tick(now) {
             raf = 0;
-            if (disposed || paused || !renderer || contextLost) return;
-            raf = requestAnimationFrame(tick);
-            trackRefresh(now);
-            const s = state();
-            const wasThrottled = throttled;
-            throttled = (Number(s.coverage) || 0) >= THROTTLE.coverage;
-            if (throttled !== wasThrottled) { skipGap = true; gaps.length = 0; fastSince = 0; }
-            const interval = throttled ? THROTTLE.interval : QUALITY[quality].interval;
-            if (lastRender && now - lastRender < interval - FRAME_SLACK) return;
-            const sample = !!lastRender && !skipGap && !document.hidden;
-            const gap = lastRender ? now - lastRender : interval;
-            const dt = lastRender ? Math.min(gap / 1000, .1) : 1 / 30;
-            skipGap = false;
-            lastRender = now;
-            if (frozen === null) lifeTime += dt;
-            drawFrame(dt, now);
-            adapt(lastCost, sample ? gap : null, interval, now);
-        }
-
-        function stopLoops() {
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            if (staticTimer) clearInterval(staticTimer);
-            staticTimer = 0;
-        }
-
-        function startLoops() {
-            stopLoops();
-            if (!renderer || !built || disposed || paused || contextLost || backend === 'error') return;
-            const spec = QUALITY[quality];
-            if (spec.hidden) return;
-            lastRender = 0;
-            skipGap = true;
-            gaps.length = 0;
-            fastSince = 0;
-            if (!motion) {
-                renderStatic();
-                staticTimer = setInterval(renderStatic, STATIC_REFRESH_MS);
-            } else if (!spec.interval) {
-                renderStatic();
-                staticTimer = setInterval(probeTick, PROBE.everyMs);
-            } else {
-                raf = requestAnimationFrame(tick);
+            if (disposed || paused || !ready || lost) return;
+            const covered = readState().coverage > .985, gap = covered ? 1000 : 1000 / QUALITY[qualityLock === null ? quality : qualityLock].fps;
+            if (now - last >= gap - 3) {
+                if (last && !covered) adjust(now - last);
+                last = now;
+                try { draw(now); } catch (error) { noteError('harbour frame', error); ready = false; return; }
             }
+            schedule();
         }
-
-        // ---- Build ---------------------------------------------------------------------------
-        function build() {
-            buildTimer = 0;
-            if (disposed) return;
-            const started = performance.now();
-            try {
-                if (!createRenderer()) return;
-                scene = new THREE.Scene();
-                scene.fog = new THREE.Fog(0xffffff, 100, 500);
-                camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1200);
-                buildSky();
-                buildLighting();
-                buildWorld();
-                buildPost();
-                const [w, h] = cssSize();
-                const ratio = Math.min(window.devicePixelRatio || 1, QUALITY[0].dpr);
-                initialQuality = w * h * ratio * ratio > INITIAL_PIXELS ? 1 : 0;
-                quality = -1;
-                applyQuality(initialQuality);
-                buildLife();
-            } catch (error) {
-                backend = 'error';
-                hideHost();
-                noteError('scene build', error);
-                releaseRenderer();
+        function schedule(force) {
+            if (disposed || paused || !ready || lost) return;
+            if (!motion || freeze !== null) {                            // still picture: draw on demand and once a minute
+                if (force && !raf) raf = requestAnimationFrame(now => { raf = 0; if (!disposed && ready && !lost) draw(now); });
+                if (!timer && hourOverride === null) timer = window.setTimeout(() => { timer = 0; schedule(true); }, 60000);
                 return;
             }
-            buildMs = Math.round(performance.now() - started);
-            built = true;
-            applySize(true);
-            startLoops();
+            if (!raf) raf = requestAnimationFrame(tick);
         }
+        function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (timer) clearTimeout(timer); timer = 0; }
 
-        buildTimer = setTimeout(build, 0);
-        document.addEventListener('visibilitychange', onVisibility);
-
-        // ---- Public surface ------------------------------------------------------------------
-        function setPointer(nx, ny, inside) {
-            if (!motion) return;
-            parallax.goalYaw = inside ? PARALLAX.yaw * clamp(nx, -1, 1) : 0;
-            parallax.goalPitch = inside ? PARALLAX.pitch * clamp(ny, -1, 1) : 0;
+        function resize() {
+            measure();
+            if (ready && !lost && wantedTier() === '' && tier === '-m') loadPlates('').then(() => schedule(true)).catch(error => noteError('harbour pictures', error));
+            schedule(true);
         }
+        let hiddenAt = 0;
+        function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = 0; schedule(true); }
 
-        function setHourOverride(hour) {
-            hourOverride = Number.isFinite(Number(hour)) && hour !== null ? ((Number(hour) % 24) + 24) % 24 : null;
-            if (!built) return;
-            updateSky(true, performance.now());
-            shadowDirty = true;
-            if (!raf) renderStatic();
-        }
-
-        function setFreeze(seconds) {
-            frozen = Number.isFinite(Number(seconds)) && seconds !== null ? Number(seconds) : null;
-            if (built && !raf) renderStatic();
-        }
-
-        function lockQuality(level) {
-            qualityLock = Number.isFinite(Number(level)) && level !== null ? clamp(Math.round(Number(level)), 0, QUALITY.length - 1) : null;
-            if (qualityLock !== null && built) setQualityLevel(qualityLock, false);
-        }
-
-        function pause() {
-            paused = true;
-            stopLoops();
-        }
-
-        function resume() {
-            if (!paused) return;
-            paused = false;
-            startLoops();
-        }
-
-        function inspect() {
-            const now = performance.now();
-            while (stamps.length && now - stamps[0] > 2000) stamps.shift();
-            let lifeState = null;
-            if (life && typeof life.inspect === 'function') {
-                try { lifeState = life.inspect(); } catch (_) { lifeState = null; }
-            }
-            return {
-                ready, backend, gpu, quality, qualityLocked: qualityLock !== null, pixels: renderer ? canvas.width * canvas.height : 0, fps: Math.round(stamps.length / 2 * 10) / 10, frames, buildMs,
-                hour: sky ? Math.round(sky.hour * 100) / 100 : null, phase: sky ? sky.phase : '', night: sky ? Math.round(sky.night * 100) / 100 : 0,
-                triangles: Math.round(triangles), voxels, shadows: shadowOn, tiltShift: tiltOn, throttled,
-                lastCostMs: Math.round(lastCost * 10) / 10, gapMs: gaps.length ? Math.round(mean(gaps) * 10) / 10 : 0, refreshMs: Math.round(refresh * 10) / 10,
-                anchors, life: lifeState
-            };
-        }
-
-        function dispose() {
-            if (disposed) return;
-            disposed = true;
-            if (buildTimer) clearTimeout(buildTimer);
-            buildTimer = 0;
-            if (resizeTimer) clearTimeout(resizeTimer);
-            resizeTimer = 0;
-            clearTargetTimer();
-            document.removeEventListener('visibilitychange', onVisibility);
-            stopLoops();
-            if (life && typeof life.dispose === 'function') { try { life.dispose(); } catch (_) { /* best effort */ } }
-            life = null;
-            if (target) target.dispose();
-            target = null;
-            for (const item of disposables) { try { item.dispose(); } catch (_) { /* best effort */ } }
-            if (key && key.shadow && key.shadow.map) key.shadow.map.dispose();
-            releaseRenderer();
-            host.remove();
-        }
+        canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; build().catch(error => noteError('harbour restore', error)); });
+        build().catch(error => { noteError('harbour scene', error); host.remove(); });
 
         return {
-            get ready() { return ready; },
-            get voxelCount() { return voxels; },
-            setPointer, setHourOverride, setFreeze, setQuality: lockQuality, pause, resume, resize,
-            renderNow: renderStatic, dispose, inspect
+            pause, resume, resize,
+            look(x, y) { pointerX = clamp(x * 2 - 1, -1, 1); pointerY = clamp(y * 2 - 1, -1, 1); },
+            setHour(h) { hourOverride = h === null ? null : ((h % 24) + 24) % 24; litHour = -1; schedule(true); },
+            setFreeze(t) { freeze = t; if (t === null) last = 0; schedule(true); },
+            setQuality(level) { qualityLock = level === null ? null : clamp(Math.round(level), 0, QUALITY.length - 1); measure(); schedule(true); },
+            inspect() {
+                const hour = hourNow(), m = moodAt(hour);
+                return {
+                    backend: 'webgl2', ready, lost, frames, tier: tier || 'full', hour: Math.round(hour * 100) / 100, dusk: Math.round(m.dusk * 100) / 100, stars: Math.round(m.stars * 100) / 100,
+                    quality: qualityLock === null ? quality : qualityLock, frozen: freeze !== null, canvas: [canvas.width, canvas.height], costMs: Math.round(cost * 10) / 10,
+                    boats: boats(clockNow(performance.now())).filter(b => b.seen).length, running: !!raf
+                };
+            },
+            dispose() {
+                disposed = true; halt(); host.remove();
+                const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
         };
     }
 
-    window.AuraVoxelScene = Object.freeze({ create });
+    window.AuraVoxelHarbour = { create, moodAt, project, lanes: LANES };
 })();
 
 ;
-/* ui/js/desktop/theme-fx/voxel-graphics.js */
+/* ui/js/desktop/theme-fx/voxel-harbour-blocks.js */
 (function () {
     'use strict';
 
-    const PIXELS_PER_METER = 100;
-    const MAX_FRAME_BOXES = 4096;
-    const MAX_WINDOWS = 256;
-    const MAX_MASKS = 1024;
-    const MAX_FRAGMENT_SLOTS = 256;
-    const MAX_DUST = 96;
-    const FRAME_TILE_BUDGET = 144;
-    const WINDOW_Z_BASE = .16;
-    const WINDOW_Z_STEP = .75;
-    const WINDOW_FRAME_Z_OFFSET = .34;
-    // Overlapping tiles are separated by far less than a pixel in depth, so their shared 1 px seams never z-fight.
-    const CORNER_Z_LIFT = .008;
-    const ODD_TILE_Z_LIFT = .004;
-    const FRAME_BRIGHTNESS_JITTER = .08;
-    const FRAGMENT_BRIGHTNESS_JITTER = .12;
-    // Sequenced assembly: tile k of n starts at k/n * ASSEMBLY_SPAN of the assembly and needs ASSEMBLY_SPAN of it.
-    const ASSEMBLY_SPAN = .5;
-    const ASSEMBLY_DROP_PX = 40;
-    const ASSEMBLY_START_SCALE = .6;
-    const FLIGHT_Z_GAP = .02;
-    const SHADOW_Z_GAP = .05;
-    const SHADOW_THICKNESS = .02;
-    const DUST_COLOR = 0xefe6d0;
-    const DUST_LIFE = .45;
-    const DUST_OPACITY = .7;
-    const DUST_GROWTH = .6;
-    // Dust sits just in front of the frame tiles and behind the next window plane.
-    const DUST_Z_LIFT = .05;
-    const DUST_DEFAULT_Z = .12;
-    const MATERIALS = {
-        wood: ['#c39a5d', '#ad854e', '#d9b67a', '#8a6539'],
-        stone: ['#9e9e9e', '#8a8a8a', '#b9b9b9', '#5e5e5e'],
-        earth: ['#8f6342', '#7a5236', '#5f3e27', '#7cbd4a']
+    // Cubes of the Voxel World window effects on one canvas above the windows: a window is assembled from flying blocks,
+    // crumbles onto the taskbar shelf when it closes and sheds crumbs while it is dragged hard. Plain ballistics in
+    // pixels; the context is created with the first effect and the loop stops when the last cube has gone.
+
+    const S = window.AuraVoxelHarbourShaders;
+    const MAX = 420, STRIDE = 12;
+    // Linear-looking sRGB colours; the fourth value is the shine (2 = metal).
+    const TONES = {
+        ivory: [.945, .895, .800, 1], stone: [.830, .755, .640, 1], brass: [.840, .620, .270, 2], teal: [.085, .375, .365, 1], leaf: [.330, .520, .190, 1], blossom: [.930, .520, .640, 1]
     };
-    const blocks = window.AuraVoxelBlocks;
+    const FRAME = ['ivory', 'ivory', 'stone', 'ivory', 'stone', 'brass'], BODY = ['ivory', 'ivory', 'ivory', 'stone', 'teal', 'brass'];
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    const spread = v => (Math.random() * 2 - 1) * v;
+    const ease = k => 1 - Math.pow(1 - k, 3);
 
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
-    function easeOutBack(t) { return 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2); }
-    function hashString(text) {
-        let hash = 0;
-        for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
-        return hash;
-    }
-    function hash01(n) {
-        const v = Math.sin(n * 12.9898) * 43758.5453;
-        return v - Math.floor(v);
-    }
-    function materialForRecord(record) {
-        const explicit = String(record && record.material || '').toLowerCase();
-        if (MATERIALS[explicit]) return explicit;
-        const source = String(record && (record.appId || record.id) || 'desktop-window');
-        return ['wood', 'stone', 'earth'][Math.abs(hashString(source)) % 3];
-    }
-    function frameStep(rect) {
-        return clamp(Math.ceil((rect.width * 2 + rect.height * 2) / FRAME_TILE_BUDGET), 14, 34);
-    }
+    function create({ layer, size, floorAt, onLand, noteError }) {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'vd-fx-voxel-blocks';
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+        layer.appendChild(canvas);
+        let gl = null, res = null, dead = false, spawned = 0, landed = 0, raf = 0, last = 0, paused = false;
+        let cubes = [];
+        const data = new Float32Array(MAX * STRIDE);
 
-    // The frame of one window as block tiles: four corners plus the edge strips. visit(side, index, order, total,
-    // cx, cy, bw, bh, pattern, tileSize) gets every tile; order runs clockwise around the perimeter from the
-    // top-left corner. The edge geometry is pinned by the occlusion browser test (left tile at x - tileSize * .48).
-    function layoutTiles(rect, kind, visit) {
-        const step = frameStep(rect);
-        const tileSize = Math.max(15, step * 1.06);
-        const columns = Math.max(1, Math.ceil(rect.width / step));
-        const rows = Math.max(1, Math.ceil(rect.height / step));
-        const total = 4 + 2 * columns + 2 * rows;
-        const patterns = blocks.FRAME_PATTERNS[kind];
-        const topCorner = kind === 'earth' ? patterns.top : patterns.corner;
-        const inset = tileSize * .48;
-        const left = rect.x - inset, right = rect.x + rect.width + inset;
-        const top = rect.y - inset, bottom = rect.y + rect.height + inset;
-        const pitchX = rect.width / columns, pitchY = rect.height / rows;
-        visit('corner', 0, 0, total, left, top, tileSize, tileSize, topCorner, tileSize);
-        for (let i = 0; i < columns; i++) visit('top', i, 1 + i, total, rect.x + (i + .5) * pitchX, top, pitchX + 1, tileSize, patterns.top, tileSize);
-        visit('corner', 1, 1 + columns, total, right, top, tileSize, tileSize, topCorner, tileSize);
-        for (let i = 0; i < rows; i++) visit('right', i, 2 + columns + i, total, right, rect.y + (i + .5) * pitchY, tileSize, pitchY + 1, patterns.side, tileSize);
-        visit('corner', 2, 2 + columns + rows, total, right, bottom, tileSize, tileSize, patterns.corner, tileSize);
-        for (let i = 0; i < columns; i++) visit('bottom', i, 3 + columns + rows + columns - 1 - i, total, rect.x + (i + .5) * pitchX, bottom, pitchX + 1, tileSize, patterns.edge, tileSize);
-        visit('corner', 3, 3 + 2 * columns + rows, total, left, bottom, tileSize, tileSize, patterns.corner, tileSize);
-        for (let i = 0; i < rows; i++) visit('left', i, 4 + 2 * columns + rows + rows - 1 - i, total, left, rect.y + (i + .5) * pitchY, tileSize, pitchY + 1, patterns.side, tileSize);
-    }
-
-    function create(options) {
-        const { layer, fallback, fallbackContext, signal, fullWallpaper } = options;
-        const read = options.readState;
-        let THREE = null;
-        let renderer = null;
-        let scene = null;
-        let camera = null;
-        let atlas = null;
-        let frameMesh = null;
-        let framePattern = null;
-        let frameShadowMesh = null;
-        let windowDepthMesh = null;
-        let fragmentMesh = null;
-        let fragmentOpacity = null;
-        let fragmentPattern = null;
-        let dustMesh = null;
-        let dustOpacity = null;
-        let maskMesh = null;
-        let workObject = null;
-        let tint = null;
-        let ready = false;
-        let contextLost = false;
-        let backend = 'loading';
-        let fallbackDirty = true;
-        let frameVoxelCount = 0;
-        const dust = [];
-        const patternCanvases = new Map();
-
-        function state() { return read(); }
-        function noteError(stage, error) { options.noteError(stage, error); }
-        function pixelX(x, width) { return (x - width / 2) / PIXELS_PER_METER; }
-        function pixelY(y, height) { return (height / 2 - y) / PIXELS_PER_METER; }
-
-        function clipOutsideRects(ctx, rects, width, height) {
-            for (const rect of rects) {
-                if (!rect) continue;
-                ctx.beginPath();
-                ctx.rect(0, 0, width, height);
-                ctx.rect(rect.x, rect.y, rect.width, rect.height);
-                ctx.clip('evenodd');
+        function context() {
+            if (gl || dead) return !!gl;
+            gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true, premultipliedAlpha: true });
+            if (!gl) { dead = true; noteError('window blocks', new Error('WebGL2 is not available')); return false; }
+            const p = gl.createProgram();
+            for (const [type, source] of [[gl.VERTEX_SHADER, S.BLOCK_VS], [gl.FRAGMENT_SHADER, S.BLOCK]]) {
+                const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s);
+                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) noteError('window blocks', new Error(String(gl.getShaderInfoLog(s)).slice(0, 300)));
             }
-        }
-
-        // One 8x8 canvas per pattern for the 2D fallback; the bevel is already part of the pixels.
-        function patternCanvas(name) {
-            let canvas = patternCanvases.get(name);
-            if (canvas) return canvas;
-            canvas = document.createElement('canvas');
-            canvas.width = 8;
-            canvas.height = 8;
-            const context = canvas.getContext('2d');
-            if (context) context.putImageData(new ImageData(new Uint8ClampedArray(blocks.tilePixels(name)), 8, 8), 0, 0);
-            patternCanvases.set(name, canvas);
-            return canvas;
-        }
-
-        function paintFallback() {
-            const s = state();
-            if (!fallbackContext || !fallbackDirty || s.stopped) return;
-            fallbackDirty = false;
-            const ctx = fallbackContext;
-            const { width, height, windowRects, maskRects } = s;
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-            fallback.width = Math.max(1, Math.round(width * dpr));
-            fallback.height = Math.max(1, Math.round(height * dpr));
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, width, height);
-            ctx.imageSmoothingEnabled = false;
-            for (let windowIndex = 0; windowIndex < windowRects.length; windowIndex++) {
-                const item = windowRects[windowIndex];
-                const rect = item.rect;
-                ctx.save();
-                clipOutsideRects(ctx, [rect, ...maskRects, ...windowRects.slice(windowIndex + 1).map(higher => higher.rect)], width, height);
-                ctx.shadowColor = 'rgba(59,39,25,.3)';
-                ctx.shadowBlur = 4;
-                layoutTiles(rect, materialForRecord(item.record), (side, index, order, total, cx, cy, bw, bh, pattern) => {
-                    ctx.drawImage(patternCanvas(pattern), cx - bw / 2, cy - bh / 2, bw, bh);
-                });
-                ctx.shadowBlur = 0;
-                ctx.restore();
-            }
-            ctx.globalAlpha = 1;
-        }
-
-        function setStencil(material, masked, reference, compareMask, writeMask) {
-            material.stencilWrite = true;
-            material.stencilRef = reference == null ? 1 : reference;
-            material.stencilFuncMask = compareMask == null ? 0xff : compareMask;
-            material.stencilWriteMask = writeMask == null ? 0xff : writeMask;
-            material.stencilFunc = masked ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
-            material.stencilFail = THREE.KeepStencilOp;
-            material.stencilZFail = THREE.KeepStencilOp;
-            material.stencilZPass = masked ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
-        }
-
-        // Per-instance fade: the geometry carries an instanceOpacity attribute, the fragment shader scales alpha by it.
-        function patchInstanceOpacity(material, cacheKey) {
-            const previous = material.onBeforeCompile;
-            material.onBeforeCompile = (shader, rendererRef) => {
-                if (previous) previous.call(material, shader, rendererRef);
-                shader.vertexShader = 'attribute float instanceOpacity; varying float vInstanceOpacity;\n' + shader.vertexShader;
-                shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vInstanceOpacity = instanceOpacity;');
-                shader.fragmentShader = 'varying float vInstanceOpacity;\n' + shader.fragmentShader;
-                shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vInstanceOpacity;');
-            };
-            material.customProgramCacheKey = () => cacheKey;
-            material.needsUpdate = true;
-        }
-
-        function instancedAttribute(count, fill, dynamic) {
-            const attribute = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(fill), 1);
-            if (dynamic) attribute.setUsage(THREE.DynamicDrawUsage);
-            return attribute;
-        }
-
-        function resizeRenderer() {
-            if (!renderer || !camera) return;
-            const s = state();
-            const qualityDpr = [1.25, 1.05, .78, .78, .65][s.qualityLevel] || .65;
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityDpr));
-            renderer.setSize(s.width, s.height, false);
-            camera.left = -s.width / (2 * PIXELS_PER_METER);
-            camera.right = s.width / (2 * PIXELS_PER_METER);
-            camera.top = s.height / (2 * PIXELS_PER_METER);
-            camera.bottom = -s.height / (2 * PIXELS_PER_METER);
-            camera.updateProjectionMatrix();
-            updateSceneInstances();
-            invalidateFallback();
-        }
-
-        function createScene(vendor) {
-            THREE = vendor && vendor.THREE;
-            if (!THREE || !vendor.RAPIER || state().stopped) {
-                if (!THREE || !vendor.RAPIER) noteError('vendor module', 'Three.js or Rapier export is missing');
-                return false;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.className = 'vd-fx-voxel-webgl';
-            canvas.setAttribute('aria-hidden', 'true');
-            canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-            try {
-                renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, stencil: true, depth: true,
-                    powerPreference: 'low-power', preserveDrawingBuffer: false });
-            } catch (error) {
-                backend = 'fallback';
-                noteError('WebGL initialization', error);
-                return false;
-            }
-            canvas.addEventListener('webglcontextlost', event => {
-                event.preventDefault();
-                contextLost = true;
-                backend = 'context-lost';
-                canvas.style.display = 'none';
-                fallback.style.display = 'block';
-                invalidateFallback();
-                paintFallback();
-                options.onContextLost();
-            }, { signal });
-            canvas.addEventListener('webglcontextrestored', () => {
-                contextLost = false;
-                backend = 'three-webgl';
-                canvas.style.display = 'block';
-                fallback.style.display = 'none';
-                options.onContextRestored();
-            }, { signal });
-            renderer.setClearColor(0x000000, 0);
-            renderer.outputColorSpace = THREE.SRGBColorSpace;
-            // The pixel-art palettes are meant to be seen as drawn, so the overlay is not tone mapped.
-            renderer.toneMapping = THREE.NoToneMapping;
-            scene = new THREE.Scene();
-            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100);
-            camera.position.set(0, 0, 32);
-            camera.lookAt(0, 0, 0);
-            workObject = new THREE.Object3D();
-            tint = new THREE.Color();
-            atlas = blocks.buildAtlas(THREE);
-
-            // Fragments: the atlas pattern of the window material on all six faces of the cube, faded per instance.
-            const fragmentGeometry = new THREE.BoxGeometry(1, 1, 1);
-            const fragmentMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
-            fragmentMaterial.toneMapped = false;
-            setStencil(fragmentMaterial, false, 0, 1, 0);
-            blocks.patchAtlasMaterial(THREE, fragmentMaterial, atlas);
-            patchInstanceOpacity(fragmentMaterial, 'voxel-fragment-' + atlas.count);
-            fragmentOpacity = instancedAttribute(MAX_FRAGMENT_SLOTS, 1, false);
-            fragmentPattern = instancedAttribute(MAX_FRAGMENT_SLOTS, 0, true);
-            fragmentGeometry.setAttribute('instanceOpacity', fragmentOpacity);
-            fragmentGeometry.setAttribute('aPattern', fragmentPattern);
-            fragmentMesh = new THREE.InstancedMesh(fragmentGeometry, fragmentMaterial, MAX_FRAGMENT_SLOTS);
-            fragmentMesh.count = 0;
-            fragmentMesh.frustumCulled = false;
-            fragmentMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            fragmentMesh.renderOrder = 4;
-            scene.add(fragmentMesh);
-
-            const frameGeometry = new THREE.BoxGeometry(1, 1, 1);
-            const frameMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
-            frameMaterial.toneMapped = false;
-            setStencil(frameMaterial, false, 0, 1, 0);
-            blocks.patchAtlasMaterial(THREE, frameMaterial, atlas);
-            framePattern = instancedAttribute(MAX_FRAME_BOXES, 0, true);
-            frameGeometry.setAttribute('aPattern', framePattern);
-            frameMesh = new THREE.InstancedMesh(frameGeometry, frameMaterial, MAX_FRAME_BOXES);
-            frameMesh.count = 0;
-            frameMesh.frustumCulled = false;
-            frameMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            frameMesh.renderOrder = 3;
-            scene.add(frameMesh);
-
-            const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x293224, transparent: true, opacity: .22, depthWrite: false });
-            setStencil(shadowMaterial, false, 0, 1, 0);
-            frameShadowMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shadowMaterial, MAX_FRAME_BOXES);
-            frameShadowMesh.count = 0;
-            frameShadowMesh.frustumCulled = false;
-            frameShadowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            frameShadowMesh.renderOrder = 2;
-            scene.add(frameShadowMesh);
-
-            const depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide });
-            windowDepthMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), depthMaterial, MAX_WINDOWS);
-            windowDepthMesh.count = 0;
-            windowDepthMesh.frustumCulled = false;
-            windowDepthMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            windowDepthMesh.renderOrder = 1;
-            scene.add(windowDepthMesh);
-
-            const maskMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
-            setStencil(maskMaterial, true, 1, 0xff, 1);
-            maskMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), maskMaterial, MAX_MASKS);
-            maskMesh.count = 0;
-            maskMesh.frustumCulled = false;
-            maskMesh.renderOrder = -100;
-            scene.add(maskMesh);
-
-            // Dust puffs: flat squares that fade out, drawn under the same stencil as the frames.
-            const dustGeometry = new THREE.BoxGeometry(1, 1, 1);
-            const dustMaterial = new THREE.MeshBasicMaterial({ color: DUST_COLOR, transparent: true, depthWrite: false });
-            dustMaterial.toneMapped = false;
-            setStencil(dustMaterial, false, 0, 1, 0);
-            patchInstanceOpacity(dustMaterial, 'voxel-dust');
-            dustOpacity = instancedAttribute(MAX_DUST, 0, true);
-            dustGeometry.setAttribute('instanceOpacity', dustOpacity);
-            dustMesh = new THREE.InstancedMesh(dustGeometry, dustMaterial, MAX_DUST);
-            dustMesh.count = 0;
-            dustMesh.frustumCulled = false;
-            dustMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            dustMesh.renderOrder = 5;
-            scene.add(dustMesh);
-
-            // Front faces catch about the palette colour; the tumbling fragments get visibly lit and shaded sides.
-            const ambient = new THREE.AmbientLight(0xfff6e8, 1.85);
-            const key = new THREE.DirectionalLight(0xfff0d6, 1.7);
-            key.position.set(-4, 6, 7);
-            const rim = new THREE.DirectionalLight(0xd9e6ff, .9);
-            rim.position.set(4, -2, -4);
-            scene.add(ambient, key, rim);
-            layer.appendChild(canvas);
-            fallback.style.display = 'none';
-            backend = 'three-webgl';
-            ready = true;
-            resizeRenderer();
-            updateSceneInstances();
+            gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { dead = true; gl = null; return false; }
+            const vao = gl.createVertexArray(), buffer = gl.createBuffer();
+            gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+            for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, STRIDE * 4, i * 16); gl.vertexAttribDivisor(i, 1); }
+            res = { p, size: gl.getUniformLocation(p, 'uSize'), shade: gl.getUniformLocation(p, 'uShade'), tint: gl.getUniformLocation(p, 'uTint') };
             return true;
         }
 
-        function updateSceneInstances() {
-            const s = state();
-            if (!ready || !scene || !THREE || !windowDepthMesh) return;
-            const { width, height, windowRects, maskRects, damageWindows, assemblingWindows } = s;
-            let frameIndex = 0;
-            const now = performance.now();
-            const windowCount = Math.min(windowRects.length, MAX_WINDOWS);
-            windowDepthMesh.count = windowCount;
-            for (let windowRank = 0; windowRank < windowCount; windowRank++) {
-                const item = windowRects[windowRank];
-                const record = item.record;
-                const rect = item.rect;
-                const planeZ = WINDOW_Z_BASE + windowRank * WINDOW_Z_STEP;
-                workObject.position.set(pixelX(rect.x + rect.width / 2, width), pixelY(rect.y + rect.height / 2, height), planeZ);
-                workObject.rotation.set(0, 0, 0);
-                workObject.scale.set(rect.width / PIXELS_PER_METER, rect.height / PIXELS_PER_METER, 1);
-                workObject.updateMatrix();
-                windowDepthMesh.setMatrixAt(windowRank, workObject.matrix);
-                const key = String(record.id);
-                const damage = damageWindows.get(key);
-                if (damage && !damage.dragging && now >= damage.repairAt) damageWindows.delete(key);
-                const liveDamage = damage && (damage.dragging || now < damage.repairAt) ? damage : null;
-                const assembly = assemblingWindows.get(key);
-                const progress = assembly ? clamp((now - assembly.at) / assembly.duration, 0, 1) : 1;
-                const seed = hashString(key);
-                // The drop shadow lies just behind the window's own plane: the plane hides it inside the window rect,
-                // and it still falls on the desktop and on lower windows (whose frames end well below this).
-                const shadowZ = planeZ - SHADOW_Z_GAP - SHADOW_THICKNESS / 2;
-                layoutTiles(rect, materialForRecord(record), (side, index, order, total, cx, cy, bw, bh, pattern, tileSize) => {
-                    if (frameIndex >= MAX_FRAME_BOXES || (liveDamage && liveDamage.holes.has(side + ':' + index))) return;
-                    let py = cy, scale = 1;
-                    let pz = planeZ + WINDOW_FRAME_Z_OFFSET + (side === 'corner' ? CORNER_Z_LIFT : (index & 1) * ODD_TILE_Z_LIFT);
-                    if (assembly) {
-                        const p = clamp((progress - order / total * ASSEMBLY_SPAN) / ASSEMBLY_SPAN, 0, 1);
-                        if (p <= 0) return;
-                        if (p >= 1 && side === 'corner' && !(assembly.landed & (1 << index))) {
-                            assembly.landed = (assembly.landed | (1 << index));
-                            spawnDust(cx, cy, 3, pz + tileSize / (2 * PIXELS_PER_METER) + DUST_Z_LIFT, index === 0 || index === 3 ? -1 : 1);
-                        }
-                        if (p < 1) {
-                            const eased = easeOutBack(p);
-                            py -= ASSEMBLY_DROP_PX * (1 - eased);
-                            scale = ASSEMBLY_START_SCALE + (1 - ASSEMBLY_START_SCALE) * eased;
-                            // A falling tile stays just behind its own window, so it never covers the window contents.
-                            pz = planeZ - tileSize * scale / (2 * PIXELS_PER_METER) - FLIGHT_Z_GAP;
-                        }
-                    }
-                    workObject.position.set(pixelX(cx, width), pixelY(py, height), pz);
-                    workObject.rotation.set(0, 0, 0);
-                    workObject.scale.set(bw * scale / PIXELS_PER_METER, bh * scale / PIXELS_PER_METER, tileSize * scale / PIXELS_PER_METER);
-                    workObject.updateMatrix();
-                    frameMesh.setMatrixAt(frameIndex, workObject.matrix);
-                    const shade = 1 + (hash01(seed + order * 7.31) - .5) * FRAME_BRIGHTNESS_JITTER;
-                    frameMesh.setColorAt(frameIndex, tint.setRGB(shade, shade, shade));
-                    framePattern.array[frameIndex] = atlas.index[pattern];
-                    workObject.position.set(pixelX(cx + 2.5, width), pixelY(py + 4, height), shadowZ);
-                    workObject.scale.set((bw + 5) * scale / PIXELS_PER_METER, (bh + 5) * scale / PIXELS_PER_METER, SHADOW_THICKNESS);
-                    workObject.updateMatrix();
-                    frameShadowMesh.setMatrixAt(frameIndex, workObject.matrix);
-                    frameIndex++;
+        function add(cube) {
+            if (cubes.length >= MAX) cubes.shift();
+            cube.q = cube.q || [spread(1), spread(1), spread(1), 1];
+            cube.w = cube.w || [spread(7), spread(7), spread(5)];
+            cube.age = 0; cubes.push(cube); spawned++;
+        }
+
+        // Points along the frame, evenly spaced, with the share of the way around as order.
+        function rim(rect, step) {
+            const out = [], nx = Math.max(2, Math.round(rect.width / step)), ny = Math.max(2, Math.round(rect.height / step));
+            for (let i = 0; i <= nx; i++) { out.push([rect.x + rect.width * i / nx, rect.y]); out.push([rect.x + rect.width * i / nx, rect.y + rect.height]); }
+            for (let i = 1; i < ny; i++) { out.push([rect.x, rect.y + rect.height * i / ny]); out.push([rect.x + rect.width, rect.y + rect.height * i / ny]); }
+            return out;
+        }
+
+        function assemble(rect) {
+            const step = Math.max(17, (rect.width + rect.height) * 2 / 170), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+            for (const [x, y] of rim(rect, step)) {
+                const order = (x - rect.x) / rect.width * .45 + (1 - (y - rect.y) / rect.height) * .55, a = Math.atan2(y - cy, x - cx) + spread(.5), d = 90 + Math.random() * 190;
+                add({
+                    mode: 'fly', from: [x + Math.cos(a) * d, y + Math.sin(a) * d + 60, 60 + Math.random() * 220], to: [x, y, 0], delay: order * .26, life: .30 + Math.random() * .10,
+                    size: step * (.62 + Math.random() * .22), tone: pick(FRAME)
                 });
-                if (assembly && progress >= 1) assemblingWindows.delete(key);
             }
-            frameMesh.count = frameIndex;
-            frameShadowMesh.count = frameIndex;
-            frameVoxelCount = frameIndex;
-            frameMesh.instanceMatrix.needsUpdate = true;
-            frameShadowMesh.instanceMatrix.needsUpdate = true;
-            framePattern.needsUpdate = true;
-            if (frameMesh.instanceColor) frameMesh.instanceColor.needsUpdate = true;
-            windowDepthMesh.instanceMatrix.needsUpdate = true;
-
-            maskMesh.count = Math.min(maskRects.length, MAX_MASKS);
-            for (let i = 0; i < maskMesh.count; i++) {
-                const rect = maskRects[i];
-                workObject.position.set(pixelX(rect.x + rect.width / 2, width), pixelY(rect.y + rect.height / 2, height), 2);
-                workObject.rotation.set(0, 0, 0);
-                workObject.scale.set(rect.width / PIXELS_PER_METER, rect.height / PIXELS_PER_METER, 1);
-                workObject.updateMatrix();
-                maskMesh.setMatrixAt(i, workObject.matrix);
-            }
-            maskMesh.instanceMatrix.needsUpdate = true;
-
-            invalidateFallback();
+            run();
         }
 
-        // Dust: x/y in screen px, vx/vy in px/s (up is negative), z in scene metres. dirX is the outward side
-        // (-1 left, 1 right, 0 either).
-        function spawnDust(x, y, count, z, dirX) {
-            if (!dustMesh) return;
-            for (let i = 0; i < count && dust.length < MAX_DUST; i++) {
-                const speed = 30 + Math.random() * 30;
-                const side = dirX || (Math.random() < .5 ? -1 : 1);
-                dust.push({ x: x + (Math.random() - .5) * 6, y: y + (Math.random() - .5) * 6, z: z == null ? DUST_DEFAULT_Z : z,
-                    vx: side * speed * (.3 + Math.random() * .5), vy: -speed * (.6 + Math.random() * .4), size: 4 + Math.random() * 3, age: 0 });
+        function crumble(rect, velocity, amount) {
+            const k = Math.min(1.25, amount || 1), nx = Math.round(Math.min(15, Math.max(6, rect.width / 62)) * k), ny = Math.round(Math.min(10, Math.max(4, rect.height / 58)) * k);
+            const vx = Number(velocity && velocity.x) || 0, vy = Number(velocity && velocity.y) || 0, cx = rect.x + rect.width / 2;
+            for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+                const x = rect.x + (i + .5 + spread(.3)) / nx * rect.width, y = rect.y + (j + .5 + spread(.3)) / ny * rect.height, edge = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
+                add({
+                    mode: 'fall', p: [x, y, spread(20)], v: [(x - cx) * .55 + spread(90) + vx * .2, -60 - Math.random() * 190 - (rect.y + rect.height - y) * .10 + vy * .2, 60 + Math.random() * 200],
+                    delay: (1 - j / ny) * .06 + Math.random() * .05, life: 1.15 + Math.random() * .85, size: edge ? 11 + Math.random() * 9 : 14 + Math.random() * 15, tone: pick(edge ? FRAME : BODY)
+                });
             }
-            writeDust();
-        }
-        function writeDust() {
-            if (!dustMesh) return;
-            const { width, height } = state();
-            for (let i = 0; i < dust.length; i++) {
-                const puff = dust[i];
-                const life = puff.age / DUST_LIFE;
-                const size = puff.size * (1 + DUST_GROWTH * life) / PIXELS_PER_METER;
-                workObject.position.set(pixelX(puff.x, width), pixelY(puff.y, height), puff.z);
-                workObject.rotation.set(0, 0, 0);
-                workObject.scale.set(size, size, size);
-                workObject.updateMatrix();
-                dustMesh.setMatrixAt(i, workObject.matrix);
-                dustOpacity.array[i] = DUST_OPACITY * (1 - life);
-            }
-            dustMesh.count = dust.length;
-            dustMesh.instanceMatrix.needsUpdate = true;
-            dustOpacity.needsUpdate = true;
-        }
-        function updateDust(dt) {
-            for (let i = dust.length - 1; i >= 0; i--) {
-                const puff = dust[i];
-                puff.age += dt;
-                if (puff.age >= DUST_LIFE) { dust.splice(i, 1); continue; }
-                puff.x += puff.vx * dt;
-                puff.y += puff.vy * dt;
-            }
-            writeDust();
+            run();
         }
 
-        function setFragmentSlot(index) {
-            if (!fragmentMesh || !workObject) return;
-            workObject.position.set(0, 0, -100);
-            workObject.rotation.set(0, 0, 0);
-            workObject.scale.set(0, 0, 0);
-            workObject.updateMatrix();
-            fragmentMesh.setMatrixAt(index, workObject.matrix);
-            fragmentMesh.setColorAt(index, tint.setRGB(1, 1, 1));
-            fragmentOpacity.array[index] = 0;
+        function crumbs(points, velocity, tones) {
+            for (const [x, y] of points) add({
+                mode: 'fall', p: [x, y, 10], v: [spread(70) + (velocity ? velocity.x * .25 : 0), -40 - Math.random() * 150, 40 + Math.random() * 120],
+                delay: 0, life: .75 + Math.random() * .6, size: 5 + Math.random() * 7, tone: pick(tones || FRAME)
+            });
+            run();
         }
-        // A fragment shows the edge pattern of its window material on every face, with a little brightness jitter.
-        function setFragmentLook(index, material, opacity) {
-            if (!fragmentMesh || !fragmentOpacity) return;
-            const patterns = blocks.FRAME_PATTERNS[material] || blocks.FRAME_PATTERNS.stone;
-            const shade = 1 + (Math.random() - .5) * FRAGMENT_BRIGHTNESS_JITTER;
-            fragmentPattern.array[index] = atlas.index[patterns.edge];
-            fragmentMesh.setColorAt(index, tint.setRGB(shade, shade, shade));
-            fragmentOpacity.array[index] = opacity;
-        }
-        function setFragmentOpacity(index, opacity) {
-            if (fragmentOpacity) fragmentOpacity.array[index] = opacity;
-        }
-        function setFragmentMatrix(slot, index) {
-            if (!fragmentMesh || !slot.active) {
-                if (fragmentMesh) setFragmentSlot(index);
-                return;
+
+        // A ring of blocks pops out of the frame and snaps back: maximise, snap and restore.
+        function pulse(rect) {
+            const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+            for (const [x, y] of rim(rect, Math.max(30, (rect.width + rect.height) / 45))) {
+                const l = Math.hypot(x - cx, y - cy) || 1;
+                add({ mode: 'pop', to: [x, y, 0], out: [-(x - cx) / l * 26, -(y - cy) / l * 26], delay: Math.random() * .05, life: .34, size: 9 + Math.random() * 6, tone: pick(FRAME) });
             }
-            const translation = slot.body.translation();
-            const rotation = slot.body.rotation();
-            const scale = slot.size / PIXELS_PER_METER;
-            const fade = clamp((slot.age - 3.8) / 1.8, 0, 1);
-            const shrink = 1 - fade * .62;
-            workObject.position.set(translation.x, translation.y, translation.z);
-            workObject.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
-            workObject.scale.set(scale * shrink, scale * shrink, scale * shrink);
-            workObject.updateMatrix();
-            fragmentMesh.setMatrixAt(index, workObject.matrix);
-            fragmentOpacity.array[index] = slot.alpha;
+            run();
         }
-        function commitFragments(count) {
-            if (!fragmentMesh || !fragmentOpacity) return;
-            if (count != null) fragmentMesh.count = count;
-            fragmentMesh.instanceMatrix.needsUpdate = true;
-            fragmentOpacity.needsUpdate = true;
-            fragmentPattern.needsUpdate = true;
-            if (fragmentMesh.instanceColor) fragmentMesh.instanceColor.needsUpdate = true;
-        }
-        function invalidateFallback() { fallbackDirty = true; }
-        function render() {
-            if (!renderer || !scene || !camera || state().stopped || contextLost) return null;
-            const started = performance.now();
-            try { renderer.render(scene, camera); }
-            catch (error) { backend = 'three-webgl-error'; noteError('WebGL render', error); }
-            if (!renderer || contextLost) paintFallback();
-            return performance.now() - started;
-        }
-        function dispose() {
-            if (renderer) {
-                try { renderer.renderLists.dispose(); } catch (_) { }
-                renderer.dispose();
-                renderer.forceContextLoss();
-                renderer.domElement.remove();
+
+        function step(dt) {
+            const { height } = size();
+            let hits = 0, hitX = 0, power = 0;
+            cubes = cubes.filter(c => {
+                c.age += dt;
+                const t = c.age - c.delay;
+                if (t < 0) { c.a = 0; c.p = c.p || c.from.slice(); return true; }
+                if (c.mode === 'fly') {
+                    const k = Math.min(1, t / c.life), e = ease(k), left = 1 - e;
+                    c.p = [c.from[0] + (c.to[0] - c.from[0]) * e, c.from[1] + (c.to[1] - c.from[1]) * e - Math.sin(k * Math.PI) * 26, c.from[2] * left];
+                    c.turn = left * 2.4; c.a = Math.min(1, k * 5) * (1 - Math.max(0, Math.min(1, (t - c.life - .05) / .16)));
+                    if (k >= 1 && !c.down) { c.down = true; hits++; hitX += c.p[0]; power = Math.max(power, .35); }
+                    return t < c.life + .21;
+                }
+                if (c.mode === 'pop') {
+                    const k = Math.min(1, t / c.life), o = Math.sin(k * Math.PI);
+                    c.p = [c.to[0] - c.out[0] * o, c.to[1] - c.out[1] * o, o * 60]; c.turn = o * .9; c.a = Math.min(1, o * 2.5);
+                    return k < 1;
+                }
+                c.v[1] += 1750 * dt; for (let i = 0; i < 3; i++) c.p[i] += c.v[i] * dt;
+                const floor = floorAt(c.p[0]) - c.size / 2;
+                if (c.p[1] > floor && c.v[1] > 0 && c.p[1] < floor + 90) {
+                    if (c.v[1] > 240) { hits++; hitX += c.p[0]; power = Math.max(power, Math.min(1, c.v[1] / 1300)); }
+                    c.p[1] = floor; c.v[1] *= -.34; c.v[0] *= .62; c.v[2] *= .5; c.w = c.w.map(v => v * .55); landed++;
+                    if (Math.abs(c.v[1]) < 60) { c.v[1] = 0; c.rest = true; }
+                }
+                c.spin = true; c.a = Math.min(1, Math.max(0, (c.life - t) / .28));
+                return t < c.life && c.p[1] < height + 60;
+            });
+            for (const c of cubes) {
+                if (!c.spin) continue;                                      // free fall keeps turning; first order is enough here
+                const [x, y, z, w] = c.q, [a, b, d] = c.w, h = dt * .5;
+                c.q = [x + h * (a * w + b * z - d * y), y + h * (b * w + d * x - a * z), z + h * (d * w + a * y - b * x), w - h * (a * x + b * y + d * z)];
             }
-            for (const mesh of [frameMesh, frameShadowMesh, windowDepthMesh, fragmentMesh, dustMesh, maskMesh]) {
-                if (mesh) { mesh.geometry.dispose(); mesh.material.dispose(); }
+            if (hits && onLand) onLand(power, hitX / hits, hits);
+        }
+
+        function draw() {
+            const { width, height } = size(), ratio = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            let n = 0;
+            for (const c of cubes) {
+                if (!c.a || !c.p) continue;
+                let q = c.q;
+                if (!c.spin) { const l = Math.hypot(q[0], q[1], q[2]) || 1, s = Math.sin(c.turn / 2) / l; q = [q[0] * s, q[1] * s, q[2] * s, Math.cos(c.turn / 2)]; }
+                const l = Math.hypot(...q) || 1, tone = TONES[c.tone], edge = c.size * (.35 + .65 * c.a);
+                data.set([c.p[0], c.p[1], c.p[2], edge, q[0] / l, q[1] / l, q[2] / l, q[3] / l, tone[0], tone[1], tone[2], tone[3] > 1 ? 2 : Math.min(.999, c.a * 1.6)], n * STRIDE); n++;
             }
-            if (atlas) atlas.texture.dispose();
-            dust.length = 0;
-            renderer = null;
-            scene = null;
-            camera = null;
-            ready = false;
+            gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            if (!n) return;
+            gl.useProgram(res.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * STRIDE));
+            gl.uniform2f(res.size, width, height); gl.uniform3f(res.tint, 1, .985, .95);
+            gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.disable(gl.DEPTH_TEST); gl.uniform1f(res.shade, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+            gl.enable(gl.DEPTH_TEST); gl.uniform1f(res.shade, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n);
         }
-        function inspect() {
-            return { renderer: backend, rendererReady: !!renderer, ready, contextLost, frameVoxelCount, maxFrameVoxels: MAX_FRAME_BOXES,
-                backdropVoxelCount: 0, wallpaper: fullWallpaper ? 'voxel_world' : 'custom' };
+
+        function frame(now) {
+            raf = 0;
+            if (dead || paused) return;
+            const dt = Math.min(.034, last ? (now - last) / 1000 : .016); last = now;
+            step(dt); draw();
+            if (cubes.length) raf = requestAnimationFrame(frame); else last = 0;
         }
+        function run() { if (!raf && !paused && context()) raf = requestAnimationFrame(frame); }
+
         return {
-            paintFallback, createScene, resizeRenderer, updateSceneInstances, setFragmentSlot, setFragmentLook,
-            setFragmentOpacity, setFragmentMatrix, commitFragments, spawnDust, updateDust,
-            invalidateFallback, render, dispose, inspect, materialForRecord, frameStep,
-            dustActive() { return dust.length > 0; },
-            setBackend(value) { backend = value; },
-            get ready() { return ready; },
-            get rendererReady() { return !!renderer; },
-            get contextLost() { return contextLost; },
-            get backend() { return backend; }
+            assemble, crumble, crumbs, pulse,
+            pause() { paused = true; if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; },
+            resume() { paused = false; if (cubes.length) run(); },
+            inspect() {
+                return {
+                    count: cubes.length, spawned, landed, running: !!raf, ready: !!gl, tones: [...new Set(cubes.map(c => c.tone))].slice(0, 4),
+                    samples: cubes.filter(c => c.p).slice(0, 4).map(c => ({ x: Math.round(c.p[0]), y: Math.round(c.p[1]), z: Math.round(c.p[2]), age: Math.round(c.age * 100) / 100 }))
+                };
+            },
+            dispose() {
+                dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; cubes = []; canvas.remove();
+                const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
         };
     }
 
-    window.AuraVoxelGraphics = Object.freeze({ create, materials: MATERIALS });
-})();
-
-;
-/* ui/js/desktop/theme-fx/voxel-fragments.js */
-(function () {
-    'use strict';
-
-    // The pool of rigid-body cubes behind the fragments of the voxel overlay. Cubes are created in batches of 32 up to
-    // maxFragments, reused once recycled, and the oldest one is taken over when every slot is busy. voxel_world.js owns the
-    // physics world, the bookkeeping of active fragments and the stepping; this part only creates, finds and retires slots.
-    const BATCH = 32;
-
-    // options: fragments (the shared slot array) and colliderToFragment (collider handle -> slot), graphics (AuraVoxelGraphics
-    // instance), materials, maxFragments, physics() -> { ready, world, RAPIER } read when needed, onRecycled() after a slot was retired.
-    function create(options) {
-        const { fragments, colliderToFragment, graphics, materials, maxFragments, physics, onRecycled } = options;
-
-        function ensure(minimum) {
-            const { ready, world, RAPIER } = physics();
-            if (!ready || !graphics.rendererReady) return;
-            const desired = Math.min(maxFragments, Math.max(minimum || 0, Math.min(BATCH, fragments.length + BATCH)));
-            while (fragments.length < desired) {
-                const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setEnabled(false).setCanSleep(true)
-                    .setLinearDamping(.18).setAngularDamping(.22).setCcdEnabled(true));
-                const collider = world.createCollider(RAPIER.ColliderDesc.cuboid(.055, .055, .055)
-                    .setDensity(1.7).setFriction(.78).setRestitution(.19)
-                    .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-                    .setContactForceEventThreshold(.018), body);
-                body.setEnabled(false);
-                const slot = { body, collider, active: false, age: 0, settle: 0, size: 10, alpha: 1, lastImpactAge: -1, incoming: { x: 0, y: 0, z: 0 }, material: 'stone' };
-                fragments.push(slot);
-                colliderToFragment.set(collider.handle, slot);
-                graphics.setFragmentSlot(fragments.length - 1, materials.stone[0]);
-            }
-            graphics.commitFragments(fragments.length);
-        }
-
-        function recycle(slot, index) {
-            if (!slot || !slot.active) return;
-            slot.active = false;
-            slot.age = 0;
-            slot.settle = 0;
-            slot.alpha = 0;
-            slot.body.setEnabled(false);
-            graphics.setFragmentOpacity(index, 0);
-            onRecycled();
-        }
-
-        // A free slot as { slot, index }, a freshly grown one, or the oldest active one taken over; null while there is no physics.
-        function acquire() {
-            if (!physics().ready) return null;
-            for (let i = 0; i < fragments.length; i++) {
-                if (!fragments[i].active) return { slot: fragments[i], index: i };
-            }
-            if (fragments.length < maxFragments) {
-                const oldLength = fragments.length;
-                ensure(Math.min(maxFragments, oldLength + BATCH));
-                return fragments.length > oldLength ? { slot: fragments[oldLength], index: oldLength } : null;
-            }
-            let oldest = 0;
-            for (let i = 1; i < fragments.length; i++) if (fragments[i].age > fragments[oldest].age) oldest = i;
-            recycle(fragments[oldest], oldest);
-            return { slot: fragments[oldest], index: oldest };
-        }
-
-        return { ensure, recycle, acquire };
-    }
-
-    window.AuraVoxelFragments = Object.freeze({ create });
+    window.AuraVoxelHarbourBlocks = { create, max: MAX };
 })();
 
 ;
@@ -10010,1079 +6663,173 @@ void main() {
 (function () {
     'use strict';
 
-    const VENDOR_URL = '/js/vendor/desktop-themes/voxel-runtime.js';
-    const PIXELS_PER_METER = 100;
-    const FIXED_STEP = 1 / 60;
-    const MAX_FRAGMENTS = 256;
-    const MASK_SELECTORS = '.vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu';
-    // A click on the bare desktop (.vd-workspace) bursts into earth fragments, unless it lands on any of these.
-    const BURST_BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
-    const BURST_INTERVAL_MS = 350;
-    // A touch bursts only as a tap: it must end within TAP_MAX_MS and move less than TAP_SLOP_PX, else it was the start of a pan.
-    const TAP_MAX_MS = 500;
-    const TAP_SLOP_PX = 8;
-    const ASSEMBLY_MS = 620;
-    // A frame hole held open while a window is dragged is repaired this long after the last drag or resize event at the latest.
-    const DRAG_HOLD_MAX_MS = 3000;
-    const MATERIALS = window.AuraVoxelGraphics.materials;
+    // Voxel World theme effects: the live harbour behind the shell (voxel-harbour-scene.js) and the building blocks of the
+    // windows (voxel-harbour-blocks.js). This file connects both with the window events, the pointer and the sounds.
 
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
-    function randomBetween(min, max) { return min + Math.random() * (max - min); }
+    // A click on the bare desktop throws up a few crumbs and petals, unless it lands on any of these.
+    const BURST_BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
+    const BURST_INTERVAL_MS = 350, SOUND_INTERVAL_MS = 250, SHED_INTERVAL_MS = 70;
+    // A touch counts as a tap only when it ends soon and has hardly moved; otherwise it started a pan.
+    const DUSK = '--vd-theme-voxel-dusk', DUSK_INTERVAL_MS = 30000;
+    const TAP_MAX_MS = 500, TAP_SLOP_PX = 8;
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
     function rectFor(record) {
-        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function'
-            ? record.element.getBoundingClientRect()
-            : record && record.rect;
+        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function' ? record.element.getBoundingClientRect() : record && record.rect;
         if (!measured) return null;
-        const x = Number(measured.x ?? measured.left);
-        const y = Number(measured.y ?? measured.top);
-        const width = Number(measured.width);
-        const height = Number(measured.height);
-        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0
-            ? { x, y, width, height }
-            : null;
+        const x = Number(measured.x ?? measured.left), y = Number(measured.y ?? measured.top), width = Number(measured.width), height = Number(measured.height);
+        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0 ? { x, y, width, height } : null;
     }
-    function usable(record) { return !!record && record.visible !== false && !record.minimized; }
-    function toWorldX(x, width) { return (x - width / 2) / PIXELS_PER_METER; }
-    function toWorldY(y, height) { return (height / 2 - y) / PIXELS_PER_METER; }
-    function eventIsCurrent(signal, stopped) { return !stopped && !(signal && signal.aborted); }
+    const usable = record => !!record && record.visible !== false && !record.minimized;
 
     function start({ layer, signal, options }) {
-        const motion = !!(options && options.motion);
-        const fullWallpaper = !!(options && options.wallpaper === 'voxel_world');
-        const fallback = document.createElement('canvas');
-        fallback.className = 'vd-fx-voxel-fallback';
-        fallback.setAttribute('aria-hidden', 'true');
-        fallback.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-        layer.appendChild(fallback);
-        const fallbackContext = fallback.getContext('2d', { alpha: true });
-
-        let width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
-        let height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
-        let stopped = false;
-        let paused = false;
-        let raf = 0;
-        let lastFrame = 0;
-        let accumulator = 0;
-        let frameCount = 0;
-        let physicsSteps = 0;
-        let slowFrames = 0;
-        let fastSince = 0;
-        let qualityLevel = 0;
-        let dynamicLimit = MAX_FRAGMENTS;
-        let physicsReady = false;
-        let lastError = '';
-        let records = new Map();
-        let windowRects = [];
-        let maskRects = [];
-        let desktopRects = [];
-        let lastSnapshotAt = 0;
-        let lastSoundAt = 0;
-        let lastPointerShearAt = 0;
-        let lastBurstAt = 0;
-        let tap = null;                   // the touch that might become a tap: { id, x, y, at }
-        let pointerInside = false;
-        let pointerX = -1000;
-        let pointerY = -1000;
-        let pointerVx = 0;
-        let pointerVy = 0;
-        let pointerAt = 0;
-        let pointerActiveUntil = 0;
-        let resizeObserver = null;
-        let desktopObserver = null;
-        let activeFragmentCount = 0;
-        let lastRenderCost = 0;
-        const pendingFractures = [];
-
-        let RAPIER = null;
-        let physicsWorld = null;
-        let eventQueue = null;
-        let floorBody = null;
-        let pointerBody = null;
-        let pointerCollider = null;
-        const windowBodies = new Map();
-        const iconBodies = new Map();
-        const fragments = [];
-        const colliderToFragment = new Map();
-        const colliderToFrame = new Map();
-        const colliderToIcon = new Map();
-        const lastShearAt = new Map();
-        const damageWindows = new Map();
-        const assemblingWindows = new Map();
-        let graphics = null;
-        let diorama = null;
-        let collisionCount = 0;
-        let physicsCollisionCount = 0;
-        let transitionUntil = 0;
+        const motion = !!(options && options.motion), withScene = !!(options && options.wallpaper === 'voxel_world');
+        let width = 1, height = 1, stopped = false, paused = false, lastError = '', scene = null, blocks = null, observer = null;
+        let records = new Map(), lastSoundAt = 0, lastBurstAt = 0, lastShedAt = 0, tap = null, coverage = 0, floor = 0, lanternTimer = 0, software = false;
 
         function noteError(stage, error) {
-            const message = error && error.message ? error.message : String(error || 'unknown failure');
-            lastError = String(stage) + ': ' + message.slice(0, 240);
+            lastError = String(stage) + ': ' + String(error && error.message ? error.message : error || 'unknown failure').slice(0, 240);
             if (window.console && typeof window.console.warn === 'function') console.warn('[voxel_world FX] ' + lastError);
         }
 
-        graphics = window.AuraVoxelGraphics.create({
-            layer, fallback, fallbackContext, signal, fullWallpaper,
-            readState: () => ({ width, height, stopped, paused, qualityLevel, windowRects, maskRects, desktopRects, damageWindows, assemblingWindows }),
-            noteError,
-            onContextLost: () => {
-                if (raf) cancelAnimationFrame(raf);
-                raf = 0;
-            },
-            onContextRestored: () => requestRender()
-        });
-
-        const fragmentPool = window.AuraVoxelFragments.create({
-            fragments, colliderToFragment, graphics, materials: MATERIALS, maxFragments: MAX_FRAGMENTS,
-            physics: () => ({ ready: physicsReady, world: physicsWorld, RAPIER }),
-            onRecycled: () => { if (activeFragmentCount > 0) activeFragmentCount--; }
-        });
-
-        function snapshot(force) {
-            const now = performance.now();
-            if (!force && now - lastSnapshotAt < 110) return;
-            lastSnapshotAt = now;
+        function measure() {
+            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
+            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
+            const shelf = document.querySelector('.vd-taskbar, .vd-dock'), rect = shelf && shelf.getBoundingClientRect();
+            floor = rect && rect.height > 0 && rect.top > height * .5 ? rect.top + 3 : height;
+        }
+        function refresh() {
             const api = window.AuraDesktopWindowEffects;
             if (!api || typeof api.snapshot !== 'function') return;
             try {
-                const source = api.snapshot();
+                const source = api.snapshot(), next = new Map();
                 if (!Array.isArray(source)) return;
-                const next = new Map();
+                coverage = 0;
                 for (const record of source) {
                     if (!usable(record) || record.id == null) continue;
                     const rect = rectFor(record);
-                    if (rect) next.set(String(record.id), { ...record, rect });
+                    if (!rect) continue;
+                    next.set(String(record.id), rect);
+                    const w = Math.min(rect.x + rect.width, width) - Math.max(rect.x, 0), h = Math.min(rect.y + rect.height, floor) - Math.max(rect.y, 0);
+                    if (w > 0 && h > 0) coverage = Math.max(coverage, w * h / Math.max(1, width * floor));
                 }
                 records = next;
-                syncWindowBodies();
-                refreshMaskRects();
-                graphics.updateSceneInstances();
             } catch (_) { /* the shell can dispose while a snapshot is being read */ }
-        }
-
-        function refreshMaskRects() {
-            const windows = [];
-            for (const record of records.values()) {
-                const rect = rectFor(record);
-                if (!rect) continue;
-                windows.push({ record, rect, z: Number(record.z) || 0 });
-            }
-            windowRects = windows.sort((a, b) => a.z - b.z).slice(-256);
-            const next = [], desktop = [];
-            for (const element of document.querySelectorAll(MASK_SELECTORS)) {
-                if (!element.isConnected || element.hidden) continue;
-                const style = window.getComputedStyle ? window.getComputedStyle(element) : null;
-                if (style && (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)) continue;
-                const rect = element.getBoundingClientRect();
-                if (rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.right >= 0 && rect.top <= height && rect.left <= width) {
-                    const target = element.matches('.vd-icon, .vd-widget') && !element.classList.contains('vd-dragging') ? desktop : next;
-                    target.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
-                }
-            }
-            maskRects = next.slice(0, 1024);
-            desktopRects = desktop.slice(0, 1024);
-            graphics.invalidateFallback();
-            if (!graphics.rendererReady || graphics.contextLost) graphics.paintFallback();
-        }
-
-        // Share of the viewport the largest visible window covers; a window that hides the diorama slows it down.
-        function coverageFraction() {
-            let largest = 0;
-            for (const item of windowRects) {
-                const rect = item.rect;
-                const w = Math.min(rect.x + rect.width, width) - Math.max(rect.x, 0);
-                const h = Math.min(rect.y + rect.height, height) - Math.max(rect.y, 0);
-                if (w > 0 && h > 0) largest = Math.max(largest, w * h);
-            }
-            return largest / Math.max(1, width * height);
-        }
-
-        function nodeAffectsMasks(node) {
-            const element = node && node.nodeType === 1 ? node : node && node.parentElement;
-            if (!element || element.closest('.vd-theme-fx-layer')) return false;
-            try {
-                return element.matches(MASK_SELECTORS) || !!element.closest(MASK_SELECTORS) ||
-                    (!!element.querySelector && !!element.querySelector(MASK_SELECTORS));
-            } catch (_) { return false; }
-        }
-
-        function mutationsAffectMasks(mutations) {
-            for (const mutation of mutations) {
-                if (nodeAffectsMasks(mutation.target)) return true;
-                for (const node of mutation.addedNodes) if (nodeAffectsMasks(node)) return true;
-                for (const node of mutation.removedNodes) if (nodeAffectsMasks(node)) return true;
-            }
-            return false;
         }
 
         function sound(eventName, strength, x, material) {
             if (!motion || document.hidden || !window.DesktopSounds || typeof window.DesktopSounds.play !== 'function') return;
             const now = performance.now();
-            // A falling group has one audible texture, not one voice per cube.
-            if (now - lastSoundAt < 250) return;
+            if (now - lastSoundAt < SOUND_INTERVAL_MS) return;                  // a falling group has one audible texture
             lastSoundAt = now;
-            const pan = clamp((x / Math.max(1, width)) * 2 - 1, -1, 1);
             try {
-                window.DesktopSounds.play(eventName, {
-                    material: MATERIALS[material] ? material : 'stone',
-                    strength: clamp(strength, 0, 1),
-                    pan
-                });
+                window.DesktopSounds.play(eventName, { material, strength: clamp(strength, 0, 1), pan: clamp(x / Math.max(1, width) * 2 - 1, -1, 1) });
             } catch (_) { /* sound support is optional */ }
-        }
-
-        function removeWindowBody(id) {
-            const entry = windowBodies.get(String(id));
-            if (!entry) return;
-            for (const collider of entry.colliders || []) colliderToFrame.delete(collider.handle);
-            if (physicsWorld) physicsWorld.removeRigidBody(entry.body);
-            windowBodies.delete(String(id));
-        }
-
-        function syncWindowBodies() {
-            if (!physicsReady || !physicsWorld) return;
-            const wanted = new Set(records.keys());
-            for (const [id, entry] of windowBodies) {
-                if (!wanted.has(id)) {
-                    removeWindowBody(id);
-                }
-            }
-            for (const [id, record] of records) {
-                const rect = rectFor(record);
-                if (!rect) continue;
-                let entry = windowBodies.get(id);
-                if (entry && (Math.abs(entry.width - rect.width) > 1 || Math.abs(entry.height - rect.height) > 1)) {
-                    removeWindowBody(id);
-                    entry = null;
-                }
-                if (!entry) {
-                    const centerX = toWorldX(rect.x + rect.width / 2, width);
-                    const centerY = toWorldY(rect.y + rect.height / 2, height);
-                    const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(centerX, centerY, 0));
-                    const hw = rect.width / (2 * PIXELS_PER_METER);
-                    const hh = rect.height / (2 * PIXELS_PER_METER);
-                    const tilePx = frameStep(rect);
-                    const tileWorld = tilePx / PIXELS_PER_METER;
-                    const thickness = tileWorld * .46;
-                    const colliders = [];
-                    const addEdgeCollider = (side, index, cx, cy, hx, hy) => {
-                        const collider = physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, .11)
-                            .setTranslation(cx, cy, 0)
-                            .setFriction(.78)
-                            .setRestitution(.24)
-                            .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-                            .setContactForceEventThreshold(.035), body);
-                        colliders.push(collider);
-                        colliderToFrame.set(collider.handle, { id, side, index });
-                    };
-                    const horizontalCount = Math.max(1, Math.ceil(rect.width / tilePx));
-                    const verticalCount = Math.max(1, Math.ceil(rect.height / tilePx));
-                    for (let i = 0; i < horizontalCount; i++) {
-                        const x = -hw + (i + .5) * rect.width / horizontalCount / PIXELS_PER_METER;
-                        const hx = rect.width / horizontalCount / PIXELS_PER_METER / 2 + .008;
-                        addEdgeCollider('top', i, x, hh + thickness / 2, hx, thickness / 2);
-                        addEdgeCollider('bottom', i, x, -hh - thickness / 2, hx, thickness / 2);
-                    }
-                    for (let i = 0; i < verticalCount; i++) {
-                        const y = hh - (i + .5) * rect.height / verticalCount / PIXELS_PER_METER;
-                        const hy = rect.height / verticalCount / PIXELS_PER_METER / 2 + .008;
-                        addEdgeCollider('left', i, -hw - thickness / 2, y, thickness / 2, hy);
-                        addEdgeCollider('right', i, hw + thickness / 2, y, thickness / 2, hy);
-                    }
-                    entry = { body, colliders, width: rect.width, height: rect.height, x: rect.x, y: rect.y };
-                    windowBodies.set(id, entry);
-                }
-                const centerX = toWorldX(rect.x + rect.width / 2, width);
-                const centerY = toWorldY(rect.y + rect.height / 2, height);
-                entry.body.setNextKinematicTranslation({ x: centerX, y: centerY, z: 0 });
-                const velocity = record.velocity || {};
-                if (Math.abs(Number(velocity.x) || 0) + Math.abs(Number(velocity.y) || 0) < 8) {
-                    entry.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-                }
-                entry.x = rect.x;
-                entry.y = rect.y;
-                entry.record = record;
-            }
-        }
-
-        function syncIconBodies() {
-            if (!physicsReady || !physicsWorld) return;
-            const next = new Map();
-            let ordinal = 0;
-            for (const element of document.querySelectorAll('.vd-icon')) {
-                if (!element.isConnected || element.hidden) continue;
-                const rect = element.getBoundingClientRect();
-                if (rect.width <= 1 || rect.height <= 1 || rect.right < 0 || rect.bottom < 0 || rect.left > width || rect.top > height) continue;
-                const id = String(element.dataset.id || element.getAttribute('aria-label') || ordinal++);
-                next.set(id, { rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } });
-            }
-            for (const [id, body] of iconBodies) {
-                if (!next.has(id)) {
-                    if (body.collider) colliderToIcon.delete(body.collider.handle);
-                    physicsWorld.removeRigidBody(body.body);
-                    iconBodies.delete(id);
-                }
-            }
-            for (const [id, item] of next) {
-                const rect = item.rect;
-                let entry = iconBodies.get(id);
-                if (entry && (Math.abs(entry.width - rect.width) > 1 || Math.abs(entry.height - rect.height) > 1)) {
-                    if (entry.collider) colliderToIcon.delete(entry.collider.handle);
-                    physicsWorld.removeRigidBody(entry.body);
-                    iconBodies.delete(id);
-                    entry = null;
-                }
-                if (!entry) {
-                    const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(
-                        toWorldX(rect.x + rect.width / 2, width), toWorldY(rect.y + rect.height / 2, height), 0
-                    ));
-                    const collider = physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(
-                        rect.width / (2 * PIXELS_PER_METER) + .035,
-                        rect.height / (2 * PIXELS_PER_METER) + .035,
-                        .12
-                    ).setFriction(.8).setRestitution(.12)
-                        .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-                        .setContactForceEventThreshold(.035), body);
-                    entry = { body, collider, width: rect.width, height: rect.height, rect };
-                    iconBodies.set(id, entry);
-                    colliderToIcon.set(collider.handle, id);
-                }
-                entry.body.setTranslation({
-                    x: toWorldX(rect.x + rect.width / 2, width),
-                    y: toWorldY(rect.y + rect.height / 2, height),
-                    z: 0
-                }, true);
-                entry.rect = rect;
-            }
-        }
-
-        function resizeFallback() {
-            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
-            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
-            graphics.invalidateFallback();
-            graphics.paintFallback();
-            if (diorama) diorama.resize();
-            if (graphics.rendererReady) graphics.resizeRenderer();
-            if (physicsReady) resizePhysicsFloor();
-            snapshot(true);
-        }
-
-        function resizePhysicsFloor() {
-            if (!physicsReady || !floorBody) return;
-            const screenFloor = height - 58;
-            const y = toWorldY(screenFloor, height) - .08;
-            const collider = floorBody.collider(0);
-            collider.setShape(new RAPIER.Cuboid(Math.max(1, width / (2 * PIXELS_PER_METER)), .08, 4));
-            floorBody.setTranslation({ x: 0, y, z: 0 }, true);
-            floorBody.wakeUp();
-        }
-
-        const materialForRecord = record => graphics.materialForRecord(record);
-        const frameStep = rect => graphics.frameStep(rect);
-
-        function edgeForVelocity(velocity) {
-            const vx = Number(velocity && velocity.x) || 0;
-            const vy = Number(velocity && velocity.y) || 0;
-            return Math.abs(vx) > Math.abs(vy) ? (vx >= 0 ? 'right' : 'left') : (vy >= 0 ? 'bottom' : 'top');
-        }
-
-        function damageFrame(id, side, index, dragging) {
-            const key = String(id);
-            let damage = damageWindows.get(key);
-            if (!damage) {
-                damage = { holes: new Set(), repairAt: performance.now() + 1100, dragging: false, dragAt: 0 };
-                damageWindows.set(key, damage);
-            }
-            if (damage.holes.size < 18) damage.holes.add(side + ':' + Math.max(0, index | 0));
-            damage.dragging = !!dragging;
-            damage.repairAt = dragging ? Infinity : performance.now() + 1100;
-            if (dragging) damage.dragAt = performance.now();
-            return damage;
-        }
-
-        function initPhysics() {
-            const token = signal;
-            Promise.resolve(RAPIER.init()).then(() => {
-                if (!eventIsCurrent(token, stopped) || !graphics.rendererReady) return;
-                physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-                physicsWorld.timestep = FIXED_STEP;
-                eventQueue = new RAPIER.EventQueue(true);
-                floorBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, toWorldY(height - 58, height) - .08, 0));
-                physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(Math.max(1, width / (2 * PIXELS_PER_METER)), .08, 4)
-                    .setFriction(.9).setRestitution(.16)
-                    .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-                    .setContactForceEventThreshold(.035), floorBody);
-                pointerBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setEnabled(false).setTranslation(0, 0, .2));
-                pointerCollider = physicsWorld.createCollider(RAPIER.ColliderDesc.ball(.19).setFriction(.35).setRestitution(.28)
-                    .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(.02), pointerBody);
-                physicsReady = true;
-                syncWindowBodies();
-                syncIconBodies();
-                graphics.updateSceneInstances();
-                while (pendingFractures.length) {
-                    const item = pendingFractures.shift();
-                    if (performance.now() - item.queuedAt <= 500) playFracture(item.record, item.rect, item.velocity, 1.7);
-                }
-                requestRender();
-            }).catch(error => {
-                graphics.setBackend(graphics.ready ? 'three-webgl-no-physics' : 'fallback');
-                physicsReady = false;
-                noteError('Rapier initialization', error);
-            });
-        }
-
-        function spawnFragment(screenX, screenY, size, vx, vy, vz, color, material) {
-            if (!motion || !physicsReady || activeFragmentCount >= dynamicLimit) return false;
-            const acquired = fragmentPool.acquire();
-            if (!acquired) return false;
-            const { slot, index } = acquired;
-            const x = toWorldX(screenX, width);
-            const y = toWorldY(screenY, height);
-            slot.size = clamp(size, 6, 18);
-            const halfSize = slot.size / (2 * PIXELS_PER_METER);
-            slot.collider.setShape(new RAPIER.Cuboid(halfSize, halfSize, halfSize));
-            slot.age = 0;
-            slot.settle = 0;
-            slot.alpha = 1;
-            slot.lastImpactAge = -1;
-            slot.contactedStep = -10;
-            slot.incoming = { x: vx, y: vy, z: vz };
-            slot.active = true;
-            slot.body.setTranslation({ x, y, z: .15 }, true);
-            const initialAngle = randomBetween(-1, 1);
-            slot.body.setRotation({ x: 0, y: 0, z: Math.sin(initialAngle / 2), w: Math.cos(initialAngle / 2) }, true);
-            slot.body.setLinvel({ x: vx, y: vy, z: vz }, true);
-            slot.body.setAngvel({ x: randomBetween(-3, 3), y: randomBetween(-3, 3), z: randomBetween(-6, 6) }, true);
-            slot.body.wakeUp();
-            slot.body.setEnabled(true);
-            slot.material = MATERIALS[material] ? material : 'stone';
-            slot.color = color || MATERIALS[slot.material][Math.floor(Math.random() * MATERIALS[slot.material].length)];
-            graphics.setFragmentLook(index, slot.material, 1);
-            activeFragmentCount++;
-            graphics.commitFragments();
-            requestRender();
-            return true;
-        }
-
-        function playFracture(record, rect, velocity, countScale) {
-            if (!motion || !physicsReady || !rect) return;
-            const count = Math.max(20, Math.min(112, Math.round(rect.width * rect.height / 10500 * countScale)));
-            const centerX = rect.x + rect.width / 2;
-            const centerY = rect.y + rect.height / 2;
-            const speedX = clamp(Number(velocity && velocity.x) || 0, -1600, 1600) / PIXELS_PER_METER;
-            const speedY = -(clamp(Number(velocity && velocity.y) || 0, -1600, 1600) / PIXELS_PER_METER);
-            const material = materialForRecord(record);
-            const colors = MATERIALS[material];
-            for (let i = 0; i < count; i++) {
-                const x = rect.x + Math.random() * rect.width;
-                const y = rect.y + Math.random() * rect.height;
-                const dx = (x - centerX) / Math.max(1, rect.width * .5);
-                const dy = (y - centerY) / Math.max(1, rect.height * .5);
-                const impulse = randomBetween(1.15, 3.35) * (countScale > 1 ? 1.12 : 1);
-                const color = colors[Math.floor(Math.random() * colors.length)];
-                spawnFragment(x, y, randomBetween(8, 17),
-                    dx * impulse + speedX * .48 + randomBetween(-1.3, 1.3),
-                    Math.abs(dy) * impulse + 1.05 + speedY * .36 + randomBetween(-.65, 1.5),
-                    randomBetween(-.5, .5), color, material);
-            }
-            const strength = clamp(Math.hypot(speedX, speedY) / 14 + count / 110, .25, 1);
-            sound('window.fracture', strength, centerX, material);
-        }
-
-        function shearWindow(record, rect, velocity, contact, point) {
-            const id = String(record.id);
-            const speed = Math.hypot(Number(velocity && velocity.x) || 0, Number(velocity && velocity.y) || 0);
-            const now = performance.now();
-            if (!motion || record.silent || speed < (contact ? 280 : 920) || now - (lastShearAt.get(id) || 0) < 340) return;
-            lastShearAt.set(id, now);
-            const side = edgeForVelocity(velocity);
-            const step = frameStep(rect);
-            const indexCount = Math.max(1, Math.ceil((side === 'top' || side === 'bottom' ? rect.width : rect.height) / step));
-            const sidePosition = side === 'top' || side === 'bottom'
-                ? (point ? clamp(point.x - rect.x, 0, rect.width) : rect.width * .52)
-                : (point ? clamp(point.y - rect.y, 0, rect.height) : rect.height * .52);
-            const tileIndex = clamp(Math.floor(sidePosition / Math.max(1, side === 'top' || side === 'bottom' ? rect.width : rect.height) * indexCount), 0, indexCount - 1);
-            damageFrame(id, side, tileIndex, !contact);
-            const leadingX = side === 'left' ? rect.x : side === 'right' ? rect.x + rect.width : rect.x + rect.width * .52;
-            const leadingY = side === 'top' ? rect.y : side === 'bottom' ? rect.y + rect.height : rect.y + rect.height * .52;
-            const vx = clamp(Number(velocity.x) || 0, -1500, 1500) / PIXELS_PER_METER * .5;
-            const vy = -(clamp(Number(velocity.y) || 0, -1500, 1500) / PIXELS_PER_METER * .3) + 1;
-            const count = Math.min(14, Math.max(contact ? 3 : 4, Math.floor(speed / 180)));
-            const material = materialForRecord(record);
-            const colors = MATERIALS[material];
-            for (let i = 0; i < count; i++) {
-                spawnFragment(leadingX + randomBetween(-rect.width * .22, rect.width * .22), leadingY + randomBetween(-rect.height * .22, rect.height * .22), randomBetween(7, 13),
-                    vx + randomBetween(-1.7, 1.7), vy + randomBetween(-.7, 1.3), randomBetween(-.3, .3),
-                    colors[Math.floor(Math.random() * colors.length)], material);
-            }
-            sound('window.fracture', clamp(speed / 1800, .22, .75), leadingX, material);
-            graphics.updateSceneInstances();
-        }
-
-        function intersects(a, b) {
-            return !!a && !!b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-        }
-
-        function detectMovingWindowContact(record, previousRect, rect, velocity) {
-            if (!motion || !previousRect || !rect) return false;
-            const speed = Math.hypot(Number(velocity && velocity.x) || 0, Number(velocity && velocity.y) || 0);
-            if (speed < 280) return false;
-            const swept = {
-                x: Math.min(previousRect.x, rect.x),
-                y: Math.min(previousRect.y, rect.y),
-                width: Math.max(previousRect.x + previousRect.width, rect.x + rect.width) - Math.min(previousRect.x, rect.x),
-                height: Math.max(previousRect.y + previousRect.height, rect.y + rect.height) - Math.min(previousRect.y, rect.y)
-            };
-            for (const element of document.querySelectorAll('.vd-icon')) {
-                if (!element.isConnected || element.hidden) continue;
-                const obstacle = element.getBoundingClientRect();
-                if (obstacle.width > 0 && obstacle.height > 0 && intersects(swept, obstacle)) {
-                    shearWindow(record, rect, velocity, true);
-                    return true;
-                }
-            }
-            for (const other of records.values()) {
-                if (String(other.id) === String(record.id) || (Number(other.z) || 0) >= (Number(record.z) || 0)) continue;
-                const obstacle = rectFor(other);
-                if (obstacle && intersects(swept, obstacle)) {
-                    shearWindow(record, rect, velocity, true);
-                    return true;
-                }
-            }
-            return false;
         }
 
         function onWindowEvent(event) {
             const record = event && event.detail;
-            if (!record || record.id == null) return;
-            const id = String(record.id);
-            const rect = rectFor(record);
-            if (record.phase === 'minimize' || record.phase === 'restore' || record.phase === 'maximize' || record.phase === 'snap') {
-                transitionUntil = Math.max(transitionUntil, performance.now() + 480);
+            if (stopped || !record || record.id == null) return;
+            const id = String(record.id), rect = rectFor(record) || records.get(id), loud = motion && blocks && !paused && !record.silent && !!rect;
+            const velocity = record.velocity || {};
+            if (loud && record.phase === 'open' && usable(record)) blocks.assemble(rect);
+            else if (loud && record.phase === 'close') {
+                blocks.crumble(rect, velocity, 1);
+                sound('window.fracture', .7, rect.x + rect.width / 2, 'stone');
+            } else if (loud && record.phase === 'minimize') blocks.crumble(rect, velocity, .55);
+            else if (loud && (record.phase === 'maximize' || record.phase === 'snap' || record.phase === 'restore')) {
+                window.setTimeout(() => { if (!stopped && blocks) { const now = rectFor(record) || rect; blocks.pulse(now); } }, 230);
+            } else if (loud && record.phase === 'drag') {
+                const speed = Math.hypot(Number(velocity.x) || 0, Number(velocity.y) || 0), now = performance.now();
+                if (speed > 700 && now - lastShedAt > SHED_INTERVAL_MS) {
+                    lastShedAt = now;
+                    const trail = (Number(velocity.x) || 0) > 0 ? rect.x : rect.x + rect.width;
+                    blocks.crumbs([[trail, rect.y + Math.random() * rect.height], [rect.x + Math.random() * rect.width, rect.y + rect.height]], { x: Number(velocity.x) || 0, y: 0 });
+                }
+            } else if (loud && record.phase === 'drag-end' && Math.abs(rect.y + rect.height - floor) < 14) {
+                blocks.crumbs(Array.from({ length: 9 }, (_, i) => [rect.x + (i + Math.random()) / 9 * rect.width, floor - 4]), null);
+                sound('window.impact', .5, rect.x + rect.width / 2, 'stone');
             }
-            if (record.phase === 'close') {
-                if (!record.silent && rect && motion) {
-                    if (physicsReady) playFracture(record, rect, record.velocity || {}, 1.7);
-                    else {
-                        if (pendingFractures.length >= 8) pendingFractures.shift();
-                        pendingFractures.push({ record, rect, velocity: record.velocity || {}, queuedAt: performance.now() });
-                    }
-                    for (let i = 0; i < 8; i++) {
-                        const dustX = rect.x + (i + Math.random()) / 8 * rect.width;
-                        graphics.spawnDust(dustX, rect.y + rect.height, 1, null, dustX < rect.x + rect.width / 2 ? -1 : 1);
-                    }
-                }
-                removeWindowBody(id);
-                damageWindows.delete(id);
-                assemblingWindows.delete(id);
-                records.delete(id);
-            } else {
-                const previous = records.get(id);
-                const previousRect = previous && (previous.rect || rectFor(previous));
-                if (usable(record) && rect) records.set(id, { ...record, rect });
-                else {
-                    records.delete(id);
-                    assemblingWindows.delete(id);
-                }
-                if (record.phase === 'open') {
-                    damageWindows.delete(id);
-                    if (motion && !record.silent && rect && usable(record)) assemblingWindows.set(id, { at: performance.now(), duration: ASSEMBLY_MS, landed: 0 });
-                }
-                if ((record.phase === 'drag' || record.phase === 'resize') && !record.silent && rect) {
-                    const velocity = record.velocity || {};
-                    shearWindow(record, rect, velocity, false);
-                    detectMovingWindowContact(record, previousRect, rect, velocity);
-                    const damage = damageWindows.get(id);
-                    if (damage) {
-                        damage.dragging = true;
-                        damage.repairAt = Infinity;
-                        damage.dragAt = performance.now();
-                    }
-                }
-                if ((record.phase === 'drag-end' || record.phase === 'resize-end') && damageWindows.has(id)) {
-                    const damage = damageWindows.get(id);
-                    damage.dragging = false;
-                    damage.repairAt = performance.now() + 1100;
-                }
-            }
-            snapshot(true);
-            refreshMaskRects();
-            graphics.updateSceneInstances();
-            requestRender();
-        }
-
-        function onPointerMove(event) {
-            if (tap && event.pointerId === tap.id && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= TAP_SLOP_PX) tap = null;
-            if (motion && diorama) diorama.setPointer(clamp(event.clientX / width * 2 - 1, -1, 1), clamp(event.clientY / height * 2 - 1, -1, 1), true);
-            if (!motion || !physicsReady || event.pointerType === 'touch') return;
-            const now = performance.now();
-            const dt = pointerAt ? Math.max(.008, (now - pointerAt) / 1000) : .016;
-            const dx = event.clientX - pointerX;
-            const dy = event.clientY - pointerY;
-            pointerVx = clamp(dx / dt, -2200, 2200);
-            pointerVy = clamp(dy / dt, -2200, 2200);
-            pointerX = event.clientX;
-            pointerY = event.clientY;
-            pointerAt = now;
-            pointerActiveUntil = now + 150;
-            pointerInside = true;
-            if (!pointerBody.isEnabled()) pointerBody.setEnabled(true);
-            pointerBody.setNextKinematicTranslation({
-                x: toWorldX(pointerX, width),
-                y: toWorldY(pointerY, height),
-                z: .18
-            });
-
-            const speed = Math.hypot(pointerVx, pointerVy);
-            const time = performance.now();
-            if (speed > 1080 && time - lastPointerShearAt > 550) {
-                for (const record of records.values()) {
-                    const rect = rectFor(record);
-                    if (!rect) continue;
-                    const outsideX = Math.max(rect.x - pointerX, 0, pointerX - rect.x - rect.width);
-                    const outsideY = Math.max(rect.y - pointerY, 0, pointerY - rect.y - rect.height);
-                    const edgeDistance = Math.min(Math.abs(pointerX - rect.x), Math.abs(pointerX - rect.x - rect.width), Math.abs(pointerY - rect.y), Math.abs(pointerY - rect.y - rect.height));
-                    if (outsideX + outsideY > 8 || edgeDistance > 10) continue;
-                    shearWindow(record, rect, { x: pointerVx, y: pointerVy }, true, { x: pointerX, y: pointerY });
-                    lastPointerShearAt = time;
-                    break;
-                }
-            }
-            requestRender();
+            refresh();
         }
 
         function burstAt(x, y) {
             const now = performance.now();
-            if (!motion || !physicsReady || paused || now - lastBurstAt < BURST_INTERVAL_MS) return;
+            if (!motion || !blocks || paused || now - lastBurstAt < BURST_INTERVAL_MS) return;
             lastBurstAt = now;
-            // The cursor's own collider would trap the fragments, so it rests until the next pointer move.
-            if (pointerBody && pointerBody.isEnabled()) pointerBody.setEnabled(false);
-            for (let i = 0; i < 7; i++) {
-                spawnFragment(x + randomBetween(-5, 5), y + randomBetween(-4, 4), randomBetween(6, 11),
-                    randomBetween(-1.4, 1.4), randomBetween(2.2, 3.6), randomBetween(-.3, .3), null, 'earth');
-            }
-            graphics.spawnDust(x, y, 4);
-            sound('window.impact', .32, x, 'earth');
-            requestRender();
+            blocks.crumbs(Array.from({ length: 14 }, () => [x + (Math.random() - .5) * 16, y + (Math.random() - .5) * 10]), null, ['stone', 'ivory', 'leaf', 'blossom', 'brass']);
+            sound('window.impact', .35, x, 'earth');
         }
-
-        // Mouse and pen burst on press. A touch may be the start of a pan of the workspace, so it bursts on release instead,
-        // and only when it was a short tap (see onPointerEnd).
+        const bare = target => !!(target && target.closest && target.closest('.vd-workspace') && !target.closest(BURST_BLOCKERS));
         function onPointerDown(event) {
-            if (event.pointerType === 'touch') tap = null;   // any new touch voids a pending tap (a second finger is a gesture)
-            const target = event.target;
-            if (!motion || !physicsReady || paused || event.button !== 0 || !(target instanceof Element)) return;
-            if (target.closest(BURST_BLOCKERS) || !target.closest('.vd-workspace')) return;
-            if (event.pointerType !== 'touch') burstAt(event.clientX, event.clientY);
-            else if (event.isPrimary) tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+            if (event.button || !bare(event.target)) { tap = null; return; }
+            if (event.pointerType === 'touch') tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+            else burstAt(event.clientX, event.clientY);
         }
-
         function onPointerEnd(event) {
-            if (!tap || tap.id !== event.pointerId) return;
-            const { x, y, at } = tap;
+            if (tap && event.type === 'pointerup' && event.pointerId === tap.id && performance.now() - tap.at < TAP_MAX_MS && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_SLOP_PX) burstAt(tap.x, tap.y);
             tap = null;
-            if (event.type === 'pointerup' && performance.now() - at < TAP_MAX_MS && Math.hypot(event.clientX - x, event.clientY - y) < TAP_SLOP_PX) burstAt(x, y);
         }
+        function onPointerMove(event) { if (scene && event.pointerType !== 'touch') scene.look(event.clientX / width, event.clientY / height); }
+        function onResize() { if (stopped) return; measure(); refresh(); if (scene) scene.resize(); }
 
-        function onPointerLeave() {
-            if (diorama) diorama.setPointer(0, 0, false);
-            pointerInside = false;
-            pointerActiveUntil = 0;
-            if (pointerBody && pointerBody.isEnabled()) pointerBody.setEnabled(false);
-        }
+        function pause() { if (paused) return; paused = true; if (scene) scene.pause(); if (blocks) blocks.pause(); }
+        function resume() { if (!paused || stopped) return; paused = false; if (scene) scene.resume(); if (blocks) blocks.resume(); }
 
-        function onContactForce(contact) {
-            const force = contact.totalForceMagnitude();
-            if (!Number.isFinite(force) || force < .035) return;
-            physicsCollisionCount++;
-            const handle1 = contact.collider1();
-            const handle2 = contact.collider2();
-            const pointerHandle = pointerCollider && pointerCollider.handle;
-            const pointerContact = pointerHandle === handle1 || pointerHandle === handle2;
-            const otherHandle = pointerHandle === handle1 ? handle2 : handle1;
-            if (pointerContact) {
-                collisionCount++;
-                const frame = colliderToFrame.get(otherHandle);
-                const iconId = colliderToIcon.get(otherHandle);
-                const speed = Math.hypot(pointerVx, pointerVy);
-                if (frame && speed > 520) {
-                    const record = records.get(frame.id);
-                    const material = materialForRecord(record);
-                    const now = performance.now();
-                    if (now - (lastShearAt.get(frame.id) || 0) > 260) {
-                        lastShearAt.set(frame.id, now);
-                        damageFrame(frame.id, frame.side, frame.index, false);
-                        const colors = MATERIALS[material];
-                        for (let i = 0; i < 3; i++) spawnFragment(pointerX, pointerY, randomBetween(7, 12),
-                            pointerVx / PIXELS_PER_METER * .28 + randomBetween(-1.1, 1.1),
-                            -pointerVy / PIXELS_PER_METER * .2 + 1 + randomBetween(-.5, 1), randomBetween(-.3, .3),
-                            colors[Math.floor(Math.random() * colors.length)], material);
-                        sound('window.fracture', clamp(force * 1.8 + speed / 2600, .22, .72), pointerX, material);
-                        graphics.updateSceneInstances();
-                    }
-                } else if (iconId && speed > 700) {
-                    const material = 'wood';
-                    const colors = MATERIALS[material];
-                    for (let i = 0; i < 2; i++) spawnFragment(pointerX, pointerY, randomBetween(6, 10),
-                        pointerVx / PIXELS_PER_METER * .25 + randomBetween(-1.2, 1.2),
-                        -pointerVy / PIXELS_PER_METER * .18 + .9 + randomBetween(-.4, 1), randomBetween(-.25, .25),
-                        colors[Math.floor(Math.random() * colors.length)], material);
-                    sound('window.impact', clamp(force * 1.7, .15, .68), pointerX, material);
-                }
-                requestRender();
-                return;
+        // Test and debug hooks (AuraDesktopThemeFx.command): hour of the day, frozen clock, quality lock.
+        function command(name, payload) {
+            const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
+            if (scene) {
+                if (name === 'voxel.time') { scene.setHour(number('hour')); lightLanterns(); }
+                else if (name === 'voxel.freeze') scene.setFreeze(number('t'));
+                else if (name === 'voxel.quality') scene.setQuality(number('level'));
             }
-            const first = colliderToFragment.get(handle1);
-            const second = colliderToFragment.get(handle2);
-            const slot = first && first.active ? first : second && second.active ? second : null;
-            if (!slot) return;
-            collisionCount++;
-            if (first && first.active) first.contactedStep = physicsSteps;
-            if (second && second.active) second.contactedStep = physicsSteps;
-            // Contact force also describes the continuous weight of a resting pile.
-            // Only incoming normal velocity is an audible impact; never amplify support forces.
-            const a = first && first.active ? first.incoming : { x: 0, y: 0, z: 0 };
-            const b = second && second.active ? second.incoming : { x: 0, y: 0, z: 0 };
-            const normal = contact.maxForceDirection();
-            const approach = Math.abs((a.x - b.x) * normal.x + (a.y - b.y) * normal.y + (a.z - b.z) * normal.z);
-            if (approach < .8 || slot.body.isSleeping() || slot.age - slot.lastImpactAge < .32 || slot.age > 3.8) return;
-            slot.lastImpactAge = slot.age;
-            if (first && first.active) first.lastImpactAge = first.age;
-            if (second && second.active) second.lastImpactAge = second.age;
-            const translation = slot.body.translation();
-            const screenX = translation.x * PIXELS_PER_METER + width / 2;
-            sound('window.impact', clamp((approach - .65) / 7, .06, .65), screenX, slot.material);
+            return scene ? scene.inspect() : null;
         }
-
-        function physicsStep(dt) {
-            if (!physicsReady || !physicsWorld) return;
-            if (pointerBody && pointerInside && performance.now() - pointerAt > 850) {
-                pointerInside = false;
-                pointerBody.setEnabled(false);
-            }
-            for (const slot of fragments) if (slot.active) slot.incoming = slot.body.linvel();
-            physicsWorld.step(eventQueue);
-            physicsSteps++;
-            eventQueue.drainContactForceEvents(onContactForce);
-            for (let i = 0; i < fragments.length; i++) {
-                const slot = fragments[i];
-                if (!slot.active) continue;
-                slot.age += dt;
-                const velocity = slot.body.linvel();
-                const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
-                const pos = slot.body.translation();
-                const angular = slot.body.angvel();
-                const supported = slot.body.isSleeping() || physicsSteps - slot.contactedStep <= 2;
-                if (supported && speed < .12 && Math.hypot(angular.x, angular.y, angular.z) < .8) slot.settle += dt;
-                else slot.settle = 0;
-                if (slot.settle > .3 && !slot.body.isSleeping()) slot.body.sleep();
-                const fade = clamp((slot.age - 3.8) / 1.8, 0, 1);
-                slot.alpha = 1 - fade;
-                if (slot.age > 6.3 || slot.settle > 1.6 || pos.y < -height / PIXELS_PER_METER - 2) {
-                    fragmentPool.recycle(slot, i);
-                }
-                graphics.setFragmentMatrix(slot, i);
-            }
-            graphics.commitFragments();
-        }
-
-        function adjustQuality(cost, now) {
-            if (cost > 24) {
-                slowFrames++;
-                fastSince = 0;
-                if (slowFrames >= 14 && qualityLevel < 4) {
-                    qualityLevel++;
-                    slowFrames = 0;
-                    dynamicLimit = qualityLevel >= 4 ? 64 : qualityLevel >= 3 ? 128 : MAX_FRAGMENTS;
-                    graphics.resizeRenderer();
-                }
-            } else {
-                slowFrames = Math.max(0, slowFrames - 1);
-                if (cost < 12 && qualityLevel > 0) {
-                    if (!fastSince) fastSince = now;
-                    if (now - fastSince > 7000) {
-                        qualityLevel--;
-                        dynamicLimit = qualityLevel >= 4 ? 64 : qualityLevel >= 3 ? 128 : MAX_FRAGMENTS;
-                        fastSince = now;
-                        graphics.resizeRenderer();
-                    }
-                } else fastSince = 0;
-            }
-        }
-
-        function renderOnce() {
-            if (!graphics || paused || stopped) return;
-            snapshot(false);
-            refreshMaskRects();
-            const cost = graphics.render();
-            if (cost == null) { graphics.paintFallback(); return; }
-            frameCount++;
-            lastRenderCost = cost;
-            adjustQuality(lastRenderCost, performance.now());
-        }
-
-        // A window can leave the snapshot mid-effect (space switch, minimise, visibility flip) and a drag-end can fail to arrive;
-        // neither may keep the loop alive: stale assemblies are dropped, and a held drag damage is repaired normally 3 s after the last drag.
-        function reapStaleEffects(now) {
-            for (const [id, assembly] of assemblingWindows) {
-                if (now - assembly.at > assembly.duration + 100 || !records.has(id)) assemblingWindows.delete(id);
-            }
-            for (const damage of damageWindows.values()) {
-                if (damage.dragging && now - damage.dragAt > DRAG_HOLD_MAX_MS) { damage.dragging = false; damage.repairAt = now + 1100; }
-            }
-        }
-
-        function animate(time) {
-            raf = 0;
-            if (stopped || paused || !graphics.rendererReady || graphics.contextLost) return;
-            const begin = performance.now();
-            const frameInterval = lastFrame ? Math.max(0, time - lastFrame) : 1000 / 60;
-            const dt = lastFrame ? clamp((time - lastFrame) / 1000, 0, .08) : FIXED_STEP;
-            lastFrame = time;
-            accumulator = Math.min(accumulator + dt, FIXED_STEP * 5);
-            if (physicsReady) {
-                while (accumulator >= FIXED_STEP) {
-                    physicsStep(FIXED_STEP);
-                    accumulator -= FIXED_STEP;
-                }
-            }
-            if (transitionUntil && time >= transitionUntil) {
-                transitionUntil = 0;
-                snapshot(true);
-            }
-            snapshot(false);
-            graphics.updateDust(dt);
-            reapStaleEffects(begin);
-            // The update also settles the tiles and removes an assembly once it has finished.
-            if (assemblingWindows.size) graphics.updateSceneInstances();
-            const assembling = assemblingWindows.size > 0;
-            const cost = graphics.render();
-            frameCount++;
-            const callbackCost = performance.now() - begin;
-            lastRenderCost = cost == null ? callbackCost : cost;
-            adjustQuality(Math.max(frameInterval, callbackCost), performance.now());
-            let repairing = false;
-            for (const [id, damage] of damageWindows) {
-                if (performance.now() >= damage.repairAt) {
-                    damageWindows.delete(id);
-                    graphics.updateSceneInstances();
-                } else repairing = true;
-            }
-            if (activeFragmentCount > 0 || repairing || assembling || graphics.dustActive() || performance.now() < pointerActiveUntil || performance.now() < transitionUntil) {
-                if (!raf) raf = requestAnimationFrame(animate);
-            } else {
-                // Ignore the idle gap before the next animation burst.
-                lastFrame = 0;
-                renderOnce();
-            }
-        }
-
-        function requestRender() {
-            if (stopped || paused) return;
-            if (!motion || (activeFragmentCount === 0 && damageWindows.size === 0 && assemblingWindows.size === 0 && !graphics.dustActive() &&
-                performance.now() >= pointerActiveUntil && performance.now() >= transitionUntil)) {
-                if (graphics.rendererReady) renderOnce();
-                else graphics.paintFallback();
-                return;
-            }
-            if (!raf) raf = requestAnimationFrame(animate);
-        }
-
-        function onRefresh() {
-            snapshot(true);
-            requestRender();
-            refreshMaskRects();
-            syncIconBodies();
-            graphics.updateSceneInstances();
-            requestRender();
-        }
-
-        function pause() {
-            paused = true;
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            lastFrame = 0;
-            accumulator = 0;
-            if (diorama) diorama.pause();
-            if (pointerBody && pointerBody.isEnabled()) pointerBody.setEnabled(false);
-        }
-
-        function resume() {
-            if (stopped) return;
-            paused = false;
-            if (diorama) diorama.resume();
-            snapshot(true);
-            refreshMaskRects();
-            requestRender();
-        }
-
         function inspect() {
-            const fragmentSamples = [];
-            const materialTypes = new Set();
-            for (const slot of fragments) {
-                if (!slot.active) continue;
-                if (materialTypes.size < 3) materialTypes.add(slot.material);
-                if (fragmentSamples.length < 4) {
-                    const position = slot.body.translation();
-                    const rotation = slot.body.rotation();
-                    fragmentSamples.push({
-                        x: Math.round(position.x * 1000) / 1000,
-                        y: Math.round(position.y * 1000) / 1000,
-                        z: Math.round(position.z * 1000) / 1000,
-                        rotation: {
-                            x: Math.round(rotation.x * 1000) / 1000,
-                            y: Math.round(rotation.y * 1000) / 1000,
-                            z: Math.round(rotation.z * 1000) / 1000,
-                            w: Math.round(rotation.w * 1000) / 1000
-                        },
-                        material: slot.material,
-                        age: Math.round(slot.age * 100) / 100
-                    });
-                }
-            }
-            const graphicsState = graphics.inspect();
+            const world = scene ? scene.inspect() : null, cubes = blocks ? blocks.inspect() : { count: 0, spawned: 0, landed: 0, running: false, samples: [], tones: [] };
             return {
-                activeId: 'voxel_world',
-                motion,
-                paused,
-                ready: graphicsState.ready,
-                renderer: graphicsState.renderer,
-                rendererReady: graphicsState.rendererReady,
-                physicsReady,
-                fragmentCount: activeFragmentCount,
-                maxFragments: MAX_FRAGMENTS,
-                fragmentSamples,
-                materialTypes: Array.from(materialTypes),
-                physicsSteps,
-                frameCount,
-                rafPending: !!raf,
-                quality: qualityLevel,
-                lastRenderCostMs: Math.round(lastRenderCost * 10) / 10,
-                frameVoxelCount: graphicsState.frameVoxelCount,
-                maxFrameVoxels: graphicsState.maxFrameVoxels,
-                backdropVoxelCount: diorama ? diorama.voxelCount : 0,
-                collisionCount,
-                physicsCollisionCount,
-                windowCount: records.size,
-                windowOccluderCount: windowRects.length,
-                wallpaper: graphicsState.wallpaper,
-                scene: diorama ? diorama.inspect() : null,
-                error: lastError
+                activeId: 'voxel_world', motion, paused, wallpaper: withScene, renderer: scene ? 'webgl2' : withScene ? 'poster' : 'none', software, rendererReady: !!(world && world.ready), scene: world,
+                blockCount: cubes.count, blocksSpawned: cubes.spawned, blocksLanded: cubes.landed, blockSamples: cubes.samples, blockTones: cubes.tones, maxBlocks: window.AuraVoxelHarbourBlocks.max,
+                rafPending: !!(world && world.running) || cubes.running, windowCount: records.size, coverage: Math.round(coverage * 100) / 100, error: lastError
             };
         }
-
-        // Test and debug hooks (AuraDesktopThemeFx.command): the diorama's hour, frozen clock and quality lock.
-        function command(name, payload) {
-            if (diorama) {
-                const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
-                if (name === 'voxel.time') diorama.setHourOverride(number('hour'));
-                else if (name === 'voxel.freeze') diorama.setFreeze(number('t'));
-                else if (name === 'voxel.quality') diorama.setQuality(number('level'));
-            }
-            return diorama ? diorama.inspect() : null;
-        }
-
         function stop() {
             if (stopped) return;
             stopped = true;
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            if (resizeObserver) resizeObserver.disconnect();
-            if (desktopObserver) desktopObserver.disconnect();
-            if (diorama) diorama.dispose();
-            diorama = null;
-            if (physicsWorld) {
-                for (const slot of fragments) slot.body.setEnabled(false);
-                for (const entry of windowBodies.values()) physicsWorld.removeRigidBody(entry.body);
-                for (const entry of iconBodies.values()) physicsWorld.removeRigidBody(entry.body);
-                windowBodies.clear();
-                iconBodies.clear();
-                try { physicsWorld.free(); } catch (_) { }
-            }
-            if (eventQueue) { try { eventQueue.free(); } catch (_) { } }
-            graphics.dispose();
-            fallback.remove();
-            records.clear();
-            fragments.length = 0;
-            colliderToFragment.clear();
-            colliderToFrame.clear();
-            colliderToIcon.clear();
-            maskRects.length = 0;
-            desktopRects.length = 0;
-            windowRects.length = 0;
-            damageWindows.clear();
-            assemblingWindows.clear();
-            pendingFractures.length = 0;
+            if (observer) observer.disconnect();
+            if (scene) scene.dispose();
+            if (blocks) blocks.dispose();
+            window.clearInterval(lanternTimer); document.body.style.removeProperty(DUSK);
+            scene = blocks = null; records.clear();
         }
 
-        function loaded(vendor) {
-            if (!eventIsCurrent(signal, stopped)) return;
-            RAPIER = vendor && vendor.RAPIER;
-            if (!graphics.createScene(vendor)) {
-                if (graphics.backend === 'loading') graphics.setBackend('fallback');
-                if (!lastError) noteError('scene initialization', 'WebGL scene could not be created');
-                graphics.paintFallback();
-                return;
-            }
-            if (fullWallpaper && window.AuraVoxelScene) {
-                try {
-                    diorama = window.AuraVoxelScene.create({
-                        THREE: vendor.THREE, motion,
-                        readState: () => ({ width, height, coverage: coverageFraction() }),
-                        noteError
-                    });
-                    if (paused) diorama.pause();
-                } catch (error) {
-                    diorama = null;
-                    noteError('diorama scene', error);
-                }
-            }
-            if (motion) initPhysics();
-            snapshot(true);
-            refreshMaskRects();
-            if (motion) syncIconBodies();
-            graphics.updateSceneInstances();
-            requestRender();
+        // The lanterns of the taskbar follow the hour of the scene (or the clock when another wallpaper is shown).
+        function lightLanterns() {
+            const now = new Date(), hour = scene ? scene.inspect().hour : now.getHours() + now.getMinutes() / 60;
+            document.body.style.setProperty(DUSK, window.AuraVoxelHarbour.moodAt(hour).dusk.toFixed(2));
         }
 
-        resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeFallback) : null;
-        if (resizeObserver) resizeObserver.observe(layer);
-        window.addEventListener('resize', resizeFallback, { passive: true, signal });
+        measure(); refresh();
+        if (withScene) {
+            try {
+                scene = window.AuraVoxelHarbour.create({ motion, noteError, readState: () => ({ width, height, coverage }) });
+                software = !scene;                                      // no graphics card: the poster is the wallpaper
+            } catch (error) { scene = null; noteError('harbour scene', error); }
+        }
+        if (motion) blocks = window.AuraVoxelHarbourBlocks.create({ layer, noteError, size: () => ({ width, height }), floorAt: () => floor, onLand: (power, x) => sound('window.impact', power * .8, x, 'stone') });
+        lightLanterns(); lanternTimer = window.setInterval(lightLanterns, DUSK_INTERVAL_MS);
+        if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(onResize); observer.observe(layer); }
+        window.addEventListener('resize', onResize, { passive: true, signal });
         window.addEventListener('aurago:desktop-window', onWindowEvent, { signal });
-        window.addEventListener('aurago:desktop-windows-refresh', onRefresh, { signal });
-        document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
-        document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
-        document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
-        document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
-        document.addEventListener('pointerleave', onPointerLeave, { passive: true, signal });
-        document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else resume(); }, { signal });
-        if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
-        if (typeof MutationObserver === 'function') {
-            desktopObserver = new MutationObserver(mutations => {
-                if (!mutationsAffectMasks(mutations)) return;
-                refreshMaskRects();
-                if (physicsReady) syncIconBodies();
-                graphics.updateSceneInstances();
-                requestRender();
-            });
-            if (document.body) desktopObserver.observe(document.body, {
-                childList: true,
-                subtree: true,
-                attributes: true,
-                attributeFilter: ['style', 'class', 'hidden']
-            });
+        window.addEventListener('aurago:desktop-windows-refresh', refresh, { signal });
+        if (motion) {
+            document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+            document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
+            document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
+            document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
         }
-
-        resizeFallback();
-        snapshot(true);
-        refreshMaskRects();
-        if (!fallbackContext) graphics.setBackend('no-canvas');
-        const runtimeURL = new URL(VENDOR_URL, window.location.href).href;
-        import(runtimeURL).then(loaded).catch(error => {
-            if (!eventIsCurrent(signal, stopped)) return;
-            graphics.setBackend('fallback');
-            noteError('vendor import', error);
-            graphics.paintFallback();
-        });
+        if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
         return { pause, resume, stop, inspect, command };
     }
 
@@ -13145,7 +8892,7 @@ void main() {
     // dust, a moon, a nebula sky, three star layers, the sun with a lens flare, comets and shooting stars, the Blender
     // models (orbit-models.js), and a post chain (bloom, grade with chromatic aberration, grain, meteors and the scanner
     // pulse, tone mapping). The surface of the giant and the nebula are baked once into textures; frames only sample them.
-    // The quality ladder, the cadence and the pause/dispose rules mirror the Voxel World scene (voxel-scene.js).
+    // The scene has its own quality ladder, cadence and pause/dispose rules.
     //
     // World: the planet sits at the origin with radius R = 100. The camera looks at it from a fixed direction at a
     // distance that is solved from the screen composition (choreo.composition); a lens shift moves the planet to its

@@ -13,7 +13,7 @@ import (
 
 func TestDesktopAdditionalIconAssets(t *testing.T) {
 	catalog := desktop.DesktopIconCatalog(nil)
-	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort"} {
+	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
 		t.Run(theme, func(t *testing.T) {
 			base := "img/" + strings.ReplaceAll(theme, "_", "-") + "/"
 			var manifest struct {
@@ -26,8 +26,19 @@ func TestDesktopAdditionalIconAssets(t *testing.T) {
 			if err := json.Unmarshal([]byte(rawDesktopAssetText(t, base+"manifest.json")), &manifest); err != nil {
 				t.Fatal(err)
 			}
-			if len(manifest.Icons) != len(catalog.Preferred) || !reflect.DeepEqual(manifest.Aliases, catalog.Aliases) {
-				t.Fatal("catalog/alias mismatch")
+			if len(manifest.Icons) != len(catalog.Preferred) {
+				t.Fatalf("catalog mismatch: %d symbols for %d names", len(manifest.Icons), len(catalog.Preferred))
+			}
+			// A set carries every alias of the catalog and may name more of its own symbols.
+			for alias, name := range catalog.Aliases {
+				if manifest.Aliases[alias] != name {
+					t.Errorf("alias %s = %q, want %q", alias, manifest.Aliases[alias], name)
+				}
+			}
+			for alias, name := range manifest.Aliases {
+				if manifest.Icons[name] == "" {
+					t.Errorf("alias %s names the missing symbol %q", alias, name)
+				}
 			}
 			for _, name := range catalog.Preferred {
 				if manifest.Icons[name] == "" {
@@ -95,7 +106,7 @@ func TestDesktopAdditionalIconTranslations(t *testing.T) {
 		if err := json.Unmarshal([]byte(rawDesktopAssetText(t, "lang/desktop/"+lang+".json")), &words); err != nil {
 			t.Fatal(err)
 		}
-		keys := []string{"settings_icon_theme_tela", "settings_icon_theme_candy", "settings_icon_theme_fluent", "settings_icon_theme_buuf_nestort", "settings_folder_color", "settings_folder_color_desc"}
+		keys := []string{"settings_icon_theme_tela", "settings_icon_theme_candy", "settings_icon_theme_fluent", "settings_icon_theme_buuf_nestort", "settings_icon_theme_voxel_harbour", "settings_folder_color", "settings_folder_color_desc"}
 		for _, def := range desktop.DesktopSettingDefinitions() {
 			if strings.HasSuffix(def.Key, "_folder_color") {
 				for _, value := range def.Values {

@@ -232,7 +232,7 @@
 
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="cyberpunk"],
-.desktop-body[data-theme="voxel_world"] { --cs-corner: 0px; }
+.desktop-body[data-theme="voxel_world"] { --cs-corner: 7px; }
 .desktop-body[data-theme="windows_xp"] { --cs-corner: 3px; }
 .desktop-body[data-theme="electronic_dreams"],
 .desktop-body[data-theme="minimal"],

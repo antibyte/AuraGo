@@ -340,6 +340,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | External Web UI assets | `internal/webassets/AGENTS.md` | Integrity/install/resolution/verification/external browser resources. |
 | ZIM reader | `internal/zim/AGENTS.md` | Read-only archives/cluster cache/decompression bounds/fixtures; owns xapian full-text/title-index child. |
 | Licenses | `licences/AGENTS.md` | External-project inventory/license conditions/redistributed texts; linked-module licence gate (`licences/linked-go-modules.tsv`, `internal/audit/linked_module_licenses_test.go`) and release notice packaging (`internal/audit/whatsapp_release_packaging_test.go`). |
+| Voxel Harbour artwork | `assets/voxel-harbour/AGENTS.md`, `ui/AGENTS.md` | Blender build of the harbour city, interface parts and boats of the Voxel World desktop theme (`ui/img/themes/voxel-world`) and its original symbol set (`ui/img/voxel-harbour`); live harbour, cubes and skin belong to `ui/AGENTS.md`. |
 | Desktop icon artwork | `assets/desktop-icon-themes/AGENTS.md` | Pinned imports, supplements, source licenses and generated theme manifests. |
 | Web UI | `ui/AGENTS.md` | External UI/Precision Workspace opt-in/protected Chat-Desktop surfaces/translations/verification; owns deeper contracts. |
 | Quick Connect/shared MeshCore ports | `internal/desktop/AGENTS.md`, `internal/meshcore/AGENTS.md`, `internal/serialutil/AGENTS.md` | Shared serial ownership across features. |
