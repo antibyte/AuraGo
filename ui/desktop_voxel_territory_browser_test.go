@@ -19,6 +19,11 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/embedded-chat", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts allow-same-origin allow-pointer-lock")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><body><main></main></body>`)
+	})
 	mux.HandleFunc("/api/i18n", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("sections") != "voxel_territory" || r.URL.Query().Get("lang") != "de" {
 			http.Error(w, "invalid locale request", 400)
@@ -332,6 +337,18 @@ await start();window.loaded=true;
         }`)
 		t.Log("Verified WebGPU alpha order, coplanar faces, distant relief, edge-only smoothing and wall lamps")
 	}
+	// OpenGame allows local UI actions but blocks HTML form submission.
+	page.MustNavigate(server.URL + "/embedded-chat")
+	page.MustWaitLoad()
+	page.MustEval(`async () => {
+        const {teamFeed} = await import('/js/desktop/apps/voxel-territory/online-menu.js');
+        const layer = document.querySelector('main'), sent = [];
+        let closed = 0;
+        teamFeed(document.body, k => k).open(layer, (k, m) => sent.push([k, m.text]), () => closed++);
+        layer.querySelector('input').value = '  Ready  ';
+        layer.querySelector('.vt-launch').click();
+        if (closed !== 1 || JSON.stringify(sent) !== '[["chat","Ready"]]') throw Error('Embedded chat submission');
+    }`)
 	page.MustNavigate(server.URL + "/fixture")
 	page.MustWait(`()=>window.loaded`)
 	check := func() {

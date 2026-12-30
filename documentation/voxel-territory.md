@@ -11,7 +11,9 @@ add `AURAGO_VT_PREVIEW=1` to the browser test environment.
 
 ## Join a multiplayer game
 
-Select **Multiplayer** to open the [dedicated game site](https://auragobot.de/play/#multiplayer) in a separate tab. Your AuraGo login, local campaigns and local ranks stay on this device. The multiplayer site uses its own profile. Enable site storage and use the same browser profile to return automatically.
+In AuraGo or the web demo, select **Multiplayer** to open the [dedicated game site](https://auragobot.de/play/#multiplayer) in a separate tab. On [OpenGame](https://opengame.io/g/v8bscryegf), the same button opens the lobby inside the game. Both connect to the same 16-player server. Solo play stays available without a connection.
+
+The browser stores your multiplayer key separately for OpenGame and the dedicated site. Return through the same site and browser profile with site storage enabled. Your AuraGo login, local campaigns and local ranks stay on this device.
 
 Choose a unique name of 2–20 characters. Save the recovery code privately when it appears. To move to another browser or replace a lost browser key, select **Recover profile**, enter your name and code and save the new code. Recovery replaces the previous key and code. Only one connection can control a profile at a time. The server keeps multiplayer XP and ranks.
 

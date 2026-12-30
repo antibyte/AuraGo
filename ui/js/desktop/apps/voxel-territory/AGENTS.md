@@ -8,8 +8,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Ownership
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
-  The local menu opens the pinned multiplayer site only on request. Only the standalone
-  host supplies `ctx.multiplayerServer`. Keep AuraGo sessions out of game requests.
+  The desktop and Sites demo open the pinned multiplayer site only on request.
+  The standalone host supplies its own origin as `ctx.multiplayerServer`. The OpenGame
+  export sets it to `https://auragobot.de` to open the roster in place. Keep the
+  Multiplayer button and online listing, with solo play available without the server.
+  Allow only the specific game origin in addition to the standalone host. Keep
+  AuraGo sessions out of game requests.
   `online-menu.js` owns registration, recovery and team chat. `online-profile.js` holds
   the signing key in IndexedDB. Never log keys, tickets, recovery codes or messages.
   Keep a single Back control for both clicks and Escape. From recovery with
@@ -1385,6 +1389,9 @@ search, before and after cuts.
 - For shared rule or multiplayer changes, rebuild both packages with identical sources.
   Run the server repository tests for native parity, two browser sessions, movement,
   reconnect, chat isolation, historical cover and terrain reconstruction.
+  In OpenGame, verify the embedded lobby on the public page. Test profile creation,
+  recovery and team chat by click and Enter without popups or form navigation on
+  a separate database. Check both WebTransport and WebSocket.
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   Check the Frostpass contact strips, single casualty event, preserved deadlines,
   audio priority and movement at a window and a tower, including support loss

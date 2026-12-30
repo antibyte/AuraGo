@@ -7,6 +7,16 @@ const errors = { taken: 'nameTaken', name: 'nameRules', version: 'updateClient',
     latency: 'excessivePing', replaced: 'replaced', key: 'profileError', storage: 'saveFailed', busy: 'serverBusy' };
 export const reason = code => errors[code] || 'offline';
 
+// Embedded games may block form navigation before a submit event can fire.
+// The default button also receives clicks from Enter. Keep browser validation.
+function localAction(form, submit, action) {
+    submit.type = 'submit';
+    form.onsubmit = submit.onclick = event => {
+        event.preventDefault();
+        if (!submit.disabled && form.reportValidity()) return action();
+    };
+}
+
 export function notice(root, tr, message, dismiss) {
     const panel = el('section', 'dialog');
     panel.classList.add('vt-dossier');
@@ -79,13 +89,10 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
         const code = recover && field('recovery', 40);
         if (code) code.type = 'password';
         const submit = el('button', 'launch', tr(recover ? 'recover' : 'createProfile'));
-        submit.type = 'submit';
         form.append(el('small', 'netHint', tr('nameRules')), submit);
         if (!name) form.append(button(tr(recover ? 'createProfile' : 'recover'), () => edit(!recover), 'recover'));
         else back.onclick = enter;
-        form.onsubmit = async e => {
-            e.preventDefault();
-            if (submit.disabled) return;
+        localAction(form, submit, async () => {
             back.disabled = true;
             for (const n of form.elements) n.disabled = true;
             status.textContent = tr('loading');
@@ -107,7 +114,7 @@ export async function roster(root, tr, server, preset, launch, dismiss, error) {
                 show(e.message);
                 for (const n of form.elements) n.disabled = false;
             } finally { back.disabled = false; }
-        };
+        });
         body.replaceChildren(form);
         (code && name ? code : user).focus();
     }
@@ -155,11 +162,10 @@ export function teamFeed(parent, tr) {
             const accept = el('button', 'launch', '↵');
             accept.setAttribute('aria-label', tr('sendChat'));
             form.append(input, accept, leave);
-            form.onsubmit = e => {
-                e.preventDefault();
+            localAction(form, accept, () => {
                 if (input.value.trim()) send('chat', { text: input.value.trim() });
                 close();
-            };
+            });
             layer.className = 'vt-layer vt-chat';
             layer.replaceChildren(form);
             input.focus();
