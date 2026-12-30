@@ -9,6 +9,8 @@ recovery and the `--update-maintenance` CLI used by `update.sh`.
 
 Keep the current executable and resource set plus two verified rollback versions.
 The updater owns transaction manifests; this package verifies them before collection.
+Manual QA deployments have their own installation-wide limit of two distinct
+rollback revisions across all `.aurago-update/qa-YYYYMMDD/rollback-*` directories.
 
 ## Local Contracts
 
@@ -40,6 +42,14 @@ The updater owns transaction manifests; this package verifies them before collec
 - Preview is the default. Applying cleanup requires locks, verified resources,
   resolved transactions and running-version readiness. Keep unknown, damaged or
   unreadable artifacts rather than guessing their provenance.
+- Keep canonical Disk Service binaries with the matching Go command path.
+  They carry no web pin. Continue to reject unidentified executables.
+- Publish QA snapshots under the update lock with `base`, `candidate`, `pin`,
+  `aurago_linux`, `pre-update.bundle` and optional `source-bundles/*.bundle`.
+  After successful QA activation run `--update-maintenance --root "$PWD" --qa-only --apply --summary`.
+  Keep the two newest distinct base revisions by pin mtime. Require reachable
+  Git history and valid pins before retirement. Protect shared resources,
+  archived QA binaries and the regular update ledger. See `documentation/update-retention.md`.
 - The readiness subprocess checks the running server's pinned, verified resource
   set without rehashing local assets. Keep full local verification in cleanup and
   explicit `--check-assets`; disk reads must not consume the readiness deadline.
@@ -158,6 +168,8 @@ Run `go test ./internal/updater ./internal/upkeep ./internal/releaseverify` and
 `go test ./internal/audit -run 'Update|ReleaseSignature|ReleaseBootstrap|ReleaseVerifier'`
 after relevant changes. Run `bash -n` on each of `update.sh`, `install.sh`, and
 `repair-update.sh`.
+Use `TestQARetention*` and `TestCleanupClassifiesOnlyCanonicalDiskServiceBinary`
+for QA retention and sidecar classification changes.
 `TestUpdaterGitPreflightBeforeShutdown` covers real Git conflicts and a mocked
 shutdown boundary, including the fallback used by older Git.
 Run the updater's shell quotation and launch tests on Linux with Bash; Windows

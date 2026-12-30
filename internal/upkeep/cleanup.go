@@ -2,10 +2,12 @@ package upkeep
 
 import (
 	"context"
+	"debug/buildinfo"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -48,6 +50,7 @@ type Options struct {
 	Root        string
 	Apply       bool
 	AdoptLegacy bool
+	QAOnly      bool
 	LegacyDir   string
 	// Dependencies are injectable for fixture tests; the CLI always uses real probes.
 	ReadPin func(string) (string, error)
@@ -59,6 +62,16 @@ type backup struct {
 	Transaction
 	path   string
 	legacy bool
+}
+
+var diskServiceBinaryName = regexp.MustCompile(`^aurago-disk-service_(?:linux_(?:amd64|arm64)(?:\.[a-f0-9]{64})?|windows_(?:amd64|arm64)\.exe)$`)
+
+func isDiskServiceBinary(name string) bool {
+	if !diskServiceBinaryName.MatchString(filepath.Base(name)) || regularPath(name) != nil {
+		return false
+	}
+	info, err := buildinfo.ReadFile(name)
+	return err == nil && info.Path == "aurago/cmd/aurago-disk-service"
 }
 
 func installation(root string) (string, error) {
@@ -184,6 +197,9 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		return r, err
 	}
 	o.Root = root
+	if o.QAOnly && o.AdoptLegacy {
+		return r, fmt.Errorf("QA cleanup cannot adopt legacy backups")
+	}
 	rootHandle, err := os.OpenRoot(root)
 	if err != nil {
 		return r, err
@@ -205,7 +221,7 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		return r, err
 	}
 	defer unlock()
-	if o.Apply {
+	if o.Apply && !o.QAOnly {
 		defer func() {
 			if e := saveResult(root, err == nil); e != nil {
 				err = fmt.Errorf("persist cleanup result: %w", e)
@@ -279,6 +295,11 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 	var adopt []backup
 	for _, b := range backups {
 		b := b
+		if o.QAOnly {
+			protected[b.PreviousAsset] = "regular update backup"
+			protected[b.NewAsset] = "regular update version"
+			continue
+		}
 		if b.Status == "confirmed" && b.PreviousVersion != currentVersion && !versions[b.PreviousVersion] && len(versions) < 2 {
 			if e := verifyBackup(o, b); e != nil {
 				r.keep(b.path, "rollback validation failed")
@@ -307,8 +328,11 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		}
 	}
 	// Explicitly archived binaries and release outputs retain their resource pins.
-	for _, dir := range []string{"bin", "deploy"} {
-		base := filepath.Join(root, dir)
+	verified, err := filepath.Glob(filepath.Join(root, StateDir, "qa-????????", "verified-*", "bin"))
+	if err != nil {
+		return r, err
+	}
+	for _, base := range append(verified, filepath.Join(root, "bin"), filepath.Join(root, "deploy")) {
 		if e := noLinks(base); e != nil {
 			return r, e
 		}
@@ -318,11 +342,15 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		}
 		for _, entry := range entries {
 			n := entry.Name()
-			if entry.IsDir() || !strings.HasPrefix(n, "aurago") || strings.HasPrefix(n, "aurago-remote") || strings.HasPrefix(n, "aurago-web-assets-") || strings.HasSuffix(n, ".lock") {
+			if entry.IsDir() || (!strings.HasPrefix(n, "aurago") && !qaBinary.MatchString(n)) || strings.HasPrefix(n, "aurago-remote") || strings.HasPrefix(n, "aurago-web-assets-") || strings.HasSuffix(n, ".lock") {
 				continue
 			}
 			p := filepath.Join(base, n)
 			if p == bin {
+				continue
+			}
+			if isDiskServiceBinary(p) {
+				r.keep(p, "disk service binary does not pin web assets")
 				continue
 			}
 			id, e := o.ReadPin(p)
@@ -362,6 +390,10 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 			protected[pin.ID] = "explicit release metadata"
 		}
 	}
+	qaAssets, err := planQA(ctx, o, &r, protected)
+	if err != nil {
+		return r, err
+	}
 	entries, err := os.ReadDir(assetRoot)
 	if err != nil {
 		return r, err
@@ -370,6 +402,9 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 	for _, entry := range entries {
 		n := entry.Name()
 		p := filepath.Join(assetRoot, n)
+		if o.QAOnly && !qaAssets[n] {
+			continue
+		}
 		if n == ".install.lock" {
 			continue
 		}
@@ -386,7 +421,7 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 			r.keep(p, reason)
 			continue
 		}
-		if !managedAssets[n] {
+		if !managedAssets[n] && !qaAssets[n] {
 			info, e := entry.Info()
 			if e != nil {
 				return r, e
@@ -422,6 +457,19 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 			r.candidate(p, "obsolete adopted update archive", func() error { return archiveIdentity(p, id) })
 		}
 	}
+	if !o.QAOnly {
+		if err := planUpdaterState(o, &r); err != nil {
+			return r, err
+		}
+	}
+	if !o.Apply {
+		return r, nil
+	}
+	return applyCleanup(ctx, o, r, rootHandle, bin, assetRoot, adopt)
+}
+
+func planUpdaterState(o Options, r *Report) error {
+	root := o.Root
 	cache := filepath.Join(root, StateDir, "go-cache")
 	if size, e := treeBytes(cache); e == nil {
 		if size > CacheLimit {
@@ -430,11 +478,11 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 			r.keep(cache, "dedicated Go cache below limit")
 		}
 	} else if !os.IsNotExist(e) {
-		return r, e
+		return e
 	}
 	workDirs, err := filepath.Glob(filepath.Join(root, StateDir, "work.*"))
 	if err != nil {
-		return r, err
+		return err
 	}
 	for _, p := range workDirs {
 		if !workPattern.MatchString(filepath.Base(p)) {
@@ -445,7 +493,7 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 	}
 	transactionDirs, e := os.ReadDir(filepath.Join(root, StateDir, "transactions"))
 	if e != nil && !os.IsNotExist(e) {
-		return r, e
+		return e
 	}
 	for _, entry := range transactionDirs {
 		if transactionPattern.MatchString(retiredOriginal(root, entry.Name())) {
@@ -456,12 +504,12 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		retired, _ := filepath.Glob(filepath.Join(o.LegacyDir, ".aurago-backup-*.aurago-retired-"+webassets.Digest([]byte(root))[:16]))
 		rootInfo, e := os.Stat(root)
 		if e != nil {
-			return r, e
+			return e
 		}
 		for _, p := range retired {
 			info, e := os.Lstat(p)
 			if e != nil {
-				return r, e
+				return e
 			}
 			if sameOwner(rootInfo, info) {
 				r.candidate(p, "retry interrupted legacy backup deletion", nil)
@@ -470,9 +518,12 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 			}
 		}
 	}
-	if !o.Apply {
-		return r, nil
-	}
+	return nil
+}
+
+func applyCleanup(ctx context.Context, o Options, r Report, rootHandle *os.Root, bin, assetRoot string, adopt []backup) (Report, error) {
+	root := o.Root
+	var err error
 	if o.Health == nil {
 		return r, fmt.Errorf("running version verification required")
 	}
@@ -495,7 +546,7 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 	// provenance until all dependent assets have been collected successfully.
 	sort.SliceStable(r.Entries, func(i, j int) bool {
 		priority := func(e *Entry) int {
-			if strings.HasSuffix(e.Path, ".tar.gz") {
+			if qaRollback.MatchString(filepath.Base(e.Path)) || strings.HasSuffix(e.Path, ".tar.gz") {
 				return 0
 			}
 			if within(assetRoot, e.Path) {
@@ -532,7 +583,7 @@ func Cleanup(ctx context.Context, o Options) (r Report, err error) {
 		// into unknown backups or prevent the next safe retry.
 		base := filepath.Base(entry.Path)
 		parent := filepath.Dir(entry.Path)
-		retire := entry.info.IsDir() && ((parent == assetRoot && hashPattern.MatchString(base)) || (parent == filepath.Join(root, StateDir, "transactions") && transactionPattern.MatchString(base)) || (parent == o.LegacyDir && strings.HasPrefix(base, "aurago-backup-")))
+		retire := entry.info.IsDir() && ((parent == assetRoot && hashPattern.MatchString(base)) || (parent == filepath.Join(root, StateDir, "transactions") && transactionPattern.MatchString(base)) || (parent == o.LegacyDir && strings.HasPrefix(base, "aurago-backup-")) || qaRollback.MatchString(base))
 		if retire {
 			newPath := filepath.Join(parent, retiredName(root, base))
 			if _, e := os.Lstat(newPath); !os.IsNotExist(e) {

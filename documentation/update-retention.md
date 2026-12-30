@@ -5,6 +5,37 @@ two distinct previous versions. A rollback version consists of its executable,
 verified resource set and completed update backup. Shared resource sets are
 stored once. Explicitly archived executables and release outputs can retain
 additional resource sets; the maintenance preview explains these exceptions.
+The collector keeps Disk Service executables separately. It checks both the
+release filename and the Go command path before excluding them from web pin
+discovery. This does not install, enable or restart a host service.
+
+## Manual QA deployments
+
+The two most recent distinct QA base commits are retained across **all** dated
+QA directories, independently of the two regular rollback versions. A snapshot
+is a private `.aurago-update/qa-YYYYMMDD/rollback-<label>/` directory containing
+`aurago_linux`, `base` and `candidate` (full Git commit IDs), `pre-update.bundle`,
+optional `source-bundles/*.bundle` and `pin` (the archived binary's web set ID).
+Write the pin last under the update lock. Its modification time orders snapshots
+even when additional source bundles arrive later.
+
+After confirming the new QA deployment, run the following from the installation
+root. The first command previews the changes. The second applies them.
+
+```sh
+./bin/aurago_linux --update-maintenance --root "$PWD" --qa-only
+./bin/aurago_linux --update-maintenance --root "$PWD" --qa-only --apply --summary
+```
+
+Regular update maintenance includes the same QA limit. For manual deployments
+outside the updater, the second command can also run from a service-user timer.
+QA-only runs leave regular transactions, staging areas, caches and the update
+status ledger alone. They can remove only superseded QA snapshots and their
+exclusive web sets. Shared pins, release outputs and archived QA executables
+remain protected. The collector reads binary metadata without running backups.
+It requires the recorded commits and bundle heads to be reachable from the
+checkout's HEAD before discarding history. If a snapshot is incomplete or a
+pin cannot be verified, inspect the preview and finish or repair the snapshot.
 
 ## Lifecycle and storage
 
@@ -121,6 +152,7 @@ arguments are accepted.
 |---|---|
 | `--root <dir>` | Installation directory (required) |
 | `--apply` | Apply the cleanup; without it the command only previews |
+| `--qa-only` | Limit collection to old manual QA rollbacks and their exclusive web sets |
 | `--adopt-legacy` | Include provably installation-owned legacy update artifacts |
 | `--summary` | Print a compact cleanup summary instead of the JSON inventory |
 | `--database-paths` | Print the NUL-delimited configured SQLite paths without opening the databases |

@@ -73,6 +73,7 @@ func RunCLI(args []string, out, stderr io.Writer) int {
 	root := f.String("root", "", "installation directory (required)")
 	apply := f.Bool("apply", false, "apply the cleanup; default only previews")
 	legacy := f.Bool("adopt-legacy", false, "include provably installation-owned legacy update artifacts")
+	qaOnly := f.Bool("qa-only", false, "limit cleanup to superseded QA rollbacks and their exclusive web resources")
 	summary := f.Bool("summary", false, "print a compact cleanup summary instead of the JSON inventory")
 	databasePaths := f.Bool("database-paths", false, "print NUL-delimited configured SQLite paths without opening databases")
 	checkPending := f.Bool("check-pending", false, "validate transaction state before an update")
@@ -94,6 +95,10 @@ func RunCLI(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	*root = filepath.Clean(absolute)
+	if *qaOnly && (*legacy || *databasePaths || *checkPending || *resolve != "") {
+		fmt.Fprintln(stderr, "--qa-only cannot be combined with other maintenance modes")
+		return 2
+	}
 	if *databasePaths {
 		cfg, err := config.Load(filepath.Join(*root, "config.yaml"))
 		if err != nil {
@@ -159,7 +164,7 @@ func RunCLI(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "--outcome requires --resolve")
 		return 2
 	}
-	r, err := Cleanup(ctx, Options{Root: *root, Apply: *apply, AdoptLegacy: *legacy, Health: func(ctx context.Context, bin string) error { return health(ctx, *root, bin) }})
+	r, err := Cleanup(ctx, Options{Root: *root, Apply: *apply, AdoptLegacy: *legacy, QAOnly: *qaOnly, Health: func(ctx context.Context, bin string) error { return health(ctx, *root, bin) }})
 	if err != nil {
 		r.Error = err.Error()
 	}
