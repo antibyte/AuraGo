@@ -348,7 +348,11 @@
             button.dataset.transmitting = activity.transmitting ? 'true' : 'false';
             button.dataset.state = activity.state;
             button.setAttribute('aria-pressed', activity.session ? 'true' : 'false');
-            button.setAttribute('aria-description', stateText(activity.state));
+            if (activity.state !== 'idle' && Object.hasOwn(stateLabels, activity.state)) {
+                button.setAttribute('aria-description', stateText(activity.state));
+            } else {
+                button.removeAttribute('aria-description');
+            }
         });
     }
 

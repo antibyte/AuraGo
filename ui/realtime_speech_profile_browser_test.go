@@ -20,7 +20,10 @@ func TestRealtimeSpeechProfileSelectionBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<!doctype html><html><body><div id="panel"></div><script>
+		fmt.Fprint(w, `<!doctype html><html><body>
+<button data-realtime-speech-launcher>Live speech</button>
+<button data-realtime-speech-launcher>Chat speech</button>
+<div id="panel"></div><script>
 const params=new URLSearchParams(location.search);
 if(params.has('blocked'))Object.defineProperty(window,'localStorage',{get(){throw Error('Storage blocked');}});
 window.runtime=window.AuraRealtimeSpeech=Object.assign(new EventTarget(),{
@@ -61,21 +64,37 @@ remount();
 	page.MustNavigate(srv.URL + "/fixture?surface=desktop").MustWaitLoad()
 	page.MustEval(`()=>{
         if(selected()!=='local')throw Error('Desktop did not reuse the last profile');
+        function checkLaunchers(description, pressed=false) {
+            const buttons=document.querySelectorAll('[data-realtime-speech-launcher]');
+            if(buttons.length!==2)throw Error('Missing speech launcher');
+            for(const button of buttons) {
+                if(button.getAttribute('aria-description')!==description || button.getAttribute('aria-pressed')!==String(pressed))
+                    throw Error('Incorrect speech launcher status: '+button.outerHTML);
+            }
+        }
+        checkLaunchers(null);
         const start=root.querySelector('[data-realtime-start]');
         const state=root.querySelector('[data-realtime-state]');
         if(!start.disabled||state.textContent!=='Checking Speech Lab profile…')throw Error('Desktop readiness mismatch: disabled='+start.disabled+', state='+state.textContent+', selected='+selected()+', readiness='+speechLabReadiness.state);
         speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
         if(!start.disabled||!state.textContent.includes('Speech Lab is not ready'))throw Error('Unavailable Speech Lab profile looks ready or can start');
+        checkLaunchers(null);
         start.dispatchEvent(new MouseEvent('click',{bubbles:true}));
         if(runtime.sessionId)throw Error('Programmatic click started an unavailable Speech Lab profile');
         speechLabReadiness.state='ready';AuraRealtimeSpeechUI.refresh();
         if(start.disabled||!state.textContent.includes('Speech Lab profile is ready'))throw Error('Ready Speech Lab profile remained blocked or unclear');
         start.click();
         if(!runtime.sessionId)throw Error('Ready Speech Lab profile did not start');
+        checkLaunchers('Listening',true);
         speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
         if(start.disabled)throw Error('Speech Lab readiness loss hid the active session stop control');
         start.click();
         if(runtime.sessionId)throw Error('Stop control failed after Speech Lab readiness changed');
+        checkLaunchers(null);
+        for(const [phase,label] of [['connecting','Connecting'],['error','Error'],['closed',null],['idle',null]]) {
+            runtime.state=phase;AuraRealtimeSpeechUI.refresh();
+            checkLaunchers(label);
+        }
         runtime.config.profiles.find(p=>p.id==='local').enabled=false;AuraRealtimeSpeechUI.refresh();
         if(selected()!=='primary')throw Error('Disabled profile remained selected');
         runtime.config.default_profile='deleted';runtime.config.profiles=runtime.config.profiles.filter(p=>p.id!=='local');AuraRealtimeSpeechUI.refresh();
