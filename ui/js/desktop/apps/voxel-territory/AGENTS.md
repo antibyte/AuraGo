@@ -75,8 +75,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at player and bot rates without jumping.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
-  vaults and local lighting. Restore street lights on exit and hold the flames
-  still in reduced motion. The map and free camera share the passage plan.
+  vaults and local lighting. Keep street and tunnel lamps independent while
+  crossing a landing. Hold flames still in reduced motion. The map and free
+  camera share the passage plan.
   Keep the sacrificial lining and solid backing in `passages.js` aligned with
   the stepped recesses in `erosion.js`. Only the owning solid can cut a buried
   wall footing. Retain the walking plane, roof and separation from the street.
@@ -391,6 +392,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at half the grid resolution per axis. Apply new openings to that volume on
   the same snapshot as the mesh cuts. `postprocess.js` owns WebGL 2 HDR targets,
   cone tracing, depth effects and compositing.
+  `fixture-grid.js` lists the fixed lamps reaching each 8 m cell for classic
+  WebGPU and WebGL 2. Choose lights at the surface, never by distance to
+  the camera. Keep the two layers and palette offsets identical in GLSL and
+  WGSL. Upload again only on scene rebuild or fixture loss.
   `lamp-damage.js` links breakable electric lights to their rendered glass.
   Use the finite shot segment or an exposed blast within 3 m. Remove
   point light, emissive geometry and indirect glow together. Persist broken
@@ -960,7 +965,8 @@ Inspect `graphics.rtTier`, `rayProfile`, `rayWeights` and `bounce`.
   boxes outside that grid, up to 4096 moving parts, of which the last 256 are kept
   for what the player holds.
 - `ray-lamps.js` gathers up to 128 lamps for `ray-scene.js` and uploads them with
-  the light tiles, which say which lamps reach a place.
+  the light tiles, which say which lamps reach a place. Include all authored fixtures as
+  candidates independently of the eye. Reserve the reach fade for fittings.
 - `gpu-trace.js` owns the layout constants, the WGSL traversal (`nearest`,
   `blocked`, `blockedAll`, `nearestHand`), lamp sampling (`sampleLamp`,
   `rayLampMask`), the radiance cache and the blue-noise texture.
@@ -1405,6 +1411,10 @@ search, before and after cuts.
   resumption, health pickup, deployment and both render paths in the feedback suite.
   Compare local routing with a full rebuild after overlapping blasts.
   Check opposite WebGPU views of tinted panes, including a cut in a batch.
+  Walk past the Hafenfeuer port office with Automatic and Ultra on both APIs.
+  Check the wall stays lit when the lamp drops out of the four nearest to the eye,
+  then shoot the bulb and switch quality. It must stay dark. The WebGPU browser
+  test samples a wall at both distances and again after the lamp is removed.
   The rule checks cover hit zones, shared supplies, revival, both respawn delays,
   spawn protection expiry and cancellation on attack,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring

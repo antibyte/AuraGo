@@ -37,9 +37,9 @@ export function masonry(ultra = false, index = 0, atlas) {
     if (ultra) m.defines = { VT_ULTRA: 1 };
     if (sites[index].depot) (m.defines ??= {}).VT_PASS = 1;
     m.addEventListener('dispose', () => surface.dispose());
-    m.onBeforeCompile = (shader) => {
+    m.onBeforeCompile = (shader, renderer) => {
         surfaceCoordinates(shader);
-        applyFinish(shader);
+        applyFinish(shader, renderer);
         shader.uniforms.vtGround = { value: surface };
         shader.fragmentShader =
             'uniform sampler2D vtGround;\n' +

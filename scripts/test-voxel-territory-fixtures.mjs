@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { MeshBasicMaterial, MeshLambertMaterial, PointLight, Scene } from 'three';
+import { MeshBasicMaterial, MeshLambertMaterial, Scene } from 'three';
+import { fixtureGrid } from '../ui/js/desktop/apps/voxel-territory/fixture-grid.js';
 import { bulbs, takeRotation } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { postReceiver } from '../ui/js/desktop/apps/voxel-territory/post-radio.js';
 import { bulb, fixtureDamage, windowEmission } from '../ui/js/desktop/apps/voxel-territory/lamp-damage.js';
@@ -200,13 +201,44 @@ function fixtures() {
     texture.dispose();
 }
 
+// Compare every uploaded street/vault interval against the real lamp positions,
+// including light crossing the far edge of a cell and cells with no fixtures.
+function checkLightGrid(w, draw) {
+    const grid = w.fixtureGrid;
+    draw?.({ x: -40, y: 3, z: 32 }, 0, true);
+    grid.update(w, true, 0);
+    const { version, image: { data } } = grid.texture;
+    draw?.({ x: 16, y: -3, z: -6 }, 2, false);
+    grid.update(w, true, 2);
+    assert.equal(grid.texture.version, version, 'camera motion rebuilt the fixture grid');
+    const tunnel = (w.tunnelLamps ?? []).map(({ x, y, z }) => [x, y, z]);
+    for (let tile = 0; tile < 192; tile++) {
+        const x = tile % 16 * 8 - 64, z = Math.floor(tile / 16) * 8 - 48;
+        const start = (tile + 2) * 4;
+        let row = data[start];
+        for (const [layer, lights] of [w.lights, tunnel].entries()) {
+            for (const source of lights) {
+                const dx = Math.max(x - source[0], source[0] - x - 8, 0);
+                const dz = Math.max(z - source[2], source[2] - z - 8, 0);
+                if (dx * dx + dz * dz > 100.01) continue;
+                assert.deepEqual([...data.subarray(row * 4, row * 4 + 3)], source.map(Math.fround));
+                assert.ok(Math.abs(data[row * 4 + 3]) > 0);
+                row++;
+            }
+            assert.equal(row, data[start + layer + 1], 'stale or absent lamp on ' + sites[w.index].name);
+        }
+    }
+}
+
 function authoredLights() {
     for (const [index] of sites.entries()) {
         const w = makeWorld(index), scene = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
         w.carving = excavation(w, Batch, scene, mat);
         w.lights = town(w, scene, mat, light);
         highGround(w, scene, mat, light, w.lights);
-        if (w.tunnel) undergroundView(w, scene, mat, light, Array.from({ length: 4 }, () => new PointLight()), Batch);
+        w.fixtureGrid = fixtureGrid();
+        const tunnel = w.tunnel && undergroundView(w, scene, mat, light, Batch);
+        checkLightGrid(w, tunnel || null);
         const entries = [...w.carving.bulbs], cues = [];
         assert.ok(entries.length > 10, 'missing lamps on ' + sites[index].name);
         assert.ok(!entries.some(e => e.box[6] === 0xff8a30 && e.box[1] > 22), 'chimney heat is not glass');
@@ -217,6 +249,7 @@ function authoredLights() {
         });
         update(shots, false, cues);
         assert.equal(cues.length, entries.length);
+        checkLightGrid(w, tunnel || null);
         for (const entry of entries) {
             const src = entry.box.bulb.source;
             if (src) assert.ok(Array.isArray(src) ? !w.lights.includes(src) : src.broken);
@@ -251,6 +284,7 @@ function authoredLights() {
             fixtureDamage(rebuilt, history, null);
             assert.equal(rebuilt.carving.radios.size, radios.size, 'quality switch restored broken receivers');
         }
+        w.fixtureGrid.texture.dispose();
         scene.traverse(n => n.geometry?.dispose());
         mat.dispose();
         light.dispose();

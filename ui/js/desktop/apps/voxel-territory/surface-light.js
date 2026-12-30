@@ -1,4 +1,5 @@
 import { BoxGeometry, BufferAttribute } from 'three';
+import { applyFixtures } from './fixture-grid.js';
 import { Finish, finishHighlights, finishLookup } from './surface-materials.js';
 
 export function bloodGeometry() {
@@ -120,7 +121,8 @@ const reflection = /* glsl */ `
     }
 `;
 
-export function applyFinish(shader) {
+export function applyFinish(shader, renderer) {
+    applyFixtures(shader, renderer);
     shader.vertexShader = finishVertex + shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
         vtInitFinish();`);

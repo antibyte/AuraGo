@@ -19,12 +19,7 @@ fn radianceAt(uv:vec2f) -> vec3f {
 }
 
 fn localLight(p: vec3f) -> vec3f {
-    var flux=vec3f(0.);
-    for(var i=0u;i<u32(f.counts.x);i++){
-        let lamp=f.lights[i];
-        flux+=lamp.rgb.rgb*attenuation(lamp.p.xyz-p,lamp.p.w);
-    }
-    return min(flux,vec3f(5.));
+    return min(incidentFlux(p),vec3f(5.));
 }
 
 // Exact cell-boundary traversal, in X/Z/Y texel order. Bias the entry
