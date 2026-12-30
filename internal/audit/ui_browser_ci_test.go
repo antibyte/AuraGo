@@ -81,7 +81,11 @@ func TestUIBrowserCIShardsCoverEveryTest(t *testing.T) {
 	expected := map[string]string{
 		"TestEasyDragLabBrowser":                     "EasyDrag lab",
 		"TestEasyDragLabPseudoBrowser":               "EasyDrag lab",
-		"TestMailReceiptsConfigBrowser":              "General A-M",
+		"TestMailReceiptsConfigBrowser":              "General G-M",
+		"TestCodeStudioAuraQuestionSendsBrowser":     "Code Studio A-F",
+		"TestCodeStudioSelectionBarPlacesBrowser":    "Code Studio remaining",
+		"TestConfigEveryControlLabeledBrowser":       "General A-C",
+		"TestDecisionsModelAvailabilityBrowser":      "General D-F",
 		"TestYepAPIReadOnlyProbeBrowser":             "General remaining",
 		"TestAuraDriftSurveyBrowser":                 "Aura Drift other flows",
 		"TestDesktopAuraDriftGTAOShadowReuseBrowser": "Aura Drift quality and controls",
