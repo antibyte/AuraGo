@@ -212,8 +212,8 @@ function climbingHands(arms, a) {
 }
 
 // Grain follows the articulated parts even when they rotate.
-function unitGrain(shader) {
-    applyFinish(shader);
+function unitGrain(shader, renderer) {
+    applyFinish(shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>

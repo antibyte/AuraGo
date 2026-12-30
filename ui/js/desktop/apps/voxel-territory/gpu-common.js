@@ -1,3 +1,5 @@
+import { fixtureSlots } from './fixture-grid.js';
+
 // Camera matrices already include reversed WebGPU depth (near 1, far 0).
 // Only the orthographic shadow map uses conventional depth. Texture Y points down.
 export const common = /* wgsl */ `
@@ -14,7 +16,33 @@ struct Frame {
     still: mat4x4f, oldStill: mat4x4f, look: mat4x4f,
     ray: vec4f, lens: vec4f, glow: vec4f, air: vec4f,
     // rt: indirect light, reflections, shafts, histories to restart (bit mask).
-    oldInverse: mat4x4f, oldLook: mat4x4f, rt: vec4f
+    oldInverse: mat4x4f, oldLook: mat4x4f, rt: vec4f,
+    fixtures: array<vec4f, ${fixtureSlots}>
+}
+// Moving lights come first. The remaining lights depend on the shaded point, never on the eye.
+fn lightSpan(p:vec3f) -> vec3u {
+    let tile=clamp(vec2i(floor(p.xz*0.125))+vec2i(8,6),vec2i(0),vec2i(15,11));
+    let cell=f.fixtures[2+tile.x+tile.y*16];
+    let below=p.y<cell.w;
+    let range=vec2u(select(cell.xy,cell.yz,below));
+    return vec3u(range.x,range.y-range.x+u32(f.counts.x),select(0u,1u,below));
+}
+fn sceneLight(span:vec3u,i:u32) -> Light {
+    if(i<u32(f.counts.x)){return f.lights[i];}
+    let source=f.fixtures[span.x+i-u32(f.counts.x)];
+    let hue=f.fixtures[span.z];
+    var power=source.w;
+    if(power<0.){power=-power*(1.+0.105*sin(f.eye.w*9.+source.x)+0.069*cos(f.eye.w*17.+source.z));}
+    return Light(vec4f(source.xyz,hue.w),vec4f(hue.rgb*(power*0.38),0.));
+}
+fn incidentFlux(p:vec3f) -> vec3f {
+    var flux=vec3f(0.);
+    let span=lightSpan(p);
+    for(var i=0u;i<span.y;i++){
+        let lamp=sceneLight(span,i);
+        flux+=lamp.rgb.rgb*attenuation(lamp.p.xyz-p,lamp.p.w);
+    }
+    return flux;
 }
 struct ObjectData { model: mat4x4f, tint: vec4f, params: vec4f, emission: vec4f }
 struct Cloud { center: vec4f, extent: vec4f, params: vec4f }

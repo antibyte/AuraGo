@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import * as T from 'three';
 import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { fixtureGrid } from '../ui/js/desktop/apps/voxel-territory/fixture-grid.js';
 import { createRayScene, layout } from '../ui/js/desktop/apps/voxel-territory/gpu-trace.js';
 import { boxTree, shapeBoxes } from '../ui/js/desktop/apps/voxel-territory/ray-shapes.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -65,7 +66,8 @@ export function buildMap(index) {
     machinery(world, scene, mat, light);
     if (world.tunnel) {
         const before = scene.children.length;
-        undergroundView(world, scene, mat, light, [0, 1, 2, 3].map(() => new T.PointLight()), Batch, null);
+        world.fixtureGrid = fixtureGrid();
+        undergroundView(world, scene, mat, light, Batch, null);
         for (const node of scene.children.slice(before)) if (node.isGroup) node.userData.traced = true;
     }
     world.lights = lights;

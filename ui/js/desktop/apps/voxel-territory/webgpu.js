@@ -1,4 +1,5 @@
 import { Color, Matrix4, Vector3 } from 'three';
+import { fixtureSlots } from './fixture-grid.js';
 import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
@@ -118,10 +119,10 @@ const traceOffset = hudInverseOffset + 16;
 const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2 + 4;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
-    const frame = create(frameFloats * 4, GPUBufferUsage.UNIFORM);
-    let transforms, volumes, group;
+    const frame = create(frameFloats * 4 + fixtureSlots * 16, GPUBufferUsage.UNIFORM);
+    let transforms, volumes, group, fixtureVersion;
     let clouds = new Float32Array(12 * 256);
-    return (settings, items) => {
+    return (settings, items, fixtures) => {
         function grow(buffer, length) {
             if (buffer && buffer.size >= length) return buffer;
             group = null;
@@ -134,6 +135,10 @@ function frameBuffers(device, layout) {
         transforms = grow(transforms, items.data.byteLength);
         volumes = grow(volumes, count * 48);
         device.queue.writeBuffer(frame, 0, settings);
+        if (fixtures.version !== fixtureVersion) {
+            device.queue.writeBuffer(frame, frameFloats * 4, fixtures.image.data);
+            fixtureVersion = fixtures.version;
+        }
         if (items.data.length) device.queue.writeBuffer(transforms, 0, items.data);
         if (count) device.queue.writeBuffer(volumes, 0, clouds, 0, count * 12);
         return group ??= bindings(device, layout, [{ buffer: frame }, { buffer: transforms }, { buffer: volumes }]);
@@ -308,7 +313,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
                 return draw(...arguments);
             }
         }
-        const shared = upload(frame, items);
+        const shared = upload(frame, items, world.fixtureGrid.texture);
         const encoder = device.createCommandEncoder();
         const output = context.getCurrentTexture().createView();
         const screen = filters.begin(options, w, h) ?? output;
