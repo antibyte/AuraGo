@@ -5,6 +5,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestMQTTConfigModuleUsesTypedControlsAndPreservesSecrets(t *testing.T) {
@@ -161,7 +164,11 @@ func TestMQTTConfigTopicsEditSaveReloadBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	browser := newSmokeBrowser(t)
 	page := browser.MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#overview")
-	defer page.MustClose()
+	defer func() {
+		// The typed password leaves an unsaved draft; Chrome's leave prompt would block the close.
+		_, _ = page.Eval(`() => window.removeEventListener('beforeunload', handleConfigBeforeUnload)`)
+		page.MustClose()
+	}()
 	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
 	page.MustEval(`async () => { await selectSection('mqtt', {scrollBehavior:'auto'}); }`)
 	waitForJSBool(t, page, `() => !!document.querySelector('[data-path="mqtt.topics"]')`)
@@ -235,11 +242,11 @@ func TestMQTTConfigTopicsEditSaveReloadBrowser(t *testing.T) {
 		t.Fatalf("saved availability QoS0 = %s", got)
 	}
 	// The broker password joins the save dock (the server writes it to the vault verbatim).
-	page.MustEval(`() => {
-        const input = document.getElementById('mqtt-password');
-        input.value = '  password with spaces  ';
-        input.dispatchEvent(new Event('input', {bubbles:true}));
-    }`)
+	// Real key presses: the page discards secret input that did not follow a trusted gesture.
+	page.MustElement("#mqtt-password").MustFocus()
+	for _, key := range "  password with spaces  " {
+		page.Keyboard.MustType(input.Key(key))
+	}
 	if !page.MustEval(`() => document.getElementById('mqtt-password').dataset.path === 'mqtt.password' && AuraConfigState.get('mqtt.password') === '  password with spaces  ' && hasUnsavedConfigChanges() && !document.querySelector('[onclick*="mqttSavePassword"]')`).Bool() {
 		t.Fatal("mqtt password did not join the save dock")
 	}
@@ -253,8 +260,13 @@ func TestMQTTConfigTopicsEditSaveReloadBrowser(t *testing.T) {
 	if !page.MustEval(`() => !document.getElementById('mqtt-tls-transport-message').hidden`).Bool() {
 		t.Fatal("TLS/plaintext warning did not appear immediately")
 	}
-	page.MustNavigate(page.MustInfo().URL).MustWaitLoad()
-	waitForJSBool(t, page, `() => !!document.querySelector('[data-path="mqtt.topics"]')`)
+	// Navigating to the same #fragment address keeps the old document, so reload and prove it.
+	page.MustEval(`() => {
+        window.removeEventListener('beforeunload', handleConfigBeforeUnload);
+        window.beforeReloadMarker = true;
+    }`)
+	page.MustReload().MustWaitLoad()
+	page.Timeout(30 * time.Second).MustWait(`() => !window.beforeReloadMarker && !!document.querySelector('[data-path="mqtt.topics"]')`)
 	if got := page.MustEval(`() => JSON.stringify(AuraConfigState.get('mqtt.topics', {saved:true}))`).String(); got != `[]` {
 		t.Fatalf("reloaded topics = %s", got)
 	}

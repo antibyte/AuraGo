@@ -30,7 +30,7 @@
         const V = window.GalleryView;
         const M = window.GalleryMenus;
         if (!V || !M) throw new Error('Gallery view modules are not loaded');
-        const { TILE_SIZES, TABS, SORTS, itemTime, itemKind, formatDuration, dirOf, totalSize } = L;
+        const { TILE_SIZES, TABS, SORTS, itemTime, itemKind, formatDuration, formatDateTime, dirOf, totalSize } = L;
 
         const ctx = context || {};
         const t = ctx.t || (key => key);
@@ -580,7 +580,7 @@
                     mediaDownloadURL: downloadURL,
                     readonly,
                     animationsEnabled: animations,
-                    kindLabel,
+                    kindLabel: kind => L.kindLabel(t, kind),
                     formatDateTime,
                     formatDuration
                 },
