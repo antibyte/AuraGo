@@ -995,6 +995,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `TestDesktopDockerManagerResponsiveControlsBrowser`.
 - Keep a visible stack list below the scrollable navigation, toolbar and warnings. In short windows
   compact the navigation and let the whole new-stack form scroll when its middle row would collapse.
+  Keep the active editor line visible on Tab, indentation and resize across the two scrolling layouts.
+  Wrap long values visually in new drafts, preserving logical lines in CodeMirror and the textarea fallback.
+  Check both edges of the line in a maximized window without the host warning (`TestDesktopDockerManagerStackEditorLineBrowser`).
   Keep transient messages clear of the operations bar and expanded output. Keyboard activation
   opens the selected detail tab. A delayed response may transfer focus from the loading header
   only while the user is still there. Escape from CodeMirror returns to the visible editor tab.
@@ -1104,9 +1107,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `TestDockerManagerLocalesAreComplete` and the Node test check this.
 - Verify: `node scripts/test-docker-manager-ui.mjs` (or `npm run test:docker-manager`),
   `go test ./ui -run DockerManager -count=1`, and
-  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopDockerManager -count=1` (four tests: the app, the editor without the CodeMirror bundle,
-  `...LiveBrowser` for the stream, stats, gauges and list updates and `...FollowBrowser` for logs, terminals, project pane and palette; the
-  page has a 30 s budget for the whole run: keep the fake streams short). The fixture routes `/stream`, the follow streams, `/df` and a
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopDockerManager -count=1`.
+  Exercise the fallback editor, the stream, stats, gauges and list updates (`...LiveBrowser`), logs, terminals,
+  project pane and palette (`...FollowBrowser`). Keep the fake streams short. The fixture routes `/stream`, the follow streams, `/df` and a
   gorilla WebSocket terminal in `desktop_docker_manager_live_browser_test.go`; the audit shell replaces `window.WebSocket` with a stub, so
   the live tests take the native one back from a fresh iframe. The CodeMirror bundle is built by `npm run build:codemirror` from
   `scripts/codemirror-entry.js`; phase 2 only added exports (`yaml`, `linter`, `lintGutter`, `setDiagnostics`), so Code Studio,

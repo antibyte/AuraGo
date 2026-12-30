@@ -614,6 +614,62 @@ func TestDesktopDockerManagerDelayedFocusBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopDockerManagerStackEditorLineBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(time.Minute)
+	page.MustSetViewport(1280, 780, 1, false)
+	// A fixed host removes the warning banner and the host picker from the keyboard path.
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks',scope:'local'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>!!document.querySelector('.dm-srow-main[data-stack-key="local/shop"]')`)
+	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="maximize"]`).MustClick()
+	page.MustWait(`()=>!document.querySelector('.dm-banner') && document.querySelector('.dm-app').offsetWidth>1100`)
+	const frame = `async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`
+	checkLine := func(phase string) {
+		t.Helper()
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const ed=document.activeElement, line=ed.querySelector('.cm-activeLine');
+			if(!ed.matches('[data-ns-compose] .cm-content') || !line) return 'editor not focused';
+			const r=line.getBoundingClientRect(), x=r.left+8;
+			if(r.height>0 && [r.top+1,r.bottom-1].every(y=>line.contains(document.elementFromPoint(x,y)))) return '';
+			const form=ed.closest('.dm-ns'), body=ed.closest('.dm-ns-body');
+			return JSON.stringify([innerWidth,innerHeight,r.top,r.bottom,form.clientHeight,form.scrollTop,body.clientHeight,body.scrollTop]);
+		}`).Str(); issue != "" {
+			t.Errorf("%s: clipped editor line: %s", phase, issue)
+		}
+	}
+	for i, size := range [][2]int{{844, 380}, {844, 375}, {844, 390}, {900, 390}, {844, 400}, {844, 490}, {844, 610}, {568, 320}, {320, 410}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		page.MustEval(frame)
+		if i == 0 {
+			page.MustElement("[data-new-stack]").MustClick()
+			page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+		} else {
+			checkLine("resized")
+			page.Keyboard.MustType(input.Escape)
+			page.Timeout(5 * time.Second).MustWait(`()=>document.activeElement.matches('[data-ns-tab="paste"]')`)
+			page.MustElement(`[data-newstack] input[name="name"]`).MustFocus()
+		}
+		page.Keyboard.MustType(input.Tab)
+		page.Timeout(5 * time.Second).MustWait(`()=>document.activeElement.matches('[data-ns-tab="paste"]')`)
+		page.Keyboard.MustType(input.Tab)
+		checkLine("tab")
+		page.Keyboard.MustType(input.Tab)
+		checkLine("indent")
+	}
+	// Soft wrapping must keep a long unbroken scalar on one logical line without horizontal clipping.
+	token := strings.Repeat("x", 96)
+	page.MustInsertText(token)
+	page.MustEval(frame)
+	if !page.MustEval(`token=>{
+		const ed=document.activeElement, port=ed.closest('.cm-scroller'), lines=ed.querySelectorAll('.cm-line');
+		return port && lines.length===1 && lines[0].textContent.endsWith(token) &&
+			lines[0].offsetHeight>parseFloat(getComputedStyle(ed).lineHeight)*2 && port.scrollWidth<=port.clientWidth+1;
+	}`, token).Bool() {
+		t.Error("long YAML value changed or extended beyond the visible editor")
+	}
+}
+
 func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
 	fixture := newDockerManagerFixture()
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
