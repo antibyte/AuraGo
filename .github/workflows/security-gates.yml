@@ -206,9 +206,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: General A-M
-            run: '^Test[A-M]'
-            skip: '^TestConfigRefresh(Populated|RealSections)Browser$|^TestDesktop|^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)|^TestEasyDragLab(Pseudo)?Browser$'
+          - name: Code Studio A-F
+            run: '^TestCodeStudio[A-F]'
+            skip: '^$'
+          - name: Code Studio remaining
+            run: '^TestCodeStudio'
+            skip: '^TestCodeStudio[A-F]'
+          - name: General A-C
+            run: '^Test[A-C]'
+            skip: '^TestAuraDrift|^TestCodeStudio|^TestConfigRefresh(Populated|RealSections)Browser$'
+          - name: General D-F
+            run: '^Test[D-F]'
+            skip: '^TestDesktop|^TestEasyDragLab(Pseudo)?Browser$'
+          - name: General G-M
+            run: '^Test[G-M]'
+            skip: '^$'
           - name: EasyDrag lab
             run: '^TestEasyDragLab(Pseudo)?Browser$'
             skip: '^$'
