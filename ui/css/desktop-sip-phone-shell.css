@@ -142,7 +142,7 @@
     --sip-scrim: rgba(0, 0, 0, 0.36);
 }
 
-.desktop-body[data-theme="voxel_world"] :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
     --sip-text2: color-mix(in srgb, var(--sip-text) 82%, var(--sip-ground));
     --sip-track: color-mix(in srgb, var(--sip-text) 72%, var(--sip-ground));
     --sip-danger-text: #a11d24;

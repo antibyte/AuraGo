@@ -10719,7 +10719,7 @@ dialog.vd-file-dialog-backdrop[open] {
 .desktop-body[data-theme="cyberpunk"] .vd-file-dialog { --vd-fd-r: 0; --vd-fd-r-sm: 0; --vd-fd-r-box: 0; }
 .desktop-body[data-theme="minimal"] .vd-file-dialog { --vd-fd-r: 6px; --vd-fd-r-sm: 5px; --vd-fd-r-box: 8px; }
 .desktop-body[data-theme="orbit"] .vd-file-dialog { --vd-fd-r: 10px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 12px; }
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog { --vd-fd-r: 5px; --vd-fd-r-sm: 4px; --vd-fd-r-box: 6px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog { --vd-fd-r: 9px; --vd-fd-r-sm: 7px; --vd-fd-r-box: 10px; }
 .desktop-body[data-theme="green_slime"] .vd-file-dialog { --vd-fd-r: 12px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 14px; }
 .desktop-body[data-theme="amiga"] .vd-file-dialog { --vd-fd-head: #000; }
 
@@ -12144,11 +12144,11 @@ dialog.vd-file-dialog-backdrop[open] {
     --sip-scrim: rgba(0, 0, 0, 0.36);
 }
 
-.desktop-body[data-theme="voxel_world"] .sip-phone,
-.desktop-body[data-theme="voxel_world"] .vd-sip-incoming,
-.desktop-body[data-theme="voxel_world"] .vd-sip-call-pill,
-.desktop-body[data-theme="voxel_world"] .vd-sip-phone-gadget,
-.desktop-body[data-theme="voxel_world"] .sip-menu {
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) .sip-phone,
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) .vd-sip-incoming,
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) .vd-sip-call-pill,
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) .vd-sip-phone-gadget,
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) .sip-menu {
     --sip-text2: color-mix(in srgb, var(--sip-text) 82%, var(--sip-ground));
     --sip-track: color-mix(in srgb, var(--sip-text) 72%, var(--sip-ground));
     --sip-danger-text: #a11d24;
@@ -14928,7 +14928,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 /* ui/css/desktop-wallpaper-themes.css */
 /* Locally packaged theme artwork also remains selectable independently of the skin. */
 .desktop-body[data-wallpaper="electronic_dreams"] {
-    background: #0e2520 url('/img/wallpapers/themes/electronic_dreams.webp') center / cover no-repeat fixed;
+    background: #0b2360 url('/img/wallpapers/themes/electronic_dreams.webp') center / cover no-repeat fixed;
 }
 .desktop-body[data-wallpaper="windows_xp"] {
     background: #5c9ee9 url('/img/wallpapers/themes/windows_xp.webp') center / cover no-repeat fixed;
@@ -14943,10 +14943,16 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-wallpaper="voxel_world"] {
     background: #b9a594 url('/img/wallpapers/themes/voxel_world.webp') center / cover no-repeat fixed;
 }
-.desktop-body:is([data-wallpaper="electronic_dreams"], [data-wallpaper="windows_xp"], [data-wallpaper="green_slime"]) .vd-icon-label {
+.desktop-body:is([data-wallpaper="windows_xp"], [data-wallpaper="green_slime"]) .vd-icon-label {
     color: #fff;
     background: rgba(16, 25, 19, .66);
     text-shadow: 0 1px 2px #142018;
+}
+/* Electronic Dreams: labels written on the blue paper of the sketchbook. */
+.desktop-body[data-wallpaper="electronic_dreams"] .vd-icon-label {
+    color: #fff6e0;
+    background: rgba(9, 28, 82, .72);
+    text-shadow: 0 1px 2px rgba(2, 10, 40, .8);
 }
 /* Voxel World labels over the bright harbour: white on a dark teal plate, readable at every hour of the scene. */
 .desktop-body[data-wallpaper="voxel_world"] .vd-icon-label {
@@ -14988,6 +14994,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
 }
 @media (max-aspect-ratio: 1/1) {
+    .desktop-body[data-wallpaper="electronic_dreams"] { background-image: url('/img/wallpapers/themes/electronic_dreams-portrait.webp'); }
     .desktop-body[data-wallpaper="dimension"] {
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');
         background-position: center;
@@ -21155,640 +21162,806 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 /* ui/css/desktop-theme-electronic-dreams.css */
-/* Electronic Dreams: a quiet graphite PCB desktop with copper traces and instrument lights. */
+/* desktop-theme-electronic-dreams.css - Electronic Dreams shell skin (theme id "electronic_dreams"): the night sketchbook.
+   The living circuit diagram behind the shell and the pencil marks around the windows are drawn by theme-fx
+   (night-sketchbook-*.js); this file styles the DOM: windows are sheets of pale blue drawing paper with a torn edge, two
+   ruled lines and brass pins, menus are cream notes, the start menu is a spiral sketch pad and the taskbar is a wooden
+   ruler in real centimetres. Paper, ruler and tape come from assets/night-sketchbook/build.py. Every rule is rooted at
+   .desktop-body[data-theme="electronic_dreams"]; ui/desktop_theme_css_contract_test.go enforces the contract.
+   Palette: paper #dfecf7 / #cfe2f1, note #f7eed7, ink #14264f, blue pencil #1c4c9c, coral #b8372a, brass #b98a30,
+   highlighter #ffe07a. */
+
 .desktop-body[data-theme="electronic_dreams"] {
-    color-scheme: dark;
-    --vd-bg: #0a1413;
-    --vd-surface: #14211f;
-    --vd-surface-strong: #1b2c28;
-    --vd-border: #496158;
-    --vd-border-bright: #789184;
-    --vd-text: #edf4ee;
-    --vd-muted: #bdcbbf;
-    --vd-shadow: 0 18px 48px rgba(0, 0, 0, .58);
-    --vd-shadow-window: 0 24px 68px rgba(0, 0, 0, .7), 0 0 0 1px rgba(213, 151, 54, .14);
-    --vd-inner-glow: inset 0 1px 0 rgba(255, 255, 255, .06);
-    --vd-window-radius: 8px;
-    --vd-font-ui: 'Inter', 'Geist', system-ui, sans-serif;
-    --vd-accent: #e6a83a;
-    --vd-accent-r: 230;
-    --vd-accent-g: 168;
-    --vd-accent-b: 58;
-    --vd-accent-glow: rgba(230, 168, 58, .2);
-    --vd-accent-contrast: #20170b;
-    --vd-theme-app-bg: #101c1a;
-    --vd-theme-panel-bg: #192723;
-    --vd-theme-panel-bg-strong: #1e302b;
-    --vd-theme-chrome-bg: #14221f;
-    --vd-theme-overlay-bg: rgba(2, 8, 7, .78);
-    --vd-theme-control-bg: #1a2a25;
-    --vd-theme-control-hover: #263a33;
-    --vd-theme-border: #43594f;
-    --vd-theme-border-strong: #698170;
-    --vd-theme-muted: #bdcbbf;
-    --vd-theme-accent-soft: rgba(230, 168, 58, .17);
-    --vd-theme-accent-border: rgba(230, 168, 58, .55);
-    --vd-theme-radius-panel: 8px;
-    --vd-theme-radius-modal: 10px;
-    --vd-theme-shadow-panel: 0 14px 36px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .05);
-    --vd-theme-shadow-modal: 0 26px 72px rgba(0, 0, 0, .68), inset 0 1px 0 rgba(255, 255, 255, .06);
+    --vd-shell-feedback-ease: cubic-bezier(.2, .8, .25, 1);
+    color-scheme: light;
+    --vd-bg: #d3e4f1;
+    --vd-surface: #dfecf7;
+    --vd-surface-strong: #f4f9fd;
+    --vd-border: #9dbbd9;
+    --vd-border-bright: #f7fbfe;
+    --vd-text: #14264f;
+    --vd-muted: #465a80;
+    --vd-shadow: 0 16px 34px rgba(3, 10, 34, .36), 0 3px 8px rgba(3, 10, 34, .24);
+    --vd-shadow-window: 0 24px 54px rgba(3, 10, 34, .46), 0 5px 14px rgba(3, 10, 34, .28);
+    --vd-inner-glow: inset 0 1px 0 #f7fbfe;
+    --vd-window-radius: 4px;
+    --vd-amber: #7d5202;
+    --vd-font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --vd-accent: #1c4c9c;
+    --vd-accent-r: 28;
+    --vd-accent-g: 76;
+    --vd-accent-b: 156;
+    --vd-accent-glow: rgba(28, 76, 156, .16);
+    --vd-accent-contrast: #ffffff;
+    --vd-theme-app-bg: #dfecf7;
+    --vd-theme-panel-bg: #d3e4f1;
+    --vd-theme-panel-bg-strong: #f4f9fd;
+    --vd-theme-chrome-bg: #cfe2f1;
+    --vd-theme-overlay-bg: rgba(6, 18, 56, .52);
+    --vd-theme-control-bg: #f4f9fd;
+    --vd-theme-control-hover: #ffffff;
+    --vd-theme-border: #9dbbd9;
+    --vd-theme-border-strong: #5f86b6;
+    --vd-theme-muted: #465a80;
+    --vd-theme-accent-soft: rgba(28, 76, 156, .11);
+    --vd-theme-accent-border: rgba(28, 76, 156, .48);
+    --vd-theme-radius-panel: 7px;
+    --vd-theme-radius-modal: 7px;
+    --vd-theme-shadow-panel: 0 10px 26px rgba(3, 10, 34, .26);
+    --vd-theme-shadow-modal: 0 24px 60px rgba(3, 10, 34, .44);
     --vd-theme-blur: none;
     --vd-theme-overlay-blur: none;
-    --vd-chrome-highlight: inset 0 1px 0 rgba(255, 255, 255, .07);
-    --vd-chrome-ring: inset 0 0 0 1px rgba(230, 168, 58, .12);
-    --vd-chrome-hairline: linear-gradient(90deg, transparent, rgba(211, 126, 56, .66), rgba(230, 168, 58, .86), transparent);
-    --ds-color-fg-primary: #edf4ee;
-    --ds-color-fg-secondary: #d2ded4;
-    --ds-color-fg-muted: #bdcbbf;
-    --ds-color-fg-disabled: #85958a;
-    --ds-color-bg-canvas: #0a1413;
-    --ds-color-bg-raised: #14211f;
-    --ds-color-bg-overlay: #1b2c28;
-    --ds-color-bg-modal: #20332d;
-    --ds-color-surface-0: #101c1a;
-    --ds-color-surface-1: #14221f;
-    --ds-color-surface-2: #192723;
-    --ds-color-surface-3: #20332d;
-    --ds-color-border-subtle: #354b42;
-    --ds-color-border-default: #496158;
-    --ds-color-border-strong: #698170;
-    --ds-color-border-focus: #e6a83a;
-    --ds-color-accent-500: #e6a83a;
-    --ds-color-accent-600: #c7832c;
-    --ds-color-accent-glow: rgba(230, 168, 58, .2);
-    --ds-color-control-active: #33463a;
-    --ds-color-inner-highlight: rgba(255, 255, 255, .07);
-    /* Status text: the dark defaults. */
-    --ds-color-success-fg: #4ad29c;
-    --ds-color-warning-fg: #f2b84b;
-    --ds-color-danger-fg: #ff7a72;
-    --ds-color-info-fg: #5aa9ff;
-    --ds-elevation-1: 0 2px 5px rgba(0, 0, 0, .3);
-    --ds-elevation-2: 0 5px 14px rgba(0, 0, 0, .36);
-    --ds-elevation-3: 0 12px 28px rgba(0, 0, 0, .44);
-    --ds-elevation-4: 0 22px 52px rgba(0, 0, 0, .56);
-    --ds-elevation-5: 0 32px 72px rgba(0, 0, 0, .64);
+    --vd-chrome-highlight: inset 0 1px 0 rgba(250, 253, 255, .92);
+    --vd-chrome-ring: inset 0 0 0 1px rgba(95, 134, 182, .28);
+    --vd-chrome-hairline: linear-gradient(90deg, transparent, #5f86b6, transparent);
+    --ds-color-fg-primary: #14264f;
+    --ds-color-fg-secondary: #2c4270;
+    --ds-color-fg-muted: #465a80;
+    --ds-color-fg-disabled: #7f91ad;
+    --ds-color-bg-canvas: #c9ddee;
+    --ds-color-bg-raised: #dfecf7;
+    --ds-color-bg-overlay: #d3e4f1;
+    --ds-color-bg-modal: #f4f9fd;
+    --ds-color-surface-0: #dfecf7;
+    --ds-color-surface-1: #d8e8f4;
+    --ds-color-surface-2: #cfe2f1;
+    --ds-color-surface-3: #f4f9fd;
+    --ds-color-border-subtle: #b9d0e6;
+    --ds-color-border-default: #9dbbd9;
+    --ds-color-border-strong: #5f86b6;
+    --ds-color-border-focus: #1c4c9c;
+    --vd-accessibility-focus: #14336f; /* keyboard ring: the dark ink of the shell's own rings */
+    --ds-color-accent-500: #1c4c9c;
+    --ds-color-accent-600: #14336f;
+    --ds-color-accent-glow: rgba(28, 76, 156, .16);
+    --ds-color-control-active: #c3d9ec;
+    --ds-color-inner-highlight: #f7fbfe;
+    /* Status text: at least 5:1 on the window paper and on the note paper. */
+    --ds-color-success-fg: #1d6330;
+    --ds-color-warning-fg: #805400;
+    --ds-color-danger-fg: #a8281c;
+    --ds-color-info-fg: #1f5cb4;
+    --ds-elevation-1: 0 1px 3px rgba(3, 10, 34, .16);
+    --ds-elevation-2: 0 3px 8px rgba(3, 10, 34, .18);
+    --ds-elevation-3: 0 7px 18px rgba(3, 10, 34, .22);
+    --ds-elevation-4: 0 14px 34px rgba(3, 10, 34, .28);
+    --ds-elevation-5: 0 24px 60px rgba(3, 10, 34, .38);
     --ds-blur-fine: none;
     --ds-blur-coarse: none;
+    --vd-taskbar-height: 64px;
+    --vd-start-button-size: 54px;
+
+    /* Drawing helpers: papers, handwriting, a highlighter stroke, a stroke of blue ink and uneven hand-drawn corners. */
+    --vd-theme-dreams-hand: 'Shadows Into Light Two', 'Segoe Print', 'Bradley Hand', 'Segoe UI', system-ui, sans-serif;
+    --vd-theme-dreams-tracing: url("/img/themes/night-sketchbook/ui/tracing.webp") 0 0 / 256px 256px;
+    --vd-theme-dreams-note: url("/img/themes/night-sketchbook/ui/note.webp") 0 0 / 256px 256px;
+    --vd-theme-dreams-squares: linear-gradient(rgba(60, 112, 180, .13) 1px, transparent 1px) 0 -1px / 14px 14px, linear-gradient(90deg, rgba(60, 112, 180, .13) 1px, transparent 1px) -1px 0 / 14px 14px;
+    --vd-theme-dreams-blueprint: linear-gradient(rgba(190, 216, 250, .13) 1px, transparent 1px) 0 4px / 9px 9px, linear-gradient(90deg, rgba(190, 216, 250, .13) 1px, transparent 1px) 4px 0 / 9px 9px, #17428f;
+    --vd-theme-dreams-highlighter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffdf6e' fill-opacity='.86' d='M1.600 5L60 3 150 4 199 2 198 11 199.400 21 197.600 30 198.600 37 120 38 44 36 1 38 2.400 28 .8 19 2 12z'/%3E%3Cpath fill='%23ffd04a' fill-opacity='.4' d='M5 24L100 22 196 25 195 33 90 35 4 33z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    --vd-theme-dreams-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%231c4c9c' d='M1.200 4L70 2 160 3 199.300 2 198.900 14 199.700 26 199 37 110 38.500 36 37 .8 38 1.200 25 .6 14z'/%3E%3Cpath fill='%23143c86' fill-opacity='.55' d='M2 26L90 24 199 27 198 36 100 38 1 37z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    --vd-theme-dreams-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 5' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23224a92' stroke-width='1.300' vector-effect='non-scaling-stroke' d='M0 2.400C70 1.400 130 3.100 210 2.200S360 1.500 430 2.700 540 2.900 600 2'/%3E%3C/svg%3E") 0 100% / 100% 5px no-repeat;
+    --vd-theme-dreams-seam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 5' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23957340' stroke-opacity='.75' stroke-width='1.200' vector-effect='non-scaling-stroke' d='M0 2.400C70 1.400 130 3.100 210 2.200S360 1.500 430 2.700 540 2.900 600 2'/%3E%3C/svg%3E") 0 100% / 100% 5px no-repeat;
+    --vd-theme-dreams-corner: 9px 12px 8px 11px / 11px 8px 12px 9px;
+    --vd-theme-dreams-round: 52% 48% 50% 51% / 49% 53% 47% 51%;
+    --vd-theme-dreams-glyph-minimize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.200' stroke-linecap='round' d='M3 9.200Q8 7.800 13 8.600'/%3E%3C/svg%3E");
+    --vd-theme-dreams-glyph-maximize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3.300 3.600Q8 2.900 12.900 3.400 12.500 8 12.800 12.800 8 12.400 3.500 12.900 3.700 8 3.200 3.200'/%3E%3C/svg%3E");
+    --vd-theme-dreams-glyph-restore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round' d='M2.600 6.200Q6 5.700 10 6 9.800 9.800 10.100 13.400 6 13.100 2.800 13.500 3 9.500 2.500 6M5.800 3.200Q9 2.500 13.400 2.900 13 6 13.300 10'/%3E%3C/svg%3E");
+    --vd-theme-dreams-glyph-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.200' stroke-linecap='round' d='M3.900 3.600Q8.500 7.800 12.300 12.600M12.500 3.700Q7.600 8 3.700 12.500'/%3E%3C/svg%3E");
 }
 
+/* ---- Text selection, scrollbars: a pencil line in a dotted groove ---- */
+.desktop-body[data-theme="electronic_dreams"] ::selection { background: #1c4c9c; color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-content, .vd-modal, .vd-quick-settings, .vd-notification-center) input:is([type="checkbox"], [type="radio"]) { accent-color: #1c4c9c; }
+
+/* The base sets scrollbar-width and scrollbar-color, which make Chrome ignore the ::-webkit-scrollbar rules below. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-content *),
+.desktop-body[data-theme="electronic_dreams"] .vd-scroll,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-apps,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-list,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-menu,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-submenu-popover { scrollbar-width: auto; scrollbar-color: auto; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-scroll::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-list::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-corner { background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-scroll::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-list::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-track,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail::-webkit-scrollbar-track { border: 5px solid transparent; border-radius: 7px; background: rgba(60, 98, 156, .17); background-clip: padding-box; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-scroll::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-list::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail::-webkit-scrollbar-thumb { min-height: 36px; border: 4px solid transparent; border-radius: 7px; background: #5f86b6; background-clip: padding-box; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-scroll::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-list::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail::-webkit-scrollbar-thumb:hover { background: #1c4c9c; background-clip: padding-box; }
+
+/* ---- Focus: a ring of dark ink with a gap, readable on every paper ---- */
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) :where(button):focus-visible:not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) :where(input):focus-visible:not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) :where(select):focus-visible:not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) :where(textarea):focus-visible:not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) [tabindex]:focus-visible { outline: 2px solid #14336f; outline-offset: 2px; }
+
+/* ---- Taskbar: a wooden ruler, 96 px = 2.54 cm ---- */
 .desktop-body[data-theme="electronic_dreams"] .vd-taskbar {
-    border: 1px solid #4b6155;
-    border-bottom: 0;
-    background: linear-gradient(180deg, #263831 0%, #172621 20%, #101b18 100%);
-    box-shadow: 0 -1px 0 rgba(232, 173, 87, .46), 0 -12px 32px rgba(0, 0, 0, .26);
+    gap: 10px;
+    padding: 17px 14px 4px 86px;
+    border: 0;
+    border-radius: 0;
+    background: url("/img/themes/night-sketchbook/ui/ruler-ticks.webp") 0 0 / auto 15px repeat-x, #f1e4c4 url("/img/themes/night-sketchbook/ui/ruler.webp") 0 0 / 640px 64px repeat-x;
+    box-shadow: 0 -9px 24px rgba(3, 10, 34, .40), 0 -1px 0 #7a5b26;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: none;
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-taskbar::before {
-    background: linear-gradient(90deg, transparent, #b1743d 12%, #e1a34a 50%, #b1743d 88%, transparent);
-    opacity: .8;
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar::before { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-apps { gap: 8px; padding: 0 4px; align-items: center; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-pins { gap: 2px; margin-right: 6px; padding-right: 11px; border-right: 0; background: linear-gradient(90deg, #7a5b26 1px, rgba(255, 251, 238, .9) 1px) 100% 50% / 2px 26px no-repeat; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-pins:not(:has(.vd-taskbar-pin)) { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-windows { gap: 8px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-system { gap: 3px; padding-left: 11px; background: linear-gradient(90deg, #7a5b26 1px, rgba(255, 251, 238, .9) 1px) 0 50% / 2px 26px no-repeat; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-system .vd-space-pager { gap: 5px; margin: 0 6px; }
+
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-leafy-shell,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-widget-btn,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-show-desktop-btn,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-quick-settings-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn {
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    border: 1.5px solid transparent;
+    border-radius: var(--vd-theme-dreams-corner);
+    background: transparent;
+    color: #1b2f63;
+    font-weight: 600;
+    text-shadow: none;
+    box-shadow: none;
+    filter: none;
+    transition: background-color 140ms ease, box-shadow 140ms ease, transform 160ms cubic-bezier(.2, .8, .25, 1);
 }
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-start-button):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-task-button):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-taskbar-pin):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar-system button),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-global-brand):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-menu-button):not(._):not(_) {
-    border: 1px solid #43594e;
-    border-radius: 5px;
-    background: linear-gradient(180deg, rgba(52, 72, 62, .9), rgba(24, 39, 33, .96));
-    color: #eaf1e9;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 1px 2px #0008;
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-leafy-shell:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-widget-btn:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-show-desktop-btn:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-button:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-quick-settings-button:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn:is(:hover, :focus-visible):not(:disabled) { border-color: transparent; background: var(--vd-theme-dreams-highlighter); color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-leafy-shell:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-widget-btn:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-show-desktop-btn:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-quick-settings-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button:active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn:active:not(:disabled) { transform: translateY(1px); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-leafy-shell:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-widget-btn:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-show-desktop-btn:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-quick-settings-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn:disabled { opacity: .55; }
+/* Open windows are paper labels; the active one is a piece of blueprint. */
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button { border-color: #2c4a8a; background: var(--vd-theme-dreams-tracing), #dfecf7; box-shadow: 1px 2px 3px rgba(60, 40, 8, .30); color: #14264f; font-size: 12.5px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button { max-width: 190px; padding: 0 13px 0 8px; gap: 8px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button:nth-child(even) { border-radius: 12px 8px 11px 9px / 8px 12px 9px 11px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button:is(:hover, :focus-visible):not(:disabled):not(.active),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button:is(:hover, :focus-visible):not(:disabled):not(.active) { background: #f7fbfe; transform: translateY(-2px); box-shadow: 1px 4px 6px rgba(60, 40, 8, .32); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin { width: 40px; min-width: 40px; padding: 0; display: inline-grid; place-items: center; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin:hover > * { transform: translateY(-2px) rotate(-4deg) scale(1.07); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-pin > * { transition: transform 200ms cubic-bezier(.2, 1.3, .4, 1); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-leafy-shell,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-taskbar-widget-btn,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-show-desktop-btn,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-quick-settings-button,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button { width: 37px; min-width: 37px; padding: 0; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { background: var(--vd-theme-dreams-highlighter); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-button { min-width: 42px; padding: 0 13px; justify-content: center; gap: 8px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn { min-width: 27px; height: 27px; padding: 0; border: 1.5px solid #5c6f97; border-radius: var(--vd-theme-dreams-round); font: 400 16px/1 var(--vd-theme-dreams-hand); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-icon { min-width: 24px; min-height: 24px; filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button.active,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn.active,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-space-pager-btn[aria-pressed="true"],
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-fullscreen-button[aria-pressed="true"],
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-live-speech-button[data-active="true"] {
+    border-color: #0f2b63;
+    background: var(--vd-theme-dreams-blueprint);
+    color: #ffffff;
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px rgba(247, 238, 215, .62), 1px 2px 3px rgba(60, 40, 8, .34);
+    transform: none;
 }
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-start-button):hover:not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-task-button):hover:not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-taskbar-pin):hover:not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar-system button):hover,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-global-brand):hover:not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-menu-button):hover:not(._):not(_) {
-    border-color: #b4773f;
-    background: linear-gradient(180deg, #3a5144, #20332a);
-    color: #fff2d9;
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar :where(button):focus-visible:not(._),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar [tabindex]:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-clock:focus-visible { outline: 2px solid #14336f; outline-offset: 2px; }
+/* A running app is underlined in pencil; the pencil turns red while its window is active. */
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button.running::after { bottom: -5px; left: 16%; width: 68%; height: 4px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%234d6396' stroke-width='1.500' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M2 2.200Q26 1 50 2.100T98 1.700'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button.running.active::after { left: 8%; width: 84%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23c4402f' stroke-width='2.200' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M2 2.400Q26 .9 50 2.200T98 1.600'/%3E%3C/svg%3E"); }
+
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-clock { padding: 0 9px; border-radius: var(--vd-theme-dreams-corner); background: transparent; box-shadow: none; color: #14264f; font: 400 23px/1 var(--vd-theme-dreams-hand); letter-spacing: .02em; text-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-clock:hover,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock[aria-expanded="true"] { background: var(--vd-theme-dreams-highlighter); color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-notification-icon { font-size: 0; width: 25px; height: 25px; background: url("/img/night-sketchbook/icons/bell.webp") center / contain no-repeat; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-badge { top: -3px; right: -1px; min-width: 18px; height: 18px; padding: 0 4px; border: 1.5px solid #fff6e0; border-radius: var(--vd-theme-dreams-round); background: #b8372a; color: #ffffff; font: 700 10px/15px var(--vd-font-ui); box-sizing: border-box; box-shadow: 0 1px 2px rgba(60, 20, 8, .45); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-dot,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-status-dot { width: 11px; height: 11px; border: 1.5px solid #1b2f63; border-radius: var(--vd-theme-dreams-round); box-sizing: border-box; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-agent-dot { background: #d2553f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-status-dot { margin: 0 5px; background: #b9b19a; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-status-dot[data-state="online"] { background: #5f9a4c; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-status-dot[data-state="reconnecting"] { background: #e0a32c; }
+
+/* The coral marker that runs along the ruler under the pointer. */
+.desktop-body[data-theme="electronic_dreams"] .vd-fx-dreams-marker { position: absolute; z-index: 2; top: 0; left: -7px; width: 14px; height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cpath fill='%23c4402f' stroke='%2314264f' stroke-width='1.200' stroke-linejoin='round' d='M1.500 1.300Q7 .8 12.500 1.400 12.300 5 7.200 10.500 1.900 5.200 1.500 1.300z'/%3E%3Cpath stroke='%23c4402f' stroke-width='1.200' d='M7 10v15'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+
+/* ---- Start button: the moon with a plug on a round coaster ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button {
+    position: absolute;
+    left: 14px;
+    bottom: 5px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    min-width: 60px;
+    height: 60px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: url("/img/night-sketchbook/icons/start.webp") center / contain no-repeat;
+    box-shadow: none;
+    transform: none;
+    filter: drop-shadow(0 2px 3px rgba(40, 26, 6, .45));
+    transition: transform 260ms cubic-bezier(.2, 1.3, .4, 1), filter 160ms ease;
 }
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-task-button, .vd-taskbar-pin)[aria-pressed="true"],
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button.active {
-    border-color: #d79743;
-    box-shadow: inset 0 0 0 1px rgba(230, 168, 58, .18), 0 0 10px rgba(230, 168, 58, .12);
-}
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button .vd-start-glyph,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button .vd-sprite-start,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button .vd-papirus-icon { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button::before { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button:hover { background: url("/img/night-sketchbook/icons/start.webp") center / contain no-repeat; transform: rotate(-7deg) scale(1.05); }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button:active { transform: scale(.96); }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-button[data-active="true"] { background: url("/img/night-sketchbook/icons/start.webp") center / contain no-repeat; box-shadow: none; transform: rotate(9deg); filter: drop-shadow(0 0 7px rgba(255, 214, 104, .95)); }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-start-button:focus-visible { outline: 2px solid #14336f; outline-offset: 1px; box-shadow: 0 0 0 5px #fff6dc; }
+
+/* ---- Windows: a pinned sheet. Edge, shadow and pins are one frame picture that reaches 26 px beyond the sheet. ---- */
 .desktop-body[data-theme="electronic_dreams"] .vd-window {
-    border: 1px solid #64766a;
-    border-radius: 8px;
-    background: #14211f;
-    box-shadow: var(--vd-shadow-window);
-    overflow: hidden;
+    border: 12px solid transparent;
+    border-radius: 0;
+    background: #dfecf7 padding-box;
+    box-shadow: none;
+    overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* A layer of its own: without a GPU, Chrome 159 leaves a hole over the wallpaper canvas when a window shrinks. */
+    will-change: opacity;
+    transition: none;
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-window.active { border-color: #d59a4c; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.no-titlebar) {
-    grid-template-rows: auto minmax(0, 1fr);
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window-titlebar {
-    position: relative;
-    height: 66px;
-    min-height: 66px;
-    padding-bottom: 24px;
-    background:
-        repeating-linear-gradient(0deg, transparent 0 5px, #8cb66a08 5px 6px),
-        linear-gradient(170deg, #345b3e, #152c20 58%, #0c2117);
-    border-bottom: 1px solid #506358;
-    color: #f2f4e8;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window.has-window-menu .vd-window-titlebar {
-    height: 94px;
-    padding-bottom: 24px;
-}
-@media (max-width: 767px), (pointer: coarse) {
-    .desktop-body[data-theme="electronic_dreams"] .vd-window-titlebar { height: 76px; }
-    .desktop-body[data-theme="electronic_dreams"] .vd-window.has-window-menu .vd-window-titlebar {
-        height: 108px;
-        grid-template-rows: 52px 32px;
-    }
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window-titlebar::before {
+.desktop-body[data-theme="electronic_dreams"] .vd-window::after {
     content: "";
     position: absolute;
-    bottom: 2px;
-    left: 8px;
-    right: 8px;
-    height: 20px;
-    pointer-events: none;
-    opacity: .55;
-    background:
-        radial-gradient(circle, #e6a83a 0 1.7px, transparent 2.2px) 0 1px / 5px 5px no-repeat,
-        linear-gradient(90deg, #b1743d, rgba(177, 116, 61, .25)) 4px 3px / 43px 1px no-repeat,
-        linear-gradient(0deg, #b1743d, #b1743d) 47px 3px / 1px 7px no-repeat,
-        linear-gradient(90deg, #b1743d, #d1954e) 47px 10px / 54px 1px no-repeat,
-        radial-gradient(circle, #62c7ae 0 1.5px, transparent 2px) 98px 8px / 5px 5px no-repeat,
-        linear-gradient(0deg, #62c7ae, #62c7ae) 100px 3px / 1px 6px no-repeat,
-        linear-gradient(90deg, rgba(98, 199, 174, .2), #62c7ae) 101px 3px / 46px 1px no-repeat,
-        radial-gradient(circle, #d59a4c 0 1.5px, transparent 2px) calc(100% - 5px) 1px / 5px 5px no-repeat;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window-titlebar::after {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #af7040, #e6a83a 30%, transparent 74%);
-    opacity: .78;
+    z-index: 3;
+    inset: -38px;
+    box-sizing: border-box;
+    border: 60px solid transparent;
+    border-image: url("/img/themes/night-sketchbook/ui/window.webp") 120 / 60px round;
     pointer-events: none;
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-button {
-    border: 1px solid #52665a;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #34473e, #1b2c25);
-    color: #dbe6d9;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window-button:hover { background: #40564a; color: #fff; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="close"]:hover { background: #8a4533; border-color: #d08053; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menubar,
+.desktop-body[data-theme="electronic_dreams"] .vd-window.no-titlebar::after { border-image-source: url("/img/themes/night-sketchbook/ui/window-plain.webp"); }
+/* A menu that opens over the edge of a small window stays above the frame. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window:has(.vd-window-menu.open)::after { z-index: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.maximized) > .vd-window-titlebar,
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.maximized) > .vd-window-content { border-radius: 0; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active)::after { filter: saturate(.62) brightness(.95); }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.maximized { border: 0; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.maximized::after { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.vd-window-file-drop-target { outline: 2.5px dashed #1c4c9c; outline-offset: -16px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.vd-window-file-drop-reject { outline: 2.5px dashed #b8372a; outline-offset: -16px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-titlebar { padding: 0 9px 0 12px; border-bottom: 0; border-radius: 0; background: var(--vd-theme-dreams-line), var(--vd-theme-dreams-squares), var(--vd-theme-dreams-tracing), #cfe2f1; color: #14264f; box-shadow: none; transition: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.has-window-menu .vd-window-titlebar { padding: 0 9px 0 12px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) > .vd-window-titlebar { background: var(--vd-theme-dreams-line), #cbdcea; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-title { color: #14264f; font: 400 20px/1.25 var(--vd-theme-dreams-hand); letter-spacing: .01em; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-subtitle { color: #465a80; font-size: 11.5px; font-weight: 500; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) .vd-window-title { color: #3d5077; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) .vd-window-subtitle { opacity: 1; }
+/* The icon markup carries its size of 16 px inline; the drawings need a little more room. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window-header-icon-wrap,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-header-icon-wrap > *) { min-width: 28px; min-height: 28px; }
+
+/* Window buttons: small discs coloured in with a crayon. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window-actions { gap: 7px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button { box-sizing: border-box; border: 1.6px solid transparent; border-radius: var(--vd-theme-dreams-round); background: transparent; color: #1b2f63; box-shadow: none; transition: background-color 120ms ease, transform 160ms cubic-bezier(.2, 1.3, .4, 1); }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button:hover { border-color: #1b2f63; background: #f4f9fd; color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button:active { background: #c3d9ec; transform: scale(.93); filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button::after { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]) { border-color: #1b2f63; color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="minimize"] { background: #ffd566; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="maximize"] { background: #a9d18e; border-radius: 48% 52% 51% 49% / 52% 48% 51% 49%; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="close"] { background: #f0836c; border-radius: 51% 49% 47% 53% / 48% 50% 52% 50%; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="minimize"]:hover { background: #ffe08a; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="maximize"]:hover { background: #bce0a3; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="close"]:hover { border-color: #5e130b; background: #c23f2e; color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) .vd-window-button { border-color: #6f84a8; background: transparent; color: #4a5e86; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]) .vd-window-control-icon { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"])::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; border: 0; border-radius: 0; background: currentColor; -webkit-mask: var(--vd-theme-dreams-glyph-minimize) center / contain no-repeat; mask: var(--vd-theme-dreams-glyph-minimize) center / contain no-repeat; }
+/* The radio hides button glyphs of a skin; its dark metal keys show these in their own light colour. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window[data-app-id="radio"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"])::before { display: block; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="maximize"]::before { -webkit-mask-image: var(--vd-theme-dreams-glyph-maximize); mask-image: var(--vd-theme-dreams-glyph-maximize); }
+.desktop-body[data-theme="electronic_dreams"] .vd-window.maximized .vd-window-button[data-action="maximize"]::before { -webkit-mask-image: var(--vd-theme-dreams-glyph-restore); mask-image: var(--vd-theme-dreams-glyph-restore); }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-button[data-action="close"]::before { -webkit-mask-image: var(--vd-theme-dreams-glyph-close); mask-image: var(--vd-theme-dreams-glyph-close); }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-ai-button { color: #1c4c9c; }
+.desktop-body[data-theme="electronic_dreams"] .vd-resize-handle:hover { background: rgba(28, 76, 156, .16); }
+
+/* The calculator writes its number on a piece of blueprint. */
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display { border-color: #0f2b63; background: var(--vd-theme-dreams-blueprint); box-shadow: inset 0 0 0 1.5px rgba(247, 238, 215, .5); }
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display::before { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-tabs button { padding-inline: 2px; letter-spacing: -.01em; font-size: 10.5px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display .vd-calc-expression,
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display .vd-calc-copy { color: #d6e6fa; }
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display .vd-calc-result { color: #fff6e0; text-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-calc-display .vd-calc-result.error { color: #ffc9bd; }
+/* Logos of apps without a symbol in the set are as large as the symbols next to them. */
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-card-head > .vd-app-logo-icon { padding: 0; }
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-card-head > .vd-app-logo-icon > img { width: 100%; height: 100%; }
+
+/* Window menu bar */
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menubar { border: 0; border-radius: 0; background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-button { height: 24px; border: 0; border-radius: 0; background: transparent; color: #14264f; font-weight: 600; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu.open > .vd-window-menu-button),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-menu-button:is(:hover, :focus-visible)):not(._):not(._):not(._) { background: var(--vd-theme-dreams-highlighter); color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window .vd-window-menubar .vd-window-menu-button:focus-visible { outline: 2px solid #14336f; outline-offset: -2px; }
+
+/* ---- Panels and menus: cream notes with one ruled line ---- */
 .desktop-body[data-theme="electronic_dreams"] .vd-window-menu-popover,
 .desktop-body[data-theme="electronic_dreams"] .vd-context-menu,
 .desktop-body[data-theme="electronic_dreams"] .vd-context-submenu-popover,
 .desktop-body[data-theme="electronic_dreams"] .vd-start-menu,
-.desktop-body[data-theme="electronic_dreams"] .vd-window-layout-menu {
-    border-color: #485e52;
-    background: #1a2a25;
-    color: #edf4ee;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .5), inset 0 1px rgba(255, 255, 255, .04);
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item:is(:hover, :focus-visible, [aria-selected="true"]),
-.desktop-body[data-theme="electronic_dreams"] .vd-context-item:is(:hover, :focus-visible, [aria-selected="true"]),
-.desktop-body[data-theme="electronic_dreams"] .vd-start-item:is(:hover, :focus-visible, [aria-selected="true"]),
-.desktop-body[data-theme="electronic_dreams"] .vd-start-category:is(:hover, :focus-visible, [aria-selected="true"]) {
-    background: #293d33;
-    color: #fff1cf;
-    outline-color: #e6a83a;
-}
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-center,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-thumbnail,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight,
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-panel,
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-modal,
 .desktop-body[data-theme="electronic_dreams"] .vd-modal,
 .desktop-body[data-theme="electronic_dreams"] .vd-file-dialog,
 .desktop-body[data-theme="electronic_dreams"] .vd-toast,
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-center,
-.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup,
-.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings,
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-panel,
 .desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-panel,
+.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings,
 .desktop-body[data-theme="electronic_dreams"] .vd-widget-manager,
-.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-thumbnail {
-    border-color: #64766a;
-    background: #1b2c27;
-    color: #edf4ee;
-    box-shadow: var(--vd-theme-shadow-modal);
+.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-panel,
+.desktop-body[data-theme="electronic_dreams"] .vd-disabled-card,
+.desktop-body[data-theme="electronic_dreams"] .vd-form-dialog {
+    border: 9px solid transparent;
+    border-image: url("/img/themes/night-sketchbook/ui/card.webp") 64 / 32px / 16px round;
+    border-radius: 0;
+    background: var(--vd-theme-dreams-note) padding-box, #f7eed7 padding-box;
+    color: #14264f;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    --vd-muted: #4c5876;
+    --ds-color-fg-muted: #4c5876;
+    --vd-border: #cbb889;
+    --vd-theme-border: #cbb889;
+    --vd-theme-border-subtle: #e2d5b2;
+    --vd-theme-control-bg: #fffaea;
+    --ds-color-control-bg: #fffaea;
 }
-/* The clock popup hangs close to the bar: the modal shadow falls onto it and dims the pins, so throw the shadow upward only. */
-.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup { box-shadow: 0 -10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
-/* Notification entries are small boards: read ones dim solder mask, unread ones lifted with copper via dots on the right corners. */
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item { border-color: #2f473c; border-radius: 4px; background: #15231f; }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:hover { border-color: #55705f; background: #1c2e28; }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #cbd8cd; font-weight: 500; }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread {
-    border-color: rgba(200, 127, 58, .62);
-    background:
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.2px, transparent 2.7px) right 2px top 2px / 6px 6px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.2px, transparent 2.7px) right 2px bottom 2px / 6px 6px no-repeat,
-        linear-gradient(90deg, rgba(63, 214, 181, .1), rgba(63, 214, 181, 0) 60%), #1f322c;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 3px 8px rgba(0, 0, 0, .35);
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-popover,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-menu,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-submenu-popover { padding: 3px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-modal-backdrop,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-backdrop,
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-overlay,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-backdrop,
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-help,
+.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-backdrop,
+.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-backdrop { background: rgba(6, 18, 56, .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-menu-backdrop { background: rgba(6, 18, 56, .24); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Rows: the pointer is a highlighter, the selected row is a stroke of blue ink. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-item,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-item,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item { border-radius: 0; color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-context-item:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-start-item:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item:is(:hover, :focus-visible):not(:disabled) { background: var(--vd-theme-dreams-highlighter); color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-window-menu-item:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-context-item:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-start-item:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-start-category:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-spotlight-item:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-notification-item:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-file-dialog-row:focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) .vd-file-dialog-sidebar-item:focus-visible { outline: 2px solid #14336f; outline-offset: -2px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category[aria-selected="true"],
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item.active,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row.selected,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item.active,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category[aria-selected="true"]:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item.active:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row.selected:is(:hover, :focus-visible):not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item.active:is(:hover, :focus-visible):not(:disabled) { background: var(--vd-theme-dreams-brush); color: #ffffff; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) :where(span):not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) :where(small):not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) :where(strong):not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) .vd-spotlight-item-sub,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) .vd-file-dialog-entry-type,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) .vd-file-dialog-entry-size { color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-context-item:disabled,
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item:disabled { color: #82826f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item.checked { color: #14336f; font-weight: 600; }
+.desktop-body[data-theme="electronic_dreams"] :where(kbd):not(._),
+.desktop-body[data-theme="electronic_dreams"] .vd-context-shortcut,
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-arrow,
+.desktop-body[data-theme="electronic_dreams"] .vd-context-arrow { color: #4c5876; }
+.desktop-body[data-theme="electronic_dreams"] .vd-context-icon { color: #1b2f63; }
+.desktop-body[data-theme="electronic_dreams"] .vd-context-separator,
+.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-separator { height: 5px; background: var(--vd-theme-dreams-seam); opacity: .8; }
+
+/* ---- Start menu: a sketch pad with a wire binding ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-start-menu { left: 18px; bottom: calc(var(--vd-taskbar-height) + 16px); overflow: visible; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-menu::before { content: ""; position: absolute; z-index: 2; top: -21px; left: 4px; right: 4px; height: 34px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 34'%3E%3Cellipse cx='12' cy='26' rx='4' ry='3.600' fill='%230e2352'/%3E%3Cpath fill='none' stroke='%2314264f' stroke-width='5' stroke-linecap='round' d='M10 26C6.500 17 7 4 12 4c3.600 0 4.200 6 3 12'/%3E%3Cpath fill='none' stroke='%23d9b25a' stroke-width='2.800' stroke-linecap='round' d='M10 26C6.500 17 7 4 12 4c3.600 0 4.200 6 3 12'/%3E%3Cpath fill='none' stroke='%23fff0c0' stroke-width='.9' stroke-linecap='round' d='M8.700 18C7.900 11 8.900 4.900 12 4'/%3E%3C/svg%3E") 0 0 / 24px 34px round; pointer-events: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-sheet-handle::after { border-radius: 3px; background: #957340; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-search { padding: 16px 12px 11px; border-bottom: 0; background: var(--vd-theme-dreams-seam); }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail { gap: 3px; padding: 10px 9px; border-right: 1.5px solid rgba(196, 64, 47, .5); background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail-indicator { display: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-rail-separator { height: 5px; background: var(--vd-theme-dreams-seam); }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category { min-height: 37px; font-weight: 600; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category-icon { opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category-count { border-radius: var(--vd-theme-dreams-round); background: rgba(149, 115, 64, .20); color: #33446c; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-category[aria-selected="true"] .vd-start-category-count { background: rgba(255, 255, 255, .22); color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-pane-title { color: #14264f; font: 400 23px/1.2 var(--vd-theme-dreams-hand); }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-pane-count,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-recent-label,
+.desktop-body[data-theme="electronic_dreams"] .vd-start-empty { color: #4c5876; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-item { border: 0; background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-start-item > :first-child { transition: transform 200ms cubic-bezier(.2, 1.3, .4, 1); }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-start-item:hover > :first-child { transform: translateY(-3px) rotate(-3deg) scale(1.06); }
+
+/* ---- Control glyphs take the colour of their text, so they stay readable on blue ink ---- */
+@media (forced-colors: none) {
+    .desktop-body[data-theme="electronic_dreams"][data-icon-theme="night_sketchbook"] .vd-mini-themed-icon { background: currentColor; -webkit-mask: var(--vd-theme-icon-url) center / contain no-repeat; mask: var(--vd-theme-icon-url) center / contain no-repeat; }
+    .desktop-body[data-theme="electronic_dreams"][data-icon-theme="night_sketchbook"] .vd-mini-themed-icon > .vd-theme-image { opacity: 0; }
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread:hover { border-color: #d79743; }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] { border-color: rgba(255, 122, 114, .65); }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #ff9d95; }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item-icon { border: 1px solid #3f574a; border-radius: 4px; background: #0d1915; }
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-button):not(._):not(_),
+
+/* ---- Fields and buttons ---- */
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-search input),
 .desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-input):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight-input):not(._):not(_),
 .desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-search):not(._):not(_),
 .desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-filter):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-file-dialog-name input),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-row):not(._):not(_) {
-    border: 1px solid #506459;
-    border-radius: 5px;
-    background: #101d19;
-    color: #f2f5ef;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-button:hover { border-color: #d49a4e; background: #293d33; }
-/* Primary: amber key; .vd-button.vd-button-primary outranks the shared :is() field/button rule above (it contains a tag selector). */
-.desktop-body[data-theme="electronic_dreams"] .vd-button.vd-button-primary { border-color: #d39338; background: #e6a83a; color: #20170b; font-weight: 700; }
-.desktop-body[data-theme="electronic_dreams"] .vd-button.vd-button-primary:hover:not(:disabled) { border-color: #f1b84f; background: #f0b64a; box-shadow: inset 0 1px 0 rgba(255, 244, 214, .5), 0 2px 0 #9a6422, 0 0 8px rgba(209, 149, 78, .3); }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-apps ::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-modal ::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog ::-webkit-scrollbar { width: 12px; height: 12px; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-apps ::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-modal ::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog ::-webkit-scrollbar-track { background: #101c19; border: 1px solid #2e433a; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-apps ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-modal ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog ::-webkit-scrollbar-thumb { border: 2px solid #101c19; border-radius: 5px; background: #a06a3a; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-content ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-apps ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-modal ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog ::-webkit-scrollbar-thumb:hover { background: #e6a83a; }
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast) :where(button):focus-visible:not(._),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast) :where(input):focus-visible:not(._),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast) :where(select):focus-visible:not(._),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast) :where(textarea):focus-visible:not(._),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast) [tabindex]:focus-visible { outline: 2px solid #f1b84f; outline-offset: 2px; }
-/* Text fields: one amber probe ring instead of the amber outline stacked on the base's teal ring. */
-.desktop-body[data-theme="electronic_dreams"] .vd-start-menu input:focus-visible,
-.desktop-body[data-theme="electronic_dreams"] .vd-modal input:focus-visible,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog input:focus-visible { outline: 0; border-color: #e6a83a; box-shadow: 0 0 0 1px rgba(230, 168, 58, .5), 0 0 10px rgba(230, 168, 58, .2); }
-/* The task strip clips its children: draw the ring inside the button so all four sides show. */
-.desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button:focus-visible { outline-offset: -3px; }
-/* Overview scope: the selected segment is amber like the selected card. */
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-scope button[aria-pressed="true"] { border-color: #d79743; background: #3a2e17; box-shadow: inset 0 0 0 1px rgba(230, 168, 58, .3); color: #fff2d6; }
-.desktop-body[data-theme="electronic_dreams"] ::selection { background: #d99338; color: #1d160d; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-titlebar::after { animation: vd-theme-electronic-dreams-signal 8s ease-in-out infinite; }
-@keyframes vd-theme-electronic-dreams-signal {
-    0%, 72%, 100% { opacity: .56; }
-    78%, 88% { opacity: 1; }
-}
-/* === Polish: PCB language for the whole shell === */
-.desktop-body[data-theme="electronic_dreams"] .vd-modal,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog,
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight,
-.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-panel,
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-manager { position: relative; } /* anchors the pad pseudo-elements (static in the base) */
-/* Panels: a copper trace along the top edge that ends in a pad (::before), solder pads in the four corners (::after). */
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-start-menu):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-context-menu):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-menu-popover):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-center):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-panel):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-widget:not(.vd-sticky-note))::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-panel):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-panel):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-widget-manager):not(._):not(._)::before,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-taskbar-thumbnail):not(._):not(._)::before {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    top: 0;
-    height: 5px;
-    z-index: 3;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(177, 116, 61, 0), #b1743d 22%, #d1954e) 0 1px / 100% 1px no-repeat,
-        radial-gradient(circle, #e6a83a 0 1.6px, transparent 2.3px) right top / 5px 5px no-repeat;
-}
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-start-menu):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-context-menu):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-menu-popover):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-center):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-panel):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-widget:not(.vd-sticky-note))::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-panel):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-panel):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-widget-manager):not(._):not(._)::after,
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-taskbar-thumbnail):not(._):not(._)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    background:
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) left 3px top 3px / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) right 3px top 3px / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) left 3px bottom 3px / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) right 3px bottom 3px / 7px 7px no-repeat;
-}
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-file-dialog-name input) { border: 1.5px solid #7d6a45; border-radius: var(--vd-theme-dreams-corner); background: #fffcf2; color: #14264f; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-search input)::placeholder,
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-input):not(._):not(_)::placeholder,
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight-input):not(._):not(_)::placeholder,
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-search):not(._):not(_)::placeholder,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-file-dialog-name input)::placeholder { color: #5b6480; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-search input):is(:hover, :focus),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-input):is(:hover, :focus):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight-input):is(:hover, :focus):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-search):is(:hover, :focus):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-filter):is(:hover, :focus):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-file-dialog-name input):is(:hover, :focus) { border-color: #1b2f63; background: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-search input):focus-visible,
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-input):focus-visible:not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spotlight-input):focus-visible:not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-search):focus-visible:not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-filter):focus-visible:not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-file-dialog-name input):focus-visible { border-color: #1c4c9c; outline: 2px solid #1c4c9c; outline-offset: 0; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-clear):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup-open):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-close):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-close):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-close):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-close):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-wm-btn):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-actions button):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-action):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-close):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-header-actions > button):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-scope button:not([aria-pressed="true"])),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-card > [data-window-close]):not(._):not(._):not(_) { box-sizing: border-box; border: 1.5px solid #1b2f63; border-radius: var(--vd-theme-dreams-corner); background: #fffaea; color: #14264f; font-weight: 600; box-shadow: 1px 2px 0 rgba(27, 47, 99, .28); }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-clear):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup-open):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-close):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-close):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-close):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-close):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-wm-btn):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-actions button):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-action):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-close):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-header-actions > button):hover:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-scope button:not([aria-pressed="true"])):hover:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-card > [data-window-close]):hover:not(:disabled):not(._):not(._):not(_) { border-color: #14264f; background: #ffe791; color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-clear):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup-open):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-close):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-close):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-close):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-close):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-wm-btn):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-actions button):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-toast-action):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-close):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-header-actions > button):active:not(:disabled):not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-scope button:not([aria-pressed="true"])):active:not(:disabled),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-card > [data-window-close]):active:not(:disabled):not(._):not(._):not(_) { background: #fbd768; box-shadow: none; transform: translate(1px, 2px); filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-button::after { display: none; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button):disabled:not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-notification-actions button):disabled { border-color: #9c9478; background: #ece2c6; color: #6a6752; box-shadow: none; opacity: .85; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button-primary):not(._):not(._):not(._),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-wm-btn.vd-wm-btn-add:not(:disabled)) { border-color: #0f2b63; background: var(--vd-theme-dreams-blueprint); color: #ffffff; text-shadow: none; box-shadow: inset 0 0 0 1.5px rgba(247, 238, 215, .55), 1px 2px 0 rgba(15, 43, 99, .42); }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button-primary):hover:not(:disabled):not(._):not(._),
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-btn.vd-wm-btn-add:hover:not(:disabled) { border-color: #0f2b63; background: #1f55ae; color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-button-primary):active:not(:disabled):not(._):not(._),
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-btn.vd-wm-btn-add:active:not(:disabled) { background: #123574; color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-btn.vd-wm-btn-delete:not(:disabled) { border-color: #5e130b; background: #a83325; color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast-close { width: 28px; height: 28px; font-size: 13px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-list kbd { min-width: 26px; padding: 0 8px; border: 1.5px solid #1b2f63; border-radius: 7px 8px 6px 8px; background: #fffcf2; color: #14264f; box-shadow: 0 2px 0 #1b2f63; font-weight: 600; }
 
-/* Menu rows: a copper trace grows along the row's lower edge and ends in a pad. */
-.desktop-body[data-theme="electronic_dreams"] .vd-context-item,
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-item,
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item { position: relative; }
-.desktop-body[data-theme="electronic_dreams"] .vd-context-item::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-item::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item::before {
-    content: "";
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 1px;
-    height: 5px;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, #b1743d, #d1954e) 0 3px / 100% 1px no-repeat,
-        radial-gradient(circle, #e6a83a 0 1.5px, transparent 2.1px) right bottom / 5px 5px no-repeat;
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 120ms ease-out;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-context-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-start-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item.active::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row.selected::before,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item.active::before { transform: scaleX(1); }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-menu-item:is(:hover, :focus-visible),
-.desktop-body[data-theme="electronic_dreams"] .vd-context-item:is(:hover, :focus-visible),
-.desktop-body[data-theme="electronic_dreams"] .vd-start-item:is(:hover, :focus-visible) { color: #fff6e2; }
+/* ---- Modals and dialogs ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-modal { padding: 20px; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-heading):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-disabled-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-clock-popup-time):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-quick-settings-header h2),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-header h2) { color: #14264f; font-family: var(--vd-theme-dreams-hand); font-weight: 400; letter-spacing: .01em; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-modal-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-file-dialog-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-shortcuts-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-spaces-overview-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-notification-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-disabled-title):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-quick-settings-header h2),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-header h2) { font-size: 23px; line-height: 1.25; }
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-heading { font-size: 18px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-label { color: #14264f; font-weight: 700; }
+.desktop-body[data-theme="electronic_dreams"] .vd-modal-copy,
+.desktop-body[data-theme="electronic_dreams"] .vd-toast-message,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-status,
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-action,
+.desktop-body[data-theme="electronic_dreams"] .vd-prop-label,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-name,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-breadcrumbs,
+.desktop-body[data-theme="electronic_dreams"] .vd-disabled-copy,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item-sub,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-entry-icon,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-entry-type,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-entry-size,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-empty { color: #3f4d6e; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-prop-value { color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-header,
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-footer { border-color: #cbb889; background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar { border-right: 1.5px solid rgba(196, 64, 47, .5); background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-main { background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-breadcrumbs button { border-radius: 6px; color: #1b2f63; font-weight: 600; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list,
+.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results { border: 1.5px solid #a08a5c; border-radius: 4px; background: #fffcf2; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row { border-bottom: 1px solid #d5e2ef; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-close { width: 34px; height: 34px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-status:empty { display: none; }
 
-/* Task buttons: a status LED in the corner, dim green while open, lit amber while focused; pressed = contact closed. */
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button { position: relative; }
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button::before {
-    content: "";
-    position: absolute;
-    right: 4px;
-    top: 4px;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #0e201a;
-    box-shadow: 0 0 0 1px #08120e, 0 1px 0 1px #c9efda52;
-    pointer-events: none;
-    transition: background-color 140ms ease, box-shadow 140ms ease;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button.running::before { background: #65d8a4; box-shadow: 0 0 0 1px #08120e, 0 0 4px #55e0c290; }
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button.active::before { background: #ffdc84; box-shadow: 0 0 0 1px #b77624, 0 0 6px 1px #ffae32bd; }
-.desktop-body[data-theme="electronic_dreams"] .vd-start-button:active,
-.desktop-body[data-theme="electronic_dreams"] .vd-task-button:active,
-.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-pin:active { border-color: #f0b455; background: linear-gradient(180deg, #1c2b24, #2f4538); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); }
+/* ---- Toasts are notes held by a strip of tape ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-toast { margin-top: 9px; padding: 13px 12px 10px; overflow: visible; }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast::before { content: ""; position: absolute; z-index: 1; top: -28px; left: calc(50% - 38px); width: 76px; height: 40px; background: url("/img/themes/night-sketchbook/ui/tape.webp") center / contain no-repeat; opacity: .93; pointer-events: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast::after { left: 6px; right: 6px; bottom: 2px; height: 3px; border-radius: 2px; background: #1c4c9c; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast[data-type="error"]::after { background: #b8372a; }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast-title { color: #14264f; font: 400 19px/1.2 var(--vd-theme-dreams-hand); }
+.desktop-body[data-theme="electronic_dreams"] .vd-toast[data-type="error"] .vd-toast-title { color: #9c261c; }
 
-/* Start button: an amber power ring that breathes while hovered. */
-.desktop-body[data-theme="electronic_dreams"] .vd-start-button::after {
-    content: "";
-    display: block;
-    position: absolute;
-    inset: 3px;
-    border: 1px solid #e6a83a;
-    border-radius: 3px;
-    background: none;
-    opacity: 0;
-    transform: none;
-    transition: none;
-    pointer-events: none;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-start-button:hover::after { opacity: .7; transform: none; }
-
-/* Toasts: copper edge and a status LED (green info, red error). */
-.desktop-body[data-theme="electronic_dreams"] .vd-toast { border-left: 2px solid #b1743d; }
-.desktop-body[data-theme="electronic_dreams"] .vd-toast[data-type="error"] { border-left-color: #c85f45; }
-.desktop-body[data-theme="electronic_dreams"] .vd-toast::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 13px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #62c7ae;
-    box-shadow: 0 0 5px rgba(98, 199, 174, .7);
-    pointer-events: none;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-toast[data-type="error"]::before { background: #ff5a4a; box-shadow: 0 0 6px rgba(255, 90, 74, .8); }
-
-/* Unread notifications: the light is an amber LED. */
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread::before { background: #ffbf4d; box-shadow: 0 0 6px rgba(230, 168, 58, .75); }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread[data-level="error"]::before { background: #ff6a5c; box-shadow: 0 0 6px rgba(255, 90, 74, .8); }
-
-/* Buttons: primary is an amber key cap, hover glows copper, pressed sits inset. */
-.desktop-body[data-theme="electronic_dreams"] .vd-button-primary { box-shadow: inset 0 1px 0 rgba(255, 244, 214, .5), 0 2px 0 #9a6422; }
-.desktop-body[data-theme="electronic_dreams"] .vd-button:hover { box-shadow: 0 0 0 1px rgba(212, 154, 78, .45), 0 0 8px rgba(209, 149, 78, .3); }
-.desktop-body[data-theme="electronic_dreams"] .vd-button:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); transform: translateY(1px); }
-.desktop-body[data-theme="electronic_dreams"] .vd-button-primary:active { box-shadow: inset 0 2px 4px rgba(90, 52, 10, .6); }
-
-/* Desktop icons: an amber pad ring under the glyph on hover, the label on a graphite chip. */
-/* The chip costs width: a slightly wider label box and tight padding keep 13-letter names on one line. */
-.desktop-body[data-theme="electronic_dreams"] .vd-icon { --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 50px); }
-.desktop-body[data-theme="electronic_dreams"] .vd-icon-label {
-    padding: 1px 3px;
-    border: 1px solid rgba(177, 116, 61, .35);
-    border-radius: 3px;
-    background: rgba(12, 22, 19, .82);
-    color: #f3f6ee;
-    text-shadow: none;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-icon:hover .vd-icon-label { border-color: #d1954e; color: #fff2d6; }
-.desktop-body[data-theme="electronic_dreams"] .vd-icon:hover > .vd-sprite-icon,
-.desktop-body[data-theme="electronic_dreams"] .vd-icon:hover > .vd-theme-icon,
-.desktop-body[data-theme="electronic_dreams"] .vd-icon:hover > .vd-app-logo-icon,
-.desktop-body[data-theme="electronic_dreams"] .vd-icon:hover > .vd-icon-letter { filter: drop-shadow(0 0 4px rgba(230, 168, 58, .55)); }
-
-/* Signal packet: on the focused window a bright amber dot with a short tail runs along the titlebar's lower trace. */
-.desktop-body[data-theme="electronic_dreams"] .vd-window.active:not(.maximized, .no-titlebar)::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 62px;
-    height: 3px;
-    z-index: 3;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent 36%, rgba(230, 168, 58, .4) 44%, rgba(255, 200, 100, .95) 49.2%, #fff6dc 50%, transparent 50.6%);
-    opacity: 0;
-    will-change: transform;
-}
-.desktop-body[data-theme="electronic_dreams"] .vd-window.active.has-window-menu:not(.maximized, .no-titlebar)::after { top: 90px; }
-@media (max-width: 767px), (pointer: coarse) {
-    .desktop-body[data-theme="electronic_dreams"] .vd-window.active:not(.maximized, .no-titlebar)::after { top: 73px; }
-    .desktop-body[data-theme="electronic_dreams"] .vd-window.active.has-window-menu:not(.maximized, .no-titlebar)::after { top: 105px; }
-}
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window.active:not(.maximized, .no-titlebar)::after { animation: vd-theme-electronic-dreams-packet 4s ease-in-out infinite; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-start-button:hover::after { animation: vd-theme-electronic-dreams-breathe 2.4s ease-in-out infinite; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing) { animation: vd-theme-electronic-dreams-toast-in 200ms ease-out both; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-toast[data-type="error"]::before { animation: vd-theme-electronic-dreams-led-blink 900ms steps(1, end) both; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-notification-center .vd-notification-item.unread::before { animation: vd-theme-electronic-dreams-led-blink 900ms steps(1, end) both; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-titlebar { transform-origin: top center; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-opening .vd-window-titlebar { animation: vd-theme-electronic-dreams-power-on 200ms ease-out both; }
-.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-closing .vd-window-titlebar { animation: vd-theme-electronic-dreams-power-off 120ms ease-in both; }
-@keyframes vd-theme-electronic-dreams-packet {
-    0% { transform: translateX(-100%); opacity: 1; }
-    62%, 100% { transform: translateX(100%); opacity: 1; }
-}
-@keyframes vd-theme-electronic-dreams-breathe {
-    0%, 100% { opacity: .25; }
-    50% { opacity: .9; }
-}
-@keyframes vd-theme-electronic-dreams-toast-in {
-    from { opacity: 0; transform: translateX(16px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-@keyframes vd-theme-electronic-dreams-led-blink {
-    0%, 100% { opacity: 1; }
-    16% { opacity: .15; }
-    33% { opacity: 1; }
-    50% { opacity: .15; }
-    66% { opacity: 1; }
-    83% { opacity: .15; }
-}
-@keyframes vd-theme-electronic-dreams-power-on {
-    from { opacity: .35; transform: scaleY(.94); }
-    to { opacity: 1; transform: scaleY(1); }
-}
-@keyframes vd-theme-electronic-dreams-power-off {
-    from { opacity: 1; transform: scaleY(1); }
-    to { opacity: .4; transform: scaleY(.96); }
-}
-/* === Round 5: secondary surfaces === */
-/* Window overview: the panel is a board (pads via the shared rule above); cards are IC packages seated on it, the selected one lit amber. */
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-card { border: 1px solid #506459; border-radius: 4px; background: #101d19; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 4px 10px rgba(0, 0, 0, .4); }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-card:hover { border-color: #b4773f; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-card.is-selected { border-color: #d79743; background: #1b2c27; box-shadow: 0 0 0 1px rgba(230, 168, 58, .3), 0 0 14px rgba(230, 168, 58, .18), 0 4px 10px rgba(0, 0, 0, .4); }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-card-title { color: #edf4ee; letter-spacing: .04em; }
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-scope button),
-.desktop-body[data-theme="electronic_dreams"] :where(.vd-window-overview-open):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :where([data-window-close]):not(._):not(_) { border-radius: 4px; }
-
-/* Spaces overview: the same board as the window overview, a perfboard bay per space, the current one wired in amber. */
-.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-panel { border-color: #64766a; background: var(--vd-mat-canvas); }
-.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-header { border-bottom: 0; background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-column { border-color: rgba(200, 127, 58, .34); border-radius: 6px; background: var(--vd-mat-well); box-shadow: var(--vd-mat-well-shadow); }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active { border-color: #d79743; box-shadow: var(--vd-mat-well-shadow), 0 0 0 1px rgba(230, 168, 58, .35), 0 0 14px rgba(230, 168, 58, .16); }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-column-head { border-bottom-color: rgba(200, 127, 58, .34); color: var(--vd-mat-label-color); font: 600 .72rem/1.4 var(--vd-mat-label-font); letter-spacing: .1em; text-transform: uppercase; }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active .vd-space-column-head { background: linear-gradient(90deg, #d1954e, rgba(209, 149, 78, 0)) left bottom / 100% 2px no-repeat, #2b2817; color: #ffe7bd; }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card { border: 1px solid #506459; border-radius: 4px; background: #1b2c27; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 4px 10px rgba(0, 0, 0, .4); }
-.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card:hover { border-color: #d1954e; }
-
-/* Switches: a DIP switch, square contacts. */
+/* ---- Notification centre, clock popup, thumbnails ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-header,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup-head,
+.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings-header,
+.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-header,
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-header { padding: 10px 12px; border-bottom: 0; background: var(--vd-theme-dreams-seam); }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item { border: 1.5px solid #cbb889; border-radius: var(--vd-theme-dreams-corner); background: #fbf4e0; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:is(:hover, :focus-visible) { border-color: #1b2f63; background: #fffcf2; color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:not(.unread) .vd-notification-item-title { font-weight: 500; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread { border-color: #6f93c2; background: #e6f0f9; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] { border-color: #cc7f72; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #9c261c; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread[data-level="error"] { background: #fbe6de; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread::before { top: 8px; bottom: 8px; left: 4px; width: 3px; border-radius: 2px; background: #1c4c9c; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread[data-level="error"]::before { background: #b8372a; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item-icon { border-radius: 8px; background: #f1e5c5; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-count { border: 1.5px solid #0f2b63; border-radius: 10px; background: #1c4c9c; color: #ffffff; line-height: 16px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item-message,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item-time,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup-loading,
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-empty,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup-empty,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup-section,
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-event-time { color: #46536f; opacity: 1; }
+.desktop-body[data-theme="electronic_dreams"] .vd-clock-popup-events li { border-bottom: 1px solid #ddcfa8; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-thumbnail { padding: 5px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-thumb-viewport,
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-thumb-fallback,
+.desktop-body[data-theme="electronic_dreams"] .vd-overview-card-viewport { border: 1.5px solid #1b2f63; border-radius: 3px; background: #dfecf7; color: #3f4d6e; }
+/* Switches: a slit in the card and a brass knob. */
 .desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-toggle input):not(._):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-notification-policy input[type="checkbox"]) { border-radius: 3px; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-notification-policy input[type="checkbox"]) { width: 40px; height: 22px; border: 1.5px solid #1b2f63; border-radius: 12px 11px 12px 10px; background: #dccfa9; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-toggle input):not(._):not(._):not(_)::before,
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-notification-policy input[type="checkbox"])::before { border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffeeb8, #d9ab4c 58%, #a87a28); box-shadow: 0 0 0 1.3px #1b2f63; }
+.desktop-body[data-theme="electronic_dreams"] :where(.vd-quick-settings-toggle input):checked:not(._):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-notification-policy input[type="checkbox"]):checked { border-color: #0f2b63; background: var(--vd-theme-dreams-blueprint); }
+.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings-range input { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; }
+.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings-range input::-webkit-slider-runnable-track { height: 13px; box-sizing: border-box; border: 0; border-top: 1.8px solid #1b2f63; border-radius: 0; background: repeating-linear-gradient(90deg, #1b2f63 0 1px, transparent 1px 10%) 0 0 / 100% 7px no-repeat; }
+.desktop-body[data-theme="electronic_dreams"] .vd-quick-settings-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 23px; margin-top: -11px; box-sizing: border-box; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 23'%3E%3Cpath fill='%23c4402f' stroke='%2314264f' stroke-width='1.500' stroke-linejoin='round' d='M2 1.700Q8.500 1 15 1.800V13.500L8.600 21.500 2.100 13.600z'/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; }
 
-/* Snap preview: a silkscreen footprint, white dashed outline with copper pads in the corners. */
-.desktop-body[data-theme="electronic_dreams"] .vd-snap-overlay { border: 2px dashed rgba(237, 244, 238, .6); border-radius: 4px; background: rgba(230, 168, 58, .06); box-shadow: inset 0 0 0 1px rgba(8, 18, 14, .4); }
-.desktop-body[data-theme="electronic_dreams"] .vd-snap-overlay::before {
-    content: "";
-    position: absolute;
-    inset: 4px;
-    pointer-events: none;
-    background:
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) left top / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) right top / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) left bottom / 7px 7px no-repeat,
-        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.4px, transparent 2.9px) right bottom / 7px 7px no-repeat;
+/* ---- Overviews ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-header { border-bottom: 0; background: var(--vd-theme-dreams-seam); }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column { border: 1.5px solid #a08a5c; border-radius: var(--vd-theme-dreams-corner); background: rgba(149, 115, 64, .09); color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active { border-color: #14336f; box-shadow: 0 0 0 1.5px #14336f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column-head { border-bottom: 1px solid #cbb889; border-radius: 9px 9px 0 0; background: #fbf4e0; font-weight: 700; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active .vd-space-column-head { background: var(--vd-theme-dreams-blueprint); color: #ffffff; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card { border: 1.5px solid #6f93c2; border-radius: 4px; background: #dfecf7; box-shadow: 1px 2px 3px rgba(60, 40, 8, .22); color: #14264f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card:hover { border-color: #14336f; background: #f4f9fd; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column-empty { color: #4c5876; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-scope { border-radius: 11px; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-overview-scope button { border-radius: 8px; }
+.desktop-body[data-theme="electronic_dreams"] .vd-wm-badge { border: 1px solid #a08a5c; border-radius: 6px; }
+
+/* ---- Desktop icons: written on the blueprint; the chosen one gets a ring in white pencil ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-icon { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-icon > :not(.vd-icon-label) { filter: drop-shadow(0 3px 4px rgba(2, 8, 30, .5)); }
+.desktop-body[data-theme="electronic_dreams"] .vd-icon .vd-icon-label { padding: 1px 5px; border-radius: 8px 9px 7px 9px; font: 400 16px/1.15 var(--vd-theme-dreams-hand); letter-spacing: .015em; -webkit-text-stroke: .3px currentColor; }
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-icon:hover),
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-icon:focus-visible) { border-color: transparent; background: rgba(150, 190, 240, .15); border-radius: 12px 15px 11px 14px / 14px 11px 15px 12px; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-icon.selected { border-color: transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fff3d4' stroke-linecap='round'%3E%3Cpath stroke-width='1.900' vector-effect='non-scaling-stroke' d='M14 4C40 1 66 2 88 4c8 1 9 8 9.500 18 .8 22 .6 40-.4 60-.5 10-3 14-12 14.500-22 1-46 1-70 0-9-.5-12-5-12.500-14C1.700 60 1.800 38 2.800 18 3.300 8 6 4.500 16 3.400'/%3E%3Cpath stroke-width='1.100' stroke-opacity='.7' vector-effect='non-scaling-stroke' d='M8 7C34 3.500 64 4 92 6.500M95 14C97 40 96 66 94 92M88 95C62 98 36 97 10 94M5 88C3.600 62 4 36 6 12'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, rgba(150, 190, 240, .17); border-radius: 12px; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-icon:focus-visible { outline: 2px solid #fff3d4; outline-offset: 2px; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-icon > :not(.vd-icon-label) { transition: transform 220ms cubic-bezier(.2, 1.3, .4, 1); }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-icon:hover > :not(.vd-icon-label) { transform: translateY(-4px) rotate(-2.5deg) scale(1.05); }
+.desktop-body[data-theme="electronic_dreams"] .vd-desktop-selection-marquee { border: 1.5px dashed #fff3d4; border-radius: 0; background: rgba(150, 190, 240, .16); box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-snap-overlay { border: 2px dashed #fff3d4; border-radius: 0; background: linear-gradient(to top right, transparent calc(50% - .7px), rgba(255, 243, 212, .5) calc(50% - .7px) calc(50% + .7px), transparent calc(50% + .7px)), linear-gradient(to bottom right, transparent calc(50% - .7px), rgba(255, 243, 212, .5) calc(50% - .7px) calc(50% + .7px), transparent calc(50% + .7px)), rgba(122, 168, 232, .20); box-shadow: none; }
+
+/* ---- Widgets, drawer, sticky notes ---- */
+.desktop-body[data-theme="electronic_dreams"] .vd-widget:not(.vd-sticky-note) { border: 9px solid transparent; border-image: url("/img/themes/night-sketchbook/ui/card.webp") 64 / 32px / 16px round; border-radius: 0; background: var(--vd-theme-dreams-note) padding-box, #f7eed7 padding-box; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer { border: 0; border-left: 2px solid #957340; border-radius: 0; background: var(--vd-theme-dreams-note), #f7eed7; box-shadow: -14px 0 34px rgba(3, 10, 34, .40); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-header { border-bottom: 0; background: var(--vd-theme-dreams-seam); }
+.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-card { border: 1.5px solid #a08a5c; border-radius: var(--vd-theme-dreams-corner); background: #fbf4e0; box-shadow: none; }
+.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-card:hover { border-color: #1b2f63; background: #fffcf2; }
+.desktop-body[data-theme="electronic_dreams"] .vd-sticky-paper { filter: saturate(.72) sepia(.14); border-radius: 1px 2px 14px 2px / 2px 1px 5px 1px; box-shadow: 0 9px 16px rgba(2, 8, 30, .42), 0 1px 2px rgba(2, 8, 30, .3); }
+
+/* ---- Motion: sheets are laid on the board, notes slip up from the ruler ---- */
+@keyframes vd-theme-electronic-dreams-lay {
+    0% { opacity: 0; transform: translateY(-14px) rotate(-.8deg) scale(1.03); }
+    45% { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
 }
-
-/* Selection: a copper dashed outline; selected icons sit on a copper pad with solder dots in the corners. */
-.desktop-body[data-theme="electronic_dreams"] .vd-desktop-selection-marquee { border: 1px dashed #d1954e; border-radius: 2px; background: rgba(177, 116, 61, .13); box-shadow: none; }
-.desktop-body[data-theme="electronic_dreams"] .vd-icon.selected { border-color: #d1954e; background: rgba(177, 116, 61, .2); box-shadow: 0 0 0 1px rgba(8, 18, 14, .5) inset; }
-.desktop-body[data-theme="electronic_dreams"] .vd-icon.selected::before {
-    content: "";
-    position: absolute;
-    inset: 2px;
-    pointer-events: none;
-    background:
-        radial-gradient(circle, #e6a83a 0 1.3px, transparent 1.9px) left top / 5px 5px no-repeat, radial-gradient(circle, #e6a83a 0 1.3px, transparent 1.9px) right top / 5px 5px no-repeat,
-        radial-gradient(circle, #e6a83a 0 1.3px, transparent 1.9px) left bottom / 5px 5px no-repeat, radial-gradient(circle, #e6a83a 0 1.3px, transparent 1.9px) right bottom / 5px 5px no-repeat;
+@keyframes vd-theme-electronic-dreams-lift {
+    from { opacity: 1; transform: rotate(0) scale(1); }
+    to { opacity: 0; transform: translateY(-10px) rotate(.7deg) scale(1.02); }
 }
-
-/* Spotlight: a probe input that lights up on focus; shortcut keys as SMD tact switches with pads at both ends. */
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-label, .desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-heading { font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-input { background: #101d19; border-color: #506459; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-input:focus { border-color: #e6a83a; box-shadow: 0 0 0 1px rgba(230, 168, 58, .4), 0 0 10px rgba(230, 168, 58, .18); }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item:is(.active, :hover) { background: #293d33; color: #fff6e2; }
-/* Each key is a little IC package: black epoxy body with a bevelled lid and copper pins on the top and bottom edges. */
-.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-list kbd {
-    position: relative;
-    height: 22px;
-    margin-block: 3px;
-    padding: 0 7px;
-    border: 1px solid #5d7266;
-    border-radius: 2px;
-    background: linear-gradient(180deg, #1d2925, #0a100e);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
-    color: #f3f6ee;
+@keyframes vd-theme-electronic-dreams-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-list kbd::before {
-    content: "";
-    position: absolute;
-    inset: -4px 3px;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, transparent 1.5px, #d1954e 1.5px 3.5px, transparent 3.5px) center top / 5px 3px round no-repeat,
-        linear-gradient(90deg, transparent 1.5px, #d1954e 1.5px 3.5px, transparent 3.5px) center bottom / 5px 3px round no-repeat;
-    background-repeat: round no-repeat;
+@keyframes vd-theme-electronic-dreams-drop {
+    from { opacity: 0; transform: translateY(-5px) rotate(-.6deg); }
+    to { opacity: 1; transform: translateY(0) rotate(0); }
 }
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row:is(:hover, .selected), .desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item:is(:hover, .active) { background: #293d33; color: #fff6e2; }
+@keyframes vd-theme-electronic-dreams-stick {
+    0% { opacity: 0; transform: translateY(-16px) rotate(2.6deg) scale(1.06); }
+    65% { opacity: 1; transform: translateY(0) rotate(-.9deg) scale(.995); }
+    100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-opening { animation: vd-theme-electronic-dreams-lay 340ms cubic-bezier(.2, .8, .25, 1) both; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-window-closing { animation: vd-theme-electronic-dreams-lift 170ms ease-in both; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-start-menu-opening { animation: vd-theme-electronic-dreams-rise 220ms cubic-bezier(.2, .8, .25, 1) both; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-context-menu-opening { animation: vd-theme-electronic-dreams-drop 150ms cubic-bezier(.2, .8, .25, 1) both; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing) { animation: vd-theme-electronic-dreams-stick 360ms cubic-bezier(.2, .8, .25, 1) both; }
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-spotlight,
+.desktop-body[data-theme="electronic_dreams"]:not([data-animations="false"]) .vd-shortcuts-panel { animation: vd-theme-electronic-dreams-rise 200ms cubic-bezier(.2, .8, .25, 1) both; }
 
-/* Widgets: board modules with a copper trace and solder pads (shared with the panels above), silkscreen titles. Sticky notes stay paper. */
-.desktop-body[data-theme="electronic_dreams"] .vd-widget:not(.vd-sticky-note) { border: 1px solid #496158; border-radius: 6px; background: #14221f; box-shadow: 0 10px 26px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .05); }
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-title,
-.desktop-body[data-theme="electronic_dreams"] .vd-wm-title { color: #f1ead6; letter-spacing: .09em; text-transform: uppercase; }
-
-/* Widget drawer: a parts tray, each widget in its own dashed compartment; copper scrollbars for the scrolling shell panels. */
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer { border-left: 1px solid #b1743d; background: #14211f; box-shadow: -12px 0 30px rgba(0, 0, 0, .5); }
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-header { padding-bottom: 9px; background: linear-gradient(90deg, #b1743d, #d1954e 45%, transparent) left bottom / 100% 1px no-repeat; }
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-card { border: 1px dashed #506459; border-radius: 4px; background: #101d19; }
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer-card:hover { border-color: #d1954e; background: #182a24; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-center::-webkit-scrollbar,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar { width: 10px; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-center::-webkit-scrollbar-track,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-track { background: #101c19; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-center::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-thumb { border: 2px solid #101c19; border-radius: 5px; background: #a06a3a; }
-.desktop-body[data-theme="electronic_dreams"] .vd-spotlight-results::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-widget-drawer::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-center::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-list::-webkit-scrollbar-thumb:hover { background: #e6a83a; }
+/* ---- Touch: 44 px targets ---- */
 @media (pointer: coarse) {
-    .desktop-body[data-theme="electronic_dreams"] .vd-start-button { min-height: 44px; }
-    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar-system :where(button):not(._):not(_),
-.desktop-body[data-theme="electronic_dreams"] .vd-taskbar-system :is(.vd-space-pager button) { min-width: 44px; min-height: 44px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar :where(.vd-task-button):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar :where(.vd-taskbar-pin):not(._):not(_),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar :is(.vd-taskbar-system button),
+.desktop-body[data-theme="electronic_dreams"] .vd-taskbar :where(.vd-space-pager-btn):not(._):not(_) { min-width: 44px; min-height: 44px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-window::after { border-image-source: url("/img/themes/night-sketchbook/ui/window-plain.webp"); }
+}
+
+@media (max-width: 820px) {
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar { min-height: 0; padding: 5px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left)); background: #f1e4c4 url("/img/themes/night-sketchbook/ui/ruler.webp") 0 0 / 640px 64px repeat-x; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-start-button { position: static; width: 50px; min-width: 50px; height: 50px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-task-button { min-width: 42px; padding: 0 8px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar-system { gap: 3px; padding-left: 0; background: none; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar-pins { margin-right: 0; padding-right: 0; background: none; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-taskbar .vd-clock { padding: 0 5px; font-size: 20px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-start-menu { left: 8px; }
+    .desktop-body[data-theme="electronic_dreams"] .vd-start-menu::before { display: none; }
+}
+/* Touch phones: the base floats the bar; here it is a cream note. */
+@media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse) {
+    .desktop-body[data-theme="electronic_dreams"]:not([data-shell="dock"]) .vd-taskbar {
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        min-height: 0;
+        padding: 0 4px;
+        border: 9px solid transparent;
+        border-image: url("/img/themes/night-sketchbook/ui/card.webp") 64 / 32px / 16px round;
+        border-radius: 0;
+        background: var(--vd-theme-dreams-note) padding-box, #f7eed7 padding-box;
+        box-shadow: none;
+    }
 }
 
 /* ui/css/desktop-theme-windows-xp.css */
@@ -28036,85 +28209,92 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 /* ui/css/desktop-materials-electronic-dreams.css */
-/* desktop-materials-electronic-dreams.css - Electronic Dreams app materials: a graphite PCB inside every app window.
- * Canvas with a faint copper trace tile, anodised graphite bars with a copper underline and one amber signal LED,
- * a solder-mask side with a copper edge trace and vias, cards with copper via dots in the corners, perfboard wells,
- * amber primary buttons and teal selection markers. Text is #EDF4EE with #BDCBBF for muted. Only custom properties
- * live here; the vocabulary and the rules are in docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
+/* desktop-materials-electronic-dreams.css - Electronic Dreams app materials: every app is drawn on the pale blue sheet of the
+ * night sketchbook. Canvas is squared drawing paper, bars and sides are plain strips parted by a line of blue pencil,
+ * cards are lighter slips of paper with an ink outline and uneven corners, wells are white paper, primary buttons and
+ * selections are pieces of blueprint. Text sits on nearly plain paper, so --vd-text (#14264f) and --vd-theme-muted
+ * (#465a80) keep 4.5:1. Only custom properties live here; the vocabulary and the rules are in
+ * docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
 
 .desktop-body[data-theme="electronic_dreams"] {
-    /* Canvas: right-angle and 45 degree copper traces with pads (96 px tile), a teal glow along the top */
-    --vd-mat-canvas-color: #101C1A;
-    --vd-mat-canvas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23C87F3A' stroke-opacity='.2' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M0 20H30L42 32V54M96 20H72L60 8V0M60 96V82L72 70H96M0 70H18L30 82H46M66 44H80L88 52V62'/%3E%3Ccircle cx='42' cy='58' r='3'/%3E%3Ccircle cx='50' cy='82' r='3'/%3E%3Ccircle cx='62' cy='44' r='2.6'/%3E%3Ccircle cx='88' cy='66' r='2.6'/%3E%3C/g%3E%3Cg fill='%23E6A83A' fill-opacity='.32'%3E%3Ccircle cx='42' cy='58' r='1'/%3E%3Ccircle cx='50' cy='82' r='1'/%3E%3Ccircle cx='12' cy='44' r='1.2'/%3E%3Ccircle cx='80' cy='90' r='1.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 96px 96px, radial-gradient(ellipse 80% 50% at 50% 0%, rgba(63, 214, 181, 0.08), transparent 70%), var(--vd-mat-canvas-color);
+    /* Canvas: squared paper, 14 px squares, every fifth line a little stronger */
+    --vd-mat-canvas-color: #DFECF7;
+    --vd-mat-canvas:
+        linear-gradient(rgba(60, 112, 180, .10) 1px, transparent 1px) 0 0 / 70px 70px,
+        linear-gradient(90deg, rgba(60, 112, 180, .10) 1px, transparent 1px) 0 0 / 70px 70px,
+        linear-gradient(rgba(60, 112, 180, .075) 1px, transparent 1px) 0 0 / 14px 14px,
+        linear-gradient(90deg, rgba(60, 112, 180, .075) 1px, transparent 1px) 0 0 / 14px 14px,
+        var(--vd-mat-canvas-color);
 
-    /* Bars: brushed anodised graphite, a copper trace fading out along the bottom, an amber LED near the right end */
-    --vd-mat-bar-color: #1B2622;
-    --vd-mat-bar: radial-gradient(circle closest-side, #FFE3A0 0 1.4px, #E6A83A 1.4px 2.8px, rgba(230, 168, 58, 0.4) 2.8px 4px, transparent 6px) right 14px bottom 1px / 12px 12px no-repeat, linear-gradient(90deg, #E6A83A 0, #C87F3A 26%, rgba(200, 127, 58, 0) 78%) 0 100% / 100% 2px no-repeat, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), linear-gradient(180deg, #36453F 0, #26332E 48%, #1B2622 100%), var(--vd-mat-bar-color);
-    --vd-mat-bar-edge: inset 0 -1px 0 rgba(200, 127, 58, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 6px rgba(0, 0, 0, 0.4);
+    /* Bar: a plain strip with an uneven line of blue pencil below */
+    --vd-mat-bar-color: #D3E4F1;
+    --vd-mat-bar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 4' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%235f86b6' stroke-width='1.200' vector-effect='non-scaling-stroke' d='M0 2.200C70 1.200 130 2.900 210 2S360 1.300 430 2.500 540 2.700 600 1.800'/%3E%3C/svg%3E") 0 100% / 100% 4px no-repeat, var(--vd-mat-bar-color);
+    --vd-mat-bar-edge: inset 0 1px 0 rgba(250, 253, 255, .7);
 
-    /* Sides: solder-mask green-black with a faint weave, a copper trace with vias 6 px from the edge */
-    --vd-mat-side-color: #0A1512;
-    --vd-mat-side: radial-gradient(circle closest-side, #0A1512 0 1.1px, #C87F3A 1.4px 2.8px, rgba(200, 127, 58, 0) 3.4px) right 2px top 12px / 8px 40px repeat-y, linear-gradient(rgba(200, 127, 58, 0.55), rgba(200, 127, 58, 0.55)) right 5px top 0 / 1px 100% no-repeat, repeating-linear-gradient(45deg, rgba(63, 214, 181, 0.035) 0 2px, transparent 2px 6px), linear-gradient(180deg, #0E1C18 0, #09130F 100%), var(--vd-mat-side-color);
-    --vd-mat-side-edge: inset -1px 0 0 rgba(200, 127, 58, 0.55), inset 1px 0 0 rgba(0, 0, 0, 0.45), inset -14px 0 14px -14px rgba(0, 0, 0, 0.7);
+    /* Side: the margin of the page with its coral line */
+    --vd-mat-side-color: #D3E4F1;
+    --vd-mat-side: var(--vd-mat-side-color);
+    --vd-mat-side-edge: inset -1px 0 0 rgba(196, 64, 47, .46);
 
-    /* Cards: a lifted board with copper-ringed via dots in all four corners */
-    --vd-mat-card-color: #1A2B26;
-    --vd-mat-card: radial-gradient(circle closest-side, #0B1512 0 1.1px, #C87F3A 1.4px 2.9px, rgba(200, 127, 58, 0) 3.4px) left 6px top 6px / 8px 8px no-repeat, radial-gradient(circle closest-side, #0B1512 0 1.1px, #C87F3A 1.4px 2.9px, rgba(200, 127, 58, 0) 3.4px) right 6px top 6px / 8px 8px no-repeat, radial-gradient(circle closest-side, #0B1512 0 1.1px, #C87F3A 1.4px 2.9px, rgba(200, 127, 58, 0) 3.4px) left 6px bottom 6px / 8px 8px no-repeat, radial-gradient(circle closest-side, #0B1512 0 1.1px, #C87F3A 1.4px 2.9px, rgba(200, 127, 58, 0) 3.4px) right 6px bottom 6px / 8px 8px no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0, rgba(255, 255, 255, 0) 40%), var(--vd-mat-card-color);
-    --vd-mat-card-border: rgba(200, 127, 58, 0.42);
-    --vd-mat-card-radius: 8px;
-    --vd-mat-card-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    /* Card: a lighter slip of paper, outlined in ink */
+    --vd-mat-card-color: #F4F9FD;
+    --vd-mat-card: var(--vd-mat-card-color);
+    --vd-mat-card-border: #7F9FC8;
+    --vd-mat-card-radius: 9px;
+    --vd-mat-card-shadow: 1px 2px 4px rgba(20, 50, 110, .16);
 
-    /* Wells: a dark perfboard, a 12 px grid of teal pad dots, a teal rim */
-    --vd-mat-well-color: #09120F;
-    --vd-mat-well: radial-gradient(circle closest-side, rgba(63, 214, 181, 0.17) 0 0.9px, transparent 1.5px) 0 0 / 12px 12px, var(--vd-mat-well-color);
-    --vd-mat-well-shadow: inset 0 0 0 1px rgba(63, 214, 181, 0.18), inset 0 3px 10px rgba(0, 0, 0, 0.7);
+    /* Well: white paper */
+    --vd-mat-well-color: #FAFCFE;
+    --vd-mat-well: var(--vd-mat-well-color);
+    --vd-mat-well-shadow: inset 0 0 0 1px #9DBBD9;
 
-    /* Fields: black-green recess with a graphite-teal border */
-    --vd-mat-field-color: #060D0B;
-    --vd-mat-field: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0, transparent 60%), var(--vd-mat-field-color);
-    --vd-mat-field-border: #3F6358;
-    --vd-mat-field-radius: 4px;
-    --vd-mat-field-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+    /* Field */
+    --vd-mat-field-color: #FDFEFF;
+    --vd-mat-field: var(--vd-mat-field-color);
+    --vd-mat-field-border: #5F7FAE;
+    --vd-mat-field-edge-mix: 62%;
+    --vd-mat-field-radius: 8px;
+    --vd-mat-field-shadow: none;
 
-    /* Buttons: anodised graphite keys */
-    --vd-mat-btn-color: #1E2F2A;
-    --vd-mat-btn: linear-gradient(180deg, #34483F 0, #1E2F2A 100%), var(--vd-mat-btn-color);
-    --vd-mat-btn-hover: linear-gradient(180deg, #46604F 0, #2A4137 100%), var(--vd-mat-btn-color);
-    --vd-mat-btn-border: #55705F;
-    --vd-mat-btn-radius: 5px;
-    --vd-mat-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 1px 2px rgba(0, 0, 0, 0.6);
-    --vd-mat-btn-text: #EDF4EE;
+    /* Buttons: cream slips with an ink outline and a short pencil shadow */
+    --vd-mat-btn-color: #FBF4E0;
+    --vd-mat-btn: var(--vd-mat-btn-color);
+    --vd-mat-btn-hover: linear-gradient(#FFE791, #FFE791), var(--vd-mat-btn-color);
+    --vd-mat-btn-border: #33508C;
+    --vd-mat-btn-radius: 8px;
+    --vd-mat-btn-shadow: 1px 2px 0 rgba(27, 47, 99, .22);
+    --vd-mat-btn-text: #14264F;
 
-    /* Primary: amber with a dark caption and a soft amber glow */
-    --vd-mat-primary-color: #E6A83A;
-    --vd-mat-primary: linear-gradient(180deg, #F4C167 0, #E6A83A 100%), var(--vd-mat-primary-color);
-    --vd-mat-primary-hover: linear-gradient(180deg, #FFD27F 0, #F0B54F 100%), var(--vd-mat-primary-color);
-    --vd-mat-primary-text: #20170B;
-    --vd-mat-primary-border: #B87A24;
-    --vd-mat-primary-shadow: 0 0 14px rgba(230, 168, 58, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    /* Primary: a piece of blueprint with a cream inner line */
+    --vd-mat-primary-color: #17428F;
+    --vd-mat-primary: linear-gradient(rgba(190, 216, 250, .13) 1px, transparent 1px) 0 4px / 9px 9px, linear-gradient(90deg, rgba(190, 216, 250, .13) 1px, transparent 1px) 4px 0 / 9px 9px, var(--vd-mat-primary-color);
+    --vd-mat-primary-hover: linear-gradient(#1F55AE, #1F55AE), var(--vd-mat-primary-color);
+    --vd-mat-primary-text: #FFFFFF;
+    --vd-mat-primary-border: #0F2B63;
+    --vd-mat-primary-shadow: inset 0 0 0 1.5px rgba(247, 238, 215, .5), 1px 2px 0 rgba(15, 43, 99, .36);
 
-    /* Selection and hover: a green-graphite row with a teal marker */
-    --vd-mat-selected-color: #20362F;
-    --vd-mat-selected: linear-gradient(90deg, rgba(63, 214, 181, 0.22) 0, rgba(63, 214, 181, 0) 75%), var(--vd-mat-selected-color);
-    --vd-mat-selected-text: #F3F8F2;
-    --vd-mat-selected-edge: inset 3px 0 0 #3FD6B5, inset 0 0 0 1px rgba(63, 214, 181, 0.16);
-    --vd-mat-hover: rgba(63, 214, 181, 0.1);
+    /* Selection: blue ink */
+    --vd-mat-selected-color: #1C4C9C;
+    --vd-mat-selected: linear-gradient(180deg, rgba(20, 60, 134, 0) 55%, rgba(20, 60, 134, .6)), var(--vd-mat-selected-color);
+    --vd-mat-selected-text: #FFFFFF;
+    --vd-mat-selected-edge: inset 0 0 0 1px #14336F;
+    --vd-mat-hover: rgba(255, 214, 84, .42);
 
-    /* Lines and type: green-graphite separators, a copper trace rule, warm amber-white headings, mono teal labels */
-    --vd-mat-divider: rgba(160, 200, 180, 0.22);
-    --vd-mat-rule: linear-gradient(90deg, #E6A83A, #C87F3A 40%, rgba(200, 127, 58, 0));
-    --vd-mat-heading-font: 'Inter', 'Geist', system-ui, sans-serif;
-    --vd-mat-heading-weight: 600;
-    --vd-mat-heading-color: #FFE7BD;
+    /* Lines and type */
+    --vd-mat-divider: #9DBBD9;
+    --vd-mat-rule: linear-gradient(90deg, #5F86B6, #5F86B6 70%, transparent);
+    --vd-mat-heading-font: 'Shadows Into Light Two', 'Segoe Print', 'Segoe UI', system-ui, sans-serif;
+    --vd-mat-heading-weight: 400;
+    --vd-mat-heading-color: #14264F;
     --vd-mat-heading-tracking: 0.01em;
     --vd-mat-heading-transform: none;
-    --vd-mat-label-font: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    --vd-mat-label-color: #55E0C2;
-    --vd-mat-label-tracking: 0.1em;
-    --vd-mat-label-transform: uppercase;
-    --vd-mat-mono-font: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    --vd-mat-accent-2: #3FD6B5;
-    --vd-mat-glow: 0 0 12px rgba(230, 168, 58, 0.4);
+    --vd-mat-label-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --vd-mat-label-color: #3C5688;
+    --vd-mat-label-tracking: 0.02em;
+    --vd-mat-label-transform: none;
+    --vd-mat-mono-font: Consolas, 'Lucida Console', 'Courier New', monospace;
+    --vd-mat-accent-2: #B8372A;
+    --vd-mat-glow: none;
 }
 
 /* ui/css/desktop-materials-windows-xp.css */
@@ -28910,9 +29090,6 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { display: contents; }
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { position: relative; z-index: 7; flex: 0 0 auto; width: 30px; height: 100%; }
 
-/* Electronic Dreams: the spark runs along the lower edge of the tall standard bar. */
-.desktop-body[data-theme="electronic_dreams"] .vd-window.has-titlebar-slot:not(.no-titlebar)::after { content: none; }
-
 @media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
     .desktop-body { --vd-titlebar-slot-height: 52px; }
     /* The window already fills the screen, so the room goes to the app. */
@@ -29033,7 +29210,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-wallpaper="firefly_dusk"] { --vd-ambient-top: 10, 14, 36; --vd-ambient-bottom: 8, 10, 16; --vd-ambient-glow: 226, 240, 110; }
 .desktop-body[data-wallpaper="neon_overdrive"] { --vd-ambient-top: 30, 8, 60; --vd-ambient-bottom: 20, 4, 40; --vd-ambient-glow: 255, 70, 200; }
 .desktop-body[data-wallpaper="fractal_trip"] { --vd-ambient-top: 40, 14, 60; --vd-ambient-bottom: 24, 10, 48; --vd-ambient-glow: 190, 110, 255; }
-.desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 40, 34; --vd-ambient-bottom: 12, 30, 24; --vd-ambient-glow: 230, 168, 58; }
+.desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 46, 108; --vd-ambient-bottom: 10, 28, 80; --vd-ambient-glow: 255, 208, 116; }
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
 .desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 176, 184, 206; --vd-ambient-bottom: 46, 140, 142; --vd-ambient-glow: 255, 214, 142; }
@@ -30019,11 +30196,9 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
             var(--vd-mat-rule) right center / calc(100% - 19px) 1px no-repeat;
     }
     .desktop-body[data-theme="electronic_dreams"] .vd-start-section-label::after {
-        height: 7px;
-        background:
-            radial-gradient(circle at 4px 50%, #122a20 1px, #f8b96c 1.5px 2.5px, transparent 3px),
-            var(--vd-mat-rule) right center / calc(100% - 6px) 1px no-repeat;
-        opacity: .88;
+        height: 5px;
+        background: var(--vd-theme-dreams-seam, var(--vd-mat-rule));
+        opacity: .9;
     }
     .desktop-body:is([data-theme="crazy"], [data-theme="lollipop"]) .vd-start-section-label::after {
         height: 3px;
@@ -30095,9 +30270,10 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --vd-emblem-shadow: 0 1px 2px #160903ab, inset 0 0 0 1px #c4934e, inset 0 2px #ffefbf91, inset 0 -2px #4e2913;
 }
 .desktop-body[data-theme="electronic_dreams"] {
-    --vd-emblem-radius: 3px;
-    --vd-emblem-shadow: inset 0 0 0 1px #ebb06d77, 0 0 7px #fb9f2d4d;
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
     --vd-emblem-motion: vd-emblem-lock;
+    --vd-emblem-duration: 190ms;
 }
 .desktop-body[data-theme="windows_xp"] {
     --vd-emblem-ink: #fff;

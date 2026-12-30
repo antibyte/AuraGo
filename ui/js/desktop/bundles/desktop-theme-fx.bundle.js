@@ -1031,476 +1031,1610 @@
 })();
 
 ;
+/* ui/js/desktop/theme-fx/night-sketchbook-layout.js */
+(function () {
+    'use strict';
+
+    // Plan of the Night Sketchbook: where every part of the dream machine sits. One closed circuit runs around the edges of
+    // the sheet and leaves the middle quiet. All values are units of a 1600 x 900 board; the parts hang on the corners, the
+    // straight runs are filled with as many components as fit, so the drawing suits every window shape.
+
+    const RULER = 64;                                                   // height of the taskbar on the reference board
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    // Components of the straight runs: width of the gap in the wire and rank (1 stays longest when space is short).
+    const TOP = [
+        { name: 'resistor', w: 78, rank: 2, label: 'R₁ = 470 Ω' }, { name: 'capacitor', w: 46, rank: 8, label: 'C₁ = 47 µF' }, { name: 'coil', w: 96, rank: 4, label: 'L = 12 mH' },
+        { name: 'valve', w: 44, rank: 1, note: 'valve', label: '(V1)' }, { name: 'meter', w: 64, rank: 7 }, { name: 'switch', w: 60, rank: 3 }, { name: 'fuse', w: 78, rank: 9, label: '2 A' },
+        { name: 'resistor', w: 78, rank: 5, label: 'R₂ = 1 kΩ' }, { name: 'transistor', w: 50, rank: 6, label: 'Q₁ (NPN)' }
+    ];
+    const BOTTOM = [
+        { name: 'coil', w: 96, rank: 3 }, { name: 'morse', w: 74, rank: 2 }, { name: 'horn', w: 34, rank: 8 }, { name: 'bells', w: 126, rank: 1 }, { name: 'resistor', w: 78, rank: 5, label: 'R₃ = 220 Ω' },
+        { name: 'knife', w: 78, rank: 7 }, { name: 'coil', w: 96, rank: 9 }, { name: 'transistor', w: 50, rank: 4, label: 'Q₂ (PNP)' }, { name: 'fuse', w: 78, rank: 10, label: '1 A' }
+    ];
+
+    function spread(list, length) {
+        const ranked = list.slice().sort((a, b) => a.rank - b.rank), chosen = [];
+        let used = 34;
+        for (const part of ranked) if (used + part.w + 34 <= length) { chosen.push(part); used += part.w + 34; }
+        const row = list.filter(part => chosen.includes(part)), gap = (length - row.reduce((sum, part) => sum + part.w, 0)) / (row.length + 1);
+        let x = gap;
+        return row.map(part => { const at = x; x += part.w + gap; return { ...part, x: at }; });
+    }
+
+    // A wire is a list of corner points. Hidden stretches lie behind a component or a cloud.
+    function wire(style) {
+        const points = [], hidden = [];
+        let open = null;
+        const api = {
+            style, points, hidden,
+            to(x, y) { points.push([x, y]); return api; },
+            hide() { open = points.length - 1; return api; },
+            show() { hidden.push([open, points.length - 1]); open = null; return api; }
+        };
+        return api;
+    }
+    // Round the corners and measure the line, so that pulses, the pencil and the ink agree about every position.
+    function finish(line, radius = 13) {
+        const p = line.points, out = [], corner = [];
+        p.forEach((q, i) => {
+            const a = p[i - 1], b = p[i + 1];
+            if (a && b) {
+                const la = Math.hypot(q[0] - a[0], q[1] - a[1]), lb = Math.hypot(b[0] - q[0], b[1] - q[1]);
+                const ua = [(q[0] - a[0]) / (la || 1), (q[1] - a[1]) / (la || 1)], ub = [(b[0] - q[0]) / (lb || 1), (b[1] - q[1]) / (lb || 1)];
+                if (la > .01 && lb > .01 && ua[0] * ub[0] + ua[1] * ub[1] < .98) {
+                    const r = Math.min(radius, la / 2, lb / 2);
+                    corner[i] = out.length + 3;
+                    for (let k = 0; k <= 6; k++) {
+                        const t = k / 6, u = 1 - t;
+                        out.push([u * u * (q[0] - ua[0] * r) + 2 * u * t * q[0] + t * t * (q[0] + ub[0] * r), u * u * (q[1] - ua[1] * r) + 2 * u * t * q[1] + t * t * (q[1] + ub[1] * r)]);
+                    }
+                    return;
+                }
+            }
+            corner[i] = out.length; out.push(q);
+        });
+        const s = [0];
+        for (let i = 1; i < out.length; i++) s.push(s[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+        return { style: line.style, points: out, s, length: s[s.length - 1], hidden: line.hidden.map(([a, b]) => [s[corner[a]], s[corner[b]]]) };
+    }
+    function at(line, distance) {
+        const { points, s } = line;
+        let lo = 0, hi = s.length - 1;
+        if (distance <= 0) return points[0];
+        if (distance >= line.length) return points[hi];
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s[mid] <= distance) lo = mid; else hi = mid; }
+        const k = (distance - s[lo]) / Math.max(s[hi] - s[lo], 1e-6);
+        return [points[lo][0] + (points[hi][0] - points[lo][0]) * k, points[lo][1] + (points[hi][1] - points[lo][1]) * k];
+    }
+
+    // Size and floor (upper edge of the taskbar) in CSS pixels, left = width that the desktop icons need on the left side.
+    function create(width, height, floor, left) {
+        const slim = width < 760;
+        const u = slim ? clamp(Math.min(width / 640, floor / 900), .5, .9) : Math.max(.62, Math.min(width / 1600, (floor + RULER) / 900));
+        const W = width / u, F = floor / u, L = slim ? 14 : clamp(left / u + 22, 40, W * .3), R = W - (slim ? 14 : 40);
+        const tall = slim && F > 980;                                   // an upright sheet has room for the flower
+        const plan = {
+            u, W, H: height / u, F, L, R, slim, wires: [], symbols: [], nodes: [], texts: [], dims: [], doodles: [], parts: {}, at
+        };
+        const P = plan.parts, main = wire('wire');
+        const text = (key, x, y, options) => plan.texts.push({ key, x, y, size: 17, align: 'left', ...options });
+
+        // ---- left side: the moon on its winch, the battery, the clock ----
+        const top = slim ? 62 : 92, base = F - 60;
+        P.pulley = { x: L + 160, y: 62 }; P.pulleySmall = { x: L + 84, y: 112 };
+        if (slim) { P.pulley = { x: L + 66, y: 40 }; P.pulleySmall = null; if (tall) P.cat = { x: L + 92, y: base - 147 }; }
+        P.moon = { x: P.pulley.x + 36, y: slim ? 150 : 192, drop: slim ? 22 : 34 };
+        P.clock = { x: slim ? L + 92 : L + 152, y: base, scale: slim ? .8 : 1 };
+        if (!slim) {
+            P.winch = { x: L + 60, y: 446 }; P.gear = { x: L + 130, y: 394 }; P.gopher = { x: L + 178, y: 446 };
+            P.battery = { x: L + 62, y: 580 };
+            P.lamp = { x: L + 34, y: Math.max(632, base - 144) }; P.cat = { x: P.clock.x, y: base - 184 };
+            plan.doodles.push({ kind: 'plank', x: L - 10, y: 447, w: 254, at: .10 });
+            main.to(L + 86, 488).to(L + 86, 466).to(L + 274, 466).to(L + 274, top);
+        } else { main.to(P.pulley.x + 90, top).to(P.pulley.x + 100, top); plan.nodes.push([P.pulley.x + 90, top]); }
+
+        // ---- right side: whale, water works, light bulb flower, sheep counter ----
+        const whale = P.whale = slim ? { x: R - 146, y: 150, scale: .66 } : { x: R - 232, y: 152, scale: 1 };
+        const cloudIn = whale.x - 244 * whale.scale, cloudOut = whale.x + 186 * whale.scale;
+        const runFrom = main.points[main.points.length - 1][0], runTo = cloudIn;
+        const place = (part, y, side) => {
+            const x0 = part.x, cx = x0 + part.w / 2;
+            const entry = { name: part.name, x: cx, y, w: part.w, label: part.label, side };
+            if (part.name === 'resistor' || part.name === 'coil' || part.name === 'transistor') plan.symbols.push(entry);
+            else (P.row = P.row || []).push(entry);
+            if (part.label) text(null, cx, y + (part.name === 'valve' ? -50 : part.name === 'transistor' ? -36 : part.name === 'capacitor' ? -52 : part.name === 'coil' ? -36 : -26), { literal: part.label, size: 14.5, align: 'center', near: entry });
+            if (part.note) text(part.note, cx + 34, y - 67, { size: 16, near: entry, room: 170, arrow: [cx + 40, y - 58, cx + 39, y - 38, cx + 26, y - 26] });
+            if (part.name === 'switch') { text('on', cx, y - 38, { align: 'center', size: 15.5, near: entry }); text('off', cx, y + 44, { align: 'center', size: 15.5, near: entry }); }
+            return entry;
+        };
+        for (const part of spread(TOP, runTo - runFrom - 26)) {
+            part.x += runFrom; place(part, top, 'top');
+            main.to(part.x, top).hide().to(part.x + part.w, top).show();
+        }
+        main.to(runTo - 18, top).to(runTo - 18, slim ? 160 : 178).hide().to(cloudOut, slim ? 150 : 202).show();
+        const down = R - 14;
+        const counter = P.counter = slim ? { x: R - 118, y: base + 12, scale: .84 } : { x: R - 238, y: base + 12, scale: 1 };
+        const half = 123 * counter.scale, ground = base + 6;
+        if (!slim || tall) {
+            const tank = P.tank = { x: R - 80, y: slim ? F * .5 - 90 : 334 }, roof = slim ? 150 : 202, coil = slim ? tank.y + 330 : F * .5 + 57;
+            main.to(down, roof).to(down, coil - 43).hide().to(down, coil + 43).show();
+            plan.symbols.push({ name: 'coil', x: down, y: coil, w: 86, vertical: true });
+            plan.wires.push(finish(wire('pipe').to(down - 26, roof + 4).to(tank.x, roof + 4).to(tank.x, tank.y - 46)));
+            plan.wires.push(finish(wire('pipe').to(tank.x - 24, tank.y - 34).to(R - 252, tank.y - 34).to(R - 252, tank.y - 18)));
+            plan.wires.push(finish(wire('wire').to(tank.x, tank.y + 46).to(tank.x, tank.y + 82).to(down, tank.y + 82)));
+            P.wheel = { x: R - 162, y: tank.y - 34 }; P.shower = { x: R - 252, y: tank.y - 24 };
+            const flower = P.flower = { x: R - 264, y: slim ? tank.y + 272 : Math.min(606, F - 232) };
+            plan.wires.push(finish(wire('wire').to(flower.x + 42, flower.y - 14).to(flower.x + 108, flower.y - 14).to(flower.x + 128, flower.y - 34).to(down, flower.y - 34)));
+            plan.nodes.push([down, flower.y - 34], [down, tank.y + 82], [down, roof], [flower.x + 160, flower.y - 34]);
+            text('flower', R - 176, tank.y + 108, { room: 150, arrow: [R - 170, tank.y + 134, R - 180, tank.y + 152, R - 199, tank.y + 152], break: true });
+            if (!slim) text('sheep', R - 102, base - 158, { arrow: [R - 70, base - 140, R - 74, base - 122, R - 96, base - 112], break: true, room: 74 });
+        } else main.to(down, 150);
+        plan.ground = ground;
+        main.to(down, ground).to(counter.x + half, ground).hide();
+
+        // ---- bottom run: back to the clock ----
+        const landing = counter.x - half - (slim ? 20 : 132), clockRight = P.clock.x + (slim ? 84 : 104);
+        const low = slim ? ground : base - 24;
+        main.to(counter.x - half, ground).show().to(landing, ground);
+        if (!slim) main.to(landing, low);
+        const back = tall ? [] : spread(BOTTOM, landing - clockRight - 20);  // the sheep sleeps there on an upright sheet
+        for (const part of back.reverse()) {
+            part.x += clockRight + 14;
+            const entry = place(part, low, 'bottom');
+            main.to(part.x + part.w, low).hide();
+            main.to(part.x, low).show();
+            if (part.name === 'bells') text('bells', entry.x + 78, low - 88, { near: entry, arrow: [entry.x + 98, low - 64, entry.x + 88, low - 52, entry.x + 70, low - 48], break: true });
+        }
+        main.to(clockRight, low);
+        if (!slim) {
+            main.hide().to(P.clock.x - 62, P.lamp.y).show().to(L + 2, P.lamp.y).to(L + 2, 466).to(L + 36, 466).to(L + 36, 488);
+            plan.nodes.push([L + 2, 520], [L + 274, 300], [L + 2, 466]);
+            text('moon', L - 2, 22, { room: 118, arrow: [L + 62, 34, L + 72, 52, L + 74, 78] });
+            text('battery', L + 130, 516, { room: 136, arrow: [L + 142, 542, L + 134, 552, L + 118, 550], break: true });
+            text('clock', L + 282, base - 116, { room: 130, arrow: [L + 296, base - 92, L + 286, base - 78, L + 262, base - 74], break: true });
+        }
+        text('whale', whale.x + (slim ? 10 : 46), slim ? 262 : 38, slim ? { size: 15, align: 'center' } : { arrow: [whale.x + 58, 56, whale.x + 52, 72, whale.x + 28, 84], break: true, room: 108 });
+        plan.main = finish(main);
+        plan.wires.unshift(plan.main);
+
+        // ---- things left lying about the quiet middle ----
+        if (!slim && R - L > 1080) {
+            P.calendar = { x: R - 420, y: 322 }; P.swatch = { x: R - 462, y: 452 }; P.coffee = { x: R - 606, y: 462 };
+            text(null, R - 520, 560, { literal: '✓ R₁ = 470 Ω', size: 15 }); text(null, R - 520, 584, { literal: '✓ R₂ = 1 kΩ', size: 15 }); text(null, R - 520, 608, { literal: '✓ R₃ = 220 Ω', size: 15, underline: true });
+        }
+        const loop = plan.symbols.find(part => part.name === 'coil' && !part.vertical && part.y === top);
+        if (!slim && loop && R - L > 1080) P.catcher = { x: loop.x, y: top - 3 };
+
+        // ---- measures: the real width and height of the sheet in millimetres ----
+        const mm = value => Math.round(value * u / 96 * 25.4);
+        const lineY = F - 17;
+        if (!slim) {
+            plan.dims.push({ x0: L + 2, y0: lineY, x1: landing, y1: lineY, label: mm(landing - L - 2) + ' mm' }, { x0: landing, y0: lineY, x1: R + 6, y1: lineY, label: mm(R + 6 - landing) + ' mm' });
+            plan.dims.push({ x0: W - 18, y0: 206, x1: W - 18, y1: ground, label: mm(ground - 206) + ' mm' }, { x0: L - 4, y0: 146, x1: L - 4, y1: 326, label: mm(180) + ' mm' });
+            P.snail = { from: L + 30, to: landing - 30, y: lineY };
+        }
+        for (const [x, y, size] of slim ? [[40, 260, 6], [300, 70, 5], [560, 300, 6]] : [
+            [L + 24, 84, 6], [L + 262, 38, 5], [L + 222, 26, 4], [L + 104, 232, 5], [R - 512, 40, 5], [R - 330, 250, 5], [R + 14, 60, 7], [R - 20, 96, 4], [L - 30, base - 6, 8], [R + 12, base + 26, 6],
+            [L + 330, 190, 4], [R - 356, 300, 4], [(L + R) / 2, 210, 4], [(L + R) / 2 - 190, 330, 3], [L + 330, 560, 5], [(L + R) / 2 + 60, 640, 4]]) plan.doodles.push({ kind: 'star', x, y, size });
+        // The opening draws the wire once around the sheet; everything else appears when the pencil passes nearby.
+        plan.reveal = position => clamp(position, 0, 1) * .84;
+        const known = new Map();
+        plan.moment = (x, y) => {
+            const key = Math.round(x / 4) + ':' + Math.round(y / 4);
+            if (!known.has(key)) {
+                let best = 1e9, moment = .5;
+                plan.main.points.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < best) { best = d; moment = plan.main.s[i] / plan.main.length; } });
+                known.set(key, plan.reveal(moment));
+            }
+            return known.get(key);
+        };
+        return plan;
+    }
+
+    window.AuraNightSketchbookPlan = { create, at };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-ink.js */
+(function () {
+    'use strict';
+
+    // Everything that is drawn with the pen and stays where it is: wires, circuit symbols, measures and handwriting. The
+    // same strokes are painted a second time as a map of moments: its grey value is the point of the opening at which the
+    // pencil gets there. Both pictures are textures of the scene.
+
+    const GOLD = '#e9b44c', GOLD_LIGHT = '#fbe0a0', CREAM = '#f4e7c8', DEEP = '#04194a', BLUE = '#7ea6d6', FILL = '#0a2a66';
+    // The lettering is a Latin hand; other scripts use the handwriting that the system offers.
+    const HAND = '"Shadows Into Light Two", "Schoolbell", "Segoe Print", "Bradley Hand", "Klee One", "UD Digi Kyokasho N-R", "Kaiti SC", KaiTi, STKaiti, "Kohinoor Devanagari", "Nirmala UI", cursive';
+
+    const seeded = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    // A steady hand is never quite straight: slow displacement, the same at every repaint.
+    const hand = (x, y, k) => [x + (Math.sin(x * .061 + y * .043) + Math.sin(x * .017 - y * .029 + 2)) * .42 * k, y + (Math.sin(x * .047 - y * .058 + 1) + Math.sin(x * .021 + y * .019)) * .46 * k];
+
+    function trace(ctx, points, wobble = 1) {
+        ctx.beginPath();
+        points.forEach((p, i) => { const q = hand(p[0], p[1], wobble); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    }
+    function dense(points, step = 7) {                                  // enough points for the hand to show on long lines
+        const out = [points[0]];
+        for (let i = 1; i < points.length; i++) {
+            const a = points[i - 1], b = points[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+            for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+        }
+        return out;
+    }
+    function gild(ctx, points, width) {                                 // gold line: dark rim, body, light upper edge
+        const line = dense(points);
+        for (const [colour, w, dy] of [[DEEP, width + 2.6, .5], [GOLD, width, 0], [GOLD_LIGHT, width * .30, -width * .20]]) {
+            ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.save(); ctx.translate(dy * .4, dy); trace(ctx, line); ctx.stroke(); ctx.restore();
+        }
+    }
+
+    function visible(line) {                                            // stretches of a wire that are not hidden
+        const parts = [];
+        let from = 0;
+        for (const [a, b] of line.hidden.slice().sort((x, y) => x[0] - y[0])) { if (a > from + .5) parts.push([from, a]); from = Math.max(from, b); }
+        if (line.length > from + .5) parts.push([from, line.length]);
+        return parts;
+    }
+    function stretch(line, from, to) {
+        const out = [window.AuraNightSketchbookPlan.at(line, from)];
+        line.s.forEach((s, i) => { if (s > from + .01 && s < to - .01) out.push(line.points[i]); });
+        out.push(window.AuraNightSketchbookPlan.at(line, to));
+        return out;
+    }
+
+    // Circuit symbols around their own centre, drawn from left to right.
+    function resistor(w) {
+        const out = [[-w / 2, 0], [-w / 2 + 9, 0]], n = 6, span = w - 18;
+        for (let i = 0; i < n; i++) out.push([-w / 2 + 9 + span * (i + .5) / n, i % 2 ? 12 : -12]);
+        return out.concat([[w / 2 - 9, 0], [w / 2, 0]]);
+    }
+    function coil(w) {
+        const out = [[-w / 2, 0]], loops = 5, lead = 10, span = w - 2 * lead;
+        for (let i = 0; i <= loops * 18; i++) { const a = i / 18 * Math.PI * 2; out.push([-w / 2 + lead + span * i / (loops * 18) + Math.sin(a) * 9.5 * Math.min(1, i / 9, (loops * 18 - i) / 9), -11 + Math.cos(a) * 11]); }
+        return out.concat([[w / 2, 0]]);
+    }
+    function transistor(ctx) {
+        const r = 23;
+        ctx.fillStyle = FILL; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+        const ring = [];
+        for (let i = 0; i <= 40; i++) ring.push([Math.cos(i / 40 * 6.283) * r, Math.sin(i / 40 * 6.283) * r]);
+        gild(ctx, ring, 2.4);
+        gild(ctx, [[-25, 0], [-7, 0]], 2.6); gild(ctx, [[-7, -13], [-7, 13]], 3.2); gild(ctx, [[-7, -6], [9, -15], [9, 0], [25, 0]], 2.4); gild(ctx, [[-7, 6], [9, 16], [9, 40]], 2.4);
+        ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(9, 16); ctx.lineTo(-.5, 15); ctx.lineTo(4, 8.500); ctx.fill();
+    }
+    function node(ctx, x, y) {
+        ctx.beginPath(); ctx.arc(x, y, 6.2, 0, 7); ctx.fillStyle = DEEP; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 4.6, 0, 7); ctx.fillStyle = '#5f8cc4'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CREAM; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x - 1.2, y - 1.2, 1.1, 0, 7); ctx.fillStyle = CREAM; ctx.fill();
+    }
+
+    function pen(ctx, points, width = 1.5, colour = CREAM, alpha = 1) {
+        ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = width; trace(ctx, dense(points)); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    function curve(a) {
+        const out = [];
+        for (let i = 0; i <= 14; i++) { const t = i / 14, k = 1 - t; out.push([k * k * a[0] + 2 * k * t * a[2] + t * t * a[4], k * k * a[1] + 2 * k * t * a[3] + t * t * a[5]]); }
+        return out;
+    }
+    function arrow(ctx, a) {
+        const line = curve(a), end = line[14], before = line[11], angle = Math.atan2(end[1] - before[1], end[0] - before[0]);
+        pen(ctx, line, 1.5);
+        for (const d of [2.55, -2.55]) pen(ctx, [end, [end[0] + Math.cos(angle + d) * 9, end[1] + Math.sin(angle + d) * 9]], 1.5);
+    }
+    function lettering(ctx, value, x, y, size, align, colour = CREAM) {
+        ctx.font = `${size}px ${HAND}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = colour; ctx.strokeStyle = colour; ctx.lineWidth = size * .022;
+        ctx.fillText(value, x, y); ctx.strokeText(value, x, y);
+    }
+    // "whale (in clouds)" becomes two lines with the bracket below, "count the sheep" breaks at the space nearest the middle.
+    function lines(value, broken) {
+        let cut = broken ? value.indexOf('(') : -1;
+        if (broken && cut < 2 && value.length > 11) for (let i = 1, best = 99; i < value.length - 1; i++) if (value[i] === ' ' && Math.abs(i - value.length / 2) < best) { best = Math.abs(i - value.length / 2); cut = i; }
+        return cut > 1 ? [value.slice(0, cut).trim(), value.slice(cut).trim()] : [value];
+    }
+
+    // Long words of some languages shrink until they fit into the free space beside the machine.
+    function room(ctx, rows, item) {
+        if (!item.room) return item.size;
+        ctx.font = `${item.size}px ${HAND}`;
+        return item.size * Math.min(1, item.room / Math.max(1, ...rows.map((row, i) => ctx.measureText(row).width + i * 7)));
+    }
+
+    function star(ctx, x, y, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 - Math.PI / 2, q = i % 2 ? r * .22 : r * (i % 4 ? .8 : 1.25); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
+        ctx.closePath(); ctx.fillStyle = CREAM; ctx.fill();
+    }
+    function plank(ctx, d) {
+        ctx.fillStyle = FILL; ctx.fillRect(d.x, d.y, d.w, 12);
+        pen(ctx, [[d.x, d.y], [d.x + d.w, d.y], [d.x + d.w, d.y + 12], [d.x, d.y + 12], [d.x, d.y]], 1.8);
+        for (let x = d.x + 6; x < d.x + d.w - 6; x += 5.2 + seeded(x) * 2) pen(ctx, [[x, d.y + 10], [x + 4.500, d.y + 5 - seeded(x + 3) * 2]], .8, BLUE, .8);
+        for (const x of [d.x + 26, d.x + d.w - 26]) { pen(ctx, [[x - 10, d.y + 12], [x, d.y + 24], [x + 10, d.y + 12]], 1.8); node(ctx, x, d.y + 6); }
+    }
+    function fence(ctx, x, y) {
+        for (const h of [-24, -12]) gild(ctx, [[x - 17, y + h], [x + 17, y + h]], 2.6);
+        for (const dx of [-9, 9]) gild(ctx, [[x + dx, y], [x + dx, y - 31]], 3.2);
+    }
+    function grass(ctx, x, y) { for (const [dx, h, lean] of [[-7, 9, -5], [-3, 13, -2], [1, 14, 2], [5, 10, 6]]) pen(ctx, [[x + dx, y], [x + dx + lean * .4, y - h * .6], [x + dx + lean, y - h]], 1.3); }
+    function measure(ctx, d) {
+        const upright = d.x0 === d.x1, len = upright ? d.y1 - d.y0 : d.x1 - d.x0;
+        if (len < 60) return;
+        ctx.save(); ctx.translate(d.x0, d.y0); if (upright) ctx.rotate(Math.PI / 2);
+        const half = d.label.length * 4.300 + 8, mid = len / 2;
+        for (const x of [0, len]) pen(ctx, [[x, -10], [x, 10]], 1.4, CREAM, .85);
+        pen(ctx, [[3, 0], [mid - half, 0]], 1.2, CREAM, .75); pen(ctx, [[mid + half, 0], [len - 3, 0]], 1.2, CREAM, .75);
+        for (const [x, s] of [[2, 1], [len - 2, -1]]) for (const dy of [-4, 4]) pen(ctx, [[x, 0], [x + 9 * s, dy]], 1.2, CREAM, .85);
+        lettering(ctx, d.label, mid, 1, 14.500, 'center');
+        ctx.restore();
+    }
+
+    function prepare(canvas, plan, scale) {
+        const w = Math.max(1, Math.round(plan.W * plan.u * scale)), h = Math.max(1, Math.round(plan.H * plan.u * scale));
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(plan.u * scale, 0, 0, plan.u * scale, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        return ctx;
+    }
+
+    // The drawing itself. `words` maps the note keys to the language of the desktop.
+    function paint(canvas, plan, scale, words) {
+        const ctx = prepare(canvas, plan, scale);
+        for (const d of plan.doodles) if (d.kind === 'plank') plank(ctx, d);
+        for (const line of plan.wires) for (const [a, b] of visible(line)) gild(ctx, stretch(line, a, b), line.style === 'pipe' ? 5.4 : 3.6);
+        for (const s of plan.symbols) {
+            ctx.save(); ctx.translate(s.x, s.y); if (s.vertical) ctx.rotate(Math.PI / 2);
+            if (s.name === 'transistor') transistor(ctx); else gild(ctx, s.name === 'coil' ? coil(s.w) : resistor(s.w), 3);
+            ctx.restore();
+            if (s.name !== 'transistor' && !s.vertical) for (const dx of [-s.w / 2, s.w / 2]) node(ctx, s.x + dx, s.y);
+        }
+        for (const part of plan.parts.row || []) {
+            if (part.name === 'bells') gild(ctx, [[part.x - 63, part.y], [part.x - 63, part.y - 46], [part.x + 63, part.y - 46], [part.x + 63, part.y]], 3.6);
+            if (part.name === 'horn') gild(ctx, [[part.x - 17, part.y], [part.x + 17, part.y]], 3.6);
+        }
+        for (const [x, y] of plan.nodes) node(ctx, x, y);
+        for (const d of plan.dims) measure(ctx, d);
+        for (const d of plan.doodles) if (d.kind === 'star') star(ctx, d.x, d.y, d.size);
+        const c = plan.parts.counter;
+        if (c && !plan.slim) { fence(ctx, c.x + 146, plan.ground - 2); fence(ctx, c.x - 146, plan.ground - 2); grass(ctx, c.x + 172, plan.ground - 3); grass(ctx, c.x - 176, plan.ground - 3); }
+        for (const item of plan.texts) {
+            const value = item.literal || words[item.key];
+            if (!value) continue;
+            const rows = lines(value, item.break), size = room(ctx, rows, item);
+            rows.forEach((row, i) => lettering(ctx, row, item.x + i * 7, item.y + (i - (rows.length - 1)) * item.size * 1.12 + (rows.length > 1 ? 2 : 0), size, item.align));
+            if (item.underline) { const w = ctx.measureText(value).width; for (const dy of [13, 17]) pen(ctx, [[item.x - 2 + dy - 13, item.y + dy], [item.x + w + 4 - (dy - 13) * 2, item.y + dy - 1]], 1.2, CREAM, .8); }
+            if (item.arrow) arrow(ctx, item.arrow);
+        }
+        return canvas;
+    }
+
+    // Moments: 0 = there from the start, 255 = last stroke.
+    function moments(canvas, plan, scale) {
+        const ctx = prepare(canvas, plan, scale), grey = v => { const g = Math.round(Math.max(1, Math.min(254, v * 255))); return `rgb(${g},${g},${g})`; };
+        const main = plan.main;
+        ctx.globalCompositeOperation = 'lighten'; ctx.lineCap = 'butt';
+        const run = (line, from, to, width) => {
+            const n = Math.max(2, Math.ceil(line.length / 16));
+            for (let i = 0; i < n; i++) {
+                const a = window.AuraNightSketchbookPlan.at(line, line.length * i / n), b = window.AuraNightSketchbookPlan.at(line, line.length * (i + 1.15) / n);
+                ctx.strokeStyle = grey(from + (to - from) * i / n); ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+            }
+        };
+        run(main, plan.reveal(0), plan.reveal(1), 30);
+        plan.wires.slice(1).forEach((line, i) => run(line, .46 + i * .04, .60 + i * .05, 14));
+        const box = (x, y, w, h, at) => { ctx.fillStyle = grey(at); ctx.fillRect(x, y, w, h); };
+        const near = plan.moment;
+        for (const s of plan.symbols) box(s.x - (s.vertical ? 26 : s.w / 2 + 6), s.y - (s.vertical ? s.w / 2 : 26), s.vertical ? 52 : s.w + 12, s.vertical ? s.w : 70, near(s.x, s.y) + .02);
+        for (const item of plan.texts) {
+            const at = Math.min(.95, near(item.x, item.y) + .10), a = item.arrow;
+            box(item.x - (item.align === 'center' ? 80 : 6), item.y - 28, 170, 44, at);
+            if (a) box(Math.min(a[0], a[2], a[4]) - 12, Math.min(a[1], a[3], a[5]) - 4, Math.abs(a[4] - a[0]) + 34, Math.abs(a[5] - a[1]) + 16, at + .03);
+        }
+        for (const d of plan.dims) { const upright = d.x0 === d.x1; if (upright) box(d.x0 - 14, d.y0 - 12, 28, d.y1 - d.y0 + 24, .93); else box(d.x0 - 4, d.y0 - 14, d.x1 - d.x0 + 8, 28, .93); }
+        for (const d of plan.doodles) if (d.kind === 'star') box(d.x - 14, d.y - 14, 28, 28, .3 + seeded(d.x) * .6); else box(d.x - 4, d.y - 4, d.w + 8, 40, .10);
+        ctx.globalCompositeOperation = 'destination-over'; box(0, 0, plan.W, plan.H, .95);
+        return canvas;
+    }
+
+    // Small labels that lie on top of a sprite: the date on the calendar sheet and the name plate of the counter.
+    const TAGS = { width: 512, height: 256, day: [0, 0, 160, 176], plate: [168, 0, 344, 72], zed: [168, 80, 64, 64], note: [240, 80, 64, 64], bang: [312, 80, 64, 64], mA: [384, 80, 96, 64] };
+    function tags(canvas, words, date, language) {
+        canvas.width = TAGS.width; canvas.height = TAGS.height;
+        const ctx = canvas.getContext('2d');
+        ctx.lineCap = ctx.lineJoin = 'round';
+        const fit = (value, size, room) => { ctx.font = `${size}px ${HAND}`; const w = ctx.measureText(value).width; return w > room ? size * room / w : size; };
+        let month = '', weekday = '';
+        try { month = date.toLocaleDateString(language || undefined, { month: 'short' }); weekday = date.toLocaleDateString(language || undefined, { weekday: 'long' }); } catch (_) { month = String(date.getMonth() + 1); }
+        if (words.blank) {                                              // poster of the wallpaper: a moon in place of a date
+            ctx.fillStyle = '#16275c'; ctx.beginPath(); ctx.arc(80, 104, 42, 0, 7); ctx.arc(98, 92, 36, 0, 7, true); ctx.fill();
+            lettering(ctx, 'z z z', 340, 36, 44, 'center', '#16275c');
+        } else {
+            lettering(ctx, month.replace('.', ''), 80, 21, fit(month, 34, 96), 'center', '#fff6e0');
+            lettering(ctx, String(date.getDate()), 80, 92, 84, 'center', '#16275c');
+            lettering(ctx, weekday, 80, 152, fit(weekday, 28, 140), 'center', '#a63a30');
+            lettering(ctx, words.counter || '', 340, 38, fit(words.counter || '', 46, 300), 'center', '#16275c');
+        }
+        lettering(ctx, 'z', 200, 112, 60, 'center'); lettering(ctx, '♪', 272, 112, 50, 'center', GOLD_LIGHT);
+        lettering(ctx, 'mA', 432, 112, 46, 'center', '#16275c');
+        for (const [a, b] of [[-.5, 20], [0, 24], [.5, 20]]) { ctx.strokeStyle = CREAM; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(344 + Math.sin(a) * 16, 138 - Math.cos(a) * 16); ctx.lineTo(344 + Math.sin(a) * (24 + b), 138 - Math.cos(a) * (24 + b)); ctx.stroke(); }
+        return canvas;
+    }
+
+    window.AuraNightSketchbookInk = { paint, moments, tags, TAGS, HAND };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-shaders.js */
+(function () {
+    'use strict';
+
+    // Shaders of the Night Sketchbook. PAPER is the sheet itself: indigo drafting paper with fibres, folds and a printed
+    // grid, the ink picture on top and the light of the bulb flower. SPRITE draws the cut-out drawings and the few computed
+    // things (rope, water, moon phase, glow) in one batch. All colours are plain screen colours: this is a drawing.
+
+    const FULL = `#version 300 es
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
+
+    const PAPER = `#version 300 es
+precision highp float;
+uniform sampler2D uGrain,uInk,uMoments;
+uniform vec2 uRes,uFold;
+uniform vec3 uBase,uPointer;
+uniform vec4 uBulb;
+uniform float uUnit,uDpr,uReveal,uGrid;
+out vec4 o;
+float rule(float v,float cell){ float d=abs(fract(v/cell+.5)-.5)*cell*uUnit; return 1.-smoothstep(.30,1.05,d); }
+float fold(float d,float n){ return exp(-abs(d)/10.)*(d>0.?.055:-.060)+exp(-d*d*2.4)*.085*(.35+n); }
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y),q=p/uUnit;
+  vec3 g=texture(uGrain,p/(512.*max(1.,floor(uDpr+.01)))).rgb;
+  float broad=texture(uGrain,q/2300.+.13).r-.5,worn=texture(uGrain,q/760.+.4).r;
+  float value=1.+broad*.30+(g.r-.5)*.05+(g.b-.5)*.17;
+  vec3 c=uBase*value+vec3(.020,.032,.052)*g.g*1.35;
+  float print=.72+.56*g.b;
+  c+=vec3(.42,.62,1.)*(max(rule(q.x,13.),rule(q.y,13.))*.058+max(rule(q.x,65.),rule(q.y,65.))*.060)*print*uGrid;
+  float bend=sin(q.y*.013)*1.1+sin(q.x*.017)*.9;
+  float f=fold(q.x-uFold.x+bend,worn)+fold(q.y-uFold.y+bend,worn)+fold(q.x-uFold.x*2.+bend,worn);
+  c*=1.+f*2.1;
+  vec2 e=min(p,uRes-p)/uUnit;
+  c*=mix(.76,1.,smoothstep(-40.,260.,e.x))*mix(.80,1.,smoothstep(-40.,230.,e.y));
+  float desk=exp(-dot(q-uPointer.xy,q-uPointer.xy)/90000.)*uPointer.z;
+  c*=1.+desk*.20;
+  vec2 b=q-uBulb.xy; float r=length(b);
+  float light=uBulb.z*(exp(-r*r/(uBulb.w*uBulb.w*.16))*.55+exp(-r*r/(uBulb.w*uBulb.w))*.38);
+  c+=vec3(.86,.55,.20)*light*(.62+.38*g.b);
+  vec4 ink=texture(uInk,p/uRes);
+  float m=texture(uMoments,p/uRes).r,shown=uReveal>=1.?1.:smoothstep(m,m+.012,uReveal);
+  float fresh=uReveal>=1.?0.:shown*(1.-smoothstep(0.,.10,uReveal-m));
+  ink*=shown*(.90+.16*g.b);
+  c=c*(1.-ink.a)+ink.rgb*(1.+fresh*.35)*mix(vec3(1.),vec3(1.12,1.04,.90),min(light*1.6,1.));
+  o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.);
+}`;
+
+    const SPRITE_VS = `#version 300 es
+layout(location=0) in vec2 aAt; layout(location=1) in vec2 aUv; layout(location=2) in vec4 aCol; layout(location=3) in float aKind;
+uniform vec2 uSize;
+out vec2 vUv; out vec4 vCol; flat out int vKind;
+void main(){ vUv=aUv; vCol=aCol; vKind=int(aKind+.5); vec2 p=aAt/uSize*2.-1.; gl_Position=vec4(p.x,-p.y,0.,1.); }`;
+
+    // Kinds: 0 drawing, 1 label, 2 glow, 3 glint, 4 stroke, 5 rope, 6 water, 7 moon, 8 dot.
+    const SPRITE = `#version 300 es
+precision highp float;
+uniform sampler2D uAtlas,uTags;
+uniform vec2 uNight;
+uniform vec3 uLight;
+in vec2 vUv; in vec4 vCol; flat in int vKind;
+out vec4 o;
+void main(){
+  vec2 uv=vUv; vec4 v=vCol; vec2 w=fwidth(uv);
+  if(vKind==0){ o=texture(uAtlas,uv); o.rgb*=v.rgb*uLight; o*=v.a; }
+  else if(vKind==1){ o=texture(uTags,uv)*v.a; o.rgb*=v.rgb; }
+  else if(vKind==2){ float d=dot(uv,uv),a=max(0.,exp(-d*3.4)-.0334)*v.a; o=vec4(v.rgb*a,0.); }
+  else if(vKind==3){ vec2 a=abs(uv); float s=pow(a.x,.5)+pow(a.y,.5); o=vec4(v.rgb,0.)*(1.-smoothstep(.80,1.,s))*v.a; }
+  else if(vKind==4){ float a=(1.-smoothstep(1.-w.x*1.4,1.,abs(uv.x)))*(1.-smoothstep(1.-w.y*1.4,1.,abs(uv.y)))*v.a; o=vec4(v.rgb*a,a); }
+  else if(vKind==5){
+    float s=fract(uv.y/6.4+uv.x*.42),strand=smoothstep(0.,.22,s)*(1.-smoothstep(.74,1.,s)),side=1.-uv.x*uv.x*.45;
+    vec3 c=mix(vec3(.38,.25,.10),vec3(.98,.87,.63),strand)*side; float edge=1.-smoothstep(1.-w.x*1.4,1.,abs(uv.x));
+    c=mix(c,vec3(.02,.10,.29),smoothstep(.70,.86,abs(uv.x))); o=vec4(c*uLight,1.)*edge*v.a;
+  }
+  else if(vKind==6){
+    float top=1.-v.r+sin(uv.x*7.+v.g)*.018+sin(uv.x*13.-v.g*1.4)*.010,in_=smoothstep(top-w.y,top+w.y,uv.y);
+    float crest=1.-smoothstep(.018,.018+w.y*1.5,abs(uv.y-top)),wave=smoothstep(.80,.95,sin((uv.y-top)*46.+sin(uv.x*9.+v.g)*1.6))*smoothstep(top+.06,top+.14,uv.y);
+    vec3 c=mix(vec3(.31,.51,.79),vec3(.52,.71,.92),wave*.8); float a=in_*.86; o=vec4(c*a,a); o=mix(o,vec4(.96,.92,.80,1.),crest*.95); o*=v.a;
+  }
+  else if(vKind==7){
+    vec4 lit=texture(uAtlas,uv),dark=texture(uAtlas,uv+uNight);
+    float chord=sqrt(max(0.,1.-v.g*v.g)),k=cos(v.b*6.28318),edge=v.b<.5?v.r-k*chord:-k*chord-v.r;
+    float hatch=sin((v.r+v.g)*105.)*.5+.5,m=smoothstep(-.045,.045,edge+(hatch-.5)*.075);
+    o=mix(dark,lit,m); o.rgb*=uLight; o*=v.a;
+  }
+  else { float d=length(uv),a=(1.-smoothstep(1.-fwidth(d)*1.4,1.,d))*v.a; o=vec4(v.rgb*a,a); }
+}`;
+
+    window.AuraNightSketchbookShaders = { FULL, PAPER, SPRITE_VS, SPRITE };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-brush.js */
+(function () {
+    'use strict';
+
+    // Collects everything that moves in one vertex list (position, picture position, colour, kind) in the order in which it
+    // lies on the sheet. Kinds are explained in night-sketchbook-shaders.js. All positions are units of the plan.
+
+    const FLOATS = 9, MAX = 9000;
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+    function create(atlas, tags) {
+        const data = new Float32Array(MAX * FLOATS), [aw, ah] = atlas.size, D = atlas.density;
+        let n = 0, plan = null, reveal = 1;
+        const vertex = (x, y, u, v, r, g, b, a, kind) => { if (n < MAX) { data.set([x, y, u, v, r, g, b, a, kind], n * FLOATS); n++; } };
+        const quad = (p, uv, c, a, kind) => { for (const i of [0, 1, 2, 2, 1, 3]) vertex(p[i][0], p[i][1], uv[i][0], uv[i][1], c[0], c[1], c[2], a, kind); };
+        // Corners in the order left top, right top, left bottom, right bottom around a turned centre.
+        const corners = (x, y, x0, y0, x1, y1, turn) => { const c = Math.cos(turn), s = Math.sin(turn); return [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([px, py]) => [x + px * c - py * s, y + px * s + py * c]); };
+        const UNIT = [[-1, -1], [1, -1], [-1, 1], [1, 1]], WHITE = [1, 1, 1];
+        const area = ([x, y, w, h], tw, th) => [[x / tw, y / th], [(x + w) / tw, y / th], [x / tw, (y + h) / th], [(x + w) / tw, (y + h) / th]];
+
+        const b = {
+            data, born: 1,
+            begin(nextPlan, nextReveal) { n = 0; plan = nextPlan; reveal = nextReveal; b.born = 1; },
+            count: () => n,
+            // Parts appear when the pencil of the opening passes them.
+            birth(x, y, wait = 0) { b.born = reveal >= 1 ? 1 : clamp((reveal - plan.moment(x, y) - .03 - wait) / .07); },
+            sprite(name, x, y, o = {}) {
+                const s = atlas.sprites[name], alpha = (o.alpha === undefined ? 1 : o.alpha) * b.born;
+                if (!s || alpha < .004) return;
+                const pop = b.born < 1 ? .86 + .14 * b.born + Math.sin(b.born * Math.PI) * .05 : 1, k = (o.scale === undefined ? 1 : o.scale) * pop / D, kx = k * (o.sx === undefined ? 1 : o.sx) * (o.flip ? -1 : 1), ky = k * (o.sy === undefined ? 1 : o.sy);
+                quad(corners(x, y, -s[4] * s[2] * kx, -s[5] * s[3] * ky, (1 - s[4]) * s[2] * kx, (1 - s[5]) * s[3] * ky, o.turn || 0), area(s, aw, ah), o.tint || WHITE, alpha, 0);
+            },
+            // A picture bent along its length: `at` moves a point of the picture (units around its anchor) to the sheet.
+            mesh(name, at, k, columns) {
+                const s = atlas.sprites[name], w = s[2] / D, h = s[3] / D, uv = area(s, aw, ah);
+                if (b.born < .004) return;
+                for (let i = 0; i < columns; i++) {
+                    const f0 = i / columns, f1 = (i + 1) / columns, x0 = (f0 - s[4]) * w, x1 = (f1 - s[4]) * w, y0 = -s[5] * h, y1 = (1 - s[5]) * h, u = f => uv[0][0] + (uv[1][0] - uv[0][0]) * f;
+                    quad([at(x0, y0), at(x1, y0), at(x0, y1), at(x1, y1)], [[u(f0), uv[0][1]], [u(f1), uv[0][1]], [u(f0), uv[2][1]], [u(f1), uv[2][1]]], WHITE, b.born, 0);
+                }
+            },
+            moon(x, y, turn, phase) {                                   // the shader cuts the lit part out of two pictures
+                const s = atlas.sprites.moon, uv = area(s, aw, ah), p = corners(x, y, -s[2] / D / 2, -s[3] / D / 2, s[2] / D / 2, s[3] / D / 2, turn);
+                if (b.born < .004) return;
+                for (const i of [0, 1, 2, 2, 1, 3]) vertex(p[i][0], p[i][1], uv[i][0], uv[i][1], UNIT[i][0], UNIT[i][1], phase, b.born, 7);
+            },
+            tag(name, x, y, height, alpha, turn) {
+                const t = tags[name], w = height * t[2] / t[3] / 2;
+                if (alpha * b.born > .01) quad(corners(x, y, -w, -height / 2, w, height / 2, turn || 0), area(t, tags.width, tags.height), WHITE, alpha * b.born, 1);
+            },
+            glow(x, y, r, colour, alpha) { if (alpha * b.born > .004) quad(corners(x, y, -r, -r, r, r, 0), UNIT, colour, alpha * b.born, 2); },
+            glint(x, y, r, colour, alpha) { if (alpha > .01) quad(corners(x, y, -r, -r, r, r, 0), UNIT, colour, alpha, 3); },
+            disc(x, y, rx, ry, colour, alpha) { if (alpha * b.born > .01) quad(corners(x, y, -rx, -ry, rx, ry, 0), UNIT, colour, clamp(alpha) * b.born, 8); },
+            drop(x, y, r, colour, alpha) { b.disc(x, y, r, r * 1.25, colour, alpha); },
+            stroke(x0, y0, x1, y1, width, colour, alpha) {
+                if (alpha * b.born < .01) return;
+                const half = Math.hypot(x1 - x0, y1 - y0) / 2 + width * .3;
+                quad(corners((x0 + x1) / 2, (y0 + y1) / 2, -half, -width / 2, half, width / 2, Math.atan2(y1 - y0, x1 - x0)), UNIT, colour, clamp(alpha) * b.born, 4);
+            },
+            water(x, y, w, h, level, phase) { if (b.born > .01) quad(corners(x, y, -w / 2, -h / 2, w / 2, h / 2, 0), [[0, 0], [1, 0], [0, 1], [1, 1]], [level, phase % (TAU * 5), 0], b.born, 6); },
+            rope(points, width, shift) {
+                let run = shift, last = null;
+                points.forEach((p, i) => {
+                    const a = points[Math.max(0, i - 1)], c = points[Math.min(points.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * width / 2, ny = (c[0] - a[0]) / d * width / 2;
+                    if (i) run += Math.hypot(p[0] - a[0], p[1] - a[1]);
+                    const side = [[p[0] - nx, p[1] - ny], [p[0] + nx, p[1] + ny], run];
+                    if (last) quad([last[0], last[1], side[0], side[1]], [[-1, last[2]], [1, last[2]], [-1, run], [1, run]], WHITE, b.born, 5);
+                    last = side;
+                });
+            }
+        };
+        const TAU = Math.PI * 2;
+        return b;
+    }
+
+    window.AuraNightSketchbookBrush = { create, FLOATS, MAX };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-creatures.js */
+(function () {
+    'use strict';
+
+    // The inhabitants of the sheet: the gopher who winches up the moon and falls asleep over it, the mechanical whale, the
+    // sheep, the cat, the moth, the snail and a paper plane. Each draws itself for one moment `s` with the brush of the scene.
+
+    const TAU = Math.PI * 2, CREAM = [.957, .906, .784], WATER = [.62, .79, .95], GOLD = [.98, .80, .42], CORAL = [.90, .42, .34], NAVY = [.02, .10, .29];
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+    const frac = v => v - Math.floor(v), mix = (a, b, k) => a + (b - a) * k;
+    const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+    const seeded = n => frac(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+
+    // Letters that rise from a sleeper.
+    function snore(b, x, y, t, amount, side = 1) {
+        for (let i = 0; i < 3; i++) {
+            const k = frac(t / 3.6 + i / 3);
+            b.tag('zed', x + side * (k * 20 + Math.sin(k * 7 + i) * 3), y - k * 34, 8 + k * 9, Math.sin(k * Math.PI) * .9 * amount, side * (.25 - k * .3));
+        }
+    }
+
+    // ---- the moon on the winch: 40 seconds, from cranking to the startled awakening ----
+    const STORY = 40, CRANK = 11, LOOK = 15, YAWN = 18, WAKE = 37, POSES = [-.70, .98, 2.37, 3.21];
+    function lowered(p) {                                               // 0 = moon at the top, 1 = rope run out
+        if (p < CRANK) { const k = p / CRANK, notch = k * 22; return 1 - smooth(0, 1, (Math.floor(notch) + smooth(.1, .8, frac(notch))) / 22); }
+        if (p < YAWN) return 0;
+        if (p < WAKE) { const x = (p - YAWN) / (WAKE - YAWN) * 6; return (Math.floor(x) + smooth(.72, 1, frac(x))) / 6; }
+        return 1;
+    }
+    function moonPhase(date) { return frac((date.getTime() / 86400000 - 10962.76) / 29.530588); }   // 0 = new moon, .5 = full moon
+
+    function moon(b, s, P, memory) {
+        const p = frac((s.t + memory.story) / STORY) * STORY, k = lowered(p), drop = P.moon.drop * k, r2 = 33, r1 = 23.5;
+        const c2 = P.pulley, c1 = P.pulleySmall, x = P.moon.x, hang = P.moon.y - 98 + drop;
+        b.birth(c2.x, 92);
+        b.sprite('bracket', c2.x, c2.y);
+        const rope = [];
+        if (c1) {
+            const d = Math.atan2(c2.y - c1.y, c2.x - c1.x), far = Math.hypot(c2.x - c1.x, c2.y - c1.y), n = d - Math.PI / 2 - Math.asin((r2 - r1) / far);
+            rope.push([c1.x - r1, P.winch.y - 78], [c1.x - r1, c1.y]);
+            for (let i = 1; i <= 6; i++) { const a = -Math.PI + (n + Math.PI) * i / 6; rope.push([c1.x + Math.cos(a) * r1, c1.y + Math.sin(a) * r1]); }
+            for (let i = 0; i <= 12; i++) { const a = n * (1 - i / 12); rope.push([c2.x + Math.cos(a) * r2, c2.y + Math.sin(a) * r2]); }
+        } else for (let i = 0; i <= 14; i++) { const a = -Math.PI * (1 - i / 14); if (!i) rope.push([c2.x - r2, -8]); rope.push([c2.x + Math.cos(a) * r2, c2.y + Math.sin(a) * r2]); }
+        const sway = Math.sin(s.t * .83) * .022 + Math.sin(s.t * .47 + 1) * .014, length = Math.max(8, hang - c2.y);
+        const hx = x - Math.sin(sway) * length, hy = c2.y + Math.cos(sway) * length;
+        rope.push([hx, hy + 2]);
+        if (c1) b.sprite('pulley-small', c1.x, c1.y, { turn: -drop / r1 });
+        b.sprite('pulley', c2.x, c2.y, { turn: drop / r2 });
+        b.rope(rope, 6.6, drop);
+        const cx = hx - Math.sin(sway) * 97, cy = hy + Math.cos(sway) * 97, lit = .35 + .65 * s.night;
+        const phase = moonPhase(s.date), full = .5 - .5 * Math.cos(phase * TAU);
+        b.glow(cx, cy, 150, [.80, .82, .70], .34 * lit * (.35 + .65 * full));
+        b.moon(cx, cy, sway, phase);
+        b.sprite('hook', hx, hy, { turn: sway });
+        memory.moonAt = { x: cx, y: cy };
+        if (P.winch) gopher(b, s, P, p, k);
+    }
+
+    function gopher(b, s, P, p, k) {
+        b.birth(P.winch.x, P.winch.y);
+        b.sprite('winch', P.winch.x, P.winch.y);
+        // Four poses per turn: the crank rests in each and jumps to the next, together with the paws.
+        const turn = (1 - k) * TAU * 10, g = P.gear, x = g.x + 37, y = P.gopher.y + 2, quarter = (1 - k) * 40, step = Math.floor(quarter + 1e-6), pull = smooth(.45, 1, quarter - step);
+        const pose = n => POSES[((n % 4) + 4) % 4] + Math.floor(n / 4) * TAU, angle = mix(pose(step), pose(step + 1), pull), busy = p < CRANK;
+        b.sprite('gear16', g.x, g.y, { turn: -angle });
+        const frame = busy ? ((pull > .55 ? step + 1 : step) % 4) + 1 : p < LOOK ? 5 : p < YAWN ? 6 : p < WAKE ? 7 : 8;
+        const breath = busy ? Math.abs(Math.sin(turn)) * .014 : Math.sin(s.t * (p > YAWN && p < WAKE ? 1.5 : 2.4)) * .010, jump = p >= WAKE ? Math.abs(Math.sin((p - WAKE) * 5.2)) * 7 * (1 - (p - WAKE) / 3) : 0;
+        const nod = p >= YAWN && p < WAKE ? Math.sin(s.t * .75) * .025 + .02 : 0;
+        b.sprite('gopher' + frame, x, y - jump, { flip: true, sx: 1 - breath, sy: 1 + breath, turn: nod });
+        b.sprite('crank', g.x, g.y, { turn: Math.PI - angle, scale: .62 });
+        if (p > YAWN + 1 && p < WAKE) snore(b, x - 14, y - 118, s.t, smooth(YAWN + 1, YAWN + 3, p) * (1 - smooth(WAKE - .4, WAKE, p)), -1);
+        if (p >= WAKE) b.tag('bang', x + 4, y - 136 - jump, 25, 1 - smooth(WAKE + .8, WAKE + 1.6, p), 0);
+    }
+
+    // ---- the whale in the clouds ----
+    // Around the middle of the whale: x, y, sprite, size, drift, in front of the whale
+    const CLOUDS = [[-196, -50, 'cloud3', .95, .7, 0], [96, -62, 'cloud3', .62, 1.2, 0], [176, 2, 'cloud6', .72, .9, 0], [-216, 30, 'cloud1', 1, .5, 1], [118, 52, 'cloud5', 1, .6, 1], [-70, 76, 'cloud3', 1.05, .8, 1]];
+    function whale(b, s, P, memory) {
+        const w = P.whale, k = w.scale, t = s.t;
+        const cx = w.x + Math.sin(t * .11) * 5, cy = w.y + Math.sin(t * .52) * 4.5, turn = Math.sin(t * .37) * .013, ca = Math.cos(turn), sa = Math.sin(turn), beat = t * 1.15;
+        const bend = x => (x > 20 ? Math.pow((x - 20) / 195, 2) * Math.sin(beat) * 15 : 0) + (x < -60 ? Math.pow((x + 60) / 155, 2) * Math.sin(beat + 2.2) * 3 : 0);
+        const at = (x, y) => { const q = y + bend(x); return [cx + (x * ca - q * sa) * k, cy + (x * sa + q * ca) * k]; };
+        const cloud = c => { b.birth(w.x + c[0] * k, w.y + c[1] * k, .04); b.sprite(c[2], w.x + (c[0] + Math.sin(t * .13 * c[4] + c[0]) * 7) * k, w.y + (c[1] + Math.sin(t * .31 * c[4] + c[1]) * 2) * k, { scale: c[3] * k }); };
+        CLOUDS.forEach(c => { if (!c[5]) cloud(c); });
+        b.birth(w.x, w.y);
+        const age = Math.min(s.t - memory.spoutAt, frac(t / 19) * 19 - 4), up = age > 0 && age < 3.4 ? smooth(0, .5, age) * (1 - smooth(2.6, 3.4, age)) : 0;
+        if (up > 0) {
+            const hole = at(-120, -27);
+            b.sprite('spout', hole[0], hole[1], { sx: (.55 + .45 * up) * (1 + Math.sin(t * 17) * .02) * k, sy: up * (1 + Math.sin(t * 13) * .05) * k, turn });
+            for (let i = 0; i < 14; i++) {
+                const q = frac(t * .9 + seeded(i)), v = (seeded(i + 20) - .5) * 116, y = -50 * up - 26 * q + 74 * q * q;
+                b.drop(hole[0] + v * q * k, hole[1] + y * k, 1.8 + seeded(i + 40), WATER, up * Math.sin(q * Math.PI));
+            }
+        }
+        b.mesh('whale', at, k, 44);
+        const fin = at(-26, 42); b.sprite('fin', fin[0], fin[1], { turn: turn + .27 + Math.sin(beat - .8) * .15, scale: .92 * k });
+        const g1 = at(-11, 18), g2 = at(19, 17); b.sprite('gear9', g1[0], g1[1], { turn: t * .9, scale: .92 * k }); b.sprite('gear12', g2[0], g2[1], { turn: -t * .675 + .2, scale: .72 * k });
+        const wink = frac(t / 6.1) * 6.1, shut = Math.max(1 - Math.abs(wink - .12) / .12, 1 - Math.abs(wink - .52) / .11, 0);
+        if (shut > 0) { const e = at(-76, 6); b.disc(e[0], e[1], 9.6 * k, 9.6 * k * Math.min(1, shut * 1.5), [.024, .118, .318], 1); b.stroke(e[0] - 7.5 * k, e[1] + 1, e[0] + 7.5 * k, e[1] + 1, 2 * k, CREAM, Math.min(1, shut * 1.5)); }
+        CLOUDS.forEach(c => { if (c[5]) cloud(c); });
+    }
+
+    // ---- sheep over the counter: one every PACE seconds ----
+    const PACE = 5.4;
+    function sheepAt(b, age, c, ground, t, lively) {
+        if (age < 0 || age > PACE + 3.2) return;
+        const k = c.scale, near = 170 * k, y0 = ground - 17 * k, top = 156 * k;
+        let x, y = y0, frame, alpha = 1, turn = 0;
+        if (age < 1) { x = near + (1 - age) * 58 * k; frame = frac(age * 4) < .5 ? 1 : 7; y -= Math.abs(Math.sin(age * 12)) * 4; alpha = smooth(0, .35, age); }
+        else if (age < 1.3) { x = near; frame = 2; }
+        else if (age < 3.1) { const q = (age - 1.3) / 1.8; x = mix(near, -near, q); y -= (4 * q * (1 - q)) * (top + 14 * k * lively); frame = q < .22 ? 3 : q < .68 ? 4 : 5; turn = (q - .5) * -.45; }
+        else if (age < 3.45) { x = -near; frame = 6; }
+        else if (age < 5) { x = -near - smooth(3.45, 4.3, age) * 26 * k; frame = 7; y -= age < 4.3 ? Math.abs(Math.sin((age - 3.45) * 11)) * 3 : 0; }
+        else { x = -near - 26 * k; frame = 8; y += 6 * k; alpha = 1 - smooth(PACE + 1.6, PACE + 3.1, age); }
+        b.sprite('sheep' + frame, c.x + x, y, { scale: k, alpha, turn });
+        if (frame === 8) snore(b, c.x + x - 22 * k, y - 16 * k, t, alpha, -1);
+    }
+    function sheep(b, s, P, plan, memory) {
+        const c = P.counter, phase = frac(s.day / PACE) * PACE;
+        b.birth(c.x, plan.ground, .05);
+        sheepAt(b, phase + PACE, c, plan.ground, s.t, 0);
+        sheepAt(b, phase, c, plan.ground, s.t, 0);
+        sheepAt(b, s.t - memory.sheepAt + .9, c, plan.ground, s.t, 1.6);
+    }
+    // The needle follows the sheep in the air; the count starts again at midnight.
+    function count(day) { const n = Math.floor(day / PACE), age = frac(day / PACE) * PACE; return ((n - 1) % 101 + 101) % 101 + smooth(2, 2.7, age); }
+
+    // ---- small ones ----
+    function cat(b, s, P, memory) {
+        const c = P.cat, breath = Math.sin(s.t * 1.25) * .016, awake = s.t - memory.catAt;
+        b.birth(c.x, c.y);
+        b.sprite('cat', c.x, c.y, { sx: 1 - breath * .5, sy: 1 + breath, scale: .82 });
+        if (awake > 0 && awake < 3) for (let i = 0; i < 3; i++) { const k = clamp(awake / 1.8 - i * .22); if (k > 0 && k < 1) b.tag('note', c.x - 26 + i * 15 + Math.sin(k * 8 + i) * 4, c.y - 44 - k * 34, 21, Math.sin(k * Math.PI), Math.sin(k * 6) * .3); }
+        else snore(b, c.x - 22, c.y - 34, s.t + 1.3, .85, -1);
+    }
+    function moth(b, s, P, bulb) {
+        const n = s.night * s.power, x0 = P.flower.x + 70, y0 = P.flower.y - 152;
+        b.birth(x0, y0, .06);
+        if (n < .98) b.sprite('moth-shut', x0, y0, { turn: .5 + Math.sin(s.t * .9) * .04, scale: .56, alpha: 1 - smooth(.35, .6, n) });
+        const alpha = smooth(.4, .65, n);
+        if (!alpha) return;
+        const t = s.t * .8, dive = 40 + 24 * Math.sin(t * .37) + 8 * Math.sin(t * 2.3), a = t * 1.7 + Math.sin(t * .9) * 1.2;
+        const x = bulb.x + Math.cos(a) * dive * 1.3, y = bulb.y + Math.sin(a * 1.3) * dive * .8 - 6;
+        b.sprite('moth', x, y, { sx: (.35 + .65 * Math.abs(Math.sin(s.t * 19))) * .52, sy: .52, turn: Math.cos(a) * .5, alpha });
+    }
+    function snail(b, s, P, plan) {
+        if (!P.snail) return;
+        const x = mix(P.snail.from, P.snail.to, clamp(s.day / 86400)), pull = Math.sin(s.t * 1.4);
+        b.birth(x, P.snail.y, .1);
+        for (let i = 1; i < 9; i++) b.stroke(x - 12 - i * 9, P.snail.y + 1.8, x - 8 - i * 9, P.snail.y + 1.8, 2.2, WATER, .5 * (1 - i / 9));
+        b.sprite('snail', x, P.snail.y + 2, { sx: .62 * (1 + pull * .035), sy: .62 * (1 - pull * .03) });
+    }
+    const FLIGHT = 15;
+    function plane(b, s, plan, memory) {
+        const age = Math.min(s.t - memory.planeAt, frac(s.t / 73) * 73 - 30);
+        if (age < 0 || age > FLIGHT + 2) return;
+        const from = plan.slim ? -60 : plan.L + 250, path = q => [mix(from, plan.W + 90, q) - Math.sin(clamp(q * 2.4 - .7) * TAU) * 120, 410 - q * 150 + Math.sin(q * 9) * 38 - Math.sin(clamp(q * 2.4 - .7) * Math.PI) * 120];
+        const k = age / FLIGHT;
+        for (let i = 1; i < 26; i++) {
+            const q = k - i * .011;
+            if (q <= 0 || q > 1) continue;
+            const a = path(q), c = path(q + .005); b.stroke(a[0], a[1], c[0], c[1], 1.5, CREAM, .55 * (1 - i / 26) * smooth(0, .06, q));
+        }
+        if (k > 1) return;
+        const p = path(k), n = path(k + .004);
+        b.sprite('plane', p[0], p[1], { turn: Math.atan2(n[1] - p[1], n[0] - p[0]) + .32, scale: .8, alpha: smooth(0, .05, k) });
+    }
+
+    window.AuraNightSketchbookCreatures = { moon, whale, sheep, cat, moth, snail, plane, count, moonPhase, lowered, STORY, WAKE, PACE, TAU, CREAM, WATER, GOLD, CORAL, NAVY, clamp, frac, mix, smooth, seeded };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-machine.js */
+(function () {
+    'use strict';
+
+    // The dream machine: battery, valve, switch, telegraph key, bells, water works, bulb flower, sheep counter and clock.
+    // It keeps the few things that a visitor can change (current on or off, a rung bell, an early spout) and draws the whole
+    // cast for one moment. Parts are found again by a pointer through `hit` and set off through `poke`.
+
+    const C = window.AuraNightSketchbookCreatures;
+    const { TAU, CREAM, WATER, GOLD, CORAL, NAVY, clamp, frac, mix, smooth, seeded } = C;
+    const NEVER = -1e6, EMBER = [1, .52, .18];
+
+    // The key taps the name of the house in Morse code.
+    const TAPS = (() => {
+        const out = []; let at = 0;
+        for (const letter of ['.-', '..-', '.-.', '.-', '--.', '---']) { for (const sign of letter) { const n = sign === '-' ? 3 : 1; out.push([at, at + n]); at += n + 1; } at += 2; }
+        return { list: out, length: at };
+    })();
+    const UNIT = .17, WORD = TAPS.length * UNIT + 9;
+    const tapped = t => { const at = frac(t / WORD) * WORD / UNIT; return TAPS.list.some(([a, b]) => at >= a && at < b); };
+
+    function create(plan) {
+        const P = plan.parts, memory = { story: 0, spoutAt: NEVER, sheepAt: NEVER, planeAt: NEVER, catAt: NEVER, moonAt: null };
+        const row = name => (P.row || []).filter(part => part.name === name);
+        let on = true, power = 1, flow = 0, key = 0, ringAt = NEVER, windAt = NEVER, rainAt = NEVER, wheelTurn = 0, lamp = 0, hover = '', gears = 0;
+        const flower = P.flower ? { x: P.flower.x + 10.5, y: P.flower.y - 178 } : null;
+
+        const spots = [];
+        const spot = (id, x, y, r) => spots.push({ id, x, y, r });
+        for (const part of P.row || []) if (['switch', 'bells', 'morse', 'horn'].includes(part.name)) spot(part.name, part.x, part.y - (part.name === 'bells' ? 24 : part.name === 'horn' ? 34 : 6), part.name === 'bells' ? 52 : 38);
+        spot('whale', P.whale.x - 30 * P.whale.scale, P.whale.y + 12, 130 * P.whale.scale); spot('counter', P.counter.x, P.counter.y - 62 * P.counter.scale, 112 * P.counter.scale);
+        if (P.cat) spot('cat', P.cat.x + 6, P.cat.y - 18, 42);
+        spot('clock', P.clock.x, P.clock.y - 94 * P.clock.scale, 78 * P.clock.scale); spot('moon', P.moon.x, P.moon.y + 12, 66);
+        if (P.gopher) spot('gopher', P.gear.x + 37, P.gopher.y - 62, 58);
+        if (flower) { spot('wheel', P.wheel.x, P.wheel.y, 32); spot('bulb', flower.x, flower.y, 46); }
+        const hit = (x, y) => { const found = spots.find(s => Math.hypot(x - s.x, y - s.y) < s.r); return found ? found.id : ''; };
+        const lift = id => (hover === id ? 1.035 : 1);
+
+        function poke(id, t) {
+            if (id === 'switch' || id === 'bulb') on = !on;
+            else if (id === 'bells' || id === 'horn') ringAt = t;
+            else if (id === 'whale') memory.spoutAt = t;
+            else if (id === 'counter') memory.sheepAt = t;
+            else if (id === 'cat') memory.catAt = t;
+            else if (id === 'clock') windAt = t;
+            else if (id === 'wheel') rainAt = t;
+            else if (id === 'morse') memory.planeAt = t;
+            else if (id === 'moon' || id === 'gopher') {                // wake him, or let him crank at once
+                const p = frac((t + memory.story) / C.STORY) * C.STORY;
+                memory.story += (p >= C.WAKE ? C.STORY : C.WAKE) - p;
+            }
+            return { id, on };
+        }
+
+        // ---- parts of the wire ----
+        function straightParts(b, s) {
+            for (const part of P.row || []) {
+                const { x, y } = part, k = lift(part.name);
+                b.birth(x, y, .02);
+                if (part.name === 'valve') {
+                    const glow = s.power * (.75 + .18 * Math.sin(s.t * 2.1) + .07 * Math.sin(s.t * 31));
+                    b.sprite('valve', x, y + 22, { scale: 1.06 }); b.glow(x, y - 6, 46, EMBER, .62 * glow); b.glow(x, y - 5, 17, [1, .74, .36], .7 * glow);
+                    for (let i = 0; i < 4; i++) { const a = -2.62 + i * .27; b.stroke(x + Math.cos(a) * 45, y - 8 + Math.sin(a) * 45, x + Math.cos(a) * (53 + 3 * Math.sin(s.t * 3 + i)), y - 8 + Math.sin(a) * (53 + 3 * Math.sin(s.t * 3 + i)), 1.8, GOLD, glow); }
+                } else if (part.name === 'switch') {
+                    b.sprite('switch', x, y, { scale: k }); b.sprite('switch-lever', x, y, { turn: mix(-.62, .62, 1 - s.lever), scale: k });
+                } else if (part.name === 'capacitor') b.sprite('capacitor', x, y + 28);
+                else if (part.name === 'fuse') { b.sprite('fuse', x, y); b.glow(x, y, 26, EMBER, .3 * s.power); }
+                else if (part.name === 'meter') {
+                    b.sprite('meter', x, y);
+                    const a = mix(-1.05, .55 + .16 * Math.sin(s.t * 1.3) + .06 * Math.sin(s.t * 5.7), s.power) + s.key * .22;
+                    for (let i = 0; i <= 8; i++) { const q = -1.1 + i * .275; b.stroke(x + Math.sin(q) * 16, y + 7 - Math.cos(q) * 16, x + Math.sin(q) * (i % 4 ? 19 : 21), y + 7 - Math.cos(q) * (i % 4 ? 19 : 21), 1.2, NAVY, 1); }
+                    b.stroke(x, y + 7, x + Math.sin(a) * 19, y + 7 - Math.cos(a) * 19, 1.9, CORAL, 1); b.disc(x, y + 7, 2.8, 2.8, NAVY, 1); b.tag('mA', x, y + 15, 13, 1, 0);
+                } else if (part.name === 'horn') {
+                    const blow = Math.exp(-Math.max(0, s.t - ringAt) * 1.4) * (s.t >= ringAt ? 1 : 0);
+                    b.sprite('horn', x + 4, y + 3, { scale: k * (1 + blow * .05 * Math.sin(s.t * 40)) });
+                    if (blow > .05) for (let i = 0; i < 3; i++) b.stroke(x - 74, y - 34 + (i - 1) * 16, x - 90 - blow * 8, y - 34 + (i - 1) * 26, 1.8, CREAM, blow);
+                } else if (part.name === 'knife') b.sprite('knife', x, y);
+                else if (part.name === 'morse') {
+                    b.sprite('morse', x, y + 2, { scale: k }); b.sprite('morse-lever', x - 22, y - 17, { turn: -.17 + s.key * .13, scale: .92 * k });
+                    if (s.key > .4) { b.glow(x + 34, y - 14, 22, GOLD, .8 * s.key); for (let i = 0; i < 3; i++) b.stroke(x + 48, y - 14 + (i - 1) * 7, x + 56, y - 14 + (i - 1) * 11, 1.6, GOLD, s.key); }
+                } else if (part.name === 'bells') bells(b, s, part);
+            }
+        }
+        function bells(b, s, part) {
+            const age = s.t - ringAt, loud = age >= 0 ? Math.exp(-age * .85) : 0, top = part.y - 46;
+            [-31, 31].forEach((dx, i) => {
+                const swing = Math.sin(s.t * 13 + i * 1.3) * .36 * loud + Math.sin(s.t * .9 + i * 2) * .018, x = part.x + dx;
+                b.sprite('clapper', x, top + 11, { turn: Math.sin(s.t * 13 + i * 1.3 - .9) * .5 * loud + swing }); b.sprite('bell', x, top, { turn: swing, scale: lift('bells') });
+                for (let q = 0; q < 4; q++) { const a = Math.PI / 2 + (q - 1.5) * .42; b.stroke(x + Math.cos(a) * 56, top + Math.sin(a) * 56, x + Math.cos(a) * (62 + loud * 7), top + Math.sin(a) * (62 + loud * 7), 1.7, CREAM, .30 * s.power + loud * .7); }
+                if (loud > .06) { const k = frac(age * .7 + i * .4); b.tag('note', x + (i ? 1 : -1) * (24 + k * 20), top + 10 - k * 44, 23, Math.sin(k * Math.PI) * Math.min(1, loud * 3), Math.sin(k * 7) * .3); }
+            });
+        }
+
+        // ---- water works and the bulb flower ----
+        function waterWorks(b, s) {
+            const { tank, wheel, shower } = P, f = P.flower, heavy = s.t >= rainAt ? 1 - smooth(4.5, 6.5, s.t - rainAt) : 0, rain = .55 + .45 * heavy, level = .66 + .05 * Math.sin(s.t * .23) - heavy * .12;
+            b.birth(tank.x, tank.y, .04);
+            b.sprite('tank', tank.x, tank.y); b.water(tank.x, tank.y + 1.5, 33, 55, level, s.t * 1.9);
+            const wave = tank.y + 29 - 55 * level;
+            b.sprite('boat', tank.x + Math.sin(s.t * .42) * 4.5, wave + 2.5 + Math.sin(s.t * 1.9) * .8, { scale: .74, turn: Math.sin(s.t * 1.3) * .10 });
+            for (let i = 0; i < 4; i++) { const k = frac(s.t * .21 + seeded(i)); b.disc(tank.x - 10 + seeded(i + 5) * 22, tank.y + 27 - k * 50 * level, 1.5, 1.5, CREAM, .55 * Math.sin(k * Math.PI)); }
+            b.stroke(tank.x - 13, tank.y - 20, tank.x - 13, tank.y + 21, 2, CREAM, .5); b.stroke(tank.x - 8, tank.y - 21, tank.x - 11, tank.y - 12, 2, CREAM, .5);
+            b.birth(shower.x, shower.y, .04);
+            wheelTurn = heavy ? smooth(0, 1.6, s.t - rainAt) * TAU * 1.5 : 0;
+            b.sprite('gauge', wheel.x - 38, wheel.y, { scale: .74 }); b.sprite('wheel', wheel.x + 13, wheel.y, { turn: wheelTurn, scale: .9 * lift('wheel') });
+            const mouth = shower.y + 54;
+            for (let i = 0; i < 26; i++) {                              // fall on the bulb in the middle, on the leaves beside it
+                const lane = seeded(i + 3) * 2 - 1, k = frac(s.t * (1.05 + seeded(i) * .3) + seeded(i + 60)), x0 = shower.x + lane * 20, x1 = shower.x + lane * 41;
+                const land = Math.abs(x1 - flower.x) < 29 ? flower.y - Math.sqrt(Math.max(0, 900 - (x1 - flower.x) ** 2)) : flower.y + 44 + seeded(i + 9) * 40, fall = k * k * .6 + k * .4;
+                if (seeded(i + 80) > rain) continue;
+                const y = mix(mouth, land, fall), x = mix(x0, x1, fall);
+                b.stroke(x, y, x + lane * 2.4, y + 7.5, 1.9, WATER, .95 * (1 - smooth(.90, 1, k)));
+                if (k > .9) for (const d of [-1, 1]) b.disc(x1 + d * (k - .9) * 60, land - Math.sin((k - .9) * 31) * 4, 1.1, 1.1, WATER, 1 - (k - .9) * 9);
+            }
+            b.sprite('shower', shower.x, shower.y, { scale: .78 });
+            b.birth(f.x, f.y, .04);
+            lamp = b.born;
+            const sway = Math.sin(s.t * .7) * .012, glow = s.power * (.93 + .05 * Math.sin(s.t * 1.7) + .02 * Math.sin(s.t * 23)), strong = .45 + .55 * s.night;
+            b.glow(flower.x, flower.y, 170, [1, .66, .24], .34 * glow * strong);
+            b.sprite('bulb-dark', f.x + 10.5, f.y - 107, { turn: sway, scale: .95 * lift('bulb') }); b.sprite('bulb', f.x + 10.5, f.y - 107, { turn: sway, scale: .95 * lift('bulb'), alpha: glow });
+            b.sprite('plant', f.x, f.y, { scale: .97, turn: 0 });
+            b.glow(flower.x, flower.y, 56, [1, .78, .36], .42 * glow);
+            for (let i = 0; i < 11; i++) { const a = -Math.PI + (i + .5) / 11 * Math.PI * 1.18 - .28, r = 40 + (i % 2) * 2 + Math.sin(s.t * 2 + i) * 1.4; b.stroke(flower.x + Math.cos(a) * r, flower.y + Math.sin(a) * r, flower.x + Math.cos(a) * (r + 9 + (i % 2) * 4), flower.y + Math.sin(a) * (r + 9 + (i % 2) * 4), 2, GOLD, glow); }
+            C.moth(b, s, P, flower);
+        }
+
+        // ---- clock and counter ----
+        function clock(b, s) {
+            const c = P.clock, k = c.scale * lift('clock'), age = s.t - windAt, wind = age >= 0 && age < 4 ? smooth(0, 1.2, age) * (1 - smooth(2.6, 4, age)) : 0;
+            const gear = gears, hub = [c.x, c.y - 98 * k], spin = age >= 0 && age < 4 ? smooth(0, 4, age) * TAU : 0;
+            b.birth(c.x, c.y - 40, .02);
+            if (!plan.slim) {
+                b.sprite('gear20', c.x - 100, c.y - 74, { turn: gear }); b.sprite('gear20', c.x + 96, c.y - 62, { turn: -gear + .1 }); b.sprite('gear12', c.x - 104, c.y - 22, { turn: -gear * 1.66 });
+                b.sprite('clock-key', c.x - 101, c.y - 74, { scale: .84, sy: .22 + .78 * Math.abs(Math.cos(gear * .5 + wind * 6)) });
+            }
+            b.sprite('clock', c.x, c.y, { scale: k });
+            const tick = Math.floor(s.day), beat = frac(s.day), jerk = beat < .16 ? Math.sin(beat / .16 * Math.PI) * .035 : 0;
+            const hour = s.day / 43200 * TAU + spin, minute = Math.floor(s.day / 60) / 60 * TAU + smooth(59.7, 60, s.day % 60) * TAU / 60 + spin * 12, second = tick / 60 * TAU + jerk;
+            b.sprite('hour-hand', hub[0], hub[1], { turn: hour, scale: .82 * k }); b.sprite('minute-hand', hub[0], hub[1], { turn: minute, scale: .88 * k });
+            b.stroke(hub[0] - Math.sin(second) * 13 * k, hub[1] + Math.cos(second) * 13 * k, hub[0] + Math.sin(second) * 58 * k, hub[1] - Math.cos(second) * 58 * k, 1.7, CORAL, 1); b.disc(hub[0], hub[1], 3.4 * k, 3.4 * k, CORAL, 1);
+            if (P.cat) C.cat(b, s, P, memory);
+            if (!P.lamp) return;
+            const alarm = s.unread ? .5 + .5 * Math.sin(s.t * 5) : s.key, l = P.lamp;
+            b.birth(l.x, l.y);
+            b.sprite('lamp', l.x, l.y + 6, { scale: .94, tint: [.55 + .45 * alarm, .55 + .45 * alarm, .6 + .4 * alarm] }); b.glow(l.x, l.y - 32, 54, [1, .36, .26], .75 * alarm * s.power);
+            if (alarm > .3) for (let i = 0; i < 5; i++) { const a = -Math.PI + (i + .5) / 5 * Math.PI; b.stroke(l.x + Math.cos(a) * 26, l.y - 32 + Math.sin(a) * 26, l.x + Math.cos(a) * 33, l.y - 32 + Math.sin(a) * 33, 1.8, [1, .62, .50], alarm * s.power); }
+        }
+        function counter(b, s) {
+            const c = P.counter, k = c.scale * lift('counter'), a = (C.count(s.day) / 100 - .5) * Math.PI * .985 + Math.sin(s.t * 21) * .010 * smooth(2, 2.4, frac(s.day / C.PACE) * C.PACE), y = c.y - 35 * k;
+            b.birth(c.x, c.y);
+            b.sprite('counter', c.x, c.y, { scale: k }); b.tag('plate', c.x, c.y - 14.5 * k, 21.500 * k, 1, 0);
+            for (const [w, colour, l] of [[6.6, NAVY, 81], [3.8, CORAL, 78]]) b.stroke(c.x - Math.sin(a) * 4 * k, y + Math.cos(a) * 4 * k, c.x + Math.sin(a) * l * k, y - Math.cos(a) * l * k, w * k, colour, 1);
+            b.disc(c.x, y, 9 * k, 9 * k, NAVY, 1); b.disc(c.x, y, 7 * k, 7 * k, GOLD, 1); b.disc(c.x, y, 2.4 * k, 2.4 * k, NAVY, 1);
+        }
+
+        function current(b, s) {                                        // light beads run along the wire while the current is on
+            const main = plan.main, gap = 118, n = Math.floor(main.length / gap), dark = main.hidden.filter(([a, e]) => e - a > 100);
+            b.born = clamp((s.reveal - .9) * 10);
+            for (let i = 0; i < n; i++) {
+                const at = (flow + i * gap) % (n * gap), p = plan.at(main, at);
+                if (dark.some(([a, e]) => at > a - 6 && at < e + 6)) continue;
+                b.glow(p[0], p[1], 15, GOLD, .55 * s.power); b.disc(p[0], p[1], 2.3, 2.3, [1, .96, .80], .95 * s.power);
+            }
+        }
+        function desk(b, s) {                                           // things left lying on the sheet
+            if (P.coffee) { b.birth(P.coffee.x, P.coffee.y, .3); b.sprite('coffee', P.coffee.x, P.coffee.y, { alpha: .8, turn: .4 }); }
+            if (P.swatch) { b.birth(P.swatch.x, P.swatch.y, .3); b.sprite('swatch', P.swatch.x, P.swatch.y, { turn: .05 }); b.sprite('pin', P.swatch.x + 2, P.swatch.y - 40, { scale: .9 }); }
+            if (P.calendar) { const c = P.calendar, turn = -.045 + Math.sin(s.t * .6) * .004; b.birth(c.x, c.y, .3); b.sprite('calendar', c.x, c.y, { turn }); b.tag('day', c.x, c.y - 1, 78, 1, turn); }
+            if (P.catcher) { const c = P.catcher; b.birth(c.x, c.y, .06); b.sprite('catcher', c.x, c.y, { turn: Math.sin(s.t * .8) * .035 + Math.sin(s.t * .53) * .02, scale: .92 }); }
+            for (const d of plan.doodles) if (d.kind === 'star') { b.born = 1; const k = Math.pow(Math.max(0, Math.sin(s.t * (.5 + seeded(d.x) * .5) + seeded(d.y) * 9)), 8); b.glint(d.x, d.y, d.size * (1.8 + 1.4 * k), CREAM, k * (.4 + .6 * s.night) * clamp(s.reveal * 5 - 3)); }
+        }
+        function pencil(b, s) {                                         // draws the wire at the start and then lies down
+            const rest = P.coffee ? [P.coffee.x - 34, P.coffee.y + 138] : null;
+            b.born = 1;
+            if (s.reveal >= 1) { if (rest) b.sprite('pencil', rest[0], rest[1], { turn: .75 }); return; }
+            const k = s.reveal / .84, tip = plan.at(plan.main, plan.main.length * clamp(k)), away = smooth(.84, 1, s.reveal), goal = rest || [tip[0] + 60, -140];
+            b.sprite('pencil', mix(tip[0], goal[0], away), mix(tip[1], goal[1], away) - Math.sin(away * Math.PI) * 60, { turn: mix(Math.sin(s.t * 26) * .07, .75, away), scale: 1 + Math.sin(away * Math.PI) * .12 });
+        }
+
+        // One moment: brush, clock, seconds of the day, date, 0..1 for night and opening, unread messages, connection.
+        function draw(b, now) {
+            const target = on && now.online ? 1 : 0, dt = now.frozen ? 10 : now.dt, tap = tapped(now.t) ? 1 : 0;
+            power += (target - power) * (1 - Math.exp(-dt * 5)); if (Math.abs(target - power) < .004) power = target;
+            const flicker = power > .02 && power < .97 && target ? (Math.sin(now.t * 47) + Math.sin(now.t * 71) > .2 ? 1 : .35) : 1;
+            key += (tap * power - key) * (1 - Math.exp(-dt * 34));
+            memory.lever = memory.lever === undefined ? 1 : memory.lever + ((on ? 1 : 0) - memory.lever) * (1 - Math.exp(-dt * 16));
+            const wind = now.t - windAt >= 0 && now.t - windAt < 4 ? 9 : 1;
+            flow = now.frozen ? now.t * 74 : flow + Math.min(now.dt, .2) * 74 * power; gears = now.frozen ? now.t * .22 : gears + Math.min(now.dt, .2) * .22 * wind;
+            const s = { ...now, power: power * flicker, key, lever: memory.lever };
+            desk(b, s);
+            C.whale(b, s, P, memory);
+            C.moon(b, s, P, memory);
+            if (P.battery) { b.birth(P.battery.x, P.battery.y); b.sprite('battery', P.battery.x, P.battery.y, { scale: 1 }); }
+            straightParts(b, s);
+            if (P.tank) waterWorks(b, s);
+            counter(b, s); C.sheep(b, s, P, plan, memory);
+            clock(b, s);
+            C.snail(b, s, P, plan); current(b, s); C.plane(b, s, plan, memory); pencil(b, s);
+            return { light: flower ? { x: flower.x, y: flower.y, power: lamp * s.power * (.32 + .68 * s.night), radius: 270 } : { x: P.counter.x, y: P.counter.y - 200, power: 0, radius: 200 } };
+        }
+
+        return {
+            draw, hit, poke, ring(t) { ringAt = t; }, setHover(id) { const changed = hover !== id; hover = id; return changed; },
+            adopt(old) { if (old) { const m = old.memory(); on = m.on; power = on ? 1 : 0; Object.assign(memory, m.memory); } },
+            memory: () => ({ on, memory: { ...memory } }), inspect: () => ({ on, power: Math.round(power * 100) / 100, spots: spots.map(s => ({ ...s })), parts: (P.row || []).map(p => p.name) })
+        };
+    }
+
+    window.AuraNightSketchbookMachine = { create, tapped };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-scene.js */
+(function () {
+    'use strict';
+
+    // Live drawing board behind the desktop shell (z-index -1): one WebGL2 canvas over the poster of the wallpaper.
+    // The ink picture is painted once per size, language and day; everything that moves is one small vertex list per frame
+    // and a function of the clock, so a frozen frame is reproducible.
+
+    const S = window.AuraNightSketchbookShaders, Ink = window.AuraNightSketchbookInk;
+    const BASE = '/img/themes/night-sketchbook/';
+    const QUALITY = [{ scale: 1, fps: 30 }, { scale: .8, fps: 30 }, { scale: .62, fps: 24 }];
+    const OPENING = 4.8, MAX_SIDE = 2880, RESIZE_SETTLE_MS = 160, FONT_WAIT_MS = 2500;
+    const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
+    // Hour, colour of the paper, tint of the drawings, 0..1 night
+    const HOURS = [
+        [0, [.026, .118, .305], [.93, .95, 1], 1], [5, [.026, .118, .305], [.93, .95, 1], 1], [7, [.060, .150, .372], [1, .975, .95], .45], [9.5, [.052, .182, .405], [1, 1, 1], .08], [15.5, [.048, .176, .398], [1, 1, 1], .08],
+        [18.5, [.058, .142, .372], [1, .97, .93], .48], [21, [.030, .130, .335], [.95, .96, 1], .95], [24, [.026, .118, .305], [.93, .95, 1], 1]
+    ];
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
+
+    function moodAt(hour) {
+        let i = 1;
+        while (i < HOURS.length - 1 && HOURS[i][0] < hour) i++;
+        const a = HOURS[i - 1], b = HOURS[i], k = clamp((hour - a[0]) / (b[0] - a[0]), 0, 1);
+        return { paper: a[1].map((v, j) => mix(v, b[1][j], k)), light: a[2].map((v, j) => mix(v, b[2][j], k)), night: mix(a[3], b[3], k) };
+    }
+
+    function create({ motion, noteError, readState, readWords, onReady }) {
+        const host = document.createElement('div');
+        host.className = 'vd-fx-dreams-scene';
+        host.setAttribute('aria-hidden', 'true');
+        host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 700ms ease;';
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'width:100%;height:100%;display:block;';
+        host.appendChild(canvas);
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'default', preserveDrawingBuffer: false });
+        if (!gl) throw new Error('WebGL2 is not available');
+        // Software WebGL would load the processor for a background: the poster stays. A test can ask for the drawing anyway.
+        const names = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        if (SOFTWARE_GPU.test(gpu) && window.__auraDreamsSoftwareGL !== true) {
+            const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            return null;
+        }
+        document.body.insertBefore(host, document.body.firstChild);
+
+        let disposed = false, paused = false, ready = false, lost = false, raf = 0, timer = 0, settle = 0;
+        let last = 0, drawn = 0, started = 0, idle = 0, frames = 0, cost = 0;
+        let hourOverride = null, freeze = null, quality = 0, qualityLock = null, slow = 0, quick = 0;
+        let width = 1, height = 1, plan = null, machine = null, brush = null, atlas = null, res = null, signature = '', dateKey = '';
+        let pointer = null, desk = [0, 0, 0], reveal = motion ? 0 : 1, unread = 0, online = true;
+
+        function program(vs, fs) {
+            const compile = (type, source) => { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; };
+            const p = gl.createProgram(), a = compile(gl.VERTEX_SHADER, vs), b = compile(gl.FRAGMENT_SHADER, fs);
+            gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + String(gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p)).slice(0, 300));
+            gl.deleteShader(a); gl.deleteShader(b);
+            const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+            return { p, u };
+        }
+        const address = name => BASE + name + '?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev');
+        async function picture(name) {
+            const response = await fetch(address(name), { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(name + ' ' + response.status);
+            return createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+        }
+        function texture(source, old, { mips = false, repeat = false } = {}) {
+            const t = old || gl.createTexture(), wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+            if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+            if (source.close) source.close();
+            return t;
+        }
+        function bind(prog, name, unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(prog.u[name], unit); }
+
+        async function letters() {                                      // the hand must be there before the ink is painted
+            const faces = ['20px "Shadows Into Light Two"'].map(font => document.fonts && document.fonts.load ? document.fonts.load(font, 'Aäęőř') : null);
+            await Promise.race([Promise.all(faces).catch(() => null), new Promise(resolve => window.setTimeout(resolve, FONT_WAIT_MS))]);
+        }
+        async function build() {
+            const parts = { paper: program(S.FULL, S.PAPER), sprite: program(S.SPRITE_VS, S.SPRITE), empty: gl.createVertexArray(), vao: gl.createVertexArray(), buffer: gl.createBuffer() };
+            const stride = window.AuraNightSketchbookBrush.FLOATS * 4;
+            gl.bindVertexArray(parts.vao); gl.bindBuffer(gl.ARRAY_BUFFER, parts.buffer); gl.bufferData(gl.ARRAY_BUFFER, window.AuraNightSketchbookBrush.MAX * stride, gl.DYNAMIC_DRAW);
+            [[0, 2, 0], [1, 2, 8], [2, 4, 16], [3, 1, 32]].forEach(([slot, size, offset]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, stride, offset); });
+            gl.bindVertexArray(null);
+            const [sheet, grain, map] = await Promise.all([picture('atlas.webp'), picture('grain.webp'), atlas || fetch(address('atlas.json'), { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error('atlas.json ' + r.status); return r.json(); }), letters()]);
+            if (disposed || lost) { sheet.close(); grain.close(); return; }
+            atlas = map; brush = window.AuraNightSketchbookBrush.create(atlas, Ink.TAGS);
+            parts.atlas = texture(sheet, null, { mips: true }); parts.grain = texture(grain, null, { mips: true, repeat: true });
+            res = parts; signature = dateKey = '';
+            layout();
+            ready = true; started = performance.now(); idle = 0;
+            host.style.opacity = '1'; host.dataset.ready = 'true';
+            if (onReady) onReady();
+            schedule(true);
+        }
+
+        const level = () => QUALITY[qualityLock === null ? quality : qualityLock];
+        const today = () => new Date();
+        function hourNow() { if (hourOverride !== null) return hourOverride; const d = today(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3600000; }
+        const clockNow = now => freeze !== null ? freeze : motion ? 60 + (now - started - idle) / 1000 : 66;
+
+        // Plan, canvas size and ink belong together; the ink is painted again only when one of its inputs changed.
+        function layout() {
+            const state = readState();
+            width = Math.max(1, state.width); height = Math.max(1, state.height);
+            const k = Math.min(Math.min(window.devicePixelRatio || 1, 2) * level().scale, MAX_SIDE / Math.max(width, height));
+            const w = Math.max(2, Math.round(width * k)), h = Math.max(2, Math.round(height * k)), next = [w, h, width, height, Math.round(state.floor), Math.round(state.left), document.documentElement.lang].join('/');
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            if (!res || next === signature) return;
+            signature = next;
+            plan = window.AuraNightSketchbookPlan.create(width, height, state.floor, state.left);
+            const old = machine; machine = window.AuraNightSketchbookMachine.create(plan); machine.adopt(old);
+            const sheet = document.createElement('canvas');
+            res.ink = texture(Ink.paint(sheet, plan, k, readWords()), res.ink);
+            res.moments = texture(reveal < 1 ? Ink.moments(sheet, plan, k * .5) : new ImageData(1, 1), res.moments);
+            sheet.width = sheet.height = 1;
+            stamp(true);
+        }
+        function stamp(force) {                                         // calendar sheet and name plate
+            const d = today(), key = d.toDateString();
+            if (!force && key === dateKey) return;
+            dateKey = key;
+            res.tags = texture(Ink.tags(document.createElement('canvas'), readWords(), d, document.documentElement.lang), res.tags, { mips: true });
+        }
+
+        function draw(now) {
+            const begin = performance.now(), t = clockNow(now), hour = hourNow(), m = moodAt(hour), dt = drawn ? Math.min((now - drawn) / 1000, 1.2) : .03;
+            drawn = now;
+            if (reveal < 1) { reveal = freeze !== null ? 1 : Math.min(1, reveal + Math.min(dt, .1) / OPENING); }
+            stamp(false);
+            brush.begin(plan, reveal);
+            const seconds = hourOverride !== null ? hourOverride * 3600 + (t % 3600) : hour * 3600;
+            const out = machine.draw(brush, { t, dt, day: seconds % 86400, date: today(), night: m.night, reveal, unread, online, frozen: freeze !== null || !motion });
+            const goal = pointer ? [pointer[0] / plan.u, pointer[1] / plan.u, 1] : [desk[0], desk[1], 0], follow = 1 - Math.exp(-dt * 5);
+            desk = desk[2] < .02 && pointer ? [goal[0], goal[1], .03] : desk.map((v, i) => v + (goal[i] - v) * follow);
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+            const p = res.paper.u, unit = canvas.width / plan.W;
+            gl.useProgram(res.paper.p); gl.disable(gl.BLEND); gl.bindVertexArray(res.empty);
+            bind(res.paper, 'uGrain', 0, res.grain); bind(res.paper, 'uInk', 1, res.ink); bind(res.paper, 'uMoments', 2, res.moments);
+            gl.uniform2f(p.uRes, canvas.width, canvas.height); gl.uniform1f(p.uUnit, unit); gl.uniform1f(p.uDpr, canvas.width / width); gl.uniform1f(p.uReveal, reveal); gl.uniform1f(p.uGrid, 1);
+            gl.uniform2f(p.uFold, plan.W / 3, plan.F * .52); gl.uniform3fv(p.uBase, m.paper); gl.uniform3fv(p.uPointer, desk);
+            gl.uniform4f(p.uBulb, out.light.x, out.light.y, out.light.power, out.light.radius);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            const n = brush.count(), s = res.sprite.u, lit = atlas.sprites.moon, dark = atlas.sprites['moon-night'];
+            gl.useProgram(res.sprite.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.bindVertexArray(res.vao); gl.bindBuffer(gl.ARRAY_BUFFER, res.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, brush.data, 0, n * window.AuraNightSketchbookBrush.FLOATS);
+            bind(res.sprite, 'uAtlas', 0, res.atlas); bind(res.sprite, 'uTags', 1, res.tags);
+            gl.uniform2f(s.uSize, plan.W, plan.H); gl.uniform2f(s.uNight, (dark[0] - lit[0]) / atlas.size[0], (dark[1] - lit[1]) / atlas.size[1]); gl.uniform3fv(s.uLight, m.light);
+            gl.drawArrays(gl.TRIANGLES, 0, n);
+            gl.bindVertexArray(null);
+            frames++; cost = cost * .9 + (performance.now() - begin) * .1;
+        }
+
+        function adjust(delta) {                                        // long gaps between frames show a busy graphics card
+            if (qualityLock !== null || document.hidden) return;
+            const budget = 1000 / QUALITY[quality].fps;
+            if (delta > budget * 1.7 && delta < 900) { slow++; quick = 0; } else { slow = Math.max(0, slow - .5); quick++; }
+            if (slow > 24 && quality < QUALITY.length - 1) { quality++; slow = 0; layout(); }
+            else if (quick > 2400 && quality > 0) { quality--; quick = 0; slow = -60; layout(); }
+        }
+        function tick(now) {
+            raf = 0;
+            if (disposed || paused || !ready || lost) return;
+            const covered = readState().coverage > .985, gap = covered ? 1000 : 1000 / level().fps;
+            if (now - last >= gap - 3) {
+                if (last && !covered) adjust(now - last);
+                last = now;
+                try { draw(now); } catch (error) { noteError('sketchbook frame', error); ready = false; return; }
+            }
+            schedule();
+        }
+        function schedule(force) {
+            if (disposed || paused || !ready || lost) return;
+            if (!motion || freeze !== null) {                           // still picture: draw on demand and once a minute
+                if (force && !raf) raf = requestAnimationFrame(now => { raf = 0; if (!disposed && ready && !lost) draw(now); });
+                if (!timer && hourOverride === null) timer = window.setTimeout(() => { timer = 0; schedule(true); }, 60000);
+                return;
+            }
+            if (!raf) raf = requestAnimationFrame(tick);
+        }
+        function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (timer) clearTimeout(timer); timer = 0; }
+
+        function resize() {                                             // the canvas stretches at once, the ink follows when the size rests
+            if (settle) clearTimeout(settle);
+            settle = window.setTimeout(() => { settle = 0; if (disposed || !ready || lost) return; layout(); schedule(true); }, RESIZE_SETTLE_MS);
+        }
+        let hiddenAt = 0;
+        function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = drawn = 0; schedule(true); }
+        const units = (x, y) => [x / plan.u, y / plan.u];
+
+        canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; build().catch(error => noteError('sketchbook restore', error)); });
+        build().catch(error => { noteError('sketchbook scene', error); host.remove(); });
+
+        return {
+            pause, resume, resize, moodAt,
+            refresh() { signature = ''; if (ready && !lost) { layout(); schedule(true); } },
+            look(x, y) { pointer = [x, y]; if (ready) machine.setHover(machine.hit(...units(x, y))); },
+            leave() { pointer = null; if (ready) machine.setHover(''); },
+            touch(x, y) { if (!ready) return null; const id = machine.hit(...units(x, y)); return id ? machine.poke(id, clockNow(performance.now())) : null; },
+            ring() { if (ready) machine.ring(clockNow(performance.now())); },
+            setStatus(status) { unread = status.unread; online = status.online; },
+            setHour(h) { hourOverride = h === null ? null : ((h % 24) + 24) % 24; schedule(true); },
+            setFreeze(t) { freeze = t; reveal = 1; if (t === null) last = 0; schedule(true); },
+            setOpening(k) { reveal = clamp(k, 0, 1); signature = ''; if (ready) { layout(); schedule(true); } },
+            setQuality(value) { qualityLock = value === null ? null : clamp(Math.round(value), 0, QUALITY.length - 1); if (ready) layout(); schedule(true); },
+            inspect() {
+                const hour = hourNow(), m = moodAt(hour);
+                return {
+                    backend: 'webgl2', ready, lost, frames, hour: Math.round(hour * 100) / 100, night: Math.round(m.night * 100) / 100, reveal: Math.round(reveal * 100) / 100, unread, online,
+                    quality: qualityLock === null ? quality : qualityLock, frozen: freeze !== null, canvas: [canvas.width, canvas.height], costMs: Math.round(cost * 10) / 10, vertices: brush ? brush.count() : 0,
+                    unit: plan ? Math.round(plan.u * 1000) / 1000 : 0, left: plan ? Math.round(plan.L) : 0, machine: machine ? machine.inspect() : null, running: !!raf
+                };
+            },
+            dispose() {
+                disposed = true; halt(); if (settle) clearTimeout(settle); host.remove();
+                const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
+        };
+    }
+
+    window.AuraNightSketchbook = { create, moodAt };
+})();
+
+;
+/* ui/js/desktop/theme-fx/night-sketchbook-marks.js */
+(function () {
+    'use strict';
+
+    // Pencil work around the windows on a 2D canvas above the shell: construction lines when a window opens, an eraser when
+    // it closes, measures while it moves, small doodles on the bare sheet. Nothing is ever painted over a window: the area
+    // of every visible window and of the taskbar is cut out again at the end of each frame.
+
+    const INK = '244,231,200', MAX_MARKS = 14, MAX_RATIO = 2, HAND = '"Shadows Into Light Two", "Schoolbell", "Segoe Print", cursive';
+    const TAU = Math.PI * 2;
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)), mix = (a, b, k) => a + (b - a) * k;
+    const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+    const seeded = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+    // Doodles as lists of strokes, about 44 px wide around the middle.
+    const arc = (x, y, rx, ry, a, b, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + Math.cos(t) * rx, y + Math.sin(t) * ry]; });
+    const DOODLES = [
+        [Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * TAU * 2 / 5; return [Math.cos(a) * 21, Math.sin(a) * 21]; })],
+        [arc(0, 0, 11, 11, .6, 5.7), arc(4, -1, 8.500, 9.500, 1.1, 5.2).reverse()],
+        [Array.from({ length: 46 }, (_, i) => { const a = i / 45 * TAU * 2.6; return [Math.cos(a) * i * .44, Math.sin(a) * i * .44]; })],
+        [arc(-10, 0, 9, 8, 1.6, 4.9, 9).concat(arc(0, -8, 11, 9, 3.4, 6.1, 9), arc(12, 0, 9, 8, 4.4, 7.9, 9), [[-10, 8]]), [[-8, 13], [-10, 20]], [[1, 13], [-1, 20]], [[10, 13], [8, 20]]],
+        [[[-20, 4], [20, -14], [2, 18], [-3, 6], [-20, 4]], [[-3, 6], [20, -14]]],
+        [[[0, 16], [-15, 0], [-15, -9], [-8, -14], [0, -6], [8, -14], [15, -9], [15, 0], [0, 16]]]
+    ];
+
+    function create({ layer, noteError, size, floorAt, windows, onScribble }) {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'vd-fx-dreams-canvas';
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+        layer.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+        const marks = [], picture = { image: null, map: null };
+        let raf = 0, disposed = false, paused = false, ratio = 1, drawn = 0, held = null, doodle = 0, clean = true;
+
+        function tools() {                                              // pencil and eraser come from the sheet of the scene
+            if (picture.map || picture.asked) return;
+            picture.asked = true;
+            const v = '?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev'), base = '/img/themes/night-sketchbook/';
+            fetch(base + 'atlas.json' + v, { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(map => {
+                if (!map || disposed) return;
+                const image = new Image(); image.onload = () => { picture.image = image; }; image.src = base + 'atlas.webp' + v; picture.map = map;
+            }).catch(() => null);
+        }
+        function tool(name, x, y, turn, scale, alpha) {
+            if (!picture.image) return;
+            const s = picture.map.sprites[name], k = scale / picture.map.density;
+            ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(turn); ctx.drawImage(picture.image, s[0], s[1], s[2], s[3], -s[4] * s[2] * k, -s[5] * s[3] * k, s[2] * k, s[3] * k); ctx.restore();
+        }
+        function measure() {
+            const { width, height } = size();
+            ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
+            const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; clean = true; }
+        }
+        // A line of a steady hand: drawn up to the share k, a hair uneven, twice for the look of a pencil.
+        function pen(points, k, alpha, width = 1.4) {
+            if (alpha <= .01 || k <= 0) return;
+            let total = 0; for (let i = 1; i < points.length; i++) total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+            for (const [off, a, w] of [[0, alpha, width], [.8, alpha * .35, width * .8]]) {
+                let left = total * clamp(k);
+                ctx.beginPath(); ctx.moveTo(points[0][0] + off, points[0][1] + off * .6);
+                for (let i = 1; i < points.length && left > 0; i++) {
+                    const p = points[i - 1], q = points[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, f = Math.min(1, left / d), n = Math.max(1, Math.round(d * f / 22));
+                    for (let j = 1; j <= n; j++) { const t = f * j / n, x = mix(p[0], q[0], t), y = mix(p[1], q[1], t); ctx.lineTo(x + Math.sin(x * .05 + y * .07) * .45 + off, y + Math.cos(x * .06 - y * .04) * .45 + off * .6); }
+                    left -= d;
+                }
+                ctx.strokeStyle = `rgba(${INK},${a})`; ctx.lineWidth = w; ctx.stroke();
+            }
+        }
+        function word(value, x, y, turn, alpha) {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.font = '15px ' + HAND; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const w = ctx.measureText(value).width / 2 + 7;
+            ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fillRect(-w, -9, w * 2, 18);
+            ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(${INK},${alpha})`; ctx.fillText(value, 0, 1); ctx.restore();
+        }
+
+        // Construction lines run past the corners of the new window; small arcs mark where the compass stood.
+        function construct(m, age) {
+            const { x, y, width: w, height: h } = m.rect, k = age / m.life, over = 62, alpha = .85 * (1 - smooth(.62, 1, k)), run = i => smooth(i * .05, .34 + i * .05, k);
+            pen([[x - over, y - .5], [x + w + over, y - .5]], run(0), alpha); pen([[x + w + .5, y - over], [x + w + .5, y + h + over]], run(1), alpha);
+            pen([[x + w + over, y + h + .5], [x - over, y + h + .5]], run(2), alpha); pen([[x - .5, y + h + over], [x - .5, y - over]], run(3), alpha);
+            [[x, y, Math.PI], [x + w, y, -Math.PI / 2], [x + w, y + h, 0], [x, y + h, Math.PI / 2]].forEach(([cx, cy, a], i) => pen(arc(cx, cy, 26, 26, a, a + Math.PI / 2, 9), smooth(.25 + i * .04, .5 + i * .04, k), alpha * .7, 1.1));
+            const at = smooth(0, .34, k);
+            if (k < .42) tool('pencil', x - over + (w + over * 2) * at, y, Math.sin(age * .06) * .06, .8, 1 - smooth(.34, .42, k));
+        }
+        // The eraser goes over a faint ghost of the closed window; crumbs roll away.
+        function erase(m, age) {
+            const { x, y, width: w, height: h } = m.rect, k = age / m.life, rows = 5, done = clamp(k / .74) * rows, row = Math.min(rows - 1, Math.floor(done)), f = done - row;
+            const px = mix(x + 10, x + w - 10, row % 2 ? 1 - smooth(0, 1, f) : smooth(0, 1, f)), py = y + (row + .5) / rows * h + (f - .5) * h / rows * .7, alpha = .55 * (1 - smooth(.7, 1, k));
+            ctx.save(); ctx.beginPath();
+            if (row < rows - 1) ctx.rect(x - 4, y + (row + 1) / rows * h, w + 8, h * (1 - (row + 1) / rows) + 4);
+            const cut = row % 2 ? [x - 4, px - x + 4] : [px, x + w + 4 - px]; ctx.rect(cut[0], y + row / rows * h - (row ? 0 : 4), Math.max(0, cut[1]), h / rows + 1);
+            ctx.clip();
+            ctx.fillStyle = `rgba(178,208,236,${.16 * (1 - smooth(.6, 1, k))})`; ctx.fillRect(x, y, w, h);
+            pen([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], 1, alpha + .2); pen([[x + 8, y + 40], [x + w - 8, y + 40]], 1, alpha);
+            for (let i = 0; i < 6; i++) pen([[x + 24, y + 70 + i * 26], [x + mix(.5, .92, seeded(i + m.seed)) * w, y + 70 + i * 26]], y + 90 + i * 26 < y + h ? 1 : 0, alpha * .6);
+            ctx.restore();
+            for (let i = 0; i < 34; i++) {
+                const born = i / 34 * .74, a = (k - born) * m.life / 1000;
+                if (a <= 0) continue;
+                const r = Math.floor(born / .74 * rows), g = born / .74 * rows - r, sx = mix(x + 10, x + w - 10, r % 2 ? 1 - g : g), sy = y + (r + .5) / rows * h;
+                ctx.fillStyle = i % 3 ? `rgba(${INK},${.9 * (1 - smooth(.5, .95, a))})` : `rgba(226,118,98,${.95 * (1 - smooth(.5, .95, a))})`;
+                ctx.save(); ctx.translate(sx + (seeded(i + m.seed) - .5) * 130 * a, sy + 16 + a * a * 420 - seeded(i + 9) * 60 * a); ctx.rotate(a * 9 + i); ctx.fillRect(-2.6, -1.3, 5.2, 2.6); ctx.restore();
+            }
+            if (k < .82) tool('eraser', px, py, -.35 + Math.sin(age * .05) * .10, .95, 1 - smooth(.74, .82, k));
+        }
+        // A dashed flight line to the button in the taskbar.
+        function send(m, age) {
+            const k = age / m.life, a = [m.rect.x + m.rect.width / 2, m.rect.y + m.rect.height], b = m.to, head = smooth(0, .6, k), tail = smooth(.3, 1, k), bow = m.back ? -1 : 1;
+            const path = t => { const u = m.back ? 1 - t : t; return [mix(a[0], b[0], u) + Math.sin(u * Math.PI) * 46 * bow, mix(a[1], b[1], u)]; };
+            for (let i = 0; i < 22; i++) { const t = i / 22; if (t < tail || t > head) continue; pen([path(t), path(t + .024)], 1, .9, 1.7); }
+        }
+        function scribble(m, age) {
+            const k = age / m.life, alpha = .95 * (1 - smooth(.66, 1, k)), strokes = DOODLES[m.kind], share = clamp(k / .34) * strokes.length;
+            ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.turn);
+            strokes.forEach((points, i) => pen(points, clamp(share - i), alpha, 1.8));
+            ctx.restore();
+        }
+        // Real size and distance of the window that is being moved, with plumb lines down to the ruler of the taskbar.
+        function gauge(m, now) {
+            const alpha = m.until ? 1 - smooth(0, 380, now - m.until) : smooth(0, 160, now - m.at), { x, y, width: w, height: h } = m.rect, { width: W } = size(), floor = floorAt(), up = y > 44 ? y - 24 : y + h + 24, side = x > 52 ? x - 26 : x + w + 26;
+            const line = (p, q, label, turn) => {
+                pen([p, q], 1, alpha * .9, 1.2);
+                const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+                for (const [e, d] of [[p, 0], [q, Math.PI]]) { for (const s of [-.42, .42]) pen([e, [e[0] + Math.cos(a + d + s) * 9, e[1] + Math.sin(a + d + s) * 9]], 1, alpha, 1.2); pen([[e[0] - Math.sin(a) * 9, e[1] + Math.cos(a) * 9], [e[0] + Math.sin(a) * 9, e[1] - Math.cos(a) * 9]], 1, alpha, 1.2); }
+                word(label, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, turn, alpha);
+            };
+            line([x, up], [x + w, up], Math.round(w) + ' px', 0); line([side, y], [side, y + h], Math.round(h) + ' px', -Math.PI / 2);
+            ctx.setLineDash([5, 6]); for (const px of [x, x + w]) if (px > 2 && px < W - 2 && y + h < floor - 8) pen([[px, y + h + 6], [px, floor - 1]], 1, alpha * .55, 1.1); ctx.setLineDash([]);
+            return alpha > 0;
+        }
+
+        const PAINT = { construct, erase, send, scribble };
+        function frame(now) {
+            raf = 0;
+            if (disposed || paused) return;
+            try {
+                measure();
+                ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.lineCap = ctx.lineJoin = 'round';
+                for (let i = marks.length - 1; i >= 0; i--) if (now - marks[i].at > marks[i].life) marks.splice(i, 1);
+                for (const m of marks) if (now >= m.at) PAINT[m.type](m, now - m.at);
+                if (held && !gauge(held, now)) { if (held.until) held = null; }
+                ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+                const { width, height } = size(), floor = floorAt();
+                for (const r of windows()) ctx.clearRect(r.x - 2, r.y - 2, r.width + 4, r.height + 4);
+                ctx.clearRect(0, floor, width, height - floor);
+                drawn++; clean = !marks.length && !held;
+            } catch (error) { noteError('pencil marks', error); marks.length = 0; held = null; }
+            if (marks.length || held) wake();
+        }
+        function wake() { if (!raf && !disposed && !paused) raf = requestAnimationFrame(frame); }
+        function add(type, life, more) { if (disposed || paused) return; tools(); if (marks.length >= MAX_MARKS) marks.shift(); marks.push({ type, life, at: performance.now(), seed: Math.random() * 90, ...more }); wake(); }
+
+        measure();
+        return {
+            open(rect) { add('construct', 1150, { rect }); },
+            close(rect) { add('erase', 900, { rect }); },
+            send(rect, to, back) { add('send', 620, { rect, to, back }); },
+            scribble(x, y) { const kind = doodle++ % DOODLES.length; add('scribble', 2600, { x, y, kind, turn: (Math.random() - .5) * .5 }); if (onScribble) onScribble(x); },
+            hold(rect) { if (paused || disposed) return; tools(); if (held) { held.rect = rect; held.until = 0; } else held = { rect, at: performance.now(), until: 0 }; wake(); },
+            release(rect) { if (!held) return; if (rect) held.rect = rect; if (!held.until) held.until = performance.now(); wake(); },
+            pause() { paused = true; if (raf) cancelAnimationFrame(raf); raf = 0; marks.length = 0; held = null; if (!clean) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); clean = true; } },
+            resume() { paused = false; },
+            inspect: () => ({ marks: marks.map(m => m.type), measuring: !!held && !held.until, drawn, running: !!raf }),
+            dispose() { disposed = true; if (raf) cancelAnimationFrame(raf); raf = 0; canvas.remove(); }
+        };
+    }
+
+    window.AuraNightSketchbookMarks = { create };
+})();
+
+;
 /* ui/js/desktop/theme-fx/electronic_dreams.js */
 (function () {
     'use strict';
 
-    const MAX_PULSES = 20;
-    const MAX_PACKETS = 42;
-    const MASK_SELECTORS = '.vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu';
+    // Electronic Dreams theme effects, "the night sketchbook": the living drawing board behind the shell
+    // (night-sketchbook-scene.js) and the pencil work around the windows (night-sketchbook-marks.js). This file connects both
+    // with the window events, the pointer, the notices and the sounds.
 
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+    const BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
+    const NOTES = ['moon', 'valve', 'on', 'off', 'whale', 'flower', 'sheep', 'battery', 'clock', 'bells', 'counter'];
+    const TAP_MAX_MS = 500, TAP_SLOP_PX = 8, CLICK_INTERVAL_MS = 180, MAX_COLUMNS = 3, NIGHT = '--vd-theme-dreams-night', NIGHT_INTERVAL_MS = 30000;
+    const SOUNDS = { switch: 'ui.toggle.on', bulb: 'ui.toggle.on', bells: 'notify.info', horn: 'notify.message', whale: 'menu.open', counter: 'ui.select', cat: 'ui.tick', clock: 'ui.tick', wheel: 'ui.select', morse: 'ui.tick', moon: 'ui.select', gopher: 'ui.select' };
 
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
     function rectFor(record) {
-        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function'
-            ? record.element.getBoundingClientRect()
-            : record && record.rect;
+        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function' ? record.element.getBoundingClientRect() : record && record.rect;
         if (!measured) return null;
-        const x = Number(measured.x ?? measured.left);
-        const y = Number(measured.y ?? measured.top);
-        const width = Number(measured.width);
-        const height = Number(measured.height);
-        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0
-            ? { x, y, width, height }
-            : null;
+        const x = Number(measured.x ?? measured.left), y = Number(measured.y ?? measured.top), width = Number(measured.width), height = Number(measured.height);
+        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0 ? { x, y, width, height } : null;
     }
-
-    function visible(record) { return !!record && record.visible !== false && !record.minimized; }
+    const usable = record => !!record && record.visible !== false && !record.minimized;
 
     function start({ layer, signal, options }) {
-        const motion = !!(options && options.motion);
-        const canvas = document.createElement('canvas');
-        canvas.className = 'vd-fx-dreams-canvas';
-        canvas.setAttribute('aria-hidden', 'true');
-        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
-        layer.appendChild(canvas);
-        const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
-        if (!ctx) return { stop() { canvas.remove(); } };
+        const motion = !!(options && options.motion), withScene = !!(options && options.wallpaper === 'electronic_dreams');
+        let width = 1, height = 1, floor = 1, left = 0, stopped = false, paused = false, lastError = '', scene = null, marks = null, observer = null, watcher = null;
+        let records = new Map(), coverage = 0, software = false, tap = null, lastClickAt = 0, nightTimer = 0, unread = 0, marker = null, hoverRaf = 0, pointer = null;
 
-        let width = 1;
-        let height = 1;
-        let dpr = 1;
-        let raf = 0;
-        let paused = false;
-        let stopped = false;
-        let lastTime = 0;
-        let elapsed = 0;
-        let frameCount = 0;
-        let dirty = true;
-        let resizeObserver = null;
-        let maskObserver = null;
-        const windows = new Map();
-        let overlayMasks = [];
-        const pulses = [];
-        const packets = [];
-        const sparkles = [];
+        function noteError(stage, error) {
+            lastError = String(stage) + ': ' + String(error && error.message ? error.message : error || 'unknown failure').slice(0, 240);
+            if (window.console && typeof window.console.warn === 'function') console.warn('[electronic_dreams FX] ' + lastError);
+        }
+        function readWords() {
+            const out = {};
+            for (const key of NOTES) { const id = 'desktop.dreams_note_' + key, value = typeof window.t === 'function' ? window.t(id) : ''; out[key] = value && value !== id ? value : ''; }
+            return out;
+        }
 
-        function readSnapshot() {
+        function measure() {
+            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
+            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
+            const shelf = document.querySelector('.vd-taskbar, .vd-dock'), rect = shelf && shelf.getBoundingClientRect();
+            floor = rect && rect.height > 0 && rect.top > height * .5 ? rect.top : height;
+            left = 0;                                                   // the machine starts to the right of the icon columns
+            for (const icon of document.querySelectorAll('#vd-icons .vd-icon, .vd-icons .vd-icon')) {
+                const r = icon.getBoundingClientRect();
+                if (r.width && r.left < r.width * MAX_COLUMNS && r.right < width * .3) left = Math.max(left, r.right);
+            }
+        }
+        function refresh() {
             const api = window.AuraDesktopWindowEffects;
             if (!api || typeof api.snapshot !== 'function') return;
             try {
-                const snapshot = api.snapshot();
-                if (!Array.isArray(snapshot)) return;
-                const next = new Map();
-                for (const record of snapshot) {
-                    if (!visible(record) || record.id == null) continue;
+                const source = api.snapshot(), next = new Map();
+                if (!Array.isArray(source)) return;
+                coverage = 0;
+                for (const record of source) {
+                    if (!usable(record) || record.id == null) continue;
                     const rect = rectFor(record);
-                    if (rect) next.set(String(record.id), { ...record, rect });
+                    if (!rect) continue;
+                    next.set(String(record.id), rect);
+                    const w = Math.min(rect.x + rect.width, width) - Math.max(rect.x, 0), h = Math.min(rect.y + rect.height, floor) - Math.max(rect.y, 0);
+                    if (w > 0 && h > 0) coverage = Math.max(coverage, w * h / Math.max(1, width * floor));
                 }
-                windows.clear();
-                for (const [id, record] of next) windows.set(id, record);
-                refreshOverlayMasks();
-                dirty = true;
-            } catch (_) { /* the desktop may be tearing down */ }
+                records = next;
+            } catch (_) { /* the shell can dispose while a snapshot is being read */ }
         }
-
-        function refreshOverlayMasks() {
-            const next = [];
-            for (const element of document.querySelectorAll(MASK_SELECTORS)) {
-                if (!element.isConnected || element.hidden) continue;
-                const style = window.getComputedStyle ? window.getComputedStyle(element) : null;
-                if (style && (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)) continue;
-                const rect = element.getBoundingClientRect();
-                if (rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.right >= 0 && rect.top <= height && rect.left <= width) {
-                    next.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-                        desktop: element.matches('.vd-icon, .vd-widget') && !element.classList.contains('vd-dragging') });
-                }
+        // Rectangles of this very frame: windows glide while they open, snap and maximise.
+        function windowsNow() {
+            const out = [];
+            for (const element of document.querySelectorAll('.vd-window')) {
+                if (element.classList.contains('minimized') || element.hidden) continue;
+                const r = element.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push({ x: r.x, y: r.y, width: r.width, height: r.height });
             }
-            overlayMasks = next;
+            return out;
         }
-
-        function blockersFor(records) {
-            return (records || Array.from(windows.values())).map(rectFor).filter(Boolean).concat(overlayMasks);
+        function sound(eventName, strength, x) {
+            if (!motion || document.hidden || !eventName || !window.DesktopSounds || typeof window.DesktopSounds.play !== 'function') return;
+            try { window.DesktopSounds.play(eventName, { strength, pan: clamp(x / Math.max(1, width) * 2 - 1, -1, 1) }); } catch (_) { /* sound support is optional */ }
         }
-
-        function addPulse(record, closing) {
-            const rect = rectFor(record);
-            if (!rect || !motion || record.silent) return;
-            if (pulses.length >= MAX_PULSES) pulses.shift();
-            const edge = closing ? 'bottom' : 'top';
-            pulses.push({ id: String(record.id || ''), rect, age: 0, life: closing ? .58 : .82, edge, phase: Math.random() * Math.PI * 2 });
-            const x = edge === 'top' ? rect.x + rect.width * (.25 + Math.random() * .5) : rect.x + rect.width * (.12 + Math.random() * .76);
-            const y = edge === 'top' ? rect.y : rect.y + rect.height;
-            if (packets.length >= MAX_PACKETS) packets.shift();
-            packets.push({ x, y, age: 0, life: .95, direction: closing ? -1 : 1, size: 2 + Math.random() * 1.5 });
-            for (let i = 0; i < 5; i++) {
-                if (sparkles.length >= MAX_PULSES * 5) sparkles.shift();
-                sparkles.push({ x: x + (Math.random() - .5) * 32, y: y + (Math.random() - .5) * 22, age: 0, life: .42 + Math.random() * .28 });
-            }
+        function taskButton(id) {
+            const button = Array.from(document.querySelectorAll('.vd-taskbar [data-window-id], .vd-taskbar [data-id]')).find(b => (b.dataset.windowId || b.dataset.id) === id), r = button && button.getBoundingClientRect();
+            return r && r.width ? [r.x + r.width / 2, floor] : [width / 2, floor];
         }
 
         function onWindowEvent(event) {
             const record = event && event.detail;
-            if (!record || record.id == null) return;
-            const id = String(record.id);
-            if (record.phase === 'close') {
-                if (!record.silent) addPulse(record, true);
-                windows.delete(id);
-            } else {
-                if (visible(record)) {
-                    const rect = rectFor(record);
-                    if (rect) windows.set(id, { ...record, rect });
-                }
-                if (record.phase === 'open') addPulse(record, false);
+            if (stopped || !record || record.id == null) return;
+            const id = String(record.id), rect = rectFor(record) || records.get(id), live = motion && marks && !paused && !record.silent && !!rect;
+            if (live) {
+                const { phase } = record;
+                if (phase === 'open' && usable(record)) marks.open(rect);
+                else if (phase === 'close') marks.close(records.get(id) || rect);
+                else if (phase === 'minimize') marks.send(records.get(id) || rect, taskButton(id), false);
+                else if (phase === 'restore' || phase === 'maximize' || phase === 'snap') window.setTimeout(() => { if (!stopped && marks) { const now = rectFor(record); if (now) marks.open(now); } }, 230);
+                else if (phase === 'drag' || phase === 'resize') marks.hold(rect);
+                else if (phase === 'drag-end' || phase === 'resize-end') marks.release(rect);
             }
-            dirty = true;
-            refreshOverlayMasks();
-            requestFrame();
+            refresh();
         }
 
-        function resize() {
-            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
-            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
-            dpr = Math.min(window.devicePixelRatio || 1, motion ? 1.5 : 1.25);
-            canvas.width = Math.max(1, Math.round(width * dpr));
-            canvas.height = Math.max(1, Math.round(height * dpr));
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            refreshOverlayMasks();
-            dirty = true;
-            requestFrame();
+        const bare = target => !!(target && target.closest && target.closest('.vd-workspace') && !target.closest(BLOCKERS));
+        function press(x, y) {                                          // a part of the machine answers, the bare sheet gets a doodle
+            const now = performance.now();
+            if (!motion || paused || now - lastClickAt < CLICK_INTERVAL_MS) return;
+            lastClickAt = now;
+            const answer = scene ? scene.touch(x, y) : null;
+            if (answer) sound(!answer.on && (answer.id === 'switch' || answer.id === 'bulb') ? 'ui.toggle.off' : SOUNDS[answer.id], .7, x);
+            else if (marks) { marks.scribble(x, y); sound('ui.tick', .35, x); }
         }
-
-        function clipOutside(ctx2d, rects) {
-            ctx2d.beginPath();
-            ctx2d.rect(0, 0, width, height);
-            ctx2d.clip();
-            for (const rect of rects) {
-                ctx2d.beginPath();
-                ctx2d.rect(0, 0, width, height);
-                ctx2d.rect(rect.x, rect.y, rect.width, rect.height);
-                ctx2d.clip('evenodd');
-            }
+        function onPointerDown(event) {
+            if (event.button || !bare(event.target)) { tap = null; return; }
+            if (event.pointerType === 'touch') tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+            else press(event.clientX, event.clientY);
         }
-
-        function routeFor(a, b) {
-            const ar = rectFor(a);
-            const br = rectFor(b);
-            if (!ar || !br) return null;
-            const ax = ar.x + ar.width * .5;
-            const ay = ar.y + ar.height + 3;
-            const bx = br.x + br.width * .5;
-            const by = br.y - 3;
-            const dx = bx - ax;
-            const dy = by - ay;
-            const bend = Math.min(150, Math.max(38, Math.abs(dx) * .19 + Math.abs(dy) * .08));
-            return { ax, ay, bx, by, c1x: ax + dx * .28, c1y: ay + bend, c2x: bx - dx * .28, c2y: by - bend };
+        function onPointerEnd(event) {
+            if (tap && event.type === 'pointerup' && event.pointerId === tap.id && performance.now() - tap.at < TAP_MAX_MS && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_SLOP_PX) press(tap.x, tap.y);
+            tap = null;
         }
-
-        function traceCable(route, alpha, phase) {
-            ctx.save();
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = 'rgba(2,12,8,' + (.82 * alpha) + ')';
-            ctx.lineWidth = 8;
-            ctx.beginPath();
-            ctx.moveTo(route.ax, route.ay);
-            ctx.bezierCurveTo(route.c1x, route.c1y, route.c2x, route.c2y, route.bx, route.by);
-            ctx.stroke();
-            const cable = ctx.createLinearGradient(route.ax, route.ay, route.bx, route.by);
-            cable.addColorStop(0, 'rgba(184,99,42,' + alpha + ')');
-            cable.addColorStop(.52, 'rgba(249,190,99,' + alpha + ')');
-            cable.addColorStop(1, 'rgba(119,65,30,' + alpha + ')');
-            ctx.strokeStyle = cable;
-            ctx.lineWidth = 3.5;
-            ctx.shadowColor = 'rgba(219,151,70,.3)';
-            ctx.shadowBlur = 3;
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = 'rgba(157,255,227,' + alpha + ')';
-            for (let i = 0; i < 5; i++) {
-                const t = (i / 5 + phase) % 1;
-                const mt = 1 - t;
-                const x = mt * mt * mt * route.ax + 3 * mt * mt * t * route.c1x + 3 * mt * t * t * route.c2x + t * t * t * route.bx;
-                const y = mt * mt * mt * route.ay + 3 * mt * mt * t * route.c1y + 3 * mt * t * t * route.c2y + t * t * t * route.by;
-                ctx.beginPath();
-                ctx.arc(x, y, 1.15, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        }
-
-        function drawFrame(record, all) {
-            const rect = rectFor(record);
-            if (!rect) return;
-            const z = Number(record.z) || 0;
-            const blockers = [rect];
-            for (const other of all) {
-                if (other === record || (Number(other.z) || 0) <= z) continue;
-                const otherRect = rectFor(other);
-                if (otherRect) blockers.push(otherRect);
-            }
-            ctx.save();
-            clipOutside(ctx, blockers.concat(overlayMasks.filter(mask => !mask.desktop)));
-            const frame = { x: rect.x - 9, y: rect.y - 9, width: rect.width + 18, height: rect.height + 18 };
-            const pulse = motion ? .5 + .5 * Math.sin(elapsed * 2.2 + z * .012) : .55;
-            const gradient = ctx.createLinearGradient(frame.x, frame.y, frame.x + frame.width, frame.y + frame.height);
-            gradient.addColorStop(0, '#2d5a3d');
-            gradient.addColorStop(.5, '#0e2b20');
-            gradient.addColorStop(1, '#284b31');
-            ctx.lineJoin = 'round';
-            ctx.lineWidth = 23;
-            ctx.strokeStyle = '#061b12';
-            ctx.shadowColor = '#0008';
-            ctx.shadowBlur = 8;
-            ctx.shadowOffsetY = 4;
-            ctx.beginPath();
-            ctx.roundRect(frame.x, frame.y, frame.width, frame.height, 13);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-            ctx.shadowOffsetY = 0;
-            ctx.lineWidth = 19;
-            ctx.strokeStyle = gradient;
-            ctx.beginPath();
-            ctx.roundRect(frame.x, frame.y, frame.width, frame.height, 13);
-            ctx.stroke();
-
-            for (const offset of [-5, 4]) {
-                ctx.lineWidth = 1;
-                ctx.strokeStyle = offset < 0 ? '#c48c4c' : '#7f5431';
-                ctx.beginPath();
-                ctx.roundRect(frame.x + offset, frame.y + offset, frame.width - offset * 2, frame.height - offset * 2, 8);
-                ctx.stroke();
-            }
-            const perimeter = 2 * (frame.width + frame.height);
-            ctx.strokeStyle = '#ffe29b';
-            ctx.shadowColor = '#ffc55f';
-            ctx.shadowBlur = 7;
-            ctx.lineWidth = 2;
-            ctx.setLineDash([16, Math.max(20, perimeter / 4 - 16)]);
-            ctx.lineDashOffset = motion ? -elapsed * 48 : -17;
-            ctx.beginPath(); ctx.roundRect(frame.x - 5, frame.y - 5, frame.width + 10, frame.height + 10, 8); ctx.stroke();
-            ctx.setLineDash([]); ctx.shadowBlur = 0;
-            for (let i = 0; i < Math.min(8, Math.floor(rect.height / 82)); i++) {
-                component(rect.x - 9, rect.y + 46 + i * 82, i % 3, Math.PI / 2, pulse);
-                component(rect.x + rect.width + 9, rect.y + 72 + i * 82, (i + 1) % 3, Math.PI / 2, 1 - pulse);
-            }
-            for (let i = 0; i < Math.min(10, Math.floor(rect.width / 90)); i++) {
-                component(rect.x + 44 + i * 90, rect.y + rect.height + 9, i % 3, 0, pulse);
-            }
-            for (const [x, y] of [[frame.x, frame.y], [frame.x + frame.width, frame.y], [frame.x, frame.y + frame.height], [frame.x + frame.width, frame.y + frame.height]]) {
-                ctx.fillStyle = '#16231b';
-                ctx.beginPath();
-                ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#b5c1a6'; ctx.beginPath(); ctx.arc(x - .5, y - .7, 3.8, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = '#40503c'; ctx.lineWidth = 1.4;
-                ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.moveTo(x, y - 2); ctx.lineTo(x, y + 2); ctx.stroke();
-            }
-            ctx.restore();
-            drawHeader(record, all, pulse);
-        }
-
-        function component(x, y, kind, angle, pulse) {
-            ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-            ctx.strokeStyle = '#bdc7b2'; ctx.lineWidth = 2;
-            if (kind === 0) {
-                for (let pin = -9; pin <= 9; pin += 6) {
-                    ctx.beginPath(); ctx.moveTo(pin, -7); ctx.lineTo(pin, 7); ctx.stroke();
-                }
-                const chip = ctx.createLinearGradient(0, -5, 0, 5); chip.addColorStop(0, '#586259'); chip.addColorStop(.25, '#292d29'); chip.addColorStop(1, '#101811');
-                ctx.fillStyle = chip; ctx.fillRect(-14, -5, 28, 10);
-                ctx.fillStyle = '#82967b'; ctx.font = '5px monospace'; ctx.textAlign = 'center'; ctx.fillText('A-08', 0, 2);
-                ctx.fillStyle = '#c9d3c0'; ctx.beginPath(); ctx.arc(-10, -2, 1, 0, Math.PI * 2); ctx.fill();
-            } else if (kind === 1) {
-                ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
-                ctx.fillStyle = '#d5ba83'; ctx.beginPath(); ctx.roundRect(-8, -3.5, 16, 7, 2); ctx.fill();
-                for (const [at, color] of [[-5, '#a74725'], [-1, '#3c2621'], [3, '#d1a037']]) { ctx.fillStyle = color; ctx.fillRect(at, -3.5, 2, 7); }
-                ctx.fillStyle = '#ffedbd88'; ctx.fillRect(-7, -3, 14, 1);
-            } else {
-                ctx.fillStyle = '#172a22'; ctx.fillRect(-7, -5, 14, 10);
-                const cap = ctx.createLinearGradient(-5, 0, 5, 0); cap.addColorStop(0, '#18392e'); cap.addColorStop(.4, '#75ac88'); cap.addColorStop(.7, '#346b50'); cap.addColorStop(1, '#0d251c');
-                ctx.fillStyle = cap; ctx.fillRect(-5, -5, 10, 10);
-                ctx.fillStyle = '#c5d4bf'; ctx.beginPath(); ctx.ellipse(0, -4, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = '#60715a'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(-3, -4); ctx.lineTo(3, -4); ctx.stroke();
-            }
-            ctx.fillStyle = '#10271b'; ctx.fillRect(20, -3, 7, 6);
-            ctx.shadowColor = kind % 2 ? '#7cf7ce' : '#ffd16c'; ctx.shadowBlur = 4 + pulse * 5;
-            ctx.fillStyle = kind % 2 ? `rgba(122,247,206,${.45 + pulse * .55})` : `rgba(255,201,95,${.45 + pulse * .55})`;
-            ctx.fillRect(21, -2, 5, 4); ctx.restore();
-        }
-
-        function drawHeader(record, all, pulse) {
-            const bar = record.element?.querySelector('.vd-window-titlebar');
-            // The circuit strip needs the free lower edge of the title bar; an app that fills the bar has none.
-            if (!bar || record.element.classList.contains('has-titlebar-slot')) return;
-            const rect = bar.getBoundingClientRect();
-            const y = rect.bottom - 12;
-            ctx.save();
-            clipOutside(ctx, all.filter(other => Number(other.z) > Number(record.z)).map(rectFor).filter(Boolean).concat(overlayMasks.filter(mask => !mask.desktop)));
-            ctx.beginPath(); ctx.rect(rect.x + 6, rect.bottom - 23, rect.width - 12, 22); ctx.clip();
-            ctx.strokeStyle = '#9a6838'; ctx.lineWidth = .8;
-            for (let lane = 0; lane < 3; lane++) {
-                ctx.beginPath(); ctx.moveTo(rect.x + 10, y - 5 + lane * 5);
-                for (let x = rect.x + 20; x < rect.right; x += 42) { ctx.lineTo(x, y - 5 + lane * 5); ctx.lineTo(x + 6, y - 8 + lane * 5); ctx.lineTo(x + 24, y - 8 + lane * 5); }
-                ctx.stroke();
-            }
-            for (let i = 0; i < Math.min(12, Math.floor(rect.width / 86)); i++) {
-                component(rect.x + 34 + i * 86, y, i % 3, 0, motion ? .5 + .5 * Math.sin(elapsed * 2.6 - i * .9) : pulse);
-            }
-            ctx.strokeStyle = '#baf3da'; ctx.shadowColor = '#7fffd4'; ctx.shadowBlur = 5;
-            ctx.setLineDash([8, 93]); ctx.lineDashOffset = motion ? -elapsed * 42 : 0;
-            ctx.beginPath(); ctx.moveTo(rect.x, y + 8); ctx.lineTo(rect.right, y + 8); ctx.stroke();
-            ctx.restore();
-        }
-
-        function drawPulse(pulse) {
-            const alpha = clamp(1 - pulse.age / pulse.life, 0, 1);
-            const scale = pulse.edge === 'top' ? pulse.age / pulse.life : 1 - pulse.age / pulse.life;
-            const rect = pulse.rect;
-            ctx.save();
-            clipOutside(ctx, blockersFor());
-            ctx.strokeStyle = 'rgba(106,235,255,' + (alpha * .76) + ')';
-            ctx.lineWidth = 1.2;
-            ctx.shadowColor = 'rgba(80,198,255,' + (alpha * .8) + ')';
-            ctx.shadowBlur = 13;
-            const inset = 3 + scale * 28;
-            ctx.beginPath();
-            ctx.roundRect(rect.x - inset, rect.y - inset, rect.width + inset * 2, rect.height + inset * 2, 15 + inset * .25);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        function draw(time) {
-            if (stopped || paused) return;
-            const dt = lastTime ? clamp((time - lastTime) / 1000, 0, .05) : 0;
-            lastTime = time;
-            if (motion) elapsed += dt;
-            if (motion) {
-                for (const list of [pulses, packets, sparkles]) {
-                    for (let i = list.length - 1; i >= 0; i--) {
-                        list[i].age += dt;
-                        if (list[i].age >= list[i].life) list.splice(i, 1);
-                    }
-                }
-            }
-            if (!dirty && !motion) return;
-            dirty = false;
-            ctx.clearRect(0, 0, width, height);
-            frameCount++;
-            const all = Array.from(windows.values()).sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
-
-            if (all.length > 1) {
-                ctx.save();
-                clipOutside(ctx, blockersFor(all));
-                const limit = Math.min(5, all.length - 1);
-                for (let i = 0; i < limit; i++) {
-                    const route = routeFor(all[i], all[(i + 1) % all.length]);
-                    if (route) traceCable(route, .78, motion ? (elapsed * .11 + i * .2) % 1 : .24 + i * .13);
-                }
-                ctx.restore();
-            }
-            for (const record of all) drawFrame(record, all);
-            if (pulses.length) for (const pulse of pulses) drawPulse(pulse);
-            if (packets.length || sparkles.length) {
-                ctx.save();
-                clipOutside(ctx, blockersFor(all));
-                for (const packet of packets) {
-                    const alpha = clamp(1 - packet.age / packet.life, 0, 1);
-                    ctx.fillStyle = 'rgba(97,228,255,' + alpha + ')';
-                    ctx.shadowColor = 'rgba(90,220,255,.86)';
-                    ctx.shadowBlur = 12;
-                    ctx.beginPath();
-                    ctx.arc(packet.x, packet.y + packet.direction * packet.age * 42, packet.size * alpha, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.shadowBlur = 0;
-                for (const sparkle of sparkles) {
-                    const alpha = clamp(1 - sparkle.age / sparkle.life, 0, 1);
-                    ctx.strokeStyle = 'rgba(207,251,255,' + alpha + ')';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(sparkle.x - 3, sparkle.y);
-                    ctx.lineTo(sparkle.x + 3, sparkle.y);
-                    ctx.moveTo(sparkle.x, sparkle.y - 3);
-                    ctx.lineTo(sparkle.x, sparkle.y + 3);
-                    ctx.stroke();
-                }
-                ctx.restore();
-            }
-        }
-
-        function requestFrame() {
-            if (stopped || paused || raf || !motion) {
-                if (!motion && dirty) draw(performance.now());
-                return;
-            }
-            raf = requestAnimationFrame(time => {
-                raf = 0;
-                draw(time);
-                requestFrame();
+        function onPointerMove(event) {                                 // light pool, raised part and the marker on the ruler
+            if (event.pointerType === 'touch') return;
+            pointer = { x: event.clientX, y: event.clientY, free: bare(event.target) };
+            if (!hoverRaf) hoverRaf = requestAnimationFrame(() => {
+                hoverRaf = 0;
+                if (stopped || !pointer) return;
+                if (scene) { if (pointer.free) scene.look(pointer.x, pointer.y); else scene.leave(); }
+                if (marker) { marker.style.transform = `translate3d(${pointer.x.toFixed(1)}px,${floor.toFixed(1)}px,0)`; marker.style.opacity = floor < height ? '1' : '0'; }
             });
         }
+        function onPointerLeave() { pointer = null; if (scene) scene.leave(); if (marker) marker.style.opacity = '0'; }
+        function onResize() { if (stopped) return; measure(); refresh(); if (scene) scene.resize(); }
 
-        function pause() {
-            paused = true;
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            lastTime = 0;
+        function status() {                                             // unread notices light the lamp, a new one rings the bells
+            const badge = document.getElementById('vd-notification-badge'), dot = document.getElementById('vd-ws-state');
+            const count = badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0;
+            if (scene) { if (motion && count > unread) scene.ring(); scene.setStatus({ unread: count, online: !dot || dot.dataset.state !== 'offline' }); }
+            unread = count;
         }
 
-        function resume() {
-            if (stopped) return;
-            paused = false;
-            readSnapshot();
-            requestFrame();
-        }
+        function pause() { if (paused) return; paused = true; if (scene) scene.pause(); if (marks) marks.pause(); }
+        function resume() { if (!paused || stopped) return; paused = false; if (scene) scene.resume(); if (marks) marks.resume(); }
 
+        // Test and debug hooks (AuraDesktopThemeFx.command): hour of the day, frozen clock, opening, quality lock, a pressed part.
+        function command(name, payload) {
+            const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
+            if (scene) {
+                if (name === 'dreams.time') { scene.setHour(number('hour')); darken(); }
+                else if (name === 'dreams.freeze') scene.setFreeze(number('t'));
+                else if (name === 'dreams.opening') scene.setOpening(number('k') || 0);
+                else if (name === 'dreams.quality') scene.setQuality(number('level'));
+                else if (name === 'dreams.press') press(number('x') || 0, number('y') || 0);
+            }
+            return scene ? scene.inspect() : null;
+        }
+        function inspect() {
+            const board = scene ? scene.inspect() : null, pencil = marks ? marks.inspect() : { marks: [], measuring: false, drawn: 0, running: false };
+            return {
+                activeId: 'electronic_dreams', motion, paused, wallpaper: withScene, renderer: scene ? 'webgl2' : withScene ? 'poster' : 'none', software, ready: !scene || !!(board && board.ready), rendererReady: !!(board && board.ready), frameCount: (board ? board.frames : 0) + pencil.drawn, scene: board,
+                marks: pencil.marks, measuring: pencil.measuring, marksDrawn: pencil.drawn, rafPending: !!(board && board.running) || pencil.running, windowCount: records.size, coverage: Math.round(coverage * 100) / 100, error: lastError
+            };
+        }
         function stop() {
             if (stopped) return;
             stopped = true;
-            if (raf) cancelAnimationFrame(raf);
-            raf = 0;
-            if (resizeObserver) resizeObserver.disconnect();
-            if (maskObserver) maskObserver.disconnect();
-            windows.clear();
-            overlayMasks = [];
-            pulses.length = packets.length = sparkles.length = 0;
-            canvas.remove();
+            if (observer) observer.disconnect();
+            if (watcher) watcher.disconnect();
+            if (scene) scene.dispose();
+            if (marks) marks.dispose();
+            if (marker) marker.remove();
+            if (hoverRaf) cancelAnimationFrame(hoverRaf);
+            window.clearInterval(nightTimer); document.body.style.removeProperty(NIGHT);
+            scene = marks = marker = null; records.clear();
         }
 
-        function inspect() {
-            return {
-                activeId: 'electronic_dreams',
-                ready: !!ctx,
-                motion,
-                paused,
-                frameCount,
-                rafPending: !!raf,
-                windowCount: windows.size,
-                maskCount: overlayMasks.length,
-                pulseCount: pulses.length,
-                packetCount: packets.length
-            };
+        // The shell follows the hour of the board (or the clock when another wallpaper is shown).
+        function darken() {
+            const now = new Date(), hour = scene ? scene.inspect().hour : now.getHours() + now.getMinutes() / 60;
+            document.body.style.setProperty(NIGHT, window.AuraNightSketchbook.moodAt(hour).night.toFixed(2));
         }
 
-        resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-        if (resizeObserver) resizeObserver.observe(layer);
-        maskObserver = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-            refreshOverlayMasks();
-            dirty = true;
-            requestFrame();
-        }) : null;
-        if (maskObserver && document.body) maskObserver.observe(document.body, {
-            childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden']
-        });
-        window.addEventListener('resize', resize, { passive: true, signal });
+        measure(); refresh();
+        if (withScene) {
+            try {
+                scene = window.AuraNightSketchbook.create({ motion, noteError, readWords, readState: () => ({ width, height, floor, left, coverage }) });
+                software = !scene;                                      // no graphics card: the poster is the wallpaper
+            } catch (error) { scene = null; noteError('sketchbook scene', error); }
+        }
+        if (motion) {
+            marks = window.AuraNightSketchbookMarks.create({ layer, noteError, size: () => ({ width, height }), floorAt: () => floor, windows: windowsNow });
+            marker = document.createElement('div'); marker.className = 'vd-fx-dreams-marker'; marker.setAttribute('aria-hidden', 'true'); layer.appendChild(marker);
+        }
+        status(); darken(); nightTimer = window.setInterval(darken, NIGHT_INTERVAL_MS);
+        if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(onResize); observer.observe(layer); const icons = document.getElementById('vd-icons'); if (icons) observer.observe(icons); }
+        if (typeof MutationObserver === 'function') {
+            watcher = new MutationObserver(status);
+            for (const id of ['vd-notification-badge', 'vd-ws-state']) { const node = document.getElementById(id); if (node) watcher.observe(node, { attributes: true, childList: true, characterData: true, subtree: true }); }
+        }
+        window.addEventListener('resize', onResize, { passive: true, signal });
         window.addEventListener('aurago:desktop-window', onWindowEvent, { signal });
-        window.addEventListener('aurago:desktop-windows-refresh', () => { readSnapshot(); requestFrame(); }, { signal });
+        window.addEventListener('aurago:desktop-windows-refresh', refresh, { signal });
+        window.addEventListener('aurago:desktop-apps', onResize, { signal });
+        if (motion) {
+            document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+            document.documentElement.addEventListener('pointerleave', onPointerLeave, { passive: true, signal });
+            document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
+            document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
+            document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
+        }
         if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
-        resize();
-        readSnapshot();
-        requestFrame();
-        return { pause, resume, stop, inspect };
+        return { pause, resume, stop, inspect, command };
     }
 
     window.AuraDesktopThemeFx.register('electronic_dreams', { start });

@@ -126,6 +126,14 @@ func TestDesktopExperienceMaterialsBrowser(t *testing.T) {
 				s.waitFor(t, "slime gel renderer", 60*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return f.ready && f.backdrop!=='loading';}`)
 				t.Log("slime renderer:", s.eval(t, `()=>{const f=AuraDesktopThemeFx.inspect();return f.renderer+' backdrop='+f.backdrop+' compileMs='+f.compileMs;}`).Value.String())
 			}
+			if id == "electronic_dreams" {
+				// Software WebGL keeps the poster wallpaper on purpose; everything else draws the living sketchbook.
+				s.waitFor(t, "sketchbook scene", 60*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return (f.rendererReady && f.scene.frames>0) || (f.renderer==='poster' && f.software);}`)
+				t.Log("sketchbook:", s.eval(t, `()=>JSON.stringify(AuraDesktopThemeFx.inspect())`).Value.Str())
+				if got := s.eval(t, `()=>{const f=AuraDesktopThemeFx.inspect();return document.querySelectorAll('.vd-fx-dreams-scene').length===(f.software?0:1);}`).Value.Bool(); !got {
+					t.Fatal("the sketchbook must have exactly one host behind the shell, and none on software WebGL")
+				}
+			}
 			if id == "voxel_world" {
 				// Software WebGL keeps the poster wallpaper on purpose; everything else draws the live harbour.
 				s.waitFor(t, "harbour scene", 60*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect();return (f.rendererReady && f.scene.frames>0) || (f.renderer==='poster' && f.software);}`)
@@ -145,8 +153,9 @@ func TestDesktopExperienceMaterialsBrowser(t *testing.T) {
 
 // Compare the actual composited pixels with the effect layer hidden: the front
 // frame must cross a lower window, while its contents must remain unobscured.
+// Electronic Dreams paints over no window at all, see TestDesktopExperienceSketchbookMarksBrowser.
 func TestDesktopExperienceEffectOcclusionBrowser(t *testing.T) {
-	for _, id := range []string{"electronic_dreams", "green_slime"} {
+	for _, id := range []string{"green_slime"} {
 		t.Run(id, func(t *testing.T) { checkDesktopThemeOcclusion(t, id) })
 	}
 }
@@ -174,21 +183,6 @@ func checkDesktopThemeOcclusion(t *testing.T, id string) {
 	if contentArea.Dx() < 200 || contentArea.Dy() < 200 {
 		t.Fatalf("front-window content is unexpectedly small: %v", contentArea)
 	}
-	if id == "electronic_dreams" {
-		var painted int
-		s.evalInto(t, &painted, `bounds=>{
-            const canvas=document.querySelector('.vd-fx-dreams-canvas'), r=canvas.getBoundingClientRect();
-            const sx=canvas.width/r.width, sy=canvas.height/r.height;
-            const x=Math.ceil((bounds[0]-r.left)*sx), y=Math.ceil((bounds[1]-r.top)*sy);
-            const right=Math.floor((bounds[2]-r.left)*sx), bottom=Math.floor((bounds[3]-r.top)*sy);
-            const pixels=canvas.getContext('2d').getImageData(x,y,right-x,bottom-y).data;
-            let painted=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==0)painted++;
-            return painted;
-        }`, contentBounds)
-		if painted != 0 {
-			t.Fatalf("theme canvas paints %d pixels inside window content %v", painted, contentArea)
-		}
-	}
 	capture := func() image.Image {
 		t.Helper()
 		data, err := s.page.Screenshot(false, &proto.PageCaptureScreenshot{Format: proto.PageCaptureScreenshotFormatPng})
@@ -207,11 +201,6 @@ func checkDesktopThemeOcclusion(t *testing.T, id string) {
 	s.settle(t)
 	hidden := capture()
 	var firstDifferences []string
-	rounding := uint32(0)
-	if id == "electronic_dreams" {
-		// Source alpha stays exactly zero; the compositor can round RGB by one 8-bit step.
-		rounding = 0x101
-	}
 	difference := func(region image.Rectangle) int {
 		count := 0
 		firstDifferences = nil
@@ -219,7 +208,7 @@ func checkDesktopThemeOcclusion(t *testing.T, id string) {
 			for x := region.Min.X; x < region.Max.X; x++ {
 				r1, g1, b1, a1 := visible.At(x, y).RGBA()
 				r2, g2, b2, a2 := hidden.At(x, y).RGBA()
-				if max(r1, r2)-min(r1, r2) > rounding || max(g1, g2)-min(g1, g2) > rounding || max(b1, b2)-min(b1, b2) > rounding || a1 != a2 {
+				if r1 != r2 || g1 != g2 || b1 != b2 || a1 != a2 {
 					if len(firstDifferences) < 8 {
 						firstDifferences = append(firstDifferences, fmt.Sprintf("(%d,%d) %v / %v", x, y, visible.At(x, y), hidden.At(x, y)))
 					}
@@ -246,6 +235,12 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 		s.store.set(map[string]string{"appearance.theme": id, "appearance.wallpaper": id, "windows.animations": "true"})
 		s.pushSettings(t)
 		s.waitFor(t, "static materials", 30*time.Second, `(id)=>window.AuraDesktopThemeFx?.activeId()===id`, id)
+		if id == "electronic_dreams" {
+			// The poster, the paper of the windows and the ruler are plain CSS: the theme is complete without WebGL.
+			s.waitFor(t, "poster wallpaper of the sketchbook without WebGL", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),win=document.querySelector('.vd-window');
+				return f.renderer==='poster' && !document.querySelector('.vd-fx-dreams-scene') && getComputedStyle(win,'::after').borderImageSource.includes('/night-sketchbook/ui/') &&
+					[document.body,...document.body.querySelectorAll('*')].some(el=>getComputedStyle(el).backgroundImage.includes('wallpapers/themes/electronic_dreams'));}`)
+		}
 		if id == "voxel_world" {
 			// The poster, the moulding of the windows and the shelf are plain CSS: the theme is complete without WebGL.
 			s.waitFor(t, "poster wallpaper without WebGL", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),win=document.querySelector('.vd-window');
@@ -271,7 +266,7 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 		}
 	}
 	s.settle(t)
-	if got := s.eval(t, `()=>({layers:document.querySelectorAll('.vd-theme-fx-layer').length,scenes:document.querySelectorAll('.vd-fx-voxel-scene').length,active:AuraDesktopThemeFx.activeId(),errors:fixtureErrors})`).Value; got.Get("layers").Int() != 0 || got.Get("scenes").Int() != 0 || got.Get("active").Str() != "" || got.Get("errors").String() != "[]" {
+	if got := s.eval(t, `()=>({layers:document.querySelectorAll('.vd-theme-fx-layer').length,scenes:document.querySelectorAll('.vd-fx-voxel-scene,.vd-fx-dreams-scene').length,active:AuraDesktopThemeFx.activeId(),errors:fixtureErrors})`).Value; got.Get("layers").Int() != 0 || got.Get("scenes").Int() != 0 || got.Get("active").Str() != "" || got.Get("errors").String() != "[]" {
 		t.Fatalf("effects leaked after switching: %s", got.String())
 	}
 }

@@ -24,7 +24,7 @@
         return /(?:^|\s)(?:vd-(?:tool|context-papirus|window-menu-papirus|settings-nav|settings-pane-papirus|settings-hamburger|modal-action|window-ai-button|quickchat-send|dock-scroll|todo-action|calendar-(?:action|mini)|gallery-action|chess-action|chat-(?:toolbar|sidebar|scroll|voice|send|context)|qc-(?:btn|filter|close|input)|launchpad-action|store-(?:btn|terminal-action|terminal-tab-close)|hp-(?:btn|send)|viewer-action)|fm-(?:btn|search|sort-indicator|drop|context)|cs-(?:button|icon-button|file-action|tab-close)|pixel-toolbar|oscad-btn|camera-btn)-icon(?:\s|$)/.test(String(className || ''));
     }
     function miniIconName(key) {
-        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
+        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour|night_sketchbook):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
         return MINI_ALIASES[name] || name;
     }
     function miniIconMarkup(key, className, size) {

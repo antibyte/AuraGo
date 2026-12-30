@@ -1,7 +1,7 @@
 // Shared by the shell and the generated SDK bundle; manifests own semantic mappings.
 (function () {
     'use strict';
-    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour'];
+    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook'];
     function normalize(name) { return String(name || '').trim().toLowerCase().replace(/[^a-z0-9:_-]+/g, '_'); }
     function path(manifests, settings, scheme, name, usage) {
         let key = normalize(name), theme = settings['appearance.icon_theme'] || 'papirus';

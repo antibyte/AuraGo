@@ -563,7 +563,9 @@ noncommercial) are pinned local asset selections. See `THIRD_PARTY_NOTICES.md`,
 license texts under `ui/img/{tela,candy,fluent,buuf-nestort}/`. Original AuraGo
 supplements are identified separately as MIT. Voxel Harbour (`ui/img/voxel-harbour/`)
 and the Voxel World pictures (`ui/img/themes/voxel-world/`) are original AuraGo
-artwork (MIT) with their sources in `assets/voxel-harbour/`.
+artwork (MIT) with their sources in `assets/voxel-harbour/`. So are Night Sketchbook
+(`ui/img/night-sketchbook/`) and the Electronic Dreams pictures
+(`ui/img/themes/night-sketchbook/`) with their sources in `assets/night-sketchbook/`.
 
 ## Optional native application automation
 

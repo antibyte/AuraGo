@@ -193,6 +193,7 @@
 .desktop-body[data-theme="minimal"]:not([data-scheme="dark"]) .ed-app,
 .desktop-body[data-theme="fruity"]:not([data-scheme="dark"]) .ed-app,
 .desktop-body[data-theme="windows_xp"] .ed-app,
+.desktop-body[data-theme="electronic_dreams"] .ed-app,
 .desktop-body[data-theme="voxel_world"] .ed-app,
 .desktop-body[data-theme="amiga"] .ed-app {
     --ed-card-light: color-mix(in srgb, white 70%, transparent);
@@ -237,22 +238,24 @@
     --ed-mark-tool: color-mix(in srgb, var(--ed-cat-tool) 35%, var(--ed-cat-tool-ink));
 }
 
-/* the same light band under four more themes (Fruity light, Windows XP, Voxel World, Amiga) whose status colours are dark too: green is
+/* the same light band under five more themes (Fruity light, Windows XP, Voxel World, Electronic Dreams, Amiga) whose status colours are dark too: green is
    the deepest green that keeps 0.20 OKLab from them, and the smart home tile is a pale sage so that its
    hue does not sit next to the success hue */
 .desktop-body[data-theme="fruity"]:not([data-scheme="dark"]) .ed-app,
 .desktop-body[data-theme="windows_xp"] .ed-app,
+.desktop-body[data-theme="electronic_dreams"] .ed-app,
 .desktop-body[data-theme="voxel_world"] .ed-app,
 .desktop-body[data-theme="amiga"] .ed-app {
     --ed-cat-smart_home: #e3e6d9;
     --ed-cat-smart_home-ink: #3b4132;
 }
 
-/* the dark warning colour of these three themes sits on the amber hue window: the group amber is a deep red-brown just below it
-   (TestEasyDragCategoryColourTokens widens the window for exactly these three contexts) */
+/* the dark warning colour of these four themes sits on the amber hue window: the group amber is a deep red-brown just below it
+   (TestEasyDragCategoryColourTokens widens the window for exactly these four contexts) */
 .desktop-body[data-theme="fruity"]:not([data-scheme="dark"]) .ed-app { --ed-group-amber: #481900; }
 .desktop-body[data-theme="windows_xp"] .ed-app { --ed-group-amber: #4d1f00; }
 
+.desktop-body[data-theme="electronic_dreams"] .ed-app,
 .desktop-body[data-theme="voxel_world"] .ed-app {
     --ed-group-amber: #481900;
     --ed-mark-logic: color-mix(in srgb, var(--ed-cat-logic) 25%, var(--ed-cat-logic-ink));
@@ -316,7 +319,6 @@
 .desktop-body[data-theme="cyberpunk"] .ed-app,
 .desktop-body[data-theme="black_gloss"] .ed-app,
 .desktop-body[data-theme="organic"] .ed-app,
-.desktop-body[data-theme="electronic_dreams"] .ed-app,
 .desktop-body[data-theme="green_slime"] .ed-app,
 .desktop-body[data-theme="orbit"] .ed-app,
 .desktop-body[data-theme="dimension"] .ed-app,

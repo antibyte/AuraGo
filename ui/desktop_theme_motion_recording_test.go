@@ -69,8 +69,8 @@ func TestDesktopThemeMotionRecordingsBrowser(t *testing.T) {
 			if id != "windows_xp" {
 				s.waitFor(t, "theme effect host", 30*time.Second, `(id)=>window.AuraDesktopThemeFx?.activeId()===id`, id)
 			}
-			if id == "voxel_world" {
-				s.waitFor(t, "voxel harbour", 30*time.Second, `()=>{
+			if id == "voxel_world" || id == "electronic_dreams" {
+				s.waitFor(t, "live wallpaper or its poster", 30*time.Second, `()=>{
 					const fx=window.AuraDesktopThemeFx?.inspect();
 					return !!fx && (fx.rendererReady || fx.renderer==='poster');
 				}`)

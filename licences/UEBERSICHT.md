@@ -474,6 +474,11 @@ Voxelwelt (`ui/img/themes/voxel-world/`) sind eigene AuraGo-Grafiken unter MIT. 
 Symbolbögen hat ein Bildmodell nach eigenen Vorgaben erzeugt, die Stadt ist mit
 eigenen Skripten in Blender gebaut. Quellen: `assets/voxel-harbour/`.
 
+Das Symbolset Nachtskizzenbuch (`ui/img/night-sketchbook/`) und die Zeichnungen des
+Designs Elektronische Träume (`ui/img/themes/night-sketchbook/`) sind ebenfalls eigene
+AuraGo-Grafiken unter MIT. Die Zeichnungen stammen aus einem Bildmodell, Papier und
+Lineal werden berechnet. Quellen: `assets/night-sketchbook/`.
+
 ## Native Anwendungen in Agent Workspaces
 
 `vercel-labs/agent-desktop` v1.3.1: Apache-2.0. Die unveränderte CLI und der

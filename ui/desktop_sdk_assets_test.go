@@ -97,7 +97,7 @@ func TestDesktopSDKResolvesThemedIcons(t *testing.T) {
 		"catalog: () => context().then",
 		"sprite:",
 		"window.AuraDesktopIcons.path",
-		"'papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour'",
+		"'papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook'",
 		"aurago.desktop.appearance",
 	} {
 		if !strings.Contains(sdkText, want) {

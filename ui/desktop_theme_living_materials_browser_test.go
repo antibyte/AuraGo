@@ -9,7 +9,7 @@ import (
 )
 
 func TestDesktopLivingMaterialsIdleBrowser(t *testing.T) {
-	for _, id := range []string{"green_slime", "electronic_dreams"} {
+	for _, id := range []string{"green_slime"} {
 		t.Run(id, func(t *testing.T) {
 			s := newThemeSweepSession(t, "no-preference")
 			s.page.MustSetViewport(1600, 1000, 1, false)
@@ -21,15 +21,9 @@ func TestDesktopLivingMaterialsIdleBrowser(t *testing.T) {
 			s.eval(t, slimeSamplerJS)
 			s.eval(t, `()=>{window.idleMaterialSample=slimeRegion(0,0,innerWidth,innerHeight).data;window.idleMaterialClock=AuraDesktopThemeFx.inspect().frameCount;}`)
 			s.waitFor(t, "visible idle material change", 5*time.Second, `()=>{if(AuraDesktopThemeFx.inspect().frameCount-idleMaterialClock<30)return false;const next=slimeRegion(0,0,innerWidth,innerHeight).data;let changed=0;for(let i=0;i<next.length;i+=4)if(next[i]!==idleMaterialSample[i]||next[i+1]!==idleMaterialSample[i+1]||next[i+3]!==idleMaterialSample[i+3])changed++;window.idleMaterialChanged=changed;return changed>700;}`)
-			if id == "green_slime" {
-				s.waitFor(t, "growing drips detach without input", 8*time.Second, `()=>AuraDesktopThemeFx.inspect().dropCount>=3 && AuraDesktopThemeFx.inspect().currentMaxDisplacement>.2`)
-				if !s.eval(t, `()=>[...document.querySelectorAll('.vd-window-button')].every(button=>getComputedStyle(button,'::before').display!=='none')`).Value.Bool() {
-					t.Fatal("native control icons suppress the decorative slime surface")
-				}
-			} else {
-				if !s.eval(t, `()=>[...document.querySelectorAll('.vd-window-titlebar')].every(bar=>{const r=bar.getBoundingClientRect(),controls=[...bar.querySelectorAll('.vd-window-button,.vd-window-menubar')].map(el=>el.getBoundingClientRect().bottom),content=bar.parentElement.querySelector('.vd-window-content')?.getBoundingClientRect();return r.height>=60 && Math.max(...controls)<=r.bottom-23 && (!content||content.top>=r.bottom-.5);})`).Value.Bool() {
-					t.Fatal("electronic component strip overlaps menu, controls or application content")
-				}
+			s.waitFor(t, "growing drips detach without input", 8*time.Second, `()=>AuraDesktopThemeFx.inspect().dropCount>=3 && AuraDesktopThemeFx.inspect().currentMaxDisplacement>.2`)
+			if !s.eval(t, `()=>[...document.querySelectorAll('.vd-window-button')].every(button=>getComputedStyle(button,'::before').display!=='none')`).Value.Bool() {
+				t.Fatal("native control icons suppress the decorative slime surface")
 			}
 			s.screenshot(t, filepath.Join("..", "reports", "desktop-experience-themes", id+"-living.png"))
 			if errors := s.eval(t, `()=>window.fixtureErrors`).Value.String(); errors != "[]" {

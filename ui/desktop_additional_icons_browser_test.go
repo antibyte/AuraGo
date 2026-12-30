@@ -32,7 +32,7 @@ func TestDesktopAdditionalIconsAppearanceBrowser(t *testing.T) {
 		t.Fatalf("an unchanged settings apply must keep every icon node: %s", kept)
 	}
 	t.Logf("unchanged settings apply: %s", kept)
-	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
+	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
 		for _, scheme := range []string{"light", "dark"} {
 			for _, shell := range []string{"minimal", "fruity"} {
 				s.store.set(map[string]string{"appearance.theme": shell, "appearance.minimal_mode": scheme, "appearance.fruity_mode": scheme, "appearance.icon_theme": theme, "appearance.tela_folder_color": "purple", "appearance.fluent_folder_color": "teal"})
@@ -134,7 +134,7 @@ func TestDesktopAdditionalIconsSDKChannelBrowser(t *testing.T) {
 		s.waitFor(t, theme+" SDK icons", 15*time.Second, `(theme)=>{const doc=document.querySelector('#icon-sdk-frame').contentDocument;const imgs=[...doc.querySelectorAll('.ad-icon img')];return imgs.length===3 && imgs.every(i=>i.complete && i.naturalWidth>0 && i.src.includes('/img/'+theme+'/'));}`, strings.ReplaceAll(theme, "_", "-"))
 	}
 	waitSDK("tela")
-	for _, theme := range []string{"fluent", "candy", "buuf_nestort", "voxel_harbour"} {
+	for _, theme := range []string{"fluent", "candy", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
 		s.store.set(map[string]string{"appearance.icon_theme": theme, "appearance.fluent_folder_color": "teal", "appearance.theme": "fruity", "appearance.fruity_mode": "dark"})
 		s.pushSettings(t)
 		waitSDK(theme)
@@ -164,7 +164,7 @@ func TestDesktopAdditionalIconsSDKChannelBrowser(t *testing.T) {
 func TestDesktopAdditionalIconsVisualCatalogBrowser(t *testing.T) {
 	s := newThemeSweepSession(t, "reduce")
 	s.page.MustSetViewport(1280, 1650, 1, false)
-	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
+	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
 		for _, scheme := range []string{"light", "dark"} {
 			s.store.set(map[string]string{"appearance.icon_theme": theme, "appearance.theme": "fruity", "appearance.fruity_mode": scheme})
 			s.pushSettings(t)

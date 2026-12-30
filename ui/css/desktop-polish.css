@@ -29,7 +29,7 @@
 .desktop-body[data-wallpaper="firefly_dusk"] { --vd-ambient-top: 10, 14, 36; --vd-ambient-bottom: 8, 10, 16; --vd-ambient-glow: 226, 240, 110; }
 .desktop-body[data-wallpaper="neon_overdrive"] { --vd-ambient-top: 30, 8, 60; --vd-ambient-bottom: 20, 4, 40; --vd-ambient-glow: 255, 70, 200; }
 .desktop-body[data-wallpaper="fractal_trip"] { --vd-ambient-top: 40, 14, 60; --vd-ambient-bottom: 24, 10, 48; --vd-ambient-glow: 190, 110, 255; }
-.desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 40, 34; --vd-ambient-bottom: 12, 30, 24; --vd-ambient-glow: 230, 168, 58; }
+.desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 46, 108; --vd-ambient-bottom: 10, 28, 80; --vd-ambient-glow: 255, 208, 116; }
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
 .desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 176, 184, 206; --vd-ambient-bottom: 46, 140, 142; --vd-ambient-glow: 255, 214, 142; }
@@ -931,11 +931,9 @@
             var(--vd-mat-rule) right center / calc(100% - 19px) 1px no-repeat;
     }
     .desktop-body[data-theme="electronic_dreams"] .vd-start-section-label::after {
-        height: 7px;
-        background:
-            radial-gradient(circle at 4px 50%, #122a20 1px, #f8b96c 1.5px 2.5px, transparent 3px),
-            var(--vd-mat-rule) right center / calc(100% - 6px) 1px no-repeat;
-        opacity: .88;
+        height: 5px;
+        background: var(--vd-theme-dreams-seam, var(--vd-mat-rule));
+        opacity: .9;
     }
     .desktop-body:is([data-theme="crazy"], [data-theme="lollipop"]) .vd-start-section-label::after {
         height: 3px;
@@ -1007,9 +1005,10 @@
     --vd-emblem-shadow: 0 1px 2px #160903ab, inset 0 0 0 1px #c4934e, inset 0 2px #ffefbf91, inset 0 -2px #4e2913;
 }
 .desktop-body[data-theme="electronic_dreams"] {
-    --vd-emblem-radius: 3px;
-    --vd-emblem-shadow: inset 0 0 0 1px #ebb06d77, 0 0 7px #fb9f2d4d;
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
     --vd-emblem-motion: vd-emblem-lock;
+    --vd-emblem-duration: 190ms;
 }
 .desktop-body[data-theme="windows_xp"] {
     --vd-emblem-ink: #fff;

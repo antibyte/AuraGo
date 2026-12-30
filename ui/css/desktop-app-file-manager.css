@@ -1426,10 +1426,11 @@ dialog.fm-modal-overlay[open] {
         transform: translateX(-100%);
         transition: transform 160ms ease;
         z-index: 8;
-        box-shadow: 18px 0 42px rgba(0, 0, 0, 0.28);
     }
+    /* Only the open drawer casts a shadow: the closed one lies just outside and would darken the edge of the list. */
     .file-manager[data-sidebar-open="true"] .fm-sidebar {
         transform: translateX(0);
+        box-shadow: 18px 0 42px rgba(0, 0, 0, 0.28);
     }
     .fm-sidebar-backdrop {
         position: absolute;

@@ -1062,7 +1062,7 @@ func TestDesktopQuickConnectFilesScreenshots(t *testing.T) {
 	fixture.release("slow-video.mp4")
 
 	// The root switch in every icon theme.
-	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
+	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
 		page.MustEval(`theme=>{const a=auditTest;a.state.bootstrap.settings['appearance.theme']='standard';a.state.bootstrap.settings['appearance.icon_theme']=theme;a.applyDesktopSettings();}`, theme)
 		qcFresh(t, page, fixture)
 		page.MustEval(size, 960, 620)

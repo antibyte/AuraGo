@@ -1,0 +1,148 @@
+{
+ "head": "A sheet of exactly nine separate app icons in a strictly regular grid of three columns by three rows, square picture. Style: the ink drawings of the attached reference picture (use it for line, hatching, colours and mood only, do not copy its layout), made as small CUT-OUT DRAWINGS: every object is drawn by hand with dark indigo ink (#16275c) outlines of slightly uneven, living width, a little fine parallel hatching for the shaded side and flat gouache fills, and it is cut out with scissors from cream paper, so that a clean narrow cream margin (#f8efd8, about 3 % of the object size, constant width) runs all around the silhouette. Shared palette: cream (#f1e3c0), warm gold (#e3aa3c), coral red (#e8675a), pale blue (#8fb3d9), mid blue (#3f6fb5), deep indigo (#16275c), sparing sage green (#7fa07a). STRICTLY FLAT 2D, seen straight on: no perspective, no 3D shading, no glow, no drop shadow, no photo look. Simple, strong, instantly recognisable shapes that still read at 24 pixels, with one or two loving little details. All nine objects have the same visual weight and fill about 78 % of their cell, centred, nothing touches a neighbour, nothing is cut off. Genuinely transparent alpha background (a real alpha channel, not a painted checkerboard); the objects themselves are completely opaque. No lettering, no numbers, no logos, no captions, no grid lines. The nine objects, row by row:",
+ "sheets": {
+  "i01": [
+   "a closed document folder of gold paper with a tab at the upper left and a completely plain empty front",
+   "the same gold folder opened, two cream sheets standing inside",
+   "the same gold folder with a round coral badge at the lower right carrying a cream plus sign",
+   "one upright cream document page, seen straight on, with a folded upper right corner and a completely EMPTY face, no lines",
+   "a small stack of cream sheets with ink lines, held by a coral paper clip",
+   "a closed wooden crate with nailed boards and a pale blue rope",
+   "a pale blue paper packet with a big gold zipper across it",
+   "a wrapped brown-gold parcel tied with a coral string and bow",
+   "a round gold safe door in an indigo frame with a circular arrow around its handle"
+  ],
+  "i02": [
+   "an empty wire waste paper basket in pale blue",
+   "the same pale blue wire waste paper basket filled with crumpled cream paper",
+   "a small house with a coral roof, two lit gold windows and a curling chimney smoke",
+   "a desktop monitor with an indigo screen showing a crescent moon and two stars",
+   "a round measuring instrument with an indigo screen and a coral heartbeat line",
+   "a tall mid-blue server cabinet with three drawers and small gold and coral lamps",
+   "three stacked round pale blue drums with gold rings",
+   "three small round lamps linked by gold wires to a triangle",
+   "one fluffy cloud drawn from coil-like loops, cream with pale blue hatching"
+  ],
+  "i03": [
+   "an indigo slate with a gold frame showing a cream prompt arrow and a cursor block",
+   "an old computer terminal with a rounded cream case, an indigo screen with a prompt line and a small keyboard",
+   "two overlapping indigo slates with gold frames, a small coral plug between them",
+   "two big gold angle brackets with a coral slash between them",
+   "an open mid-blue tool case with gold angle brackets and a rolled drawing sticking out",
+   "a brass speaking trumpet in front of an indigo slate with a prompt arrow",
+   "a brass compass with a coral needle",
+   "a globe on a brass stand with cream continents on pale blue seas",
+   "one big ornate gold key with a coral ribbon"
+  ],
+  "i04": [
+   "two interlocking gold gear wheels, one large and one small",
+   "a crossed hammer and wrench, coral and pale blue handles",
+   "a brass magnifying glass with a coral handle",
+   "a coral and cream life ring with a rope",
+   "a round pale blue badge with a big cream letter-free lamp drawn on it: a small lit light bulb",
+   "one gold five-pointed star with ink hatching",
+   "one coral red heart with a small stitched seam",
+   "nine small colourful squares in a three by three pattern on a cream card",
+   "a small cream and coral rocket with a round window and a gold flame"
+  ],
+  "i05": [
+   "a tiny market stall with a coral and cream striped awning and three parcels",
+   "a cream pocket calculator with an indigo display and gold, coral and blue keys",
+   "a cream wall calendar with a coral head, two rings and one day circled in ink, no digits",
+   "two overlapping speech bubbles, one mid blue and one cream, with three dots",
+   "a friendly small tin robot head with an antenna and a small speech bubble",
+   "a cream envelope with a coral wax seal",
+   "an antique pale blue telephone with its handset on the cradle",
+   "two small people busts side by side, one in a blue and one in a coral coat",
+   "a card index box of gold wood with cream cards, one showing a small portrait"
+  ],
+  "i06": [
+   "an open sketchbook with a pencil lying on it",
+   "a closed treasure chest in mid blue with gold bands and a keyhole",
+   "one thick closed indigo book with gold corners and a coral ribbon",
+   "a small shelf with leaning blue, coral, gold and cream books",
+   "a folded newspaper with a small engraved moon picture and grey ink lines instead of letters",
+   "a pale blue typewriter with a cream sheet",
+   "a sheet of cream paper with a big gold pencil lying across it",
+   "a wooden clipboard with a gold clip and a cream sheet with three ticks",
+   "a cream sheet with a green table grid and one coral cell"
+  ],
+  "i07": [
+   "a small framed picture of blue mountains and a gold moon",
+   "three overlapping instant photos showing a flower, a moon and a whale",
+   "a vintage mid-blue camera with a big round lens and a gold ring",
+   "a wooden painter palette with colourful paint blobs and a brush",
+   "a film reel with a strip of film running out",
+   "a film clapperboard in indigo and cream with a small gold star",
+   "a small retro television with a wooden case and two antennas, a pale blue screen",
+   "one big gold double note with a small ink flourish",
+   "a gramophone with a big gold horn and an indigo record"
+  ],
+  "i08": [
+   "an old wooden table radio with a round gold dial and two knobs",
+   "a brass studio microphone with a small coral lamp",
+   "a pair of mid-blue headphones with a coral sound wave between the cups",
+   "a small radio mast with cream rings around its tip and a pale blue spectrum strip at its foot",
+   "a mid-blue enamel shield with an empty plain face",
+   "a gold tape loop in the shape of a lying eight with a coral bead",
+   "a hexagon of gold wires with pale blue lamps at its corners",
+   "a gold sun half behind a cream cloud with three blue rain drops",
+   "a folded cream map with a coral route line and a blue pin"
+  ],
+  "i09": [
+   "a cream card with four rising bars in blue, gold, coral and green",
+   "three tiles in blue, coral and gold linked by ink arrows",
+   "a hand-drawn puzzle: a blue piece being placed on a gold piece, with a coral plug on it",
+   "a coral junction box with three plugs and curved wires",
+   "a row of five coral beads on a branching gold wire",
+   "a small blue cargo ship stacked with colourful containers",
+   "a gold log book roll with a small blue lamp on it",
+   "a shelf with four game cartridges in blue, coral, gold and green",
+   "a pale blue walking figure inside cream radio wave rings"
+  ],
+  "i10": [
+   "three stacked floating paper layers in blue, gold and coral, seen as flat rhombuses",
+   "a walnut switchboard with three silver levers and three gold lamps",
+   "a cream and coral router box with three lamps and two antennas",
+   "a small olive tree in a blue pot",
+   "a small yellow circuit board with an indigo display showing a tiny smile",
+   "a brass telescope on a tripod pointing at a small satellite",
+   "a drawing compass and a pale blue set square crossed",
+   "a mid-blue gear wheel measured by a gold caliper",
+   "a gold cube drawn as a flat ink net with a round hole and a pale blue cylinder beside it"
+  ],
+  "i11": [
+   "one cream paper cube with indigo edges and pale blue sides",
+   "a cream printer with a page coming out at the front",
+   "an iron gauntlet holding a plain orange glowing stone",
+   "a small cream and coral space fighter seen from above with blue flames",
+   "a cream chess knight beside a small indigo pawn",
+   "a mid-blue game controller with gold sticks and coral buttons",
+   "an open tin with green olives and a blank cream label",
+   "a round porthole window with a cream speech bubble inside",
+   "a drum recorder with a coral zigzag line on cream paper"
+  ],
+  "i12": [
+   "a mid-blue arrow pointing down into an open gold tray",
+   "a mid-blue arrow pointing up out of an open gold tray",
+   "a mid-blue floppy disk with a gold shutter and a blank cream label",
+   "a pair of gold scissors with coral handles",
+   "a cream panel with three gold sliders at different heights",
+   "an open almond-shaped eye with a blue iris and gold lashes",
+   "a coral octagonal sign with an empty plain face",
+   "two gold arrows forming a circle",
+   "a round deep indigo enamel button with a double gold ring, on it a cream crescent moon whose lower tip turns into a gold electric plug with two pins, three tiny stars beside it, perfectly circular"
+  ],
+  "i13": [
+   "a small gold bell with a coral bow",
+   "a hand bell on a wall bracket with ink vibration lines",
+   "a closed document folder of mid-blue paper with a tab at the upper left and a completely plain empty front",
+   "an alarm clock with two bells",
+   "a small potted flower whose blossom is a lit light bulb",
+   "a sleeping sheep of cream wool curls",
+   "a paper aeroplane of cream squared paper",
+   "a rolled blueprint tied with a coral ribbon",
+   "a cream notebook with a spiral binding and a coral bookmark"
+  ]
+ }
+}

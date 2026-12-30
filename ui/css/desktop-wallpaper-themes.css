@@ -1,6 +1,6 @@
 /* Locally packaged theme artwork also remains selectable independently of the skin. */
 .desktop-body[data-wallpaper="electronic_dreams"] {
-    background: #0e2520 url('/img/wallpapers/themes/electronic_dreams.webp') center / cover no-repeat fixed;
+    background: #0b2360 url('/img/wallpapers/themes/electronic_dreams.webp') center / cover no-repeat fixed;
 }
 .desktop-body[data-wallpaper="windows_xp"] {
     background: #5c9ee9 url('/img/wallpapers/themes/windows_xp.webp') center / cover no-repeat fixed;
@@ -15,10 +15,16 @@
 .desktop-body[data-wallpaper="voxel_world"] {
     background: #b9a594 url('/img/wallpapers/themes/voxel_world.webp') center / cover no-repeat fixed;
 }
-.desktop-body:is([data-wallpaper="electronic_dreams"], [data-wallpaper="windows_xp"], [data-wallpaper="green_slime"]) .vd-icon-label {
+.desktop-body:is([data-wallpaper="windows_xp"], [data-wallpaper="green_slime"]) .vd-icon-label {
     color: #fff;
     background: rgba(16, 25, 19, .66);
     text-shadow: 0 1px 2px #142018;
+}
+/* Electronic Dreams: labels written on the blue paper of the sketchbook. */
+.desktop-body[data-wallpaper="electronic_dreams"] .vd-icon-label {
+    color: #fff6e0;
+    background: rgba(9, 28, 82, .72);
+    text-shadow: 0 1px 2px rgba(2, 10, 40, .8);
 }
 /* Voxel World labels over the bright harbour: white on a dark teal plate, readable at every hour of the scene. */
 .desktop-body[data-wallpaper="voxel_world"] .vd-icon-label {
@@ -60,6 +66,7 @@
     background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
 }
 @media (max-aspect-ratio: 1/1) {
+    .desktop-body[data-wallpaper="electronic_dreams"] { background-image: url('/img/wallpapers/themes/electronic_dreams-portrait.webp'); }
     .desktop-body[data-wallpaper="dimension"] {
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');
         background-position: center;
