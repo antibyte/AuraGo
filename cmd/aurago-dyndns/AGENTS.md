@@ -11,6 +11,7 @@ Register and publish user names in the delegated zone on the primary server.
 ## Local Contracts
 
 - Limit reservations atomically per verified email. Hash owner and update proofs with the system credential. Keep codes, rate limits and management sessions in memory. Never log email, IP, passwords or codes.
+- Keep the privacy paragraph in each code email identical to the Desktop notice in `ui/lang/dyndns`. Only the test reads UI files. The hosted binary must run without a Desktop resource set.
 - Trust only the local nginx socket and its overwritten peer address. Accept only the observed public address of the requested family. Basic credentials authorize one name.
 - One worker publishes both address families with the restricted TSIG key. Persist the desired state and its revision together. Failed DNS writes stay pending. Do not reuse a released name until withdrawal and a full TTL have elapsed.
 

@@ -152,8 +152,24 @@ func TestMailCodes(t *testing.T) {
 	if _, e = s.auth.start(ctx, now, netip.MustParseAddr("8.8.8.9"), "more@example.org", "de"); e != "rate_limit" {
 		t.Fatal("network bypass")
 	}
+}
+
+func TestMailPrivacyMatchesDesktop(t *testing.T) {
 	if len(mailText) != 16 {
 		t.Fatal("missing mail translations")
+	}
+	for lang, body := range mailText {
+		data, err := os.ReadFile(filepath.Join("..", "..", "ui", "lang", "dyndns", lang+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var messages map[string]string
+		if err := json.Unmarshal(data, &messages); err != nil {
+			t.Fatal(err)
+		}
+		if notice := messages["dyndns.email_privacy"]; notice == "" || !strings.HasSuffix(body[1], "\n\n"+notice) {
+			t.Errorf("%s sign-in email must end with the Desktop privacy notice", lang)
+		}
 	}
 }
 
