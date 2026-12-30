@@ -36,7 +36,8 @@
         const below = low - app.top + GAP, above = high - app.top - size.height - GAP;
         return {
             left: Math.round(clamp(centre - app.left - size.width / 2, SIDE, Math.max(SIDE, app.width - size.width - SIDE))),
-            top: Math.round(below + size.height > app.height - 4 && above >= 4 ? above : Math.min(below, Math.max(4, app.height - size.height - 4)))
+            // An element above the editor (the header in the title bar) has its tooltip in the first row below the bar.
+            top: Math.round(Math.max(4, below + size.height > app.height - 4 && above >= 4 ? above : Math.min(below, app.height - size.height - 4)))
         };
     }
 
@@ -56,7 +57,7 @@
         const ownerOf = target => {
             if (!target || !target.closest || tip.contains(target)) return null;
             const el = target.closest('[data-tip],[title]');
-            if (el && el !== app && app.contains(el)) return el;
+            if (el && el !== app && (P.inside ? P.inside(s, el) : app.contains(el))) return el;
             return isCut(target) ? target : null;
         };
         const textOf = el => el.dataset.tip || el.getAttribute('title') || (el === st.owner && st.title) || (isCut(el) ? el.textContent.trim() : '');
@@ -133,24 +134,26 @@
         });
         const press = event => { st.keyboard = false; conceal(); st.still = st.owner ? textOf(st.owner) : ''; if (event && event.pointerType === 'touch') leave(); };
 
-        app.addEventListener('pointerover', event => {
+        // The header may stand outside the editor; it is heard as part of it.
+        const listen = (type, fn, options) => (s.listen ? s.listen(app, type, fn, options) : app.addEventListener(type, fn, options));
+        listen('pointerover', event => {
             if (event.pointerType === 'touch' || event.buttons) return;
             st.pointer = { x: event.clientX, y: event.clientY };
             enter(ownerOf(event.target));
         }, { signal });
-        app.addEventListener('pointermove', event => { if (event.pointerType !== 'touch' && !st.shown) st.pointer = { x: event.clientX, y: event.clientY }; }, { signal, passive: true });
-        app.addEventListener('pointerleave', () => { leave(); st.still = ''; }, { signal });
-        app.addEventListener('pointerdown', press, { signal, capture: true });
+        listen('pointermove', event => { if (event.pointerType !== 'touch' && !st.shown) st.pointer = { x: event.clientX, y: event.clientY }; }, { signal, passive: true });
+        listen('pointerleave', () => { leave(); st.still = ''; }, { signal });
+        listen('pointerdown', press, { signal, capture: true });
         app.addEventListener('wheel', () => { if (st.shown || st.timer) conceal(); }, { signal, capture: true, passive: true });
         app.addEventListener('scroll', () => conceal(), { signal, capture: true, passive: true });
-        app.addEventListener('focusin', event => {
+        listen('focusin', event => {
             if (!st.keyboard) return;
             const el = ownerOf(event.target);
             if (!el || el !== event.target || !el.matches(':focus-visible')) return;
             st.pointer = null;
             enter(el);
         }, { signal });
-        app.addEventListener('focusout', event => { if (st.owner && st.owner === event.target && !st.owner.matches(':hover')) leave(); }, { signal });
+        listen('focusout', event => { if (st.owner && st.owner === event.target && !st.owner.matches(':hover')) leave(); }, { signal });
         window.addEventListener('keydown', event => { st.keyboard = true; if (event.key === 'Escape') { conceal(); st.still = st.owner ? textOf(st.owner) : ''; } }, { signal, capture: true });
         window.addEventListener('blur', leave, { signal });
         if (signal) signal.addEventListener('abort', leave, { once: true });

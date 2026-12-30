@@ -59,7 +59,7 @@
 /* Of the marks and tools of the transport only those of the range belong here. */
 .vs-app[data-mode="export"] .vs-transport .vs-transport-right button:not([data-action="mark-in"], [data-action="mark-out"], [data-action="loop"]) { display: none; }
 /* The tab that is on stays a tab under the pointer: the strong button of this workspace is the one that starts. */
-.vs-app[data-mode="export"] .vs-toolbar .vs-export-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-toolbar.vs-toolbar[data-mode="export"] .vs-export-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--vs-hover); }
 
 /* ------------------------------------------------------------------------------------------------ range: the whole edit as film, what stays out is dimmed */
 .vs-export-range { flex: none; padding: 10px 12px 4px; background: var(--vs-viewer-bar, var(--vs-bg)); }

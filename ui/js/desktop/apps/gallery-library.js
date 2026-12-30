@@ -61,12 +61,15 @@
         return kind ? kind === TAB_KIND[tab] : true;
     }
 
+    function kindLabel(t, kind) {
+        return kind === 'video' ? t('desktop.gallery_kind_video')
+            : kind === 'audio' ? t('desktop.gallery_kind_audio') : t('desktop.gallery_kind_image');
+    }
+
     function itemDetails(item, tab, t, fmtBytes) {
         const kind = itemKind(item, tab);
-        const label = kind === 'video' ? t('desktop.gallery_kind_video')
-            : kind === 'audio' ? t('desktop.gallery_kind_audio') : t('desktop.gallery_kind_image');
         const rows = [];
-        rows.push([t('desktop.gallery_field_type'), label]);
+        rows.push([t('desktop.gallery_field_type'), kindLabel(t, kind)]);
         rows.push([t('desktop.gallery_field_size'), fmtBytes(Number(item.size) || 0)]);
         if (item._width && item._height) rows.push([t('desktop.gallery_field_dimensions'), `${item._width} × ${item._height}`]);
         if (kind === 'video' && item._duration) rows.push([t('desktop.gallery_field_duration'), formatDuration(item._duration)]);
@@ -213,6 +216,7 @@
         countLabel,
         acceptEntry,
         itemDetails,
+        kindLabel,
         DEFAULT_TILE_INDEX,
         TABS,
         SORTS,

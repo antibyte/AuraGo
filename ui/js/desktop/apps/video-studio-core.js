@@ -672,7 +672,7 @@
                 }
             } else renderToolbar(s);
             if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) {
-                if (previousFocus && typeof previousFocus.focus === 'function' && s.app && s.app.contains(previousFocus)) previousFocus.focus();
+                if (previousFocus && typeof previousFocus.focus === 'function' && P.inside(s, previousFocus)) previousFocus.focus();
                 else if (s.app && typeof s.app.focus === 'function') s.app.focus();
             }
         })().finally(() => { s.conflictPromise = null; });

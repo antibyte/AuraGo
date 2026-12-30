@@ -32469,13 +32469,15 @@ function renderNetworkCamerasWidget(container, widget) {
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
         const compactMenuID = '__vd_compact_menus';
-        const compactMenus = menus.length > 5 ? [{
+        // Inside a title bar slot an app may fold its menus into this one button at any number of them.
+        const slotted = !!win.titlebarSlot && win.titlebarSlot.inlineMenus;
+        const compactMenus = menus.length > 5 || (slotted && menus.length > 1) ? [{
             id: compactMenuID,
             labelKey: 'desktop.menu_all',
             label: desktopText('desktop.menu_all', 'All menus'),
             items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
         }] : [];
-        win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
+        win.element.classList.toggle('has-window-menu-compact', menus.length > 5);
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
@@ -32493,7 +32495,7 @@ function renderNetworkCamerasWidget(container, widget) {
             bar.dataset.ownerWindow = windowId;
         }
         bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
-            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
+            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}"${slotted && menu.id === compactMenuID ? ` title="${esc(menuLabel(menu))}"` : ''}>${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
         positionDesktopSubmenus(bar);
@@ -32716,7 +32718,7 @@ function renderNetworkCamerasWidget(container, widget) {
             const launch = Object.assign({}, context || {}, win?.pendingCameraImport || {}, win?.pendingProjectId ? { projectId: win.pendingProjectId } : {});
             if (win) { delete win.pendingCameraImport; delete win.pendingProjectId; }
             return window.VideoStudioApp.render(contentEl(id), id, withDesktopFileDialogs(launch, {
-                esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog, promptDialog, setWindowMenus, clearWindowMenus,
+                esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog, promptDialog, setWindowMenus, clearWindowMenus, setWindowTitlebarSlot,
                 registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; }
             }));
         }

@@ -4146,7 +4146,7 @@ buttons and menu popovers remain excluded from those gestures.
 - The Gallery is a lazy app. `module-loader.js` `DESKTOP_APP_ASSETS.gallery`
   loads `/css/desktop-app-gallery.css` and, in this order,
   `gallery-library.js` (`window.GalleryLibrary`: item model, tab filtering, detail rows, prefs
-  `aurago.desktop.gallery.v1`, `TILE_SIZES`, `countLabel`), `gallery-view.js`
+  `aurago.desktop.gallery.v1`, `TILE_SIZES`, `countLabel`, `kindLabel`), `gallery-view.js`
   (`window.GalleryView`: shell/card/section/info HTML), `gallery-wallpaper.js`
   (`window.GalleryWallpaper`: "set as desktop background" menu item and
   action), `gallery-menus.js`
@@ -4236,8 +4236,8 @@ buttons and menu popovers remain excluded from those gestures.
 
 - Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its
   `-controls`, `-library`, `-stage`, `-inspector`, `-timeline`, `-colour`, `-export`, `-plan`, `-start` and `-phone`
-  sheets and `desktop-stickers.css`, then `shared/sticker-catalog.js`, `shared/sticker-library.js` and 59
-  `video-studio-*` scripts (61 in all) in this order:
+  sheets and `desktop-stickers.css`, then `shared/sticker-catalog.js`, `shared/sticker-library.js` and 60
+  `video-studio-*` scripts (62 in all) in this order:
   - models, painters, timeline: `-icons`, `-time`, `-effects` (registry mirror, shared math), `-picture`, `-anim`,
     `-scope-math`, `-media`, `-gl` (WebGL2 helper), `-shaders`, `-compositor` (GL painter), `-painter2d`, `-preview`,
     `-timeline` (gestures), `-ruler`, `-edit`, `-keyframe-edit`, `-navigation`, `-source-edit`, `-folders`, `-inspector`,
@@ -4252,7 +4252,7 @@ buttons and menu popovers remain excluded from those gestures.
     line), `-meter`, `-derive` (reverse, freeze frame and export frame as server jobs; the edit is applied by the
     `onSucceeded` hook of `createJob`/`pollJob`; always directly before `-projects`), `-projects` (settings, versions,
     copies), `-mediabin`, `-menus`, `-start`, `-palette` (command search), `-phone`, `-plan-board`, `-plan`, `-layout`
-    (skeleton), and `video-studio.js` last.
+    (skeleton), `-header` (title bar, lookups, widths, places of the popovers), and `video-studio.js` last.
 
   The same order stands in `module-loader.js`, both browser fixtures and `TestVideoStudioNavigationLoadOrder`; lists only
   get insertions. The parts share `window.VideoStudioParts` (`P`): each registers its functions with
@@ -4722,8 +4722,21 @@ buttons and menu popovers remain excluded from those gestures.
       measurement machine is that UHD chip, and `force_high_performance_gpu` selects the Arc B580),
       `AURAGO_VS_BENCH_REPS` (default 3), `AURAGO_VS_BENCH_SCENARIOS` (a comma list of scenario names; default all eight).
     - The Renoir container recipe is in plan index §6.
-- Layout (`video-studio-layout.js`): header (project popover with switch/rename/new, save chip `[data-action="save"]`,
-  workspace tabs `[data-workspace]`, undo/redo, command search, jobs popover with `[data-jobs]`, export); edit has the
+- Header (`video-studio-header.js`): one 44 px row in the title bar slot of the window, together with the window menus and
+  window buttons, so that the editor gets the height. Where `setWindowTitlebarSlot` refuses, it is the first row of the app
+  (`data-place` on the header and `data-bar` on `.vs-app` say which).
+  - The header usually stands outside `.vs-app` and the host. Look up its parts with `s.q`/`s.qa`, register listeners that
+    must hear it with `s.listen`, and ask `P.inside(s, node)` instead of `s.app.contains(node)`. `P.inside` leaves out the
+    window menus, which belong to the shell. `data-mode` stands on both elements.
+  - CSS for its parts takes no `.vs-app` ancestor: scope control rules with `:is(.vs-app, .vs-tb)`. Its widths come from
+    `data-level` and `data-phone`, which `P.fitHeader` measures and writes, never from a container query. A new part must
+    have a natural width under `data-measure` and a level at which it gives way; the project name goes last.
+  - Popovers of the header live in `.vs-popovers` inside the app, because their sizes and clipping are those of the app;
+    `P.placePopovers` puts them below their opener. Tooltips of the header open in the first row below the bar.
+  - Verify `TestDesktopVideoStudioTitlebarBrowser`.
+- Layout (`video-studio-layout.js`): the header holds the project popover with switch/rename/new, the save chip
+  `[data-action="save"]`, workspace tabs `[data-workspace]`, undo/redo, command search, jobs popover with `[data-jobs]` and
+  export; edit has the
   library, viewer, inspector and resizable timeline (`--vs-timeline-h`, per-viewer `localStorage`), colour the looks,
   scope panel and deck, export the form and queue. The library rail has the tabs media, text, stickers, effects,
   transitions and AI; all panels stay in the DOM. The inspector shows a clip's sections by tab (`data-itab`, kept per clip
@@ -4731,7 +4744,8 @@ buttons and menu popovers remain excluded from those gestures.
   transform box shows only in the edit workspace while nothing plays; Escape takes its drag back. Icons come from
   `VideoStudioIcons`, never from the shell's `iconMarkup`. Notices are a toast in `[data-notice]` (info hides after 5 s, a
   toast with an action after 15 s, errors stay). An open dialog, the command search or the narrow drawer makes everything
-  behind it `inert` (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab cycles inside, Escape in the
+  behind it `inert`, of the header only its three `.vs-tb` parts, so that window menus and window buttons stay usable
+  (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab cycles inside, Escape in the
   conflict dialog is "Keep editing", and a kept conflict shows in the save chip until resolved. Finished probe jobs are
   not listed; a finished render announces once with a download (`exportName`). A cancel answered with 409 `job_finished`
   (ended, or already saving its result) is not an error: the list reloads and polling reports it.
@@ -4821,8 +4835,8 @@ buttons and menu popovers remain excluded from those gestures.
   `external_status_unknown` warning takes precedence over retry-safe failure text,
   but a running job must not show that warning.
 - Prioritize the preview and full-width timeline. `wireResize` in `video-studio-workspace.js` fits the timeline to
-  the window, picture aspect ratio and visible tools; it alone writes `--vs-timeline-h` and `--vs-top`, and other parts
-  call `P.fit(s)`. Clamp a saved height to the available space without overwriting it on window resize; the same holds for
+  the window, picture aspect ratio and visible tools; it alone writes `--vs-timeline-h` and `--vs-top` (the header counts there only while it stands in the app), and other
+  parts call `P.fit(s)`. Clamp a saved height to the available space without overwriting it on window resize; the same holds for
   the panel widths of the splitters `[data-split="library|inspector"]`. Drag or use the arrow keys to adjust, double-click
   or press Enter to restore automatic sizing. Measure the monitor controls against `vs-center`, with image tools above the
   picture and transport below.

@@ -4,34 +4,34 @@
    The focus ring is the exception: it has to outrank the rings of the desktop and its themes. --ring moves it in or out. */
 
 /* ---------------------------------------------------------------------------------------- focus and disabled */
-.vs-app :focus { outline: none; }
-.vs-app.vs-app.vs-app.vs-app :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: var(--ring, 1px); box-shadow: none; }
+:is(.vs-app, .vs-tb) :focus { outline: none; }
+:is(.vs-app, .vs-tb):is(.vs-app, .vs-tb):is(.vs-app, .vs-tb):is(.vs-app, .vs-tb) :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: var(--ring, 1px); box-shadow: none; }
 .vs-app.vs-app.vs-app.vs-app :is(.vs-search, .vs-palette-field) input:focus-visible, .vs-app.vs-app.vs-app.vs-app .vs-context-menu > button:focus-visible { outline: none; }
-.vs-app button:disabled { opacity: .38; cursor: default; }
+:is(.vs-app, .vs-tb) button:disabled { opacity: .38; cursor: default; }
 
 /* What is only drawn never takes the press from its button. */
-.vs-app :is(button, input)::before, .vs-app :is(button, input)::after { pointer-events: none; }
+:is(.vs-app, .vs-tb) :is(button, input)::before, :is(.vs-app, .vs-tb) :is(button, input)::after { pointer-events: none; }
 
 /* ---------------------------------------------------------------------------------------- key caps */
-.vs-app kbd {
+:is(.vs-app, .vs-tb) kbd {
     display: inline-block; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; border: 1px solid var(--vs-border-strong); border-radius: 4px;
     background: none; box-shadow: none; color: inherit; font: 500 var(--vs-fs-xs)/16px var(--vd-font-ui, inherit); text-align: center; white-space: nowrap;
 }
-.vs-app .vs-keys { display: flex; flex: none; gap: 4px; color: var(--vs-muted); }
+:is(.vs-app, .vs-tb) .vs-keys { display: flex; flex: none; gap: 4px; color: var(--vs-muted); }
 
 /* ---------------------------------------------------------------------------------------- buttons */
 /* An icon alone: no box until the pointer or the focus is on it. */
 /* How a button is laid out has the weight of one class: a region hides one with a plain ".vs-x { display: none }". */
-:where(.vs-app) .vs-icon-button { display: grid; }
-:where(.vs-app) :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button), :where(.vs-app .vs-modal-actions) button { display: inline-flex; }
-.vs-app .vs-icon-button {
+:where(.vs-app, .vs-tb) .vs-icon-button { display: grid; }
+:where(.vs-app, .vs-tb) :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button), :where(.vs-app .vs-modal-actions) button { display: inline-flex; }
+:is(.vs-app, .vs-tb) .vs-icon-button {
     flex: none; place-items: center; width: 32px; min-width: 0; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: var(--vs-btn-radius);
     background: none; box-shadow: none; color: var(--vs-text); transition: background-color .12s, color .12s;
 }
 .vs-app .vs-icon-button.is-dense { width: 28px; height: 28px; }
 .vs-app .vs-icon-button.is-quiet { color: var(--vs-muted); }
-.vs-app .vs-icon-button:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
-.vs-app .vs-icon-button:active:not(:disabled), .vs-app .vs-icon-button[aria-expanded="true"] { background: var(--vs-press); }
+:is(.vs-app, .vs-tb) .vs-icon-button:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
+:is(.vs-app, .vs-tb) .vs-icon-button:active:not(:disabled), :is(.vs-app, .vs-tb) .vs-icon-button[aria-expanded="true"] { background: var(--vs-press); }
 .vs-app .vs-icon-button.vs-danger { color: var(--vs-text); }
 .vs-app .vs-icon-button.vs-danger:hover:not(:disabled) { color: color-mix(in srgb, var(--vs-danger) 80%, var(--vs-text)); }
 .vs-app .vs-toggle { color: var(--vs-muted); }
@@ -60,12 +60,12 @@
 .vs-app .vs-text-button:hover:not(:disabled), .vs-app .vs-text-button[aria-expanded="true"] { background: var(--vs-hover); color: var(--vs-text); text-decoration: none; }
 
 /* The one strong button of a view. */
-.vs-app .vs-primary {
+:is(.vs-app, .vs-tb) .vs-primary {
     align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 32px; min-height: 0; padding: 0 16px; border: 1px solid var(--vs-primary-border);
     border-radius: var(--vs-btn-radius); background: var(--vs-primary); box-shadow: none; color: var(--vs-primary-text); font-weight: 600; white-space: nowrap;
 }
-.vs-app .vs-primary:hover:not(:disabled) { background: var(--vs-primary-hover); }
-.vs-app .vs-primary:active:not(:disabled) { filter: brightness(.94); }
+:is(.vs-app, .vs-tb) .vs-primary:hover:not(:disabled) { background: var(--vs-primary-hover); }
+:is(.vs-app, .vs-tb) .vs-primary:active:not(:disabled) { filter: brightness(.94); }
 .vs-app .vs-primary.vs-danger { border-color: transparent; background: #c9353a; color: #fff; }
 .vs-app .vs-primary.vs-danger:hover:not(:disabled) { background: #b92c31; }
 
@@ -434,13 +434,12 @@
 /* The header: picture format, tasks, panel switches. */
 .vs-format { display: inline-flex; align-items: center; gap: 6px; color: var(--vs-muted); }
 .vs-format select { max-width: 190px; }
-.vs-app .vs-jobs-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--vs-btn-radius); font-size: var(--vs-fs-sm); }
-.vs-app .vs-jobs-button:is(:hover, [aria-expanded="true"]) { background: var(--vs-hover); }
-.vs-app .vs-jobs-button.is-busy { background: var(--vs-control); }
+.vs-toolbar .vs-jobs-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--vs-btn-radius); font-size: var(--vs-fs-sm); }
+.vs-toolbar .vs-jobs-button:is(:hover, [aria-expanded="true"]) { background: var(--vs-hover); }
+.vs-toolbar .vs-jobs-button.is-busy { background: var(--vs-control); }
 .vs-jobs-button.has-failure .vs-icon { color: var(--vs-danger); }
 /* What stands in a popover. */
 :where(.vs-app) .vs-popover { top: calc(100% + 6px); left: 0; width: 320px; max-width: min(360px, 92cqi); max-height: min(440px, 70cqh); }
-.vs-tb-actions .vs-popover { left: auto; right: 0; }
 .vs-jobs-popover { width: 340px; max-width: min(340px, 92cqi); }
 .vs-shortcuts-popover { width: 420px; max-width: min(420px, 92cqi); }
 .vs-shortcuts-popover dl { display: grid; gap: 6px; margin: 0; padding: 4px 8px; }
@@ -455,8 +454,8 @@
 
 /* ---------------------------------------------------------------------------------------- fingers, high contrast, reduced motion */
 @media (pointer: coarse) {
-    .vs-app .vs-icon-button { width: 40px; height: 40px; }
-    .vs-app :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button, .vs-modal-actions button) { height: 40px; }
+    :is(.vs-app, .vs-tb) .vs-icon-button { width: 40px; height: 40px; }
+    :is(.vs-app, .vs-tb) :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button, .vs-modal-actions button) { height: 40px; }
     .vs-app select, .vs-app .vs-segmented { height: 40px; }
     .vs-app .vs-segmented button { height: 40px; line-height: 36px; }
     .vs-app .vs-kf-line, .vs-app .vs-slider, .vs-app .vs-kf-field, .vs-app .vs-inspector :is(.vs-field, .vs-check, .vs-color) { min-height: 40px; }
@@ -474,6 +473,6 @@
     .vs-app :is(.vs-segmented button, .vs-toggle)[aria-pressed="true"], .vs-app .vs-palette-list .is-active, .vs-app .vs-context-menu > button:focus { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .vs-app :is(button, input, textarea, select, .vs-value, .vs-search, .vs-icon, i), .vs-app :is(button, input)::before, .vs-app :is(button, input)::after { transition: none; }
+    :is(.vs-app, .vs-tb) :is(button, input, textarea, select, .vs-value, .vs-search, .vs-icon, i), :is(.vs-app, .vs-tb) :is(button, input)::before, :is(.vs-app, .vs-tb) :is(button, input)::after { transition: none; }
     .vs-app :is(.vs-popover, .vs-context-menu, .vs-palette, .vs-marker-pop) { animation: none; }
 }

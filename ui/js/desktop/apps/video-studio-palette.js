@@ -114,7 +114,7 @@
         s.palette = null;
         open.abort.abort();
         open.el.remove();
-        s.app.querySelectorAll('[data-action="palette"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+        s.qa('[data-action="palette"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
         if (P.syncInert) P.syncInert(s);
         if (focus === false) return;
         const back = open.focus;
@@ -171,8 +171,8 @@
             close(s, true);
             if (entry.command) entry.command.run(s); else entry.run();
         };
-        s.palette = { el, abort, focus: active && active !== document.body && s.app.contains(active) && !active.matches('.vs-value-input') ? active : null, move: by => focus(at + by, true), pick: () => pick(at) };
-        s.app.querySelectorAll('[data-action="palette"]').forEach(button => button.setAttribute('aria-expanded', 'true'));
+        s.palette = { el, abort, focus: active && active !== document.body && P.inside(s, active) && !active.matches('.vs-value-input') ? active : null, move: by => focus(at + by, true), pick: () => pick(at) };
+        s.qa('[data-action="palette"]').forEach(button => button.setAttribute('aria-expanded', 'true'));
         input.addEventListener('input', event => { event.stopPropagation(); draw(); }, { signal });
         input.addEventListener('change', event => event.stopPropagation(), { signal });
         el.addEventListener('keydown', event => { if (!event.defaultPrevented) paletteKey(s, event); }, { signal });

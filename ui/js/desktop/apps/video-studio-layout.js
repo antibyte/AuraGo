@@ -45,26 +45,33 @@
             + tool(`data-action="toggle-inspector" data-sheet-button="clip" aria-controls="vs-inspector-${viewId}" aria-expanded="false"`, 'sliders', label('inspector', 'Inspector'))
             + tool('data-action="palette" aria-haspopup="dialog"', 'search', label('commands', 'Commands'));
         return `<div class="vs-app" data-mode="edit" tabindex="-1">
-<header class="vs-toolbar" data-region="header">
- <div class="vs-tb-project">
+<header class="vs-toolbar" data-region="header" data-mode="edit" data-place="app">
+ <div data-window-menu-host></div>
+ <span class="vs-tb-sign" aria-hidden="true">${icon('video', 18)}</span>
+ <div class="vs-tb vs-tb-project">
   <button type="button" class="vs-back" data-action="back-to-project" data-ws="start" hidden>${icon('chevronLeft', 18)}<span data-back-name></span></button>
   <button type="button" class="vs-phone-back" data-action="ws-edit" data-ws="plan colour export" aria-label="${label('backToEdit', 'Back to the edit')}">${icon('chevronLeft', 20)}<span data-mode-name></span></button>
-  <div class="vs-menu-anchor" data-ws="plan edit colour export"><button type="button" class="vs-project-button" data-action="project-menu" aria-haspopup="dialog" aria-expanded="false" title="${label('projects', 'Projects')}"><canvas class="vs-project-poster" data-project-poster width="120" height="72" aria-hidden="true"></canvas><span class="vs-project-name" data-project-name>${label('noProject', 'No project')}</span>${icon('chevronDown', 16)}</button><div class="vs-popover vs-project-popover" data-project-popover role="dialog" aria-label="${label('projects', 'Projects')}" hidden></div></div>
+  <div class="vs-menu-anchor" data-ws="plan edit colour export"><button type="button" class="vs-project-button" data-action="project-menu" aria-haspopup="dialog" aria-expanded="false" title="${label('projects', 'Projects')}"><canvas class="vs-project-poster" data-project-poster width="120" height="72" aria-hidden="true"></canvas><span class="vs-project-name" data-project-name>${label('noProject', 'No project')}</span>${icon('chevronDown', 16)}</button></div>
   <button type="button" class="vs-save-chip" data-action="save" data-save-state data-ws="plan edit colour export" hidden></button>
  </div>
- <nav class="vs-workspaces" role="tablist" aria-label="${label('cmdGroupWorkspace', 'Workspaces')}" data-ws="plan edit colour export">
+ <nav class="vs-tb vs-workspaces" role="tablist" aria-label="${label('cmdGroupWorkspace', 'Workspaces')}" data-ws="plan edit colour export">
   <span class="vs-plan-tab" role="presentation" data-plan-switch hidden><button type="button" role="tab" id="vs-ws-${viewId}-plan" data-workspace="plan" data-plan-mode="plan" aria-selected="false" tabindex="-1">${icon('plan', 18)}<span>${label('plan.modePlan', 'Plan')}</span></button></span>
   <button type="button" role="tab" id="vs-ws-${viewId}-edit" data-workspace="edit" data-plan-mode="edit" aria-selected="true">${icon('wsEdit', 18)}<span>${label('cmdWsEdit', 'Edit')}</span></button>
   <button type="button" role="tab" id="vs-ws-${viewId}-colour" data-workspace="colour" aria-selected="false" tabindex="-1">${icon('colour', 18)}<span>${label('cmdWsColour', 'Color')}</span></button>
  </nav>
- <div class="vs-tb-actions">
+ <div class="vs-tb vs-tb-actions">
   ${button('undo', 'undo', 20, 'undo', 'Undo', `data-ws="edit colour export" title="${undo} ${keys('Ctrl', 'Z')}" disabled`)}
   ${button('redo', 'redo', 20, 'redo', 'Redo', `data-ws="edit colour export" title="${redo} ${keys('Ctrl', 'Shift', 'Z')}" disabled`)}
-  <div class="vs-menu-anchor"><button type="button" class="vs-command" data-action="palette" aria-haspopup="dialog" aria-expanded="false" aria-label="${search}" title="${search} ${keys('Ctrl', 'K')}">${icon('search', 16)}<span class="vs-command-word">${search}</span><kbd>${esc(s, key('Ctrl'))} K</kbd></button><div class="vs-popover vs-shortcuts-popover" data-shortcuts-popover role="dialog" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" hidden><h3>${label('shortcuts', 'Keyboard shortcuts')}</h3><dl tabindex="0" aria-label="${label('shortcuts', 'Keyboard shortcuts')}">${shortcuts.map(([names, text, fallback]) => `<div><dt>${names.map(name => `<kbd>${esc(s, name)}</kbd>`).join('')}</dt><dd>${label(text, fallback)}</dd></div>`).join('')}</dl></div></div>
-  <div class="vs-menu-anchor"><button type="button" class="vs-jobs-button" data-action="jobs" aria-haspopup="dialog" aria-expanded="false" hidden><span class="vs-jobs-ring" data-jobs-ring><span data-jobs-icon></span></span><span class="vs-sr-only" data-jobs-label></span></button><div class="vs-popover vs-jobs-popover" data-jobs-popover role="dialog" aria-label="${label('backgroundJobs', 'Background jobs')}" hidden><h3>${label('backgroundJobs', 'Background jobs')}</h3><section class="vs-jobs" data-jobs></section></div></div>
+  <div class="vs-menu-anchor"><button type="button" class="vs-command" data-action="palette" aria-haspopup="dialog" aria-expanded="false" aria-label="${search}" title="${search} ${keys('Ctrl', 'K')}">${icon('search', 16)}<span class="vs-command-word">${search}</span><kbd>${esc(s, key('Ctrl'))} K</kbd></button></div>
+  <div class="vs-menu-anchor"><button type="button" class="vs-jobs-button" data-action="jobs" aria-haspopup="dialog" aria-expanded="false" hidden><span class="vs-jobs-ring" data-jobs-ring><span data-jobs-icon></span></span><span class="vs-sr-only" data-jobs-label></span></button></div>
   <button type="button" class="vs-export-button vs-primary" data-action="export" aria-pressed="false" data-ws="plan edit colour export" title="${exports}" aria-label="${exports}">${icon('deliver', 18)}<span>${exports}</span></button>
  </div>
 </header>
+<div class="vs-popovers" data-region="header">
+ <div class="vs-popover vs-project-popover" data-project-popover role="dialog" aria-label="${label('projects', 'Projects')}" hidden></div>
+ <div class="vs-popover vs-shortcuts-popover" data-shortcuts-popover role="dialog" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" hidden><h3>${label('shortcuts', 'Keyboard shortcuts')}</h3><dl tabindex="0" aria-label="${label('shortcuts', 'Keyboard shortcuts')}">${shortcuts.map(([names, text, fallback]) => `<div><dt>${names.map(name => `<kbd>${esc(s, name)}</kbd>`).join('')}</dt><dd>${label(text, fallback)}</dd></div>`).join('')}</dl></div>
+ <div class="vs-popover vs-jobs-popover" data-jobs-popover role="dialog" aria-label="${label('backgroundJobs', 'Background jobs')}" hidden><h3>${label('backgroundJobs', 'Background jobs')}</h3><section class="vs-jobs" data-jobs></section></div>
+</div>
 <div class="vs-disabled" data-disabled hidden></div>
 <section class="vs-start" data-start data-region="start" data-ws="start" aria-label="${label('projectManagerTitle', 'All projects')}">${slot('start')}</section>
 <div class="vs-workspace" data-ws="plan edit colour export">

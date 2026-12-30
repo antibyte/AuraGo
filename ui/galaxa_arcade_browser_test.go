@@ -50,6 +50,17 @@ const words=`+words+`;window.active=true;window.mount=()=>GalaxaDeluxe.render(do
 	return server
 }
 
+// galaxaClickCanvas clicks the title canvas in a row that no native title control covers;
+// MustElement("canvas").MustClick() aims at the middle, where the mode button sits.
+func galaxaClickCanvas(t *testing.T, page *rod.Page) {
+	t.Helper()
+	point := page.MustEval(`()=>{const canvas=document.querySelector('canvas');canvas.scrollIntoView({block:'end'});const r=canvas.getBoundingClientRect(),x=r.left+r.width*270/540,y=r.top+r.height*600/720,hit=document.elementFromPoint(x,y);return {x,y,blocker:hit===canvas?'':hit?hit.outerHTML.slice(0,200):'nothing (point outside the viewport)'}}`)
+	if blocker := point.Get("blocker").Str(); blocker != "" {
+		t.Fatalf("canvas click point is covered by %s", blocker)
+	}
+	page.Mouse.MustMoveTo(point.Get("x").Num(), point.Get("y").Num()).MustClick(proto.InputMouseButtonLeft)
+}
+
 func TestGalaxaArcadeSoak(t *testing.T) {
 	seconds, _ := strconv.Atoi(os.Getenv("AURAGO_GALAXA_SOAK_SECONDS"))
 	if seconds <= 0 {
@@ -77,7 +88,7 @@ func TestGalaxaArcadeSoak(t *testing.T) {
 	if errs := page.MustEval(`()=>errors`).String(); errs != "[]" {
 		t.Fatal(errs)
 	}
-	page.MustElement("canvas").MustClick()
+	galaxaClickCanvas(t, page)
 	page.MustEval(`()=>{
  const c=game,g=c.G;c.settings.mode='classic';g.kb.s=true;
  window.soak={frames:0,started:performance.now(),maxParticles:0,maxBullets:0,maxSprites:0,maxPlanetSheets:0,maxAsteroids:0,maxMines:0,weapon:0,nextWeapon:0,stages:new Set(),samples:[],last:performance.now()};
@@ -215,7 +226,7 @@ func TestGalaxaArcadeAudioBrowser(t *testing.T) {
 		os.WriteFile(filepath.Join(dir, "galaxa-sfx-review.wav"), data, 0644)
 	}
 	page.MustEval(`async()=>{game.resumeAudio();await game.actx.suspend()}`)
-	page.MustElement("canvas").MustClick()
+	galaxaClickCanvas(t, page)
 	waitForJSBool(t, page, `()=>game.actx.state==='running'`)
 	page.MustEval(`()=>{game.settings.mode='classic';game.G.demoMode=false;game.MusicEngine.play('nebula')}`)
 	waitForJSBool(t, page, `()=>game.audioStats().music>0`)
@@ -450,7 +461,7 @@ func TestGalaxaArcadeMusicReview(t *testing.T) {
 	defer page.Close()
 	page.MustWaitLoad()
 	waitForJSBool(t, page, `()=>game.G.st==='TITLE'`)
-	page.MustElement("canvas").MustClick()
+	galaxaClickCanvas(t, page)
 	result, err := page.Eval(`async()=>{
  const c=game;cancelAnimationFrame(c.rafId);c.GalagaMusic.stop();c.G.st='PLAYING';c.G.demoMode=false;c.G.muted=false;
  c.settings.vol=100;c.settings.musicVol=100;c.settings.sfxVol=100;c.G.vol=1;c.resumeAudio();await c.actx.resume();c.applyAudioSettings();

@@ -108,6 +108,7 @@
         if (s.detachTimeline) s.detachTimeline();
         if (s.keyHandler) window.removeEventListener('keydown', s.keyHandler, true);
         if (s.ctx.clearWindowMenus) s.ctx.clearWindowMenus(id);
+        if (P.disposeHeader) P.disposeHeader(s);
         s.sessionActionOff?.();
         instances.delete(id);
     }
@@ -147,9 +148,10 @@
         instances.set(id, s);
         P.installEmailExports?.(s);
         host.innerHTML = layoutMarkup(s);
-        s.q = selector => host.querySelector(selector);
+        s.app = host.querySelector('.vs-app');
+        // Takes the header into the title bar and defines s.q, s.qa and s.listen (video-studio-header.js).
+        P.mountHeader(s, host);
         s.q('[data-preview-quality]').value = s.previewQuality;
-        s.app = s.q('.vs-app');
         s.stickerPicker = window.AuraStickerLibrary.mount(s.q('[data-sticker-library]'), { t: key => ctx.t(key), onSelect: name => addSticker(s, name) });
         s.stickerPicker.setDisabled(true);
         s.notice = (key, fallback, error) => showNotice(s, key, fallback, error);
@@ -178,14 +180,14 @@
         // The JKL shuttle drives the preview; the preview reports its play state back (see the playing callback).
         s.shuttle = P.createShuttle({ getFrame: () => s.frame, seek: frame => s.preview.seek(frame), play: () => s.preview.play(), pause: () => s.preview.pause(), setRate: rate => s.preview.setRate(rate), maxFrame: () => maxFrames(s) });
         const signal = s.abort.signal;
-        host.addEventListener('click', event => {
+        s.listen(host, 'click', event => {
             if (event.target.closest('.vs-preview-stage,.vs-timeline-scroll') && !event.target.closest('button,input,select,textarea,video')) s.app.focus({ preventScroll: true });
             closePopoversOutside(s, event.target);
             handleClick(s, event);
         }, { signal });
-        host.addEventListener('change', event => handleChange(s, event), { signal });
-        host.addEventListener('input', event => handleInput(s, event), { signal });
-        host.addEventListener('keydown', event => handleTabKeys(s, event), { signal });
+        s.listen(host, 'change', event => handleChange(s, event), { signal });
+        s.listen(host, 'input', event => handleInput(s, event), { signal });
+        s.listen(host, 'keydown', event => handleTabKeys(s, event), { signal });
         host.addEventListener('dragstart', event => {
             const card = event.target.closest('.vs-library [data-asset-id]');
             if (!card) return;
@@ -194,13 +196,13 @@
             // Folders in the media bin move the item; the timeline and the preview copy it into the edit.
             event.dataTransfer.effectAllowed = 'copyMove';
         }, { signal });
-        host.addEventListener('dragenter', event => fileDrag(s, event, true), { signal });
-        host.addEventListener('dragover', event => {
+        s.listen(host, 'dragenter', event => fileDrag(s, event, true), { signal });
+        s.listen(host, 'dragover', event => {
             if (isFileDrag(event)) { fileDrag(s, event, true); return; }
             if (event.target.closest('.vs-preview-stage[data-stage]')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
         }, { signal });
-        host.addEventListener('dragleave', event => { if (!host.contains(event.relatedTarget)) fileDrag(s, event, false); }, { signal });
-        host.addEventListener('drop', event => {
+        s.listen(host, 'dragleave', event => { if (!host.contains(event.relatedTarget) && !s.header.contains(event.relatedTarget)) fileDrag(s, event, false); }, { signal });
+        s.listen(host, 'drop', event => {
             if (isFileDrag(event)) {
                 event.preventDefault(); fileDrag(s, event, false);
                 importFiles(s, Array.from(event.dataTransfer.files || []));
@@ -287,6 +289,7 @@
                 { label: tr(s, 'rippleDelete', 'Ripple delete'), action: () => P.deleteSelection(s, true) }
             ]
         }]);
+        if (P.fitHeader) P.fitHeader(s);
         renderFilters(s);
         renderAIPanel(s);
         renderToolbar(s);
@@ -345,7 +348,7 @@
         markStudioReady(s);
     }
     function disableWriteControls(s) {
-        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
+        s.qa(['new-project', 'save', 'export', 'upload', 'browse', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
     }
     // The project manager asks for storage sizes (`{ sizes: true }`); the popover keeps the cheap list.
     async function loadProjects(s, options = {}) {
@@ -492,6 +495,7 @@
         if (P.renderJobsButton) renderJobsButton(s);
         if (window.VideoStudioPlan) window.VideoStudioPlan.sync(s);
         if (P.syncWorkspace) P.syncWorkspace(s);
+        if (P.fitHeader) P.fitHeader(s);
     }
     // The export button is the tab of the export workspace: a second press goes back.
     function showExport(s) {
@@ -816,7 +820,7 @@
         const undoShortcut = modifier && !event.altKey && keyLower === 'z';
         const redoShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 'y';
         const saveShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 's';
-        if (s.disposed || event.defaultPrevented || !target || !s.host.contains(target) || typeof target.closest !== 'function') return;
+        if (s.disposed || event.defaultPrevented || !target || !P.inside(s, target) || typeof target.closest !== 'function') return;
         // An open menu owns its keys. The command search, sheets, tabs and the start page also work without a project.
         if (s.menu && s.menu.el && s.menu.el.contains(target)) return;
         if (P.dispatch && P.dispatch(P.onKeyFirst, s, event)) return;

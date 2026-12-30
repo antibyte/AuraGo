@@ -552,7 +552,7 @@
         wireTouch(s, signal);
         // A press beside "More" closes it. Menus, dialogs and the command search above it do not count as beside.
         window.addEventListener('pointerdown', event => {
-            if (s.sheet !== 'more' || !s.app.contains(event.target) || event.target.closest('.vs-more-sheet, .vs-context-menu, .vs-modal-backdrop, .vs-palette')) return;
+            if (s.sheet !== 'more' || !P.inside(s, event.target) || event.target.closest('.vs-more-sheet, .vs-context-menu, .vs-modal-backdrop, .vs-palette')) return;
             closeSheet(s, { focus: false });
         }, { signal, capture: true });
         ['focusin', 'focusout'].forEach(type => s.app.addEventListener(type, () => requestAnimationFrame(() => { if (!s.disposed) syncTyping(s); }), { signal }));

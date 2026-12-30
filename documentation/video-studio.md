@@ -72,7 +72,9 @@ settings** change the name, size and frame rate later. A frame-rate change round
 undoable step. The timeline supports up to sixty minutes, eight video, eight audio and eight overlay tracks, and 2000
 clips.
 
-**Header.** From left to right:
+**Header.** It shares the title bar of the window with the menus **Project**, **Edit** and **Window** and the window
+buttons, so the editor gets the height. Drag a free place in it to move the window. In a narrow window words give way to
+icons, and the menus become one menu button. From left to right:
 - The project button with the project's name. It opens a panel to rename the project and to reach **Project settings**,
   **Versions**, **Duplicate project**, the recently opened projects, **New project** and **All projects**.
 - The save state: **Saved**, **Not saved**, **Saving…**, **Save failed** or **Changed elsewhere**. Click it to save now,

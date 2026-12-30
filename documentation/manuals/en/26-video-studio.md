@@ -57,7 +57,9 @@ disabled in Settings."
 4. Press **+** on a library item to place it at the playhead, or drag it onto a track. `Space` plays and stops.
 5. Click **Export** at the top right when the video is done.
 
-**The window.** The header has the project button, the save state, the workspaces and **Search commands**. A workspace is
+**The window.** The header has the project button, the save state, the workspaces and **Search commands**. It lies in the
+title bar, together with the menus and the window buttons, so the editor gets more room. Drag a free place in it to move
+the window. In a narrow window the menus become one menu button. A workspace is
 an arrangement of the window for one kind of work:
 
 - **Plan** turns an idea into a storyboard (see [Plan Mode](#plan-mode)). It appears only when plan mode is available. On

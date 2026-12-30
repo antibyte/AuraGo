@@ -32,7 +32,7 @@ var videoStudioPlanFixtureScripts = []string{
 	"apps/video-studio-clip-handles.js", "apps/video-studio-meter.js", "apps/video-studio-derive.js", "apps/video-studio-projects.js",
 	"apps/video-studio-mediabin.js", "apps/video-studio-menus.js", "apps/video-studio-start.js", "apps/video-studio-palette.js",
 	"apps/video-studio-phone.js", "apps/video-studio-plan-board.js", "apps/video-studio-plan.js", "apps/video-studio-layout.js",
-	"apps/video-studio.js",
+	"apps/video-studio-header.js", "apps/video-studio.js",
 }
 
 // The fake API: status with plan availability and a generation profile, one project, and the plan routes of brief §7.

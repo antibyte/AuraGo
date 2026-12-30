@@ -67,7 +67,7 @@
     function deleteMarker(s, id) {
         const done = mutate(s, 'delete marker', project => { project.markers = (project.markers || []).filter(item => item.id !== id); });
         // A deleted flag takes its focus with it; the editor keeps the keyboard.
-        if (done && !s.app.contains(document.activeElement)) s.app.focus({ preventScroll: true });
+        if (done && !P.inside(s, document.activeElement)) s.app.focus({ preventScroll: true });
         return done;
     }
     // The marker spans the in/out range (it applies at once).

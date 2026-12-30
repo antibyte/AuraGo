@@ -44,11 +44,10 @@
         s.planMode = false;
         s.planState = null;
         const signal = s.abort.signal, board = s.q('[data-plan-board]'), on = (target, type, fn, capture) => target.addEventListener(type, event => fn(s, event), { signal, capture: !!capture });
-        on(s.host, 'click', onClick);
-        on(s.host, 'input', onInput);
-        on(s.host, 'change', onChange);
-        on(s.host, 'submit', onSubmit);
-        on(s.host, 'keydown', onKeyDown);
+        // The Plan tab stands in the header, which may lie outside the host.
+        const listen = s.listen || ((target, type, fn, options) => target.addEventListener(type, fn, options));
+        [['click', onClick], ['input', onInput], ['change', onChange], ['submit', onSubmit], ['keydown', onKeyDown]]
+            .forEach(([type, fn]) => listen(s.host, type, event => fn(s, event), { signal }));
         if (!board) return;
         on(board, 'pointerdown', (_, event) => { const ps = s.planState; if (ps && B() && !view(s).locked) B().drag(s, event, (id, to) => act(s, 'move', id, to)); });
         on(board, 'focusin', onFocus);

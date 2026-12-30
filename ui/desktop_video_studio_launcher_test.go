@@ -15,8 +15,10 @@ import (
 	"github.com/go-rod/rod/lib/input"
 )
 
-func TestDesktopVideoStudioStartMenuBrowser(t *testing.T) {
-	requirePrecisionBrowserSmoke(t)
+// videoStudioShellFixture serves the real desktop shell with a test seam (window.launcherFixture, window.launcherReady
+// and window.fixtureErrors). api answers every /api/ request.
+func videoStudioShellFixture(t *testing.T, api http.HandlerFunc) *httptest.Server {
+	t.Helper()
 	html := readDesktopAssetText(t, "desktop.html")
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
@@ -34,10 +36,8 @@ func TestDesktopVideoStudioStartMenuBrowser(t *testing.T) {
 window.fixtureErrors=[];addEventListener('error',e=>fixtureErrors.push(e.message));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));
 state.bootstrap={enabled:true,readonly:false,builtin_apps:` + string(apps) + `,apps:[],widgets:[],shortcuts:[],desktop_files:[],settings:{'windows.restore_session':false}};
 document.getElementById('vd-disabled').hidden=true;document.body.dataset.animations='false';
-window.launcherFixture={state,openStartMenu,selectStartCategory,openApp};
+window.launcherFixture={state,openStartMenu,selectStartCategory,openApp,closeWindow,toggleMaximizeWindow};
 window.launcherReady=(async()=>{const words=await(await fetch('/lang/desktop/en.json')).json();window.t=key=>words[key]||key;window.i18n={t:window.t};await loadIconManifest();})();})();`
-	var gatedRequests atomic.Int32
-	var studioEnabled atomic.Bool
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +48,17 @@ window.launcherReady=(async()=>{const words=await(await fetch('/lang/desktop/en.
 		w.Header().Set("Content-Type", "text/javascript")
 		fmt.Fprint(w, shell)
 	})
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/", api)
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestDesktopVideoStudioStartMenuBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	var gatedRequests atomic.Int32
+	var studioEnabled atomic.Bool
+	server := videoStudioShellFixture(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/api/desktop/video-studio/status" {
 			if studioEnabled.Load() {
@@ -71,8 +81,6 @@ window.launcherReady=(async()=>{const words=await(await fetch('/lang/desktop/en.
 		}
 		fmt.Fprint(w, `{}`)
 	})
-	server := httptest.NewServer(mux)
-	defer server.Close()
 	page := newSmokeBrowser(t).MustPage().Timeout(45 * time.Second)
 	defer page.MustClose()
 	// The empty-project card must be visible, not merely present: 1910x760 leaves little height.

@@ -103,7 +103,7 @@
         if (!ids.length || s.readonly) return false;
         const rippling = ripple || !!s.magnetic;
         const ok = applyEdit(s, rippling ? 'ripple delete' : 'delete', project => (rippling ? E().rippleDelete(project, ids) : E().removeClips(project, ids)), () => []);
-        if (ok && !s.host.contains(document.activeElement)) s.app.focus({ preventScroll: true });
+        if (ok && !P.inside(s, document.activeElement)) s.app.focus({ preventScroll: true });
         return ok;
     }
     function deleteGap(s, trackId, frame) { return applyEdit(s, 'delete gap', project => E().rippleDeleteGap(project, trackId, frame)); }
