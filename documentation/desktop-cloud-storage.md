@@ -52,7 +52,11 @@ empty folders; WebDAV has no equivalent atomic condition, so empty WebDAV source
 folders are retained after a cross-location move. The File Manager explicitly
 reports retained sources and incomplete transfers; a retained source is reported
 as `storage_source_retained`. Already created destination
-files may remain after cancellation or failure; this is not a multi-file rollback.
+files may remain after cancellation or failure. A confirmed change to local files
+clears Redo in the Desktop window. A confirmed failure before the first local
+change preserves Redo. If an interrupted transfer could have changed local
+files and the final reply is missing, the Desktop discards Redo. Undo stays
+available.
 
 Deleting cloud items asks for confirmation naming their storage location.
 AuraGo provides no trash or undo for this action. Root deletion and transfers

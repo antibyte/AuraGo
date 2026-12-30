@@ -12,6 +12,8 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- File listings and reads keep `modified` independent of the optional `created` timestamp. Emit `created` only for a known filesystem creation time. Never substitute the modification time or send a zero date. Verify `TestFileEntryCreationTime`.
+
 - `GeneratedAppCoversFiles` (`service_integrity.go`) is the manifest rule behind cookie-less app tickets: exact app ID, never builtin, a non-nil integrity manifest and every file listed in `Integrity.Hashes`; no manifest covers nothing. Manifests signed on Windows spell subfolders with backslashes: compare through `IntegrityData.lists`, never by a direct map lookup. Content checks stay with `OpenSignedApp` for apps and `VerifyWidgetIntegrity` for widget entry files; `VerifyGeneratedAssetIntegrity` runs both for one path. Verify server `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
 - File requests of signed apps go through `OpenSignedApp` and `SignedAppFile.Read` (`service_integrity.go`): they check the manifest signature and hash only the requested file. `OpenSignedApp` takes the request path below `/files/desktop/`; the exact `Apps/<id>/` text is only the fast path, otherwise `appBehindPath` decides by where the file really lies, comparing folder identities (`os.SameFile`) after following links, so letter case, trailing dots, NTFS short names, symlinks and junctions reach the same check. Never compare names instead: on a case-sensitive file system `apps/` is an ordinary folder. A path that exists but cannot be resolved is refused; a missing one belongs to no app. Not covered: hard links, a folder swapped for a link between the check and the file server's open, folders in `Apps/` without a database row, and other spellings of `Widgets/`. Serve the returned bytes and never reopen the path. Remember no result between requests, so a reinstalled app is judged by its own manifest. The whole-app check belongs to `Bootstrap`; a failed file check invalidates the cached apps so the next `Bootstrap` reports the app as broken. Verify server `TestDesktopSignedAppServesOnlyCheckedFiles` and `TestServiceInstallAppAddsIntegrityAndDetectsTampering`. Reading obeys `integrityFileLimit`; a file above `integrityReadAtOnce` is hashed from disk first and kept in memory only when it is the signed one. Verify `TestSignedBigFile` and `TestIntegrityOfHugeFiles`.
 - `service_wasbas.go` reserves the `wasbas@1` runtime and random `wbapp-<32 hex digits>` IDs for compiled WasBas installations. Bind updates to the previous signed package under the common mutation lock. Verify the signature and the bytes read at launch. Only the package belongs in `Apps/<id>`. Keep user files in `WasBasData/<id>` across updates and removal. Reinstallation after removal gets a new identity. Check desktop app integrity tests and `TestWasBasInstall` in the server package.
@@ -78,11 +80,14 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - `service_wallpaper.go` validates custom workspace-relative image paths at selection and loading. A leading media mount name (`Photos/…`, `Videos/…`, `Music/…`, `AuraGo Documents/…`) selects that mount directory as the read root, so the Gallery can offer its photos as wallpaper; the same `os.Root` walk, symlink rejection and format/size limits apply inside a mount. Reject symlink components and non-regular files; use bounded owned bytes for decoding and serving. Formats: PNG/JPEG/WebP/BMP, matching extension and decoded format, maximum 20 MiB, 8192 pixels per side and 16,000,000 pixels. A full decode is required. Unchanged missing references survive unrelated settings writes, while new or changed references must validate. `BuiltinWallpaperIDs()` supplies the shipped presets to settings validation and the UI asset checks.
 
 - `mutation_observer.go`: every Service method that changes files in the workspace or in a media mount calls `observe` under `desktopMutationMu`, after its last check and directly before the change, and the returned function when the change has ended, also after a failure. `observe` refuses a context from `WithReadOnly`. A new writer without this hook escapes the undo of agent turns and the mode Ask of Code Studio. Seeding, job folders and temporary files stay out. `WithWorkspace` and `WriteRootFile` belong to that undo and are not observed. Verify `TestMutationObserver*`.
+- `WithRequiredDirectory` checks the selected workspace folder under the same mutation lock before each change. A late write must not recreate a folder moved to the trash. Explicit paths without this condition keep their normal parent-creation behavior.
 - `git_folder_guard.go`: a change with `SourceAgent` reaches into no folder `.git` and moves, copies, deletes or replaces no folder with one inside, because the settings and hooks there are commands. `observe` asks for every change, which is why it takes the source; pass the real one. Names count in every spelling that a file system takes for `.git` (`fileutil.InGitFolder`), and links are followed first. The user and the server are not restricted. Something that is staged in several steps asks before the first one, as the archives do. Verify `TestAgentCannot*`, on Windows too.
 - `content_guard.go`: a context from `WithContentGuard` asks its guard before `ReadFile` and `ReadFileBytes` return a file and before a write replaces one, and before a file, a folder or an app is deleted or an app replaced (`guardDelete`), with the name of the caller and the name on the disk. The rule itself belongs to the host that sets it (Code Studio keeps credentials from its agent). `CheckContent` is for content of a desktop file that comes from elsewhere, such as an index. A new way to read, replace or delete has to ask as well. Verify `TestContentGuard*`.
 - Receipt-backed file moves and Trash transitions return opaque one-use receipts, never a path-only inverse. Keep at most 256 pinned file identities for 30 minutes; expiration and service close release handles. Prepare an entire batch before mutation and reject more than 256 entries before the first move. Evict older receipts only when a confirmed replacement receipt commits; a failed attempt preserves existing history.
 - Tests get a few words in the place of every bundled file above 64 KB (`assets_source_test.go`), because each new workspace receives all pets and apps, more than 200 MB. A test of the files themselves calls `useFullAssets` and must not run in parallel.
 - Undo rechecks readiness/read-only policy, current file identity, rooted source/target, Notes ownership and a free destination under the shared mutation lock. Native no-replace renames must also guard unpinnable legacy link moves; links and authorized replacements receive no receipt. Notes inverses use the Trash service's metadata path. Partial batches return confirmed moves; uncertain outcomes invalidate views without automatic retry or invented receipts. Close, receipt expiration and mutation lock ordering must not deadlock.
+- After a successful write, delete or move under `desktopMutationMu`, invalidate receipts that could return a changed folder to Trash across clients. Call `discardTrashRedo(from, to)` outside `fileUndoMu`, including new stream parents before staging. Receipt rotation already holds both locks and uses `discardTrashRedoLocked` after removing its own token. Direct filesystem changes outside the service are not tracked. Verify `TestTrashReceiptProtectsRestoredContents` and `TestDesktopFileStreamProtectsNewParentsBeforePublication`.
+- Windows directory moves use `moveWorkspaceEntry` or its locked variant to briefly release descendant handles while both locks are held. Reopen only through the workspace root, verify the same file identity, and discard unverified receipts. Preserve logical undo paths across parent moves. Verify `TestChildReceiptSurvivesParentRename` and `TestParentUndoNeverReattachesReplacedChild`.
 
 - `SearchFilesPage` applies type, RFC3339 modification-time and byte-size filters before paging. Queries are bounded to 256 runes, traversal to 20,000 entries and matching results to 1,000; omitted pages default to 50 and explicit pages cannot exceed 100. Cancellation returns an error; exhausted budgets or unreadable subtrees report incomplete results. The legacy `SearchFiles` entry point retains its 1,000-result contract. Search never descends into symlinks or escapes the workspace.
 - Default-app settings are bounded extension-to-app-ID objects. New references must name available built-in or installed apps; unchanged unavailable mappings survive unrelated edits until explicitly reset. Text size accepts only 100/125/150 percent and high contrast is a boolean, both under `accessibility.*`.
@@ -138,6 +143,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   `documentation/desktop-cloud-storage.md`; verify `TestDesktopStorage*`.
 
 - Archive create/extract use rooted operations and the same read-only/Notes gates as ordinary writes. Preflight every member name, mode, size/count, namespace conflict and existing target before writing; reject escaping symlinks, special files, UNC/drive and traversal names. ZIP stays the default create format. tar, tar.gz, tar.xz and tar.zst can also be created. tar.bz2 and single-file gz, bz2, xz and zst are read-only. 7z, rar, cab, iso, wim and the other host formats, including ext, squashfs, btrfs, xfs, erofs, cramfs and disk images, open only when a userspace tool is on PATH (`7zz`/`7z`, `debugfs`, `unsquashfs`, `btrfs`, `fsck.erofs`, `fsck.cramfs`, `virt-copy-out` or `bsdtar`). Images are never loop-mounted. Host tools write only into a private temp directory. The copy step does not follow directory links, and a hard link whose link count is higher than the names inside that directory is treated as a link. Filesystem images list symlinks and special files and skip them; classic archives reject the whole extract. Tar hard links to an earlier regular file are copied. Repeated directory entries are ignored. Encrypted 7z is refused.
+- Archive creation defaults to create-only. `CreateArchiveConditional` may replace a different file under a version precondition. Do not pack the destination into itself. Extraction reuses existing directories only. Check all destinations before publishing and require new files on write. Verify `TestArchiveExistingFileRejectsAllEntries` and `TestFilesSwappedForPipesBlockNothing`.
+- Use the source modification time for ZIP and TAR. Undated ZIP entries report no time in listings or previews. Verify `TestArchivePreservesSourceModificationTime` and `TestDesktopArchiveEntryStreamsPreviewableFile`.
+- Include directories in ZIP and TAR output, including empty folders. Count both files and directories against `ArchiveEntryLimit`. The workspace root itself is not a member. Reject duplicate source names before publication, including same-name files and folders. Verify `TestArchivePreservesEmptyFolders` and `TestArchiveRejectsDuplicateSourceNames`.
 - Archive listing uses the shared 10,000-entry limit and the 500 MiB expansion budget before publishing. Extraction rejects normalized destination type and platform case collisions before any write.
 - Archives are opened through `openArchive`: a pipe, a socket or a device with the name of an archive is refused before it is opened. Verify `TestArchivesMustBeRegularFiles` (not on Windows).
 - Symlink targets are relative to the opened real destination parent. Workspace HTTP serving permits in-root relative or absolute symlinks only after resolving and checking their final target beneath the workspace root.
@@ -150,6 +158,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   entries (white and black) have no sprite counterpart: they are model-only and
   fall back to their own model-rendered sheets. Each white/black pair is one picker
   card with a Weiß/Schwarz toggle backed by `PetRuntime.modelVariant`.
+  `PetManifest.default_description` is set only when the non-empty text exactly
+  matches the bundled description for that ID. Do not persist the flag or overwrite
+  imported descriptions. Verify `TestPetDefaultDescriptions`.
   The browser maps only the reviewed id/subcategory pairs
   to fixed version-bound 3D assets; this adds no manifest-supplied model URL or
   server-side execution. Preserve the sprite pets and the current active pet.
@@ -158,13 +169,13 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   original sprites without deleting or rewriting workspace files.
 - When the server reuses a Desktop service, compare canonical configurations from `NormalizeConfig`; raw paths may be relative and omitted storage paths receive defaults in `NewService`, otherwise later requests can close a healthy live service.
 - Windows device names (`validateWorkspaceDeviceNames`, `reserved_names.go`): any segment whose base before the first `.` or `:`, trailing dots/spaces stripped, is `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, `COM0`–`COM9`, `LPT0`–`LPT9` or `COM`/`LPT` plus `¹²³`, case-insensitive. On Windows (`desktopDevicePlatform == "windows"`, injectable in tests) they are always refused, because such paths are devices there and existence checks are unreliable. On other platforms they are refused only when creating a new entry (the target does not exist: new file, `CreateDirectory`, `CreateSymlink`) and for move/copy/rename/symlink destinations, so an existing `con.txt` or `aux/notes.txt` can still be read, written, deleted and renamed away. `resolveWorkspacePathNoSymlinks` (CRITICAL fan-in) applies the rule for the existing-or-new target; `resolveWorkspacePathNoSymlinksFor(..., destination=true)` and `resolveWorkspaceRenameDestinationNoSymlinkParent` mark destinations. Media-mount move/copy destinations are always checked. `ResolvePath` listing/delete and rename sources stay permissive. Verify `TestIsWindowsReservedDeviceName`, `TestWorkspaceWritesRejectReservedDeviceNames`, `TestDeviceNamesWindowsRefusesExistingEntries` and `TestDeviceNamesLinuxOnlyRefusesCreationAndDestinations` (the existing-entry half of the latter skips on a Windows host).
-- `TrashPaths` preflights the whole selection before moving any entry. Notes use `Trash/Notes/<uuid>/<original Notes subpath>` and restore that subpath. Reject root/ancestor and overlapping selections. Generic HTTP moves cannot bypass Notes trash transitions; older ordinary Trash entries keep their existing interpretation.
+- `TrashPaths` preflights the whole selection before moving any entry. Notes use `Trash/Notes/<uuid>/<original Notes subpath>` and restore that subpath; a caller cannot override a Notes restore destination. Ordinary Trash restores keep their Desktop default unless a request supplies an existing workspace-relative destination directory. Validate the destination without following symlinks, and reject traversal, Trash and Notes destinations. Reject root/ancestor and overlapping selections. Generic HTTP moves cannot bypass Notes trash transitions; older ordinary Trash entries keep their existing interpretation. Verify `TestTrashRestoreUsesOnlyValidatedChosenDestination`.
 - SFTP `root` is `home` (default, paths relative to the remote home) or `filesystem` (absolute, SSH devices only). `normalizeSFTPRemotePath` checks syntax only (traversal, `~`, NUL, UNC, drive letters except a first `/C:` segment under `filesystem`). The SFTP backend applies the system folder rule to the resolved path, on every symlink hop too: `/etc`, `/root`, `/proc`, `/sys`, `/dev`, `/run`, `/var/run` are blocked unless the path is in the remote home (never when the home is `/`); the comparison ignores case and also blocks `/private/etc` and `/private/var/run` (macOS). Changing operations (mkdir, delete, rename, move, copy, upload) also check the real place of the parent folder (`RealPath`), so a linked folder cannot lead a change into a system folder; reads follow links with the remote account's own rights. Listings set `is_link`, and `is_dir`/`size` then describe the target; deleting never follows a link. SMB paths are share-relative and have no such rule.
 - SFTP `overwrite`: rename/move default to false, copy/upload default to true. A directory destination is never replaced. Writes follow a last-component symlink and keep the replaced file's permission bits. Upload streams one file per request; fields `device_id`, `remote_path`, `root`, `overwrite` come before `file`.
 - Remote file connections are exclusive leases from `remote_files_pool.go`. Guard, strong caller, file access mode, backoff, inventory and vault reads run per request before the pool; reuse needs the same device and keyed target fingerprint. No operation is retried; a cancelled or broken connection is not returned.
 - `openFileNoFollow` refuses named pipes, sockets and devices on every system, before and after the open, and opens without blocking on Unix. Folders stay allowed. Verify `TestOpenFileNoFollowRefusesSpecialFiles`.
 - On Windows `openFileNoFollow` refuses a symlink at `Lstat`, pins that entry's file ID before opening and refuses a handle that is not the same file; `O_TRUNC` is applied only after that check, so a swap between the check and the open is refused before any truncation (`TestOpenFileNoFollowRefusesEntrySwappedAfterLstat`).
-- OpenSCAD renders one export at a time. The probe container `aurago-openscad` mounts no job tree. Each export container is named `aurago-openscad-<jobID>-<export>`, bind-mounts only that job directory at `/work`, uses network `none`, drops all capabilities, sets `no-new-privileges`, a read-only rootfs, and a `/tmp` tmpfs. Cancel kills that container before `renderMu` is released. The OpenSCAD compiler default is the manifest-list pin `openscad/openscad@sha256:147e48525bec392bcf628d7a6d5ea4ccac71b16251952328f86e1061cbf47c37` (`defaultOpenSCADImage`). Config defaults and `config_template.yaml` use that same reference. A configured `virtual_desktop.openscad.image` overrides it. The image user stays the image default.
+- OpenSCAD renders one export at a time. The probe container `aurago-openscad` mounts no job tree. Its PID 1 traps TERM so idle stop exits cleanly. The legacy `sleep infinity` command on a hardened networkless probe is replaced on reuse after it stops. Inspect reads the redacted command internally only. Each export container is named `aurago-openscad-<jobID>-<export>`, bind-mounts only that job directory at `/work`, uses network `none`, drops all capabilities, sets `no-new-privileges`, a read-only rootfs, and a `/tmp` tmpfs. Cancel kills that container before `renderMu` is released. The OpenSCAD compiler default is the manifest-list pin `openscad/openscad@sha256:147e48525bec392bcf628d7a6d5ea4ccac71b16251952328f86e1061cbf47c37` (`defaultOpenSCADImage`). Config defaults and `config_template.yaml` use that same reference. A configured `virtual_desktop.openscad.image` overrides it. The image user stays the image default.
 - OpenSCAD output and save reads use `openFileNoFollow` and reject the file when its size exceeds the configured cap, before hashing. The compiler log uses that same no-follow open, reads at most 6000 bytes, and still attaches to a successful export; a symlink or other non-regular log is a short read error and its target is not included. Job-file HTTP responses set `nosniff` and `Content-Security-Policy` with `script-src 'none'`, and they keep inline disposition unless `download=1`.
 - OpenSCAD status and render JSON omit host paths. `max_concurrent_jobs` loads from YAML and the effective queue is 1. One render deadline covers every export in the request.
 - `openscad_render` refuses when the virtual desktop is read-only, with the message `virtual desktop is read-only`, before it compiles.
@@ -181,14 +192,32 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 - NASSCAD 4.7.0 tracks upstream `c1f3c69f14c17269d3dc387400f13dd57a84fc13`
   after tag `v4.7.0-agpl`. See `scripts/AGENTS.md` for regeneration. Keep the
-  signed relative URLs for OpenSCAD, Manifold, IFC and OCCT. Package the lazy
+  signed relative URLs for OpenSCAD, IFC and OCCT. The Desktop monolith embeds
+  the pinned Manifold loader source, which creates its worker from a Blob so the
+  operation does not fetch a sibling outside the ticket grant. Package the lazy
   scripts, manuals, license files and OpenSCAD build archive in `assets/web-assets.json`.
-- Install the monolithic entry last. Create workspace files exclusively. Only
-  an exact size and SHA-256 match for a known earlier `Apps/nasscad/index.html`
-  selects a side-by-side upgrade under `Apps/nasscad/<version>/`. Keep edited
-  entries active. Record the reserved upgrade directory in `desktop_meta` before
-  writing companions and never claim a pre-existing directory. Bootstrap supplies `workspace_entry`
-  for the selected installation. Verify `TestSeedNasscad*` and `TestNasscad*`.
+  CSG probes MEDUSA before changing the scene and uses the bundled Manifold WASM
+  worker when the native service is unavailable. Only a successful CSG result
+  adds its pre-operation state to Undo; failed operations preserve the scene and
+  history. If both engines are unavailable, report the reason and preserve the
+  source objects. Undo/Redo remains available when IndexedDB is blocked in the
+  opaque workspace: keep its journal bounded in session memory, show that it
+  clears when the window closes, and never persist it through another storage
+  API or relax the sandbox. Even without IndexedDB, start the non-blocking MEDUSA
+  status probe and settle the engine badge before any CSG operation; keep the
+  Manifold WASM worker lazy. At narrow window widths, keep the menubar horizontally
+  navigable and anchor the Objects panel within the app.
+  The NASSCAD browser fixture checks opaque-origin CSG, session Undo/Redo and the
+  menu and Objects panel at 1280×720 and 359×640.
+- Install the monolithic entry last. Create workspace files exclusively. An
+  exact size and SHA-256 match for a known earlier default or recorded managed
+  versioned entry selects a side-by-side upgrade under `Apps/nasscad/<version>/`.
+  Keep edited entries active. The server and Desktop launcher must recognize
+  the same managed paths (base, r2, r3 and r4) and reject unknown revisions.
+  Record
+  the reserved upgrade directory in `desktop_meta` before writing companions and
+  never claim a pre-existing directory. Bootstrap supplies `workspace_entry` for
+  the selected installation. Verify `TestSeedNasscad*` and `TestNasscad*`.
 - The reproducible NASSCAD email adaptation is shared by `scripts/nasscad-email-adapter.mjs` and `ui/js/desktop/apps/nasscad-email-frame.js`; the provenance input hash includes both. The Desktop wrapper loads that version-bound frame adapter for existing workspace copies as well. Preserve their files and the exclusive-create seeder. Email capture restores native download/picker behavior after its task; cancelled exports must never fall through to a browser download.
 
 - Code Studio's managed image includes GCC, libc development headers and make;
@@ -252,7 +281,16 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   live sessions suspend idle stop, the last release restarts the idle interval,
   and timer generations reject callbacks superseded by activity. Verify
   `TestCodeContainerCachedParallelAccessDoesOneInspect` and
-  `TestCodeContainerTerminalLeasesInvalidateIdleCallbacks`.
+  `TestCodeContainerTerminalLeasesInvalidateIdleCallbacks`. A current idle-timer
+  callback may log `reason=idle_timeout` only after Inspect sees the container
+  running before the stop request and not running after Docker reports success;
+  include only a container reference of at most 12 characters. Do not log a
+  success for manual stops, stale callbacks, active leases, known no-ops, or
+  unverified results. The log records the timer request and observed transition,
+  not exclusive attribution if another actor races the stop. Use the same full ID
+  for stop and confirmation. A failed or contradictory inspection keeps the
+  last known running state and retries after a full idle interval. Only a
+  successful inventory can confirm removal after a failed inspection.
 - `virtual_desktop.code_studio.allow_network` defaults false. Off creates the
   container with Docker `NetworkMode` `none`. On leaves `NetworkMode` empty so
   Docker uses its default bridge. The container still has no Docker socket and
@@ -323,6 +361,8 @@ Keep temporary files private and clean them on failure.
 
 - `WriteFileStreamConditional` stages bounded binary media outside the mutation
   lock, then rechecks readonly, path and preconditions before rooted publication.
+  Retain the staging folder handle for cleanup across moves. Publish through
+  the original workspace path. Empty extractions check a required folder too.
   Its preconditions use `FileWriteState.Version`, not `Data`; nil is create-only.
   Notes and standalone widget HTML keep their content-validating byte writers.
   Verify `TestDesktopFileStream*` for large files, conflicts, cancellation and

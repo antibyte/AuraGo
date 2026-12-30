@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "Export",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Stock below minimum",
-  "easydrag.template.infra_alert.text_1": "Device offline"
+  "easydrag.template.infra_alert.text_1": "Device offline",
+  "easydrag.search_alias.virtual_computers": "Virtual computers|Virtual machines",
+  "easydrag.search_alias.package_manager": "Package manager|Package management",
+  "easydrag.search_alias.three_d_printer": "3D printer|Printers",
+  "easydrag.search_alias.virtual_desktop": "Virtual desktop|Desktop workspace",
+  "easydrag.search_alias.virtual_desktop_app_install": "Install virtual desktop apps|Virtual desktop app installation",
+  "easydrag.search_alias.virtual_desktop_apps": "Virtual desktop apps|Desktop apps",
+  "easydrag.search_alias.virtual_desktop_files": "Virtual desktop files|Desktop files",
+  "easydrag.search_alias.virtual_desktop_widgets": "Virtual desktop widgets|Desktop widgets",
+  "easydrag.search_alias.three_d_printer.list_printers": "List printers|List 3D printers"
 }

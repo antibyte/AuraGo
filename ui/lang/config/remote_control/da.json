@@ -100,6 +100,8 @@
   "config.remote_control.write_enabled": "Skrivning tilladt",
   "config.remote_control.capabilities": "Funktioner",
   "config.remote_control.manage": "Administrer enhed",
+  "config.remote_control.device_name_position": "{{name}} (enhed {{position}})",
+  "config.remote_control.device_position": "enhed {{position}}",
   "config.remote_control.save_device": "Gem enhed",
   "config.remote_control.saved": "Gemt",
   "config.remote_control.revoke": "Tilbagekald",

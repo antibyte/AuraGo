@@ -86,6 +86,7 @@
         const charts = deps.charts || window.DockerManagerCharts;
         const Groups = deps.groups || window.DockerManagerGroups;
         const numberFormat = (() => { try { return new Intl.NumberFormat(lang); } catch (error) { return new Intl.NumberFormat(); } })();
+        const dateTimeFormat = (() => { try { return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'medium' }); } catch (error) { return new Intl.DateTimeFormat(); } })();
         const num = value => numberFormat.format(value);
         const glyph = (name, cls) => '<svg class="dm-glyph' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (GLYPHS[name] || '') + '</svg>';
         const dot = tone => '<span class="dm-dot" data-tone="' + esc(tone) + '" aria-hidden="true"></span>';
@@ -115,7 +116,8 @@
         }
 
         function statusLabel(status) {
-            return status.id === 'exited' ? t('status_exited_code', { code: status.code }) : t('status_' + status.id);
+            if (status.id !== 'exited') return t('status_' + status.id);
+            return t(status.requestedStop ? 'status_requested_stop_code' : 'status_exited_code', { code: status.code });
         }
         function actionLabel(action) { return action === 'remove' ? t('action_remove') : t('action_' + action); }
         function reasonText(reason) { return t('reason_' + model.reasonCode(reason)); }
@@ -481,6 +483,44 @@
         const none = () => '<span class="dm-muted">' + esc(t('ov_none')) + '</span>';
         const copyBtn = (value, label) => '<button type="button" class="dm-icon-btn dm-copy" data-action="copy-text" data-copy="' + esc(value) + '" aria-label="' + esc(t('copy_value', { value: label || value })) + '" title="' + esc(t('copy')) + '">' + glyph('copy') + '</button>';
 
+        function engineTimestamp(value) {
+            if (typeof value !== 'string' || !value.trim()) return '';
+            const millis = Date.parse(value);
+            if (!Number.isFinite(millis)) return '';
+            const date = new Date(millis);
+            return date.getUTCFullYear() <= 1 ? '' : dateTimeFormat.format(date);
+        }
+
+        function inspectSummary(data) {
+            const state = data && data.state;
+            if (!state || typeof state !== 'object') return '';
+            const facts = [];
+            const started = engineTimestamp(state.StartedAt), finished = engineTimestamp(state.FinishedAt);
+            if (started) facts.push(fact(t('inspect_engine_started'), esc(started)));
+            if (finished) {
+                const previous = state.Running === true && started && Date.parse(state.FinishedAt) < Date.parse(state.StartedAt);
+                facts.push(fact(t(previous ? 'inspect_previous_run_finished' : 'inspect_engine_finished'), esc(finished)));
+            }
+
+            const health = state.Health && typeof state.Health === 'object' ? state.Health : null;
+            const healthStatus = String(health && health.Status || '').trim().toLowerCase();
+            const statusKey = healthStatus === 'healthy' || healthStatus === 'unhealthy' || healthStatus === 'starting'
+                ? 'svc_health_' + healthStatus : health ? 'status_unknown' : 'svc_health_none';
+            facts.push(fact(t('inspect_health_status'), esc(t(statusKey))));
+
+            const logs = health && Array.isArray(health.Log) ? health.Log : [];
+            let lastSuccess = null;
+            for (const entry of logs) {
+                if (entry && (entry.ExitCode === 0 || entry.ExitCode === '0')) lastSuccess = entry;
+            }
+            const successTime = lastSuccess && engineTimestamp(lastSuccess.End);
+            const successLabel = lastSuccess
+                ? successTime || t('inspect_health_success_time_missing')
+                : logs.length ? t('inspect_health_no_success') : t('inspect_health_no_results');
+            facts.push(fact(t('inspect_health_last_success'), esc(successLabel)));
+            return '<section class="dm-dsec dm-inspect-summary" data-inspect-summary aria-labelledby="' + uid + '-inspect-summary"><h3 id="' + uid + '-inspect-summary">' + esc(t('inspect_engine_summary')) + '</h3><dl class="dm-facts is-compact">' + facts.join('') + '</dl></section>';
+        }
+
         // "Running · up 6 days · healthy" / "Exited (137) · 3 minutes ago": the state in words with its age.
         function statusLine(c) {
             const status = model.statusOf(c), sub = statusSub(c);
@@ -565,7 +605,7 @@
             const inspect = detail.inspect;
             let body;
             if (inspect.status === 'error') body = '<p class="dm-error" role="alert">' + esc(t('inspect_failed')) + ' ' + esc(errorText(inspect.error)) + '</p>';
-            else if (inspect.status === 'ok') body = '<pre class="dm-log dm-code" tabindex="0" data-inspect aria-label="' + esc(t('tab_inspect')) + '">' + esc(JSON.stringify(inspect.data, null, 2)) + '</pre>';
+            else if (inspect.status === 'ok') body = inspectSummary(inspect.data) + '<pre class="dm-log dm-code" tabindex="0" data-inspect aria-label="' + esc(t('tab_inspect')) + '">' + esc(JSON.stringify(inspect.data, null, 2)) + '</pre>';
             else body = '<p class="dm-muted" role="status">' + esc(t('inspect_loading')) + '</p>';
             return '<div class="dm-panel-tools">' + copyButton('copy-inspect') + '</div>' + body;
         }

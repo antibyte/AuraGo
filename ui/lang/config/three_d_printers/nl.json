@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Printer niet bereikbaar. Controleer de voeding, het netwerk en het printeradres.",
+  "config.three_d_printers.probe_access": "Moonraker heeft de toegang geweigerd. Controleer de API-sleutel en de rechten.",
+  "config.three_d_printers.probe_response": "Controleer het protocol, het adres en de poort voor het opvragen van de printerstatus.",
   "config.three_d_printers.add_button": "Printer toevoegen",
   "config.three_d_printers.default_printer_label": "Standaardprinter",
   "config.three_d_printers.elegoo_enabled_label": "Elegoo Centauri Carbon inschakelen",

@@ -68,6 +68,23 @@ func TestDesktopIconsSupportClickAndDragMultiSelection(t *testing.T) {
 	}
 }
 
+func TestDesktopIconEnterUsesFocusedIcon(t *testing.T) {
+	t.Parallel()
+
+	bootstrap := rawDesktopAssetText(t, "js/desktop/core/sdk-events-bootstrap.js")
+	handler := jsFunctionBodyInWindowMenuTest(t, bootstrap, "function handleDesktopKeydown(event)")
+	for _, want := range []string{
+		"const focusedIcon = event.target instanceof Element ? event.target.closest('.vd-icon') : null;",
+		"const icon = focusedIcon || selectedDesktopIcon();",
+		"event.preventDefault();",
+		"selectDesktopIcon(focusedIcon);",
+	} {
+		if !strings.Contains(handler, want) {
+			t.Fatalf("desktop Enter handling does not bind activation to the focused icon: missing %q", want)
+		}
+	}
+}
+
 func TestDesktopIconGroupsMoveTogetherAndUseBatchContextActions(t *testing.T) {
 	t.Parallel()
 

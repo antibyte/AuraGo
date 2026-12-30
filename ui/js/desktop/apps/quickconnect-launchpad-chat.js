@@ -1604,14 +1604,17 @@
                     <select class="vd-launchpad-category"><option value="">${esc(t('desktop.launchpad_all_categories'))}</option></select>
                 </div>
                 <div class="vd-launchpad-grid"></div>
-                <div class="vd-launchpad-empty" hidden>
+                <div class="vd-launchpad-empty" role="status" aria-live="polite" hidden>
                     <div class="vd-launchpad-empty-icon">${iconMarkup('launchpad', 'A', 'vd-launchpad-empty-papirus-icon', 42)}</div>
-                    <div>${esc(t('desktop.launchpad_empty'))}</div>
+                    <div data-launchpad-empty-copy>${esc(t('desktop.launchpad_empty'))}</div>
+                    <button class="vd-button vd-launchpad-empty-reset" type="button" data-launchpad-reset hidden>${esc(t('desktop.launchpad_reset_filters'))}</button>
                 </div>
             </div>`;
 
         const grid = host.querySelector('.vd-launchpad-grid');
         const empty = host.querySelector('.vd-launchpad-empty');
+        const emptyCopy = host.querySelector('[data-launchpad-empty-copy]');
+        const resetFilters = host.querySelector('[data-launchpad-reset]');
         const searchInput = host.querySelector('.vd-launchpad-search');
         const categorySelect = host.querySelector('.vd-launchpad-category');
         const showLaunchpadContextMenu = (event, linkId) => {
@@ -1629,8 +1632,7 @@
 
         async function load() {
             try {
-                const url = selectedCategory ? '/api/desktop/integrations/launchpad/links?category=' + encodeURIComponent(selectedCategory) : '/api/desktop/integrations/launchpad/links';
-                links = await api(url);
+                links = await api('/api/desktop/integrations/launchpad/links');
                 categories = await api('/api/desktop/integrations/launchpad/categories');
                 updateCategorySelect();
                 render();
@@ -1638,18 +1640,28 @@
         }
 
         function updateCategorySelect() {
-            const val = categorySelect.value;
             categorySelect.innerHTML = '<option value="">' + esc(t('desktop.launchpad_all_categories')) + '</option>';
             categories.forEach(c => { categorySelect.innerHTML += '<option value="' + esc(c) + '">' + esc(c) + '</option>'; });
-            categorySelect.value = val;
+            categorySelect.value = selectedCategory;
+            selectedCategory = categorySelect.value;
         }
 
         function render() {
             let filtered = links;
+            if (selectedCategory) filtered = filtered.filter(l => l.category === selectedCategory);
             const q = searchQuery.toLowerCase().trim();
             if (q) filtered = filtered.filter(l => (l.title || '').toLowerCase().includes(q) || (l.description || '').toLowerCase().includes(q));
-            if (filtered.length === 0) { grid.innerHTML = ''; empty.hidden = false; return; }
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.hidden = true;
+                emptyCopy.textContent = t(links.length ? 'desktop.launchpad_no_results' : 'desktop.launchpad_empty');
+                resetFilters.hidden = links.length === 0;
+                empty.hidden = false;
+                return;
+            }
             empty.hidden = true;
+            grid.hidden = false;
+            resetFilters.hidden = true;
             grid.innerHTML = filtered.map(link => {
                 const iconSrc = link.icon_path && /^https?:\/\//i.test(link.icon_path) ? link.icon_path : (link.icon_path ? '/files/' + link.icon_path : '');
                 const icon = iconSrc ? '<img class="vd-launchpad-tile-icon" src="' + esc(iconSrc) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '';
@@ -1676,6 +1688,15 @@
                 btn.addEventListener('click', (e) => { e.stopPropagation(); deleteLink(btn.closest('.vd-launchpad-tile').dataset.id); });
             });
         }
+
+        resetFilters.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            selectedCategory = '';
+            categorySelect.value = '';
+            render();
+            searchInput.focus();
+        });
 
         function openTileLink(linkId) {
             const link = links.find(l => l.id === linkId);
@@ -1814,7 +1835,7 @@
         }
 
         searchInput.addEventListener('input', (e) => { searchQuery = e.target.value; render(); });
-        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; load(); });
+        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; render(); });
 
         registerWindowCleanup(id, () => {
             document.querySelectorAll('.vd-modal-backdrop').forEach(el => el.remove());
@@ -1918,6 +1939,22 @@
             const frame = makeSandboxedFrame(frameURL, app.id, '', id, 'vd-generated-frame vd-store-app-frame', appName(app), { allowSameOrigin: true, allowDownloads: true, allowStorageAccess: true, allowTopNavigationByUserActivation: true, allowPointerLock: true, allowFullscreen: true, allowGamepad: true });
             if (storeAppId === 'gods-eye-view') {
                 frame.setAttribute('allow', frame.getAttribute('allow') + '; microphone');
+            }
+            if (storeAppId === 'node-red') {
+                // Node-RED clips its fixed-width header inside the frame.
+                host.innerHTML = `<div class="vd-node-red">
+                    <div class="vd-node-red-viewport" tabindex="0" role="region" aria-label="${esc(appName(app))}"></div>
+                    <div class="vd-node-red-pan">
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_left'))}">←</button>
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_right'))}">→</button>
+                    </div>
+                </div>`;
+                const viewport = host.querySelector('.vd-node-red-viewport');
+                const [left, right] = host.querySelectorAll('.vd-node-red-pan button');
+                left.onclick = () => { viewport.scrollLeft = 0; };
+                right.onclick = () => { viewport.scrollLeft = viewport.scrollWidth; };
+                viewport.append(frame);
+                return;
             }
             host.replaceChildren(frame);
         } catch (err) {
@@ -2111,6 +2148,7 @@
         const sandboxFlags = ['allow-scripts', 'allow-forms', 'allow-modals'];
         if (options && options.allowSameOrigin) sandboxFlags.push('allow-same-origin');
         if (options && options.allowDownloads) sandboxFlags.push('allow-downloads');
+        if (options && options.allowPopups) sandboxFlags.push('allow-popups');
         if (options && options.allowStorageAccess) sandboxFlags.push('allow-storage-access-by-user-activation');
         if (options && options.allowTopNavigationByUserActivation) sandboxFlags.push('allow-top-navigation-by-user-activation');
         if (options && options.allowPointerLock) sandboxFlags.push('allow-pointer-lock');
@@ -2351,6 +2389,8 @@
     // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
     // It closes what a click on the desktop would close.
     function closeShellMenus() {
+        closeWidgetDrawer();
+        setCompactTaskbarOverflowOpen(false);
         closeContextMenu();
         closeWindowMenu();
         closeStartMenu();
@@ -2363,8 +2403,11 @@
 
     function shellMenuOpen() {
         const start = $('vd-start-menu');
+        const drawer = document.getElementById('vd-widget-drawer');
         return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
-            || (start && !start.hidden && start.dataset.motionState !== 'closing'));
+            || (start && !start.hidden && start.dataset.motionState !== 'closing')
+            || drawer?.classList.contains('open')
+            || document.getElementById('vd-taskbar-overflow')?.dataset.open === 'true');
     }
 
     let shellMenusReported = false;

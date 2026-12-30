@@ -21,9 +21,11 @@ async function loadTodos() {
     try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
-        allTodos = await response.json() || [];
+        const results = await response.json();
+        if (q !== document.getElementById('todos-search').value.trim() || status !== document.getElementById('todos-filter').value) return;
+        allTodos = results || [];
         renderTodos();
-        if (typeof updateTabCount === 'function') updateTabCount('todos', allTodos.length);
+        if (!q && !status && typeof updateTabCount === 'function') updateTabCount('todos', allTodos.length);
     } catch (error) {
         console.error('Failed to load todos:', error);
         showToast(t('common.error') + ': ' + error.message, 'error');
@@ -38,7 +40,7 @@ function renderTodos() {
     if (!allTodos.length) {
         list.innerHTML = '';
         list.classList.add('is-hidden');
-        empty.classList.remove('is-hidden');
+        showKnowledgeEmpty(empty);
         if (summary) {
             summary.innerHTML = '';
             summary.classList.add('is-hidden');
@@ -275,6 +277,7 @@ function renderTodoDraftItems() {
                 </div>
                 <input type="text"
                     id="todo-item-title-${index}"
+                    aria-label="${esc(t('knowledge.todos_title_label'))} ${index + 1}"
                     value="${esc(item.title || '')}"
                     maxlength="200"
                     placeholder="${esc(t('knowledge.todos_item_title_placeholder'))}"
@@ -282,6 +285,7 @@ function renderTodoDraftItems() {
                     onkeydown="handleTodoDraftTitleKeydown(event, ${index})">
                 <input type="text"
                     value="${esc(item.description || '')}"
+                    aria-label="${esc(t('knowledge.todos_desc_label'))} ${index + 1}"
                     maxlength="300"
                     placeholder="${esc(t('knowledge.todos_item_desc_placeholder'))}"
                     oninput="updateTodoDraftItem(${index}, 'description', this.value)">

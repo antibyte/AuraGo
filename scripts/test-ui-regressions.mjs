@@ -2156,7 +2156,8 @@ function testNetworkCamerasDesktopContracts() {
   assert.match(foundation, /'network-cameras': 'NetworkCamerasApp'/);
   assert.match(windowRuntime, /'network-cameras': \{ width: 1120, height: 720 \}/);
   assert.match(windowRuntime, /'network-cameras': \{ width: 680, height: 480 \}/);
-  assert.match(dashboard, /href="\/desktop\?app=network-cameras"/);
+  assert.match(dashboard, /go2rtc: '\/desktop\?app=network-cameras'/);
+  assert.match(dashboard, /if \(href\) return `<a class="int-badge [^"]+" href="\$\{href\}"/);
 
   const preferenceSource = sourceBetween(app, 'function savePreferences(state)', 'function createState');
   let cameraPreferences;
@@ -2730,6 +2731,7 @@ async function testManusCatalogFailuresStayIsolatedAndActionsRequireReadyStatus(
     }),
     t: key => key,
     manusConfig: () => ({}),
+    manusCatalogState: { lastProbeStatus: null },
     manusSetActionAvailability(value) { actionsEnabled = value; }
   };
   vm.createContext(statusContext);
@@ -3611,6 +3613,20 @@ async function testSQLConnectionsRequireExplicitTLSMode() {
     'SQLite keeps the server-side default for the hidden TLS field');
 }
 
+function containerTemplate(makeNode) {
+  return {
+    content: { firstElementChild: null },
+    set innerHTML(html) {
+      const card = makeNode('card');
+      card.cardHTML = String(html);
+      card.querySelector = selector => selector === '.ct-card-name'
+        ? { textContent: card.cardHTML.match(/class="ct-card-name"[^>]*>([^<]*)</)?.[1] } : null;
+      card.querySelectorAll = () => [];
+      this.content = { firstElementChild: card };
+    }
+  };
+}
+
 async function testContainersListFailureStateSurvivesFiltersUntilTheListLoads() {
   const source = read('ui/js/containers/main.js');
   const nodes = {};
@@ -3653,16 +3669,8 @@ async function testContainersListFailureStateSurvivesFiltersUntilTheListLoads() 
       getElementById: node,
       addEventListener(name, handler) { if (name === 'DOMContentLoaded') domReady = handler; },
       querySelectorAll() { return []; },
-      createElement() {
-        return {
-          content: { firstElementChild: null },
-          set innerHTML(html) {
-            const card = makeNode('card');
-            card.cardHTML = String(html);
-            this.content = { firstElementChild: card };
-          }
-        };
-      }
+      documentElement: { lang: 'de' },
+      createElement() { return containerTemplate(makeNode); }
     },
     window: { AuraSSE: { on(name, handler) { sseHandlers[name] = handler; } }, location: { protocol: 'http:', host: 'aurago.test' } },
     console: { error() {}, log() {} },
@@ -3875,16 +3883,8 @@ function containersPage(route) {
       getElementById: node,
       addEventListener(name, handler) { if (name === 'DOMContentLoaded') domReady = handler; },
       querySelectorAll() { return []; },
-      createElement() {
-        return {
-          content: { firstElementChild: null },
-          set innerHTML(html) {
-            const card = makeNode('card');
-            card.cardHTML = String(html);
-            this.content = { firstElementChild: card };
-          }
-        };
-      }
+      documentElement: { lang: 'de' },
+      createElement() { return containerTemplate(makeNode); }
     },
     window: {
       AuraSSE: { on(name, handler) { sse[name] = handler; } },
@@ -5110,12 +5110,16 @@ async function testInvasionNestFormSendsExportNestSecret() {
   const calls = [];
   const context = {
     document: { getElementById: id => elements.get(id) || null },
+    invasionUnavailable: '', invasionLoaded: new Set(['nests']),
     api: async (path, options) => { calls.push(JSON.parse(options.body)); return {}; },
     closeModal() {}, showToast() {}, loadNests: async () => {}, t: key => key
   };
   vm.createContext(context);
   vm.runInContext(`${saveSource}; globalThis.saveNestForTest = saveNest;`, context);
   elements.get('nest-export-secret').checked = true;
+  await context.saveNestForTest();
+  assert.equal(calls.length, 0, 'wait for both lists before writing');
+  context.invasionLoaded.add('eggs');
   await context.saveNestForTest();
   elements.get('nest-export-secret').checked = false;
   await context.saveNestForTest();

@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Startar den lokala Piper-containern. Den används bara när Piper är vald som leverantör ovan.",
   "config.tts.piper_voice_label": "Röst",
   "config.tts.piper_voice_help": "Piper-röstidentifierare (t.ex. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Aktivera Piper-containern för att bläddra bland tillgängliga röster.",
   "config.tts.piper_browse_voices": "Bläddra bland röster",
   "config.tts.piper_speaker_label": "Högtalar-ID",
   "config.tts.piper_speaker_help": "Talar-ID för modeller med flera röster (0 = standard).",

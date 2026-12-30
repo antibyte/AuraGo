@@ -14,8 +14,9 @@ import (
 )
 
 type TrashResolution struct {
-	Copy    bool   `json:"copy"`
-	Version string `json:"version"`
+	Copy        bool   `json:"copy"`
+	Version     string `json:"version"`
+	Destination string `json:"destination,omitempty"`
 }
 
 type TrashMove struct {
@@ -105,6 +106,9 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 			}
 			dest = "Desktop/" + path.Base(rel)
 			if strings.HasPrefix(lower, "trash/notes/") {
+				if strings.TrimSpace(resolutions[raw].Destination) != "" {
+					return nil, fmt.Errorf("notes trash entries must restore to their recorded location")
+				}
 				parts := strings.SplitN(rel, "/", 4)
 				if len(parts) != 4 {
 					return nil, fmt.Errorf("select a note or folder within its trash entry")
@@ -113,6 +117,27 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 					return nil, fmt.Errorf("invalid notes trash entry")
 				}
 				dest = NotesDirectory + "/" + parts[3]
+			} else if destination := strings.TrimSpace(resolutions[raw].Destination); destination != "" {
+				cleanDestination := cleanDesktopPathSlash(destination)
+				localDestination := filepath.FromSlash(cleanDestination)
+				if cleanDestination == "." || filepath.IsAbs(localDestination) || filepath.VolumeName(localDestination) != "" || strings.Contains(cleanDestination, ":") || desktopPathHasParentSegment(destination) {
+					return nil, fmt.Errorf("invalid restore destination")
+				}
+				if isDesktopTrashPath(cleanDestination) || NotesPath(cleanDestination, false) {
+					return nil, fmt.Errorf("restore destination is protected")
+				}
+				destinationPath, err := s.resolveWorkspacePathNoSymlinks(cleanDestination, false)
+				if err != nil {
+					return nil, err
+				}
+				destinationInfo, err := os.Lstat(destinationPath)
+				if err != nil {
+					return nil, err
+				}
+				if !destinationInfo.IsDir() || destinationInfo.Mode()&os.ModeSymlink != 0 {
+					return nil, fmt.Errorf("restore destination must be an existing directory")
+				}
+				dest = path.Join(cleanDestination, path.Base(rel))
 			}
 		} else {
 			if strings.HasPrefix(lower, "trash/") {
@@ -227,11 +252,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 			to := filepath.Join(root, filepath.FromSlash(move.Path))
 			observed, moveErr := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
 			if moveErr == nil {
-				if identities[index] != nil {
-					moveErr = moveDesktopPathRootNoReplace(ctx, root, from, to, identities[index])
-				} else {
-					moveErr = moveDesktopPathRoot(ctx, root, from, to)
-				}
+				moveErr = s.moveWorkspaceEntry(ctx, root, from, to, identities[index])
 				observed()
 			}
 			if moveErr != nil {
@@ -248,6 +269,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 				}
 				return completed, moveErr
 			}
+			s.discardTrashRedo(move.From, move.Path)
 			if identities[index] != nil {
 				now := time.Now()
 				s.fileUndoMu.Lock()
@@ -285,11 +307,12 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 		if err != nil {
 			return completed, err
 		}
-		err = moveDesktopPathRoot(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path)))
+		err = s.moveWorkspaceEntry(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path)), nil)
 		observed()
 		if err != nil {
 			return completed, err
 		}
+		s.discardTrashRedo(move.From, move.Path)
 		completed = append(completed, move)
 		s.invalidateBootstrapCacheForFileMutation(move.From, move.Path)
 		_ = s.Audit(ctx, "trash_move", move.From, map[string]interface{}{"new_path": move.Path, "restore": restore}, SourceUser)
@@ -357,7 +380,7 @@ func (s *Service) undoTrashReceiptLocked(ctx context.Context, token string, rece
 		return FileUndoMove{}, err
 	}
 	defer observed()
-	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
+	err = s.moveWorkspaceEntryLocked(ctx, root, current, target, receipt.identity)
 	if err != nil {
 		if desktopNoReplaceCollision(err) {
 			return FileUndoMove{}, &PathConflict{Path: receipt.from}

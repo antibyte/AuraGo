@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Startet den lokalen Piper-Container. Er wird nur genutzt, wenn oben Piper als Anbieter gewählt ist.",
   "config.tts.piper_voice_label": "Stimme",
   "config.tts.piper_voice_help": "Piper-Stimmenkennung (z.B. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Aktiviere den Piper-Container, um verfügbare Stimmen zu durchsuchen.",
   "config.tts.piper_browse_voices": "Stimmen durchsuchen",
   "config.tts.piper_speaker_label": "Sprecher-ID",
   "config.tts.piper_speaker_help": "Sprecher-ID für Multi-Voice-Modelle (0 = Standard).",
@@ -146,6 +147,6 @@
   "config.tts.supertonic_data_path_help": "Ordner für Modelle und Daten des Containers, relativ zum AuraGo-Verzeichnis (Standard data/supertonic).",
   "config.tts.supertonic_container_name_help": "Name des Docker-Containers. Ändern Sie ihn nur, wenn der Standardname bereits belegt ist.",
   "config.tts.piper_port_help": "Port, auf dem der Piper-Container intern lauscht (Standard 10200).",
-  "config.tts.piper_image_help": "Docker-Image, aus dem der Piper-Container gestartet wird. Nur ändern, wenn Sie ein eigenes Image verwenden.",
+  "config.tts.piper_image_help": "Docker-Image, aus dem der Piper-Container gestartet wird. Ändere es nur, wenn du ein eigenes Image verwendest.",
   "config.tts.piper_data_path_help": "Ordner für heruntergeladene Stimmen, relativ zum AuraGo-Verzeichnis (Standard data/piper)."
 }

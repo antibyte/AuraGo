@@ -88,6 +88,7 @@
             controllers: new Set(),
             objectURLs: new Map(),
             thumbnailTimer: null,
+            refreshSeconds: refreshInterval / 1000,
             statusTimer: null,
             stateRequest: null,
             intersection: null,
@@ -205,7 +206,7 @@
                 error + (canManage ? '<div class="nc-onboarding-actions"><button class="nc-primary" type="button" data-action="enable">' + ctx.esc(text(ctx, 'enable_action')) + '</button><a href="/config#go2rtc" target="_blank" rel="noopener">' + ctx.esc(text(ctx, 'open_settings')) + '</a></div>' : '') + '</div>';
         }
         if (runtime && !runtime.api_usable) {
-            return '<div class="nc-onboarding"><div class="nc-onboarding-icon is-warning">!</div><h2>' + ctx.esc(text(ctx, 'unavailable_title')) + '</h2><p>' + ctx.esc(runtime.last_error || text(ctx, 'unavailable_description')) + '</p><div class="nc-onboarding-actions"><button class="nc-primary" type="button" data-action="refresh">' + ctx.esc(text(ctx, 'retry')) + '</button>' + (canManage ? '<a href="/config#go2rtc" target="_blank" rel="noopener">' + ctx.esc(text(ctx, 'open_settings')) + '</a>' : '') + '</div></div>';
+            return '<div class="nc-onboarding"><div class="nc-onboarding-icon is-warning">!</div><h2>' + ctx.esc(text(ctx, 'unavailable_title')) + '</h2><p>' + ctx.esc(text(ctx, 'service_retry', { seconds: state.refreshSeconds })) + '</p><div class="nc-onboarding-actions"><button class="nc-primary" type="button" data-action="refresh">' + ctx.esc(text(ctx, 'retry')) + '</button>' + (canManage ? '<a href="/config#go2rtc" target="_blank" rel="noopener">' + ctx.esc(text(ctx, 'open_settings')) + '</a>' : '') + '</div></div>';
         }
         return '<div class="' + onboardingClass + '">' + illustration + '<h2>' + ctx.esc(text(ctx, 'empty_title')) + '</h2><p>' + ctx.esc(text(ctx, canManage ? 'empty_admin_description' : 'empty_viewer_description')) + '</p>' + error + (canManage ? '<button class="nc-primary" type="button" data-action="add">' + ctx.esc(text(ctx, 'setup_camera')) + '</button>' : '') + '</div>';
     }
@@ -228,15 +229,15 @@
         const selected = enabled && stream.id === state.selected;
         const live = enabled && liveIDs.has(stream.id);
         const deleting = state.deletingID === stream.id;
-        const codecs = Array.isArray(stream.codecs) && stream.codecs.length ? stream.codecs.join(' · ') : text(ctx, enabled ? 'waiting_codec' : 'disabled');
+        const codecs = enabled ? '' : text(ctx, 'disabled');
         const media = live
             ? '<iframe data-camera="' + ctx.esc(stream.id) + '" data-revision="' + Number(stream.revision || 0) + '" data-source-role="preview" title="' + ctx.esc(stream.name || stream.id) + '" src="' + window.NetworkCamerasMedia.viewerURL(state, stream, 'preview') + '" loading="lazy" allow="autoplay"></iframe>'
             : (enabled ? '<img data-thumbnail="' + ctx.esc(stream.id) + '" alt="' + ctx.esc(stream.name || stream.id) + '"><div class="nc-image-placeholder">' + appIcon(ctx, 'camera', 'C', 25) + '</div>' : '<div class="nc-disabled-placeholder">' + appIcon(ctx, 'camera', 'C', 25) + '<span>' + ctx.esc(text(ctx, 'disabled')) + '</span></div>');
         return '<article class="nc-card ' + (selected ? 'is-selected ' : '') + (!enabled ? 'is-disabled' : '') + '" data-stream-card="' + ctx.esc(stream.id) + '">' +
             '<button type="button" class="nc-card-select" data-select="' + ctx.esc(stream.id) + '" ' + (!enabled ? 'disabled' : '') + ' aria-label="' + ctx.esc(stream.name || stream.id) + '"></button>' +
-            '<div class="nc-card-media">' + media + '<span class="nc-live-badge">' + ctx.esc(live ? text(ctx, 'live') : '') + '</span></div>' +
-            '<div class="nc-card-copy"><div><strong>' + ctx.esc(stream.name || stream.id) + '</strong><small>' + ctx.esc(codecs) + (stream.source_type ? '<span class="go2rtc-source-badge">' + ctx.esc(window.AuraGoSourceForm.label(state.sourceTypes, stream.source_type)) + '</span>' : '') + '</small></div>' +
-                '<div class="nc-card-state ' + (stream.reachable ? 'is-online' : '') + '"><span></span>' + ctx.esc(enabled ? (stream.reachable ? text(ctx, 'online') : text(ctx, stream.state === 'connecting' ? 'connecting' : 'idle')) : text(ctx, 'disabled')) + '</div></div>' +
+            '<div class="nc-card-media">' + media + '<span class="nc-live-badge"></span><span class="nc-offline-hint"></span></div>' +
+            '<div class="nc-card-copy"><div><strong>' + ctx.esc(stream.name || stream.id) + '</strong><small><span data-role="codecs">' + ctx.esc(codecs) + '</span>' + (stream.source_type ? '<span class="go2rtc-source-badge">' + ctx.esc(window.AuraGoSourceForm.label(state.sourceTypes, stream.source_type)) + '</span>' : '') + '</small></div>' +
+            '<div class="nc-card-state"><span></span>' + ctx.esc(enabled ? '' : text(ctx, 'disabled')) + '</div></div>' +
             '<div class="nc-card-meta"><span>' + ctx.esc(text(ctx, 'viewers', { count: Number(stream.consumers || 0) })) + '</span>' + (state.data.can_manage ? '<span class="nc-card-admin-actions"><button type="button" data-edit="' + ctx.esc(stream.id) + '" title="' + ctx.esc(text(ctx, 'manage')) + '" ' + (deleting ? 'disabled' : '') + '>' + appIcon(ctx, 'settings', 'M', 15) + '</button><button class="is-danger" type="button" data-delete="' + ctx.esc(stream.id) + '" title="' + ctx.esc(text(ctx, 'delete')) + '" ' + (deleting ? 'disabled' : '') + '>' + (deleting ? '<span class="nc-spinner is-small"></span>' : appIcon(ctx, 'trash', 'X', 15)) + '</button></span>' : '') + '</div>' +
             '</article>';
     }
@@ -381,7 +382,10 @@
     function reconnectViewer(state) {
         const frame = state.host.querySelector('.nc-detail-video iframe');
         const stream = selectedStream(state);
-        if (frame && stream) frame.src = window.NetworkCamerasMedia.viewerURL(state, stream) + '&retry=' + Date.now();
+        if (!frame || !stream) return;
+        const url = window.NetworkCamerasMedia.viewerURL(state, stream);
+        if (url === 'about:blank') return loadState(state, false);
+        frame.src = url + '&retry=' + Date.now();
     }
 
     async function takeSnapshot(state) {
@@ -480,7 +484,7 @@
     }
 
     async function refreshThumbnails(state) {
-        if (state.disposed || !state.visible) return;
+        if (state.disposed || !state.visible || state.data?.integration?.api_usable === false) return;
         const nodes = visibleThumbnailNodes(state);
         let index = 0;
         const worker = async () => {
@@ -498,6 +502,7 @@
     }
 
     async function loadThumbnail(state, node) {
+        if (state.data?.integration?.api_usable === false) return;
         const id = node.dataset.thumbnail;
         const revision = (activeStreams(state).find(stream => stream.id === id) || {}).revision;
         const controller = new AbortController();
@@ -506,7 +511,7 @@
             const response = await fetch('/api/desktop/integrations/go2rtc/thumbnail/' + encodeURIComponent(id) + '.jpg?width=640&height=360&cache=5', { credentials: 'same-origin', signal: controller.signal });
             if (!response.ok) throw new Error('thumbnail');
             const blob = await response.blob();
-            if (state.disposed || !node.isConnected || revision !== (activeStreams(state).find(stream => stream.id === id) || {}).revision) return;
+            if (state.disposed || !node.isConnected || state.data?.integration?.api_usable === false || revision !== (activeStreams(state).find(stream => stream.id === id) || {}).revision) return;
             const previous = state.objectURLs.get(id);
             const objectURL = URL.createObjectURL(blob);
             state.objectURLs.set(id, objectURL);

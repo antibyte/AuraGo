@@ -65,6 +65,78 @@ func fakeGitHubReposJSON() string {
 	]}`
 }
 
+func TestGitHubDraftUsesEffectiveBaseURL(t *testing.T) {
+	const public = "https://api.github.com"
+	const enterprise = "https://github.example.invalid/api/v3"
+	for _, tc := range []struct {
+		name, saved, form string
+		allowed           bool
+	}{
+		{"empty public field", public, "", true},
+		{"explicit default", public, public, true},
+		{"same enterprise", enterprise, enterprise, true},
+		{"cleared enterprise", enterprise, "", false},
+		{"changed enterprise", enterprise, public, false},
+		{"different target", public, enterprise, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _ := newGitHubHandlerTestServer(t)
+			s.Cfg.GitHub.BaseURL = tc.saved
+			s.Cfg.GitHub.Token = "token" // Config snapshot after vault resolution.
+			old := githubListReposForServer
+			defer func() { githubListReposForServer = old }()
+			called := false
+			githubListReposForServer = func(_ context.Context, cfg tools.GitHubConfig, _ string) string {
+				called = true
+				if !tc.allowed || cfg.Token != "token" || cfg.BaseURL != tc.saved {
+					t.Fatal("stored credentials reached an unexpected target")
+				}
+				return `{"status":"error","github_status":401,"message":"rejected"}`
+			}
+			rec := postDraft(handleGitHubReposForUI(s), "/api/github/repos", `{"draft":{"github":{"owner":"owner","base_url":"`+tc.form+`"}}}`)
+			if called != tc.allowed || s.Cfg.GitHub.BaseURL != tc.saved {
+				t.Fatalf("called=%v, allowed=%v, response code %d", called, tc.allowed, rec.Code)
+			}
+			var result map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || result["status"] != "error" {
+				t.Fatal("expected a structured refusal")
+			}
+			if !tc.allowed {
+				if rec.Code != http.StatusBadRequest {
+					t.Fatalf("changed target returned %d", rec.Code)
+				}
+				return
+			}
+			if result["github_status"] != float64(401) {
+				t.Fatal("lost authentication status on unchanged target")
+			}
+		})
+	}
+}
+
+func TestGitHubRepoAccessFailureIsNotAnEmptyInventory(t *testing.T) {
+	s, _ := newGitHubHandlerTestServer(t)
+	old := githubListReposForServer
+	defer func() { githubListReposForServer = old }()
+	githubListReposForServer = func(context.Context, tools.GitHubConfig, string) string {
+		return `{"status":"error","github_status":401,"message":"GitHub repository access rejected (HTTP 401)"}`
+	}
+	for route, handle := range map[string]http.HandlerFunc{
+		"/api/dashboard/github-repos": handleDashboardGitHubRepos(s),
+		"/api/github/repos":           handleGitHubReposForUI(s),
+	} {
+		rec := httptest.NewRecorder()
+		handle.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, route, nil))
+		var result map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || result["github_status"] != float64(401) {
+			t.Fatalf("%s lost the upstream status", route)
+		}
+		if result["status"] != "error" && (result["error"] == nil || result["observed_at"] == nil) {
+			t.Fatalf("%s presented rejected access as an empty list", route)
+		}
+	}
+}
+
 func TestHandleDashboardGitHubReposFiltersAllowedAndTrustedOnly(t *testing.T) {
 	s, workspaceDir := newGitHubHandlerTestServer(t)
 	writeGitHubHandlerTrackedProjects(t, workspaceDir)

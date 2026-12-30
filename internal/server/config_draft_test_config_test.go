@@ -618,6 +618,9 @@ func TestDraftTargetChangeClearsVaultOnlySecretsAndKeepsOtherSections(t *testing
 	if err == nil || draftTestConfigStatus(err) != http.StatusBadRequest {
 		t.Fatalf("fritzbox host change without password: %v", err)
 	}
+	if !strings.Contains(err.Error(), "fritzbox.host") || strings.Contains(err.Error(), "other.fritz.box") || strings.Contains(err.Error(), "saved-") {
+		t.Fatalf("target error must name only the changed field: %v", err)
+	}
 	cfg, err := s.draftTestConfig(draftRequest(`{"draft":{"fritzbox":{"host":"other.fritz.box","password":"typed"}}}`))
 	if err != nil || cfg.FritzBox.Password != "typed" {
 		t.Fatalf("typed password: %v %q", err, cfg.FritzBox.Password)

@@ -3,6 +3,7 @@
 let galleryImages = [];
 let galleryOffset = 0;
 let galleryTotal = 0;
+let pendingGallery = null;
 const GALLERY_LIMIT = 30;
 let currentLightboxId = null;
 let currentLightboxSource = '';
@@ -70,29 +71,35 @@ function galleryEmptyState() {
     return makeStatusNode('image', t('gallery.empty'), (t('media.empty_images_title') !== 'media.empty_images_title' ? t('media.empty_images_title') : ''));
 }
 
-async function loadGallery() {
+async function loadGallery(offset = galleryOffset) {
+    pendingGallery?.abort();
+    const request = pendingGallery = new AbortController();
     const grid = document.getElementById('gallery-grid');
-    grid.replaceChildren(gallerySkeletonGrid(8));
+    const placeholder = gallerySkeletonGrid(8);
+    grid.replaceChildren(placeholder);
 
     const q = (document.getElementById('gallery-search') || document.getElementById('media-search') || {value: ''}).value;
     const provider = document.getElementById('gallery-provider-filter').value;
 
     const params = new URLSearchParams({
         limit: GALLERY_LIMIT,
-        offset: galleryOffset
+        offset
     });
     if (q) params.set('q', q);
     if (provider) params.set('provider', provider);
 
     try {
-        const resp = await fetch('/api/image-gallery?' + params.toString());
+        const resp = await fetch('/api/image-gallery?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
-        if (data.status !== 'ok') {
+        if (!resp.ok || data.status !== 'ok') {
             grid.replaceChildren(makeStatusNode('alert', data.message || t('common.error')));
             return;
         }
 
+        if (offset !== galleryOffset && typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false, 'images');
+        galleryOffset = offset;
         galleryImages = data.images || [];
         galleryTotal = data.total || 0;
 
@@ -102,13 +109,18 @@ async function loadGallery() {
         if (galleryImages.length === 0) {
             grid.replaceChildren(galleryEmptyState());
             document.getElementById('gallery-pagination').classList.add('is-hidden');
-            return;
+            return true;
         }
 
         renderGrid(galleryImages);
         updatePagination();
+        return true;
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(makeStatusNode('alert', e.message || t('common.error')));
+    } finally {
+        placeholder.remove();
+        if (pendingGallery === request) pendingGallery = null;
     }
 }
 
@@ -217,29 +229,10 @@ function galleryLastOffset() {
     return Math.max(0, (Math.ceil(galleryTotal / GALLERY_LIMIT) - 1) * GALLERY_LIMIT);
 }
 
-function galleryFirst() {
-    if (typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false);
-    galleryOffset = 0;
-    loadGallery();
-}
-
-function galleryPrev() {
-    if (typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false);
-    galleryOffset = Math.max(0, galleryOffset - GALLERY_LIMIT);
-    loadGallery();
-}
-
-function galleryNext() {
-    if (typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false);
-    galleryOffset += GALLERY_LIMIT;
-    loadGallery();
-}
-
-function galleryLast() {
-    if (typeof clearCurrentMediaSelection === 'function') clearCurrentMediaSelection(false);
-    galleryOffset = galleryLastOffset();
-    loadGallery();
-}
+function galleryFirst() { return loadGallery(0); }
+function galleryPrev() { return loadGallery(Math.max(0, galleryOffset - GALLERY_LIMIT)); }
+function galleryNext() { return loadGallery(galleryOffset + GALLERY_LIMIT); }
+function galleryLast() { return loadGallery(galleryLastOffset()); }
 
 function populateProviderFilter(images) {
     const sel = document.getElementById('gallery-provider-filter');

@@ -138,7 +138,7 @@
                 container.innerHTML = `<div class="empty-state">${t(emptyKey)}</div>`;
                 return;
             }
-            let html = '<div class="kg-table-wrap"><table class="kg-table kg-table-compact"><thead><tr>' +
+            let html = '<div class="kg-table-wrap"><table class="kg-table kg-duplicates"><thead><tr>' +
                 `<th>${t('dashboard.kg_col_label')}</th>` +
                 `<th>${t('dashboard.kg_col_count')}</th>` +
                 `<th>${t('dashboard.kg_col_id')}</th>` +
@@ -150,9 +150,13 @@
                 if (recommendedTargetID && rawIDs.includes(recommendedTargetID)) {
                     rawIDs.sort((left, right) => Number(right === recommendedTargetID) - Number(left === recommendedTargetID));
                 }
+                const conflicts = Number(candidate.conflicting_properties) || 0;
+                const warning = conflicts > 0
+                    ? `<strong class="kg-property-warning">${esc(t('dashboard.knowledge_quality_conflicting_properties', { count: conflicts }))}</strong>`
+                    : '';
                 const idLinks = rawIDs.map(id =>
-                    `<span class="kg-cell-link" data-kg-open-node="${escAttr(id)}">${esc(id)}</span>`
-                ).join(', ');
+                    `<button type="button" class="btn btn-secondary btn-sm kg-cell-link" data-kg-open-node="${escAttr(id)}">${esc(id)}</button>`
+                ).join(' ');
                 const mergeButtons = allowMerge ? rawIDs.flatMap(targetID =>
                     rawIDs.filter(sourceID => sourceID !== targetID).map(sourceID => {
                         const direction = `${sourceID} → ${targetID}`;
@@ -160,6 +164,7 @@
                             <button type="button" class="btn btn-secondary btn-sm"
                                 data-kg-merge-source="${escAttr(sourceID)}"
                                 data-kg-merge-target="${escAttr(targetID)}"
+                                data-kg-merge-conflicts="${conflicts}"
                                 data-kg-merge-label="${escAttr(candidate.label || candidate.normalized_label || 'Node')}"
                                 title="${escAttr(t('dashboard.knowledge_quality_merge_btn'))}: ${escAttr(direction)}">
                                 ${esc(direction)}
@@ -167,7 +172,7 @@
                     })
                 ).join(' ') : '';
                 html += `<tr>
-                    <td>${esc(candidate.label || candidate.normalized_label || 'Node')}</td>
+                    <td>${esc(candidate.label || candidate.normalized_label || 'Node')}${warning}</td>
                     <td class="text-secondary">${Number(candidate.count || 0)}</td>
                     <td class="text-secondary">${idLinks || '—'}</td>
                     ${allowMerge ? `<td class="kg-merge-actions">${mergeButtons || '—'}</td>` : ''}
@@ -177,7 +182,10 @@
             container.innerHTML = html;
         }
 
-        function renderKnowledgeGraphQuality(report) {
+        const KG_QUALITY_PAGE_SIZE = 6;
+        const KG_QUALITY_URL = '/api/knowledge-graph/quality?limit=' + KG_QUALITY_PAGE_SIZE;
+
+        function renderKnowledgeGraphQuality(initial) {
             const metrics = document.getElementById('knowledge-quality-metrics');
             const isolated = document.getElementById('knowledge-quality-isolated');
             const untyped = document.getElementById('knowledge-quality-untyped');
@@ -185,8 +193,107 @@
             const duplicates = document.getElementById('knowledge-quality-duplicates');
             const idDuplicates = document.getElementById('knowledge-quality-id-duplicates');
             if (!metrics || !isolated || !untyped || !generic || !duplicates || !idDuplicates) return;
+            const totals = { ...initial };
+            renderKnowledgeQualityTotals(metrics, totals);
 
-            // Headline KPIs (P5), and the totals behind the five lists (each list shows a sample) as summary counts.
+            function list(container, rowsKey, totalKey, renderRows) {
+                function render(data, offset) {
+                    renderRows(data);
+                    const total = Number(totals[totalKey]) || 0;
+                    const table = container.querySelector('table');
+                    const shown = table?.tBodies[0]?.rows.length;
+                    if (!shown || shown >= total) return;
+                    table.createCaption().textContent = offset
+                        ? t('dashboard.audit_page_meta', { start: offset + 1, end: offset + shown, total })
+                        : t('dashboard.knowledge_quality_sample', { shown, total });
+                    if (total <= KG_QUALITY_PAGE_SIZE) return;
+                    addKnowledgeQualityPager(container, offset, total, totalKey, rowsKey, (next, start) => {
+                        totals[totalKey] = next[totalKey];
+                        renderKnowledgeQualityTotals(metrics, totals);
+                        render(next, start);
+                    });
+                }
+                render(initial, 0);
+            }
+            list(isolated, 'isolated_sample', 'isolated_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(isolated, report?.isolated_sample, 'dashboard.knowledge_quality_empty_isolated');
+            });
+            list(untyped, 'untyped_sample', 'untyped_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(untyped, report?.untyped_sample, 'dashboard.knowledge_quality_empty_untyped');
+            });
+            list(generic, 'generic_sample', 'generic_nodes', report => {
+                renderKnowledgeGraphQualityNodeList(generic, report?.generic_sample, 'dashboard.knowledge_quality_empty_generic');
+            });
+            list(duplicates, 'duplicate_candidates', 'duplicate_groups', report => {
+                renderKnowledgeGraphDuplicateCandidates(duplicates, report?.duplicate_candidates, 'dashboard.knowledge_quality_empty_duplicates', false);
+            });
+            list(idDuplicates, 'id_duplicate_candidates', 'id_duplicate_groups', report => {
+                renderKnowledgeGraphDuplicateCandidates(idDuplicates, report?.id_duplicate_candidates, 'dashboard.knowledge_quality_empty_id_duplicates', true);
+            });
+        }
+
+        function addKnowledgeQualityPager(container, offset, total, totalKey, rowsKey, render) {
+            const size = KG_QUALITY_PAGE_SIZE;
+            const page = 1 + offset / size;
+            const pages = Math.ceil(total / size);
+            const pager = document.createElement('form');
+            pager.className = 'kg-quality-pager';
+            const title = container.closest('details')?.querySelector('summary [data-i18n]')?.textContent;
+            if (title) pager.setAttribute('aria-label', title);
+            pager.innerHTML = `
+                <label>${esc(t('dashboard.knowledge_quality_page'))} <input type="number" inputmode="numeric" min="1" max="${pages}" value="${page}" required> / ${pages}</label>
+                <button class="btn btn-secondary btn-sm" type="submit">${esc(t('dashboard.knowledge_quality_show_page'))}</button>
+                <button class="btn btn-secondary btn-sm" type="submit" data-page-prev formnovalidate ${page === 1 ? 'disabled' : ''}>${esc(t('dashboard.audit_prev'))}</button>
+                <button class="btn btn-secondary btn-sm" type="submit" data-page-next formnovalidate ${page === pages ? 'disabled' : ''}>${esc(t('dashboard.audit_next'))}</button>
+                <span role="alert"></span>`;
+            container.prepend(pager);
+            const field = pager.querySelector('input');
+            const error = pager.querySelector('[role=alert]');
+            const gate = createLatestRequestGate();
+            pager.addEventListener('submit', async event => {
+                event.preventDefault();
+                const prev = event.submitter?.hasAttribute('data-page-prev');
+                const next = event.submitter?.hasAttribute('data-page-next');
+                let start = prev ? offset - size : next ? offset + size : (field.valueAsNumber - 1) * size;
+                if (!Number.isSafeInteger(start) || start < 0 || start >= total) return;
+                const request = gate.begin();
+                error.textContent = '';
+                pager.setAttribute('aria-busy', 'true');
+                try {
+                    const load = async () => {
+                        const response = await fetch(KG_QUALITY_URL + '&offset=' + start, { credentials: 'same-origin', signal: request.signal });
+                        if (!response.ok) throw new Error('Quality page unavailable');
+                        return response.json();
+                    };
+                    let data = await load();
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    if (start && Number.isSafeInteger(data[totalKey]) && start >= data[totalKey]) {
+                        start = Math.max(0, Math.ceil(data[totalKey] / size) - 1) * size;
+                        data = await load();
+                    }
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    if (!Number.isSafeInteger(data[totalKey]) || data[totalKey] < 0 ||
+                        (data[totalKey] > 0 && (!Array.isArray(data[rowsKey]) || !data[rowsKey].length))) {
+                        throw new Error('Invalid quality page');
+                    }
+                    const focus = container.contains(document.activeElement);
+                    render(data, start);
+                    if (focus) {
+                        const target = container.querySelector(prev ? '[data-page-prev]:enabled' : next ? '[data-page-next]:enabled' : 'input');
+                        (target || container.querySelector('input, button[data-kg-open-node]') || container.closest('details')?.querySelector('summary'))?.focus();
+                    }
+                } catch {
+                    if (!request.isCurrent() || !pager.isConnected) return;
+                    field.value = page;
+                    error.textContent = t('dashboard.api_error');
+                } finally {
+                    if (request.isCurrent()) pager.removeAttribute('aria-busy');
+                    request.finish();
+                }
+            });
+        }
+
+        function renderKnowledgeQualityTotals(metrics, report) {
             renderDashKpiRow(document.getElementById('knowledge-quality-kpis'), [
                 { label: t('dashboard.knowledge_quality_protected'), value: Number(report?.protected_nodes || 0) },
                 { label: t('dashboard.knowledge_quality_isolated'), value: Number(report?.isolated_nodes || 0) },
@@ -220,12 +327,6 @@
                     <div class="mem-stat-lbl">${esc(stat.lbl)}</div>
                 </div>
             `).join('');
-
-            renderKnowledgeGraphQualityNodeList(isolated, report?.isolated_sample, 'dashboard.knowledge_quality_empty_isolated');
-            renderKnowledgeGraphQualityNodeList(untyped, report?.untyped_sample, 'dashboard.knowledge_quality_empty_untyped');
-            renderKnowledgeGraphQualityNodeList(generic, report?.generic_sample, 'dashboard.knowledge_quality_empty_generic');
-            renderKnowledgeGraphDuplicateCandidates(duplicates, report?.duplicate_candidates, 'dashboard.knowledge_quality_empty_duplicates', false);
-            renderKnowledgeGraphDuplicateCandidates(idDuplicates, report?.id_duplicate_candidates, 'dashboard.knowledge_quality_empty_id_duplicates', true);
         }
 
         function renderKnowledgeGraphQualityNodeList(container, nodes, emptyKey) {
@@ -241,7 +342,7 @@
                 '</tr></thead><tbody>';
             nodes.forEach(node => {
                 html += `<tr>
-                    <td class="kg-cell-link" data-kg-open-node="${escAttr(node.id || '')}">${esc(node.label || node.id || 'Node')}</td>
+                    <td><button type="button" class="btn btn-secondary btn-sm kg-cell-link" data-kg-open-node="${escAttr(node.id || '')}">${esc(node.label || node.id || 'Node')}</button></td>
                     <td class="text-secondary">${esc(node?.properties?.type || '—')}</td>
                     <td class="text-secondary kg-cell-id">${esc(node.id || '')}</td>
                 </tr>`;
@@ -753,15 +854,20 @@
             await loadTabKnowledge();
         }
 
-        async function mergeKnowledgeGraphNodes(targetID, sourceID, label) {
+        async function mergeKnowledgeGraphNodes(targetID, sourceID, label, conflicts = 0) {
             targetID = String(targetID || '').trim();
             sourceID = String(sourceID || '').trim();
             if (!targetID || !sourceID || targetID === sourceID) return;
 
+            const message = [t('dashboard.knowledge_quality_merge_confirm', { source: sourceID, target: targetID, label: label || sourceID })];
+            if (conflicts > 0) {
+                message.push(t('dashboard.knowledge_quality_conflicting_properties', { count: conflicts }));
+            }
+            message.push(t('dashboard.knowledge_quality_merge_keep_target'));
             const confirmed = await showConfirm(
-                    t('dashboard.knowledge_quality_merge_confirm_title'),
-                    t('dashboard.knowledge_quality_merge_confirm', { source: sourceID, target: targetID, label: label || sourceID })
-                );
+                t('dashboard.knowledge_quality_merge_confirm_title'), message.join('\n\n'),
+                { danger: true, confirmText: t('dashboard.knowledge_quality_merge_btn') }
+            );
             if (!confirmed) return;
 
             const response = await fetch('/api/knowledge-graph/merge', {

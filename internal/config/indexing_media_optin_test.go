@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -52,6 +53,44 @@ func TestIndexingDirectoryMediaOptInSerialization(t *testing.T) {
 	jsonOff, _ := json.Marshal(IndexingDirectory{Path: "./docs"})
 	if !strings.Contains(string(jsonOff), `"allow_media_analysis":false`) {
 		t.Fatalf("disabled flag must still be reported in JSON: %s", jsonOff)
+	}
+}
+
+func TestLoadKeepsIndexingDirectoryShorthandLocal(t *testing.T) {
+	const input = `indexing:
+  directories:
+    - ./local docs
+    - ../shared
+    - ab/archive
+    - path: ./pictures
+      collection: photos
+      allow_media_analysis: true
+remote_control:
+  allowed_paths:
+    - /srv/docs
+    - ./local docs
+    - ../shared
+    - C:/work
+`
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte(input), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []IndexingDirectory{
+		{Path: filepath.Join(filepath.Dir(path), "local docs")},
+		{Path: filepath.Join(filepath.Dir(path), "..", "shared")},
+		{Path: filepath.Join(filepath.Dir(path), "ab", "archive")},
+		{Path: filepath.Join(filepath.Dir(path), "pictures"), Collection: "photos", AllowMediaAnalysis: true},
+	}
+	if !slices.Equal(cfg.Indexing.Directories, want) {
+		t.Errorf("indexing directories = %+v, want %+v", cfg.Indexing.Directories, want)
+	}
+	if got := cfg.RemoteControl.AllowedPaths; !slices.Equal(got, []string{"/srv/docs", "./local docs", "../shared", "C:/work"}) {
+		t.Errorf("non-indexing paths changed: %q", got)
 	}
 }
 

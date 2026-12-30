@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "आउटपुट प्रारूप",
+  "config.media_conversion.unknown_formats": "प्रारूपों का पता नहीं चल सका",
+  "config.media_conversion.no_formats": "कोई समर्थित आउटपुट प्रारूप नहीं है",
+  "config.media_conversion.missing_av": "उपलब्ध नहीं है। ऑडियो और वीडियो का रूपांतरण नहीं हो सकता।",
+  "config.media_conversion.missing_image": "उपलब्ध नहीं है। छवियों का रूपांतरण नहीं हो सकता।",
   "config.media_conversion.note": "FFmpeg ऑडियो और वीडियो रूपांतरण संभालता है। ImageMagick छवि प्रारूप बदलता है।",
   "config.media_conversion.enabled_label": "सक्षम",
   "config.media_conversion.disabled_notice": "मीडिया रूपांतरण अक्षम है",

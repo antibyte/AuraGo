@@ -32,7 +32,7 @@ window.WebSocket=class extends EventTarget { close(){} };
 		t.Fatal("desktop startup seam missing")
 	}
 	// Keep the real startup sequence, including restoration and URL app routing.
-	shell = shell[:cut] + `window.sessionTest={state,openApp,closeWindow,focusWindow,minimizeWindow,toggleMaximizeWindow,assignWindowSpace,switchSpace,captureSessionSnapshot,setDockPins,setDefaultAppForExtension};` + shell[cut:]
+	shell = shell[:cut] + `window.sessionTest={state,openApp,closeWindow,focusWindow,minimizeWindow,toggleMaximizeWindow,assignWindowSpace,switchSpace,captureSessionSnapshot,persistSessionSnapshot,setDockPins,setDefaultAppForExtension};` + shell[cut:]
 	settings := desktop.DesktopSettingDefaults()
 	layout := desktop.DefaultWorkspaceLayout()
 	storeLayout := func() {
@@ -141,6 +141,9 @@ window.WebSocket=class extends EventTarget { close(){} };
 	toggleRestore()
 	page.MustWait(`()=>!!sessionTest.state.bootstrap.settings['session.windows']`)
 	expected := snapshot()
+	if strings.Contains(expected, `"viewportRestoreSize"`) {
+		t.Fatalf("resizable app session unexpectedly contains a viewport restore target: %s", expected)
+	}
 	mu.Lock()
 	persisted := settings["session.windows"]
 	mu.Unlock()
@@ -209,4 +212,42 @@ window.WebSocket=class extends EventTarget { close(){} };
 	if got := page.MustEval(`()=>JSON.stringify([...document.querySelectorAll('.vd-dock-button[data-app-id]')].slice(0,2).map(button=>button.dataset.appId))`).Str(); got != `["calculator","settings"]` {
 		t.Fatalf("reload changed the ordered dock pins: %s", got)
 	}
+	// Restore the calculator's registered desktop size after a session is saved
+	// while the viewport is short. Keep this probe isolated from the user-sized
+	// windows above so the generic window restore contract is checked separately.
+	page.MustEval(`async()=>{
+        await AuraDesktopModules.loadAppAssets('settings');
+        sessionTest.openApp('settings',{category:'windows'});
+    }`)
+	toggleRestore()
+	page.MustWait(`()=>sessionTest.state.bootstrap.settings['windows.restore_session']==='true'`)
+	page.MustEval(`async()=>{
+        const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='settings');
+        if(w) await sessionTest.closeWindow(w.id);
+        await sessionTest.persistSessionSnapshot();
+    }`)
+	page.MustWait(`()=>sessionTest.state.windows.size===0`)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`async()=>{
+        await AuraDesktopModules.loadAppAssets('calculator');
+        sessionTest.openApp('calculator');
+    }`)
+	page.MustWait(`()=>[...sessionTest.state.windows.values()].some(w=>w.appId==='calculator')`)
+	if got := page.MustEval(`()=>JSON.stringify([...sessionTest.state.windows.values()].find(w=>w.appId==='calculator')?.viewportRestoreSize||null)`).Str(); got != `{"width":380,"height":640}` {
+		t.Fatalf("calculator did not retain its registered desktop size: %s", got)
+	}
+	page.MustSetViewport(844, 390, 1, false)
+	page.MustWait(`()=>{const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='calculator');return !!w&&parseInt(w.element.style.height,10)<w.viewportRestoreSize.height}`)
+	page.MustEval(`async()=>{await sessionTest.persistSessionSnapshot();}`)
+	if got := page.MustEval(`()=>JSON.stringify(sessionTest.captureSessionSnapshot().windows)`).Str(); !strings.Contains(got, `"viewportRestoreSize":{"width":380,"height":640}`) || strings.Count(got, `"appId":"`) != 1 {
+		t.Fatalf("landscape snapshot lost the isolated calculator restore target: %s", got)
+	}
+	page.MustReload()
+	waitBoot()
+	got := page.MustEval(`()=>{const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='calculator');return JSON.stringify({target:w?.viewportRestoreSize,height:parseInt(w?.element.style.height,10)})}`).Str()
+	if !strings.Contains(got, `"target":{"width":380,"height":640}`) || !page.MustEval(`()=>{const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='calculator');return !!w&&parseInt(w.element.style.height,10)<w.viewportRestoreSize.height}`).Bool() {
+		t.Fatalf("landscape reload lost the calculator restore target: %s", got)
+	}
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustWait(`()=>{const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='calculator');return !!w&&parseInt(w.element.style.width,10)===380&&parseInt(w.element.style.height,10)===640}`)
 }

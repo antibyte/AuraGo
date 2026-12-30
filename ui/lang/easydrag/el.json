@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "Εξαγωγή",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Απόθεμα κάτω από το όριο",
-  "easydrag.template.infra_alert.text_1": "Συσκευή εκτός σύνδεσης"
+  "easydrag.template.infra_alert.text_1": "Συσκευή εκτός σύνδεσης",
+  "easydrag.search_alias.virtual_computers": "Εικονικοί υπολογιστές|Εικονικές μηχανές",
+  "easydrag.search_alias.package_manager": "Διαχειριστής πακέτων|Διαχείριση πακέτων",
+  "easydrag.search_alias.three_d_printer": "3D εκτυπωτής|Εκτυπωτές",
+  "easydrag.search_alias.virtual_desktop": "Εικονική επιφάνεια εργασίας|Εικονικό περιβάλλον εργασίας",
+  "easydrag.search_alias.virtual_desktop_app_install": "Εγκατάσταση εφαρμογών εικονικής επιφάνειας εργασίας|Εγκατάσταση εφαρμογής στην εικονική επιφάνεια εργασίας",
+  "easydrag.search_alias.virtual_desktop_apps": "Εφαρμογές εικονικής επιφάνειας εργασίας|Εφαρμογές στην εικονική επιφάνεια εργασίας",
+  "easydrag.search_alias.virtual_desktop_files": "Αρχεία εικονικής επιφάνειας εργασίας|Αρχεία στην εικονική επιφάνεια εργασίας",
+  "easydrag.search_alias.virtual_desktop_widgets": "Γραφικά στοιχεία εικονικής επιφάνειας εργασίας|Widgets στην εικονική επιφάνεια εργασίας",
+  "easydrag.search_alias.three_d_printer.list_printers": "Λίστα εκτυπωτών|Λίστα εκτυπωτών 3D"
 }

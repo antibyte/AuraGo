@@ -186,7 +186,9 @@
 }
 
 .pw-page[data-workspace-page="containers"] .ct-card-state {
-    text-transform: capitalize;
+    text-transform: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
     letter-spacing: 0.02em;
 }
 

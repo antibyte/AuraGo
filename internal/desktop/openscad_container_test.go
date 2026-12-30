@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -818,6 +819,30 @@ func TestOpenSCADCancelKillsTheJobContainer(t *testing.T) {
 	}
 }
 
+func TestOpenSCADProbeUpdatesIdleCommandOnlyWhenStopped(t *testing.T) {
+	t.Parallel()
+	inspect := CodeDockerInspect{
+		Name:           "/" + openSCADContainerName,
+		Env:            []string{"HOME=/tmp"},
+		Cmd:            []string{"sleep", "infinity"},
+		ReadonlyRootfs: true,
+		Tmpfs:          map[string]string{"/tmp": "rw,nosuid,size=256m"},
+		NetworkMode:    "none",
+	}
+	if !openSCADProbeNeedsReplace(inspect) {
+		t.Error("stopped legacy probe would ignore SIGTERM on reuse")
+	}
+	inspect.State.Running = true
+	if openSCADProbeNeedsReplace(inspect) {
+		t.Error("a running hardened probe must stay in place")
+	}
+	inspect.State.Running = false
+	inspect.Cmd = []string{"sleep", "120"}
+	if openSCADProbeNeedsReplace(inspect) {
+		t.Error("a different command must not trigger the migration")
+	}
+}
+
 func TestOpenSCADProbeReplacesMountedContainerAndKeepsHardenedProbe(t *testing.T) {
 	t.Parallel()
 
@@ -866,6 +891,9 @@ func TestOpenSCADProbeReplacesMountedContainerAndKeepsHardenedProbe(t *testing.T
 			t.Fatalf("actions = %#v, want the mounted probe removed once", fake.actions)
 		}
 		req := fake.creates[0]
+		if !slices.Equal(req.Cmd, []string{"sh", "-c", `trap "exit 0" TERM INT; sleep infinity & wait`}) {
+			t.Errorf("probe must handle SIGTERM as PID 1, got %q", req.Cmd)
+		}
 		if req.Name != openSCADContainerName || len(req.Volumes) != 0 {
 			t.Fatalf("probe = name %q volumes %#v, want %s with no volumes", req.Name, req.Volumes, openSCADContainerName)
 		}

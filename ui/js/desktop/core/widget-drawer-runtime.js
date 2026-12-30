@@ -1,3 +1,57 @@
+function openWidgetDrawerAccessibility(drawer) {
+    drawer.removeAttribute('inert');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-hidden', 'false');
+    const mainContent = document.getElementById('main-content');
+    if (mainContent) {
+        if (drawer.dataset.mainContentWasInert === undefined) {
+            drawer.dataset.mainContentWasInert = String(mainContent.inert);
+        }
+        mainContent.inert = true;
+    }
+    if (!drawer.dataset.keyboardWired) {
+        drawer.dataset.keyboardWired = 'true';
+        drawer.addEventListener('keydown', handleWidgetDrawerTab);
+    }
+    drawer.querySelector('#vd-widget-drawer-close')?.focus({ preventScroll: true });
+}
+
+function closeWidgetDrawerAccessibility(drawer, opener) {
+    const mainContent = document.getElementById('main-content');
+    if (mainContent && drawer.dataset.mainContentWasInert !== undefined) {
+        mainContent.inert = drawer.dataset.mainContentWasInert === 'true';
+        delete drawer.dataset.mainContentWasInert;
+    }
+    const focusTarget = [opener, document.getElementById('vd-start-button')]
+        .find(element => element?.isConnected && !element.disabled && element.getClientRects().length && !element.closest('[inert]'));
+    focusTarget?.focus({ preventScroll: true });
+    drawer.setAttribute('inert', '');
+    drawer.setAttribute('aria-modal', 'false');
+    drawer.setAttribute('aria-hidden', 'true');
+}
+
+function handleWidgetDrawerTab(event) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const drawer = event.currentTarget;
+    if (!drawer.classList.contains('open')) return;
+    const focusable = [...drawer.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+        .filter(element => element.getClientRects().length && !element.closest('[inert]'));
+    if (!focusable.length) {
+        event.preventDefault();
+        return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !drawer.contains(active))) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (active === last || !drawer.contains(active))) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+    }
+}
+
 async function renderWidgetDrawerContent(drawer) {
     drawer.querySelectorAll('.vd-widget-drawer-content').forEach(el => el.remove());
 
@@ -61,7 +115,10 @@ async function renderWidgetDrawerContent(drawer) {
                     body: JSON.stringify({ visible: action === 'show' })
                 });
                 await loadBootstrap();
-                renderWidgetDrawerContent(drawer);
+                await renderWidgetDrawerContent(drawer);
+                const replacement = [...drawer.querySelectorAll('.vd-widget-drawer-card-btn')]
+                    .find(button => button.dataset.widgetId === id);
+                replacement?.focus({ preventScroll: true });
             } catch (err) {
                 showDesktopNotification({
                     title: t('desktop.notification'),

@@ -16,6 +16,7 @@
 
         const state = {
             stream: null,
+            videoTrack: null,
             devices: [],
             selectedDeviceId: '',
             facingMode: 'user',
@@ -195,11 +196,19 @@
         function isClipPreview() {
             return !!state.videoURL;
         }
-
         function isPreview() {
             return !!state.capturedDataURL || !!state.videoURL;
         }
-
+        function hasUsableFrame() {
+            return !!state.stream && !!state.videoTrack && state.videoTrack.readyState !== 'ended'
+                && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0;
+        }
+        function onVideoStateChange() {
+            updateUI();
+        }
+        function onVideoTrackEnded() {
+            updateUI();
+        }
         function showError(msg) {
             state.error = msg;
             errorText.textContent = msg;
@@ -243,9 +252,11 @@
                 if (!isClipPreview()) hints.push(['C', t('desktop.camera_hint_copy')]);
             } else if (state.recording) {
                 hints.push(['Space', t('desktop.camera_record_stop')]);
-            } else {
+            } else if (hasUsableFrame()) {
                 hints.push(['Space', t('desktop.camera_hint_capture')]);
                 hints.push(['V', t('desktop.camera_hint_video')]);
+            }
+            if (!isPreview() && !state.recording) {
                 hints.push(['M', t('desktop.camera_hint_mirror')]);
                 hints.push(['G', t('desktop.camera_hint_grid')]);
             }
@@ -291,7 +302,7 @@
             sendBtn.disabled = locked;
             pixelBtn.disabled = locked;
             studioBtn.disabled = locked;
-            captureBtn.disabled = !state.recording && (state.finalizing || state.handoffBusy || state.saving);
+            captureBtn.disabled = !state.recording && (!hasUsableFrame() || state.finalizing || state.handoffBusy || state.saving);
 
             modeBtns.forEach(function (btn) {
                 btn.classList.toggle('is-active', btn.dataset.mode === state.mode);
@@ -340,8 +351,12 @@
 
         function stopStream() {
             if (state.stream) {
+                if (state.videoTrack && typeof state.videoTrack.removeEventListener === 'function') {
+                    state.videoTrack.removeEventListener('ended', onVideoTrackEnded);
+                }
                 state.stream.getTracks().forEach(function (track) { track.stop(); });
                 state.stream = null;
+                state.videoTrack = null;
             }
         }
 
@@ -351,6 +366,7 @@
             clearClip();
             state.error = '';
             errorEl.hidden = true;
+            updateUI();
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 var isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -377,6 +393,10 @@
                     return;
                 }
                 state.stream = stream;
+                state.videoTrack = stream.getVideoTracks()[0] || null;
+                if (state.videoTrack && typeof state.videoTrack.addEventListener === 'function') {
+                    state.videoTrack.addEventListener('ended', onVideoTrackEnded);
+                }
                 video.srcObject = stream;
                 video.play().catch(function () {});
                 updateStatusChip();
@@ -458,7 +478,7 @@
         }
 
         function capture() {
-            if (!state.stream || !video.videoWidth) return;
+            if (!hasUsableFrame()) return;
             triggerFlash();
             var rect = creative ? creative.sourceRect() : null;
             var canvas = document.createElement('canvas');
@@ -484,6 +504,7 @@
         function beginCapture() {
             if (state.finalizing || state.handoffBusy || state.saving) return;
             if (state.recording) { stopRecording(false); return; }
+            if (!hasUsableFrame()) return;
             if (state.mode === 'video') { startRecording(); return; }
             if (state.countdownLeft > 0) { cancelCountdown(); return; }
             if (state.timerSeconds > 0) {
@@ -520,7 +541,7 @@
         }
 
         function startRecording() {
-            if (state.recording || state.finalizing || state.handoffBusy || state.saving || !state.stream) return;
+            if (state.recording || state.finalizing || state.handoffBusy || state.saving || !hasUsableFrame()) return;
             forgetCaptureStore();
             if (typeof window.MediaRecorder !== 'function') {
                 notify(t('desktop.camera_recording_unsupported'));
@@ -620,7 +641,6 @@
             var seconds = total % 60;
             return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
         }
-
         function retake() {
             if (state.saving || state.handoffBusy || state.finalizing || state.sending || state.copying) return;
             forgetCaptureStore();
@@ -628,7 +648,6 @@
             clearClip();
             startCamera();
         }
-
         function forgetCaptureStore() {
             state.mediaToken += 1;
             state.storedPath = '';
@@ -649,14 +668,12 @@
             if (!name || name.indexOf('/') !== -1) return '';
             return path;
         }
-
         function videoFileType(mime) {
             var base = String(mime || '').split(';')[0].trim().toLowerCase();
             if (base === 'video/mp4') return { type: 'video/mp4', ext: '.mp4' };
             if (base === 'video/quicktime') return { type: 'video/quicktime', ext: '.mov' };
             return { type: 'video/webm', ext: '.webm' };
         }
-
         function timestampName(prefix, ext) {
             var ts = new Date();
             return prefix + '_' + ts.getFullYear() +
@@ -666,7 +683,6 @@
                 String(ts.getMinutes()).padStart(2, '0') +
                 String(ts.getSeconds()).padStart(2, '0') + ext;
         }
-
         function uploadBlob(blob, filename, folder) {
             var token = state.mediaToken;
             return new Promise(function (resolve, reject) {
@@ -900,23 +916,19 @@
             cancelCountdown();
             updateUI();
         }
-
         function cycleTimer() {
             var index = TIMER_OPTIONS.indexOf(state.timerSeconds);
             state.timerSeconds = TIMER_OPTIONS[(index + 1) % TIMER_OPTIONS.length];
             updateUI();
         }
-
         function toggleMirror() {
             state.mirror = !state.mirror;
             updateUI();
         }
-
         function toggleGrid() {
             state.grid = !state.grid;
             updateUI();
         }
-
         function dataURLtoBlob(dataURL) {
             var parts = dataURL.split(',');
             var mime = parts[0].match(/:(.*?);/)[1];
@@ -939,15 +951,19 @@
                 e.preventDefault();
                 cancelCountdown();
             } else if (e.key === ' ' || e.code === 'Space') {
-                e.preventDefault();
-                if (!isPreview()) beginCapture();
+                if (!isPreview() && (state.recording || hasUsableFrame())) {
+                    e.preventDefault();
+                    beginCapture();
+                }
             } else if ((e.key === 'r' || e.key === 'R') && isPreview()) {
                 e.preventDefault();
                 retake();
             } else if ((e.key === 'v' || e.key === 'V') && !isPreview()) {
-                e.preventDefault();
-                if (state.mode !== 'video') setMode('video');
-                else beginCapture();
+                if (state.recording || hasUsableFrame()) {
+                    e.preventDefault();
+                    if (state.mode !== 'video') setMode('video');
+                    else beginCapture();
+                }
             } else if ((e.key === 'm' || e.key === 'M') && !isPreview()) {
                 e.preventDefault();
                 toggleMirror();
@@ -976,7 +992,7 @@
             const photo = !!state.capturedDataURL && !state.videoURL;
             event.preventDefault();
             ctx.showContextMenu(event.clientX, event.clientY, [
-                { labelKey: state.recording ? 'desktop.camera_record_stop' : (state.mode === 'video' ? 'desktop.camera_record' : 'desktop.camera_capture'), icon: state.mode === 'video' ? 'video' : 'camera', disabled: !captured && !state.recording, action: function () { beginCapture(); } },
+                { labelKey: state.recording ? 'desktop.camera_record_stop' : (state.mode === 'video' ? 'desktop.camera_record' : 'desktop.camera_capture'), icon: state.mode === 'video' ? 'video' : 'camera', disabled: !state.recording && !hasUsableFrame(), action: function () { beginCapture(); } },
                 { labelKey: 'desktop.camera_retake', icon: 'refresh', disabled: captured, action: function () { retakeBtn.click(); } },
                 { type: 'separator' },
                 { labelKey: 'desktop.camera_save', icon: 'save', disabled: captured || state.saving, action: function () { saveBtn.click(); } },
@@ -1029,6 +1045,9 @@
             updateUI();
         });
         host.addEventListener('keydown', handleKeydown);
+        ['loadeddata', 'playing', 'resize', 'emptied', 'error'].forEach(function (name) {
+            video.addEventListener(name, onVideoStateChange);
+        });
         var deviceChangeHandler = function () { detectCameras(); };
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
             navigator.mediaDevices.addEventListener('devicechange', deviceChangeHandler);
@@ -1050,6 +1069,9 @@
                 navigator.mediaDevices.removeEventListener('devicechange', deviceChangeHandler);
             }
             host.removeEventListener('keydown', handleKeydown);
+            ['loadeddata', 'playing', 'resize', 'emptied', 'error'].forEach(function (name) {
+                video.removeEventListener(name, onVideoStateChange);
+            });
             if (creative) creative.dispose();
         });
 

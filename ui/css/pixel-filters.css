@@ -136,7 +136,7 @@
 }
 
 /* Preserve space for the settings when the inspector would have six rows of tabs. */
-@media (max-width: 560px) {
+@container pixel (max-width: 560px) {
     .pixel-dock-inspector:has(.pixel-panel-filters:not([hidden])) > .pixel-tabs {
         display: grid;
         grid-auto-flow: column;

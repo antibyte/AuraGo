@@ -439,9 +439,11 @@ func handleDashboardGitHubRepos(s *Server) http.HandlerFunc {
 		if token == "" {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]interface{}{
-				"enabled": true,
-				"error":   "GitHub token not found in vault",
-				"repos":   []struct{}{},
+				"enabled":       true,
+				"error":         "GitHub token not found in vault",
+				"token_missing": true,
+				"observed_at":   time.Now().UTC(),
+				"repos":         []struct{}{},
 			})
 			return
 		}
@@ -467,9 +469,11 @@ func handleDashboardGitHubRepos(s *Server) http.HandlerFunc {
 		if result["status"] != "ok" {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]interface{}{
-				"enabled": true,
-				"error":   result["message"],
-				"repos":   []struct{}{},
+				"enabled":       true,
+				"error":         result["message"],
+				"github_status": result["github_status"],
+				"observed_at":   time.Now().UTC(),
+				"repos":         []struct{}{},
 			})
 			return
 		}
@@ -497,10 +501,11 @@ func handleDashboardGitHubRepos(s *Server) http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"enabled": true,
-			"owner":   s.Cfg.GitHub.Owner,
-			"repos":   filteredRepos,
-			"count":   len(filteredRepos),
+			"enabled":     true,
+			"owner":       s.Cfg.GitHub.Owner,
+			"observed_at": time.Now().UTC(),
+			"repos":       filteredRepos,
+			"count":       len(filteredRepos),
 		})
 	}
 }
@@ -544,8 +549,9 @@ func handleGitHubReposForUI(s *Server) http.HandlerFunc {
 		}
 		if token == "" {
 			json.NewEncoder(w).Encode(map[string]interface{}{
-				"status":  "error",
-				"message": "GitHub token not found in vault",
+				"status":        "error",
+				"message":       "GitHub token not found in vault",
+				"token_missing": true,
 			})
 			return
 		}
@@ -572,8 +578,9 @@ func handleGitHubReposForUI(s *Server) http.HandlerFunc {
 
 		if result["status"] != "ok" {
 			json.NewEncoder(w).Encode(map[string]interface{}{
-				"status":  "error",
-				"message": result["message"],
+				"status":        "error",
+				"message":       result["message"],
+				"github_status": result["github_status"],
 			})
 			return
 		}
@@ -849,6 +856,18 @@ func handleDashboardOverview(s *Server) http.HandlerFunc {
 		}
 
 		plannerSummary := buildPlannerOverview(s)
+		// Read only local state. Refreshing the dashboard must not start a fleet of probes.
+		needsSetup := map[string]bool{
+			"network_shares": cfg.NetworkShares.Enabled && !cfg.Runtime.NetworkShares.Usable,
+			"bluetooth":      cfg.Bluetooth.Enabled && !cfg.Runtime.Bluetooth.Usable,
+			"evomap":         cfg.Evomap.Enabled && !evomapStatusFromConfig(cfg.Evomap).NodeSecretConfigured,
+		}
+		var cameraAPI map[string]any
+		if cfg.Go2RTC.Enabled && s.Go2RTC != nil {
+			if usable, checked := s.Go2RTC.LastAPICheck(); checked != "" {
+				cameraAPI = map[string]any{"usable": usable, "checked_at": checked}
+			}
+		}
 		var rustFSStatus interface{}
 		if s.RustFS != nil {
 			rustFSStatus = s.RustFS.Status()
@@ -869,6 +888,9 @@ func handleDashboardOverview(s *Server) http.HandlerFunc {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"agent":               agentInfo,
 			"integrations":        integrations,
+			"observed_at":         time.Now().UTC(),
+			"needs_setup":         needsSetup,
+			"camera_api":          cameraAPI,
 			"rustfs":              rustFSStatus,
 			"missions":            missionsSummary,
 			"invasion":            invasionSummary,

@@ -18,9 +18,13 @@ RUN npm ci --no-audit --no-fund \
     && chown -R node:node /app
 COPY --chown=node:node aurago.config.mjs ./aurago.config.mjs
 COPY --chown=node:node key-setup.js ./src/keySetup.js
+COPY --chown=node:node adapt.mjs adapt-loading-chip-visibility.mjs loading-chip-accessibility.test.mjs ./
 USER node
 RUN --mount=type=bind,source=adapter.test.mjs,target=/app/adapter.test.mjs \
-    node --test adapter.test.mjs && rm -rf /app/.gev-cache/*
+    node --test adapter.test.mjs \
+    && node loading-chip-accessibility.test.mjs /app/style.css \
+    && node adapt.mjs /app \
+    && rm -rf /app/.gev-cache/*
 EXPOSE 4173
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 CMD node -e "fetch('http://127.0.0.1:4173/aurago-health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 CMD ["node", "node_modules/vite/bin/vite.js", "--config", "aurago.config.mjs"]

@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -149,5 +150,78 @@ func TestSpeechLabDrawerRespectsAvailabilityBrowser(t *testing.T) {
 	page.MustEval(`async () => {window.drawerItem={id:'speech_lab',status:'running',url:'/speech-lab/'};await IntegrationsDrawer.refresh();}`)
 	if !page.MustEval(`() => !!document.querySelector('a[href="/speech-lab/"]') && !document.querySelector('a[href="/config#speech_lab"]')`).Bool() {
 		t.Fatal("ready Speech Lab should retain its browser action")
+	}
+}
+
+func TestIntegrationsDrawerHandlesHomepageAndSpaceAgentProbeStatesBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := browser.MustPage(newPrecisionSmokeOrigin(t)).Timeout(20 * time.Second)
+	page.MustWaitLoad()
+	defer page.MustClose()
+	page.MustSetDocumentContent(`<div id="integrations-drawer" class="integrations-drawer"><div id="integrations-list" class="integrations-list"></div></div>`)
+	page.MustEval(`() => {
+		window.I18N = {
+			'chat.integrations_open': 'Open',
+			'chat.integrations_settings': 'Settings',
+			'chat.integration_checking': 'Checking availability…',
+			'chat.integration_status_unknown': 'Server responded; HTTP status cannot be checked.',
+			'chat.integration_access_required': 'The server responded, but access requires authentication. Check the link or settings.',
+			'chat.integration_unverified': 'Automatic access could not be verified. Open the link to check.',
+			'chat.integration_not_reachable_settings': 'No response. Check its URL and settings.'
+		};
+		window.drawerItems = [
+			{id:'homepage', name:'Homepage', status:'running', url:'http://homepage.invalid:8080'},
+			{id:'space_agent', name:'Space Agent', status:'running', url:'https://space-agent.invalid'}
+		];
+		window.probeOptions = [];
+		window.fetch = async (url, options={}) => {
+			if (String(url) === '/api/integrations/webhosts') return {ok:true,json:async()=>({webhosts:window.drawerItems})};
+			window.probeOptions.push(options);
+			if (String(url).includes('homepage.invalid')) throw new TypeError('connection refused');
+			if (String(url).includes('blocked.invalid')) throw new TypeError('blocked by browser policy');
+			if (String(url).includes('auth-required.invalid')) return {type:'basic',ok:false,status:401};
+			return {type:'opaque',ok:false};
+		};
+	}`)
+	page.MustEval(`source => {const script=document.createElement('script');script.textContent=source;document.body.appendChild(script);}`, readSpeechLabUIFile(t, "js/chat/modules/integrations-drawer.js"))
+	page.MustEval(`async () => { await IntegrationsDrawer.refresh(); IntegrationsDrawer.open(); await new Promise(resolve=>setTimeout(resolve,0)); }`)
+	if !page.MustEval(`() => {
+		const list=document.getElementById('integrations-list');
+		return list.textContent.includes('No response. Check its URL and settings.') &&
+			!!list.querySelector('a[href="/config#homepage"]') && !list.querySelector('a[href="http://homepage.invalid:8080"]') &&
+			list.textContent.includes('Server responded; HTTP status cannot be checked.') &&
+			!!list.querySelector('a[href="https://space-agent.invalid"]') && !!list.querySelector('a[href="/config#space_agent"]') &&
+			list.querySelector('[data-integration-id="space_agent"] .integration-status').classList.contains('starting') &&
+			window.probeOptions.length===2 && window.probeOptions.every(option=>option.mode==='no-cors' && option.credentials==='omit');
+	}`).Bool() {
+		t.Fatal("drawer must hide explicitly unreachable links, keep opaque responses unconfirmed, and offer settings")
+	}
+	page.MustEval(`async () => {
+		window.drawerItems = [{id:'homepage', name:'Homepage', status:'running', url:'https://blocked.invalid'}];
+		await IntegrationsDrawer.refresh();
+		await new Promise(resolve=>setTimeout(resolve,0));
+	}`)
+	if !page.MustEval(`() => document.getElementById('integrations-list').textContent.includes('Automatic access could not be verified. Open the link to check.') &&
+		!!document.querySelector('a[href="https://blocked.invalid"]') && !!document.querySelector('a[href="/config#homepage"]') &&
+		document.querySelector('[data-integration-id="homepage"] .integration-status').classList.contains('starting')`).Bool() {
+		t.Fatal("browser-blocked HTTPS probes must leave a valid link unverified and preserve its settings path")
+	}
+	page.MustEval(`async () => {
+		window.drawerItems = [{id:'space_agent', name:'Space Agent', status:'running', url:'https://auth-required.invalid'}];
+		await IntegrationsDrawer.refresh();
+		await new Promise(resolve=>setTimeout(resolve,0));
+	}`)
+	authState := page.MustEval(`() => JSON.stringify({text:document.getElementById('integrations-list').textContent, links:[...document.querySelectorAll('#integrations-list a')].map(link=>link.href)})`).String()
+	if !strings.Contains(authState, "The server responded, but access requires authentication. Check the link or settings.") ||
+		!strings.Contains(authState, "https://auth-required.invalid") || !strings.Contains(authState, "/config#space_agent") {
+		t.Fatalf("visible authentication responses must keep the service link and offer settings, got %s", authState)
+	}
+	page.MustEval(`async () => {
+		window.drawerItems = [{id:'space_agent', name:'Space Agent', status:'running', url:''}];
+		await IntegrationsDrawer.refresh();
+	}`)
+	if !page.MustEval(`() => !!document.querySelector('a[href="/config#space_agent"]') && !document.querySelector('a.integration-open[href=""]')`).Bool() {
+		t.Fatal("a running service without a browser URL must offer settings and no open link")
 	}
 }

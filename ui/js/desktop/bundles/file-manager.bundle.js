@@ -41,6 +41,7 @@
             searchQuery: '',
             directories: [],
             loading: false,
+            loadFailed: false,
             lastClickedPath: null,
             renamePath: null,
             dragOverPath: null,
@@ -51,18 +52,22 @@
             fileHistoryUnsubscribe: null,
             renameDraft: null,
             sidebarOpen: false,
-            incrementalRenderToken: 0,
             tabs: null,
             activeTabIndex: 0,
             showHidden: false,
             selectionMode: false,
             previewOpen: false,
+            compactPreviewOpen: null,
             previewWidth: 250,
             favorites: [],
             splitViewEnabled: false,
+            splitViewSuspended: false,
             activePane: 'left',
             leftPane: null,
             rightPane: null,
+            splitResizeObserver: null,
+            lastObservedWidth: null,
+            lastCanSplit: null,
         };
     }
 
@@ -201,18 +206,21 @@
         return [...dirs, ...regFiles];
     }
 
+    function visibleFiles(files, showHidden = fm.showHidden) {
+        return showHidden ? files : files.filter(file => !String(file.name || '').startsWith('.'));
+    }
+
     function getDisplayFiles() {
-        let list = fm.filteredFiles !== null ? fm.filteredFiles : fm.files;
-        if (!fm.showHidden) {
-            list = list.filter(f => !String(f.name || '').startsWith('.'));
-        }
-        list = sortFiles(list);
-        return list;
+        return sortFiles(visibleFiles(fm.filteredFiles ?? fm.files));
     }
 
     function getSelectedFiles() {
         const list = getDisplayFiles();
         return list.filter(f => fm.selectedPaths.has(f.path));
+    }
+
+    function selectedCountText(count) {
+        return t(count === 1 ? 'desktop.fm.selected_one' : 'desktop.fm.selected', { count });
     }
 
     function getSelectedSize() {
@@ -251,7 +259,7 @@
         if (parent !== fm.currentPath) navigate(parent);
     }
 
-    async function navigate(path, addHistory = true) {
+    async function navigate(path, addHistory = true, focusPath = '') {
         if (!path && path !== '') path = '';
         const instance = fm;
         const location = storageLocation(path);
@@ -261,7 +269,10 @@
         instance.storageNavigation?.abort();
         instance.storageNavigation = new AbortController();
         const generation = ++instance.navigationGeneration;
+        const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        if (activePane) activePane.navigationGeneration = generation;
         fm.loading = true;
+        fm.loadFailed = false;
         fm.currentPath = path;
         fm.files = [];
         fm.filteredFiles = null;
@@ -270,11 +281,18 @@
         fm.renamePath = null;
         fm.renameDraft = null;
         fm.searchQuery = '';
+        if (activePane) {
+            const main = activeFileArea();
+            if (main) main.scrollTop = 0;
+            activePane.scrollPosition = 0;
+        }
         if (addHistory) addToHistory(path);
         if (fm.callbacks && typeof fm.callbacks.onPathChange === 'function') {
             fm.callbacks.onPathChange(path, location);
         }
         renderAll();
+        const focusRoot = focusPath ? instance.host?.querySelector('.file-manager') : null;
+        focusRoot?.focus({ preventScroll: true });
         try {
             const result = isRemote(instance)
                 ? await storageJSON(storageURL('files', location), { signal: instance.storageNavigation.signal })
@@ -289,13 +307,20 @@
                     fm.files.forEach(file => instance.gogLocations.set(location.account_id + '/' + file.path, file.storage));
                 }
                 fm.loading = false;
-                applyFilter();
+                const visiblePaths = applyFilter();
+                const restore = focusRoot && document.activeElement === focusRoot && visiblePaths.has(focusPath);
+                if (restore) {
+                    fm.selectedPaths.add(focusPath);
+                    fm.lastClickedPath = focusPath;
+                }
                 renderAll();
+                if (restore) focusFileItem(focusPath);
             });
         } catch (err) {
             if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
             withInstance(instance, () => {
-                showNotification({ type: 'error', message: t('desktop.fm.error_load') + ': ' + storageErrorMessage(err) });
+                showNotification({ type: 'error', message: t('desktop.fm.error_load') + (isRemote() ? ': ' + storageErrorMessage(err) : '') });
+                fm.loadFailed = true;
                 fm.files = [];
                 fm.loading = false;
                 applyFilter();
@@ -304,16 +329,24 @@
         }
     }
 
+    function matchingFiles(files, query) {
+        const term = String(query || '').trim().toLowerCase();
+        return term ? files.filter(file => String(file.name || '').toLowerCase().includes(term)) : null;
+    }
+
     function applyFilter() {
-        if (!fm.searchQuery.trim()) {
-            fm.filteredFiles = null;
-            return;
+        fm.filteredFiles = matchingFiles(fm.files, fm.searchQuery);
+        const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
+        for (const path of fm.selectedPaths) {
+            if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
         }
-        const q = fm.searchQuery.toLowerCase();
-        fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
+        return visiblePaths;
     }
 
     function refresh() {
+        if (fm.loadFailed && !isRemote()) {
+            return refreshLocalDirectory(fm.currentPath, '', null, { clearOnFailure: true });
+        }
         navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
@@ -329,6 +362,19 @@
         fm.callbacks = callbacks || {};
         fm.directories = Array.isArray(callbacks.directories) ? callbacks.directories : [];
         instances.set(windowId, instance);
+        if (typeof ResizeObserver === 'function') {
+            instance.splitResizeObserver = new ResizeObserver(entries => {
+                const width = entries[0]?.contentRect.width;
+                if (!isLiveInstance(instance) || !Number.isFinite(width) || Math.abs(width - (instance.lastObservedWidth ?? -1)) < 0.5) return;
+                instance.lastObservedWidth = width;
+                withInstance(instance, syncSplitViewport);
+            });
+            instance.splitResizeObserver.observe(host);
+        } else {
+            window.addEventListener('resize', () => {
+                if (isLiveInstance(instance)) withInstance(instance, syncSplitViewport);
+            }, { signal: instance.storageLifetime.signal });
+        }
         window.AuraDesktopEmail?.attach(windowId, '.fm-toolbar', () => withInstance(instance, () => {
             const files=getSelectedFiles().filter(file=>file.type==='file');
             const entries=files.map(file=>({name:file.name,url:isRemote()?storageURL('content',storageLocation(file.path))+'&download=1'
@@ -367,11 +413,10 @@
 
     function renderAll() {
         if (!fm.host) return;
-        const renameInput = fm.renamePath && fm.host.querySelector('[data-rename-input]');
+        const renameInput = fm.renamePath && activeFileArea()?.querySelector('[data-rename-input]');
         if (renameInput && renameInput.isConnected) fm.renameDraft = renameInput.value;
         saveActivePaneState();
         if (typeof syncActiveTab === 'function') syncActiveTab();
-        fm.incrementalRenderToken++;
         updateWindowMenus();
         fm.host.innerHTML = buildMarkup();
         attachEvents();
@@ -407,7 +452,7 @@
                     { id: 'upload', labelKey: 'desktop.fm.upload', icon: 'upload', disabled: readonly, action: () => uploadFiles() },
                     { type: 'separator' },
                     { id: 'duplicate', labelKey: 'desktop.fm.duplicate', shortcut: 'Ctrl+D', disabled: readonly || !hasSelection, action: () => duplicateSelected() },
-                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
+                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: fm.loading || fm.loadFailed || isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
                     { type: 'separator' },
                     { id: 'download', labelKey: 'desktop.fm.download', icon: 'download', disabled: !selectedFile || selectedFile.type !== 'file', action: () => selectedFile && downloadFile(selectedFile) },
                     { id: 'properties', labelKey: 'desktop.fm.properties', icon: 'info', disabled: !selectedFile, action: () => selectedFile && showProperties(selectedFile) }
@@ -427,7 +472,7 @@
                     { type: 'separator' },
                     { id: 'rename', labelKey: 'desktop.fm.rename', icon: 'edit', shortcut: 'F2', disabled: readonly || selected.length !== 1, action: () => selectedFile && startRename(selectedFile.path) },
                     { id: 'restore', labelKey: 'desktop.fm.restore', icon: 'undo', disabled: readonly || !hasRestorableTrashSelection(), action: () => restoreSelected() },
-                    { id: 'delete', labelKey: 'desktop.fm.delete', icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
+                    { id: 'delete', labelKey: deleteActionKey(), icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
                     { type: 'separator' },
                     { id: 'select-all', labelKey: 'desktop.fm.select_all', icon: 'check-square', shortcut: 'Ctrl+A', action: () => selectAll() }
                 ]
@@ -442,7 +487,7 @@
                     { id: 'view-grid', labelKey: 'desktop.fm.view_grid', icon: 'grid', checked: fm.viewMode === 'grid', action: () => { fm.viewMode = 'grid'; savePreferences(); renderAll(); } },
                     { id: 'view-list', labelKey: 'desktop.fm.view_list', icon: 'list', checked: fm.viewMode === 'list', action: () => { fm.viewMode = 'list'; savePreferences(); renderAll(); } },
                     { type: 'separator' },
-                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, action: () => toggleSplitView() },
+                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, disabled: !fm.splitViewEnabled && !canSplitView(), action: () => toggleSplitView() },
                     { type: 'separator' },
                     {
                         id: 'sort',
@@ -463,41 +508,58 @@
         ].map(bindMenu));
     }
 
-    function focusFileItem(path) {
-        if (!fm.host || !path) return;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        const item = Array.from(root.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
-        if (item && typeof item.focus === 'function') {
-            item.focus({ preventScroll: true });
-        } else if (typeof root.focus === 'function') {
-            root.focus({ preventScroll: true });
+    function focusFileItem(path, rename = false) {
+        const instance = fm;
+        const main = activeFileArea();
+        const root = main?.closest('.file-manager');
+        if (!root || !path) return;
+        function focus(scroll) {
+            const item = Array.from(main.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
+            const target = rename ? item?.querySelector('[data-rename-input]') : item;
+            if (!target) return false;
+            target.focus({ preventScroll: !scroll && !rename });
+            if (rename) target.select();
+            return true;
         }
+        if (focus(!main.contains(document.activeElement))) return;
+        root.focus({ preventScroll: true });
+        main.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+            if (document.activeElement === root && activeFileArea(instance) === main) focus(true);
+        }, { once: true });
     }
 
-    function renderFileContent() {
-        if (!fm.host) return;
-        const root = fm.host.querySelector('.file-manager');
-        const main = root && root.querySelector('[data-fm-main]');
-        if (!root || !main) {
-            return;
-        }
+    function renderFileContent(side = fm.activePane, keepScroll = false) {
+        const state = paneRenderState(fm, side);
+        const main = activeFileArea(state);
+        if (!main) return;
+        const retryFocused = state === fm && main.querySelector('[data-fm-retry]') === document.activeElement;
         const nextMain = main.cloneNode(false);
-        nextMain.innerHTML = renderContentHtml();
+        nextMain.innerHTML = withInstance(state, renderContentHtml);
+        const top = keepScroll ? main.scrollTop : 0;
         main.replaceWith(nextMain);
-        const status = root.querySelector('.fm-statusbar');
-        if (status) status.outerHTML = renderStatusBarHtml();
-        attachFileItemEvents(root);
-        attachMainAreaEvents(root, false);
-        scheduleIncrementalFileRender(root);
-        updateToolbarState();
+        attachFileItemEvents(nextMain);
+        attachMainAreaEvents(nextMain, false);
+        attachThumbnailEvents(nextMain);
+        scheduleIncrementalFileRender(nextMain);
+        if (top) {
+            nextMain.scrollTop = top;
+            const initial = nextMain.scrollTop;
+            if (initial < top) nextMain.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+                if (nextMain.scrollTop === initial) nextMain.scrollTop = top;
+            }, { once: true });
+        }
+        if (state === fm) updateSelectionDOM();
+        if (retryFocused) (nextMain.querySelector('[data-fm-retry]') || nextMain.closest('.file-manager'))?.focus({ preventScroll: true });
     }
 
     function updateSelectionDOM() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
-        root.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
+        if (isReadonly()) root.setAttribute('data-readonly', 'true');
+        else root.removeAttribute('data-readonly');
+        const content = activeFileArea();
+        content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
             item.classList.toggle('selected', selected);
             item.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -510,7 +572,7 @@
             selToolbar.classList.toggle('active', !!(fm.selectionMode && hasSelection));
             selToolbar.classList.toggle('has-selection', hasSelection);
             const labelEl = selToolbar.querySelector('.fm-selection-label');
-            if (labelEl) labelEl.textContent = t('desktop.fm.selected', { count: fm.selectedPaths.size });
+            if (labelEl) labelEl.textContent = selectedCountText(fm.selectedPaths.size);
             const downloadBtn = selToolbar.querySelector('[data-action="selection-download"]');
             if (downloadBtn) {
                 const selected = typeof getSelectedFiles === 'function' ? getSelectedFiles() : [];
@@ -522,6 +584,7 @@
                 restoreBtn.classList.toggle('is-hidden', !hasRestorableTrashSelection());
             }
         }
+        if (fm.previewOpen) updatePreviewPanel(root);
         updateWindowMenus();
         updateToolbarState();
     }
@@ -530,6 +593,7 @@
         const selected = getSelectedFiles ? (typeof getSelectedFiles === 'function' ? getSelectedFiles() : []) : [];
         const hasFile = selected.length === 1 && selected[0] && selected[0].type === 'file';
         const canRestore = typeof hasRestorableTrashSelection === 'function' && hasRestorableTrashSelection();
+        const deleteLabel = esc(t(deleteActionKey()));
         const readonly = (typeof isReadonly === 'function') ? isReadonly() : false;
         const hasSelection = fm.selectedPaths.size > 0;
         const stateClasses = `${fm.selectionMode && hasSelection ? ' active' : ''}${hasSelection ? ' has-selection' : ''}`;
@@ -538,7 +602,7 @@
                 <button type="button" class="fm-selection-close" data-action="selection-close" title="${esc(t('desktop.close'))}" aria-label="${esc(t('desktop.close'))}">
                     ${iconMarkup('x', '\u00D7', 'fm-btn-icon', 16)}
                 </button>
-                <span class="fm-selection-label">${esc(t('desktop.fm.selected', { count: fm.selectedPaths.size }))}</span>
+                <span class="fm-selection-label">${esc(selectedCountText(fm.selectedPaths.size))}</span>
             </div>
             <div class="fm-selection-toolbar-actions">
                 <button type="button" class="fm-selection-btn" data-action="selection-open" title="${esc(t('desktop.context_open'))}" aria-label="${esc(t('desktop.context_open'))}">
@@ -556,7 +620,7 @@
                 <button type="button" class="fm-selection-btn${canRestore ? '' : ' is-hidden'}" data-action="selection-restore" title="${esc(t('desktop.fm.restore'))}" aria-label="${esc(t('desktop.fm.restore'))}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('undo', '\u21A9', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${esc(t('desktop.fm.delete'))}" aria-label="${esc(t('desktop.fm.delete'))}"${readonly ? ' disabled' : ''}>
+                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${deleteLabel}" aria-label="${deleteLabel}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('trash', '\u267B', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-selection-btn" data-action="selection-properties" title="${esc(t('desktop.fm.properties'))}" aria-label="${esc(t('desktop.fm.properties'))}">
@@ -571,37 +635,20 @@
         const previewHtml = fm.previewOpen && typeof renderPreviewPanelHtml === 'function' ? renderPreviewPanelHtml() : '';
 
         let bodyHtml = '';
-        if (fm.splitViewEnabled) {
-            let leftContentHtml = '';
-            let rightContentHtml = '';
-
-            const originalActivePane = fm.activePane;
-            if (originalActivePane === 'right') {
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-                leftContentHtml = renderPaneHtml('left');
-
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-            } else {
-                leftContentHtml = renderPaneHtml('left');
-
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-            }
-
+        if (fm.splitViewEnabled && !fm.splitViewSuspended) {
             bodyHtml = `
                 ${renderSidebarHtml()}
-                <div class="fm-split-body" style="display: flex; flex: 1; min-height: 0; position: relative;">
-                    ${leftContentHtml}
+                <div class="fm-split-body">
+                    ${renderPaneHtml('left')}
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
-                    ${rightContentHtml}
+                    ${renderPaneHtml('right')}
                 </div>
+                ${previewHtml}
+            `;
+        } else if (fm.splitViewEnabled) {
+            bodyHtml = `
+                ${renderSidebarHtml()}
+                ${renderPaneHtml(fm.activePane)}
                 ${previewHtml}
             `;
         } else {
@@ -616,12 +663,12 @@
             `;
         }
 
-        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
+        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${fm.previewOpen ? 'data-preview-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
             <div class="fm-sidebar-backdrop" ${fm.sidebarOpen && isCompactViewportFM() ? '' : 'hidden'} data-action="sidebar-backdrop-close"></div>
             ${tabHtml}
             ${renderToolbarHtml()}
             ${renderSelectionToolbarHtml()}
-            ${renderSearchHtml()}
+            ${fm.splitViewEnabled ? '' : renderSearchHtml()}
             <div class="fm-body">
                 ${bodyHtml}
             </div>
@@ -630,14 +677,21 @@
         </div>`;
     }
 
+    // Render a background pane without changing the live selection or navigation state.
+    function paneRenderState(instance, side) {
+        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'], activePane: side };
+    }
+
     function renderPaneHtml(paneName) {
+        const state = paneRenderState(fm, paneName);
         const isActive = fm.activePane === paneName ? ' active' : '';
-        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
+        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
-                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(fm.currentPath || '/')}</span>
+                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
+                ${isActive ? renderSearchHtml() : ''}
             </div>
             <div class="fm-main" data-fm-main style="flex: 1; overflow-y: auto;">
-                ${renderContentHtml()}
+                ${withInstance(state, renderContentHtml)}
             </div>
         </div>`;
     }
@@ -646,7 +700,9 @@
         return {
             storage: { ...fm.storage },
             currentPath: path || '',
+            navigationGeneration: fm.navigationGeneration,
             loading: fm.loading,
+            loadFailed: fm.loadFailed,
             files: [],
             filteredFiles: null,
             selectedPaths: new Set(),
@@ -663,40 +719,35 @@
 
     function toggleSplitView() {
         if (!fm.splitViewEnabled) {
+            if (!canSplitView()) return;
             fm.splitViewEnabled = true;
             fm.activePane = 'left';
 
             fm.leftPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.leftPane.files = [...fm.files];
             fm.leftPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.leftPane.searchQuery = fm.searchQuery;
             fm.leftPane.selectedPaths = new Set(fm.selectedPaths);
             fm.leftPane.lastClickedPath = fm.lastClickedPath;
 
             fm.rightPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.rightPane.files = [...fm.files];
             fm.rightPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.rightPane.searchQuery = fm.searchQuery;
 
             loadPaneState(fm.leftPane);
         } else {
-            const activeState = fm.activePane === 'right' ? fm.rightPane : fm.leftPane;
+            // The live pane may have newer selection or filter changes than its last snapshot.
             fm.splitViewEnabled = false;
-            if (activeState) {
-                fm.storage = { ...activeState.storage };
-                fm.currentPath = activeState.currentPath;
-                fm.files = [...activeState.files];
-                fm.filteredFiles = activeState.filteredFiles ? [...activeState.filteredFiles] : null;
-                fm.selectedPaths = new Set(activeState.selectedPaths);
-                fm.history = [...activeState.history];
-                fm.historyIndex = activeState.historyIndex;
-                fm.searchQuery = activeState.searchQuery;
-                fm.lastClickedPath = activeState.lastClickedPath;
-                fm.renamePath = activeState.renamePath;
-                fm.renameDraft = activeState.renameDraft;
-            }
             fm.leftPane = null;
             fm.rightPane = null;
         }
+        fm.splitViewSuspended = false;
         renderAll();
+        const toolbar = fm.host?.querySelector('.fm-toolbar');
+        const target = toolbar?.querySelector('[data-action="toggle-split"]:enabled')
+            || toolbar?.querySelector('[data-action="toggle-preview"]');
+        target?.focus({ preventScroll: true });
     }
 
     function saveActivePaneState() {
@@ -707,6 +758,7 @@
         pane.currentPath = fm.currentPath;
         pane.storage = { ...fm.storage };
         pane.loading = fm.loading;
+        pane.loadFailed = fm.loadFailed;
         pane.files = [...fm.files];
         pane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
         pane.selectedPaths = new Set(fm.selectedPaths);
@@ -717,7 +769,7 @@
         pane.renamePath = fm.renamePath;
         pane.renameDraft = fm.renameDraft;
 
-        const main = fm.host ? fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`) : null;
+        const main = activeFileArea();
         pane.scrollPosition = main ? main.scrollTop : 0;
     }
 
@@ -726,6 +778,7 @@
         fm.currentPath = pane.currentPath;
         fm.storage = { ...pane.storage };
         fm.loading = pane.loading;
+        fm.loadFailed = pane.loadFailed;
         fm.files = [...pane.files];
         fm.filteredFiles = pane.filteredFiles ? [...pane.filteredFiles] : null;
         fm.selectedPaths = new Set(pane.selectedPaths);
@@ -736,14 +789,19 @@
         fm.renamePath = pane.renamePath;
         fm.renameDraft = pane.renameDraft;
 
-        const searchInput = fm.host ? fm.host.querySelector('.fm-search-input') : null;
-        if (searchInput) searchInput.value = pane.searchQuery || '';
+        const search = fm.host?.querySelector('[data-fm-search]');
+        if (search) {
+            search.hidden = !pane.searchQuery;
+            search.querySelector('.fm-search-input').value = pane.searchQuery || '';
+            fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] .fm-pane-header`)?.append(search);
+        }
     }
 
     function switchActivePane(paneName) {
         if (!fm.splitViewEnabled || fm.activePane === paneName) return;
         fm.navigationGeneration++;
         fm.storageNavigation?.abort();
+        fm.storageNavigation = new AbortController();
 
         saveActivePaneState();
         fm.activePane = paneName;
@@ -758,7 +816,7 @@
             return;
         }
         fm.callbacks.onPathChange?.(fm.currentPath, storageLocation());
-        if (typeof syncActiveTab === 'function') syncActiveTab();
+        if (typeof syncActiveTab === 'function') syncActiveTab(fm.host);
 
         if (fm.host) {
             fm.host.querySelectorAll('.fm-pane').forEach(pane => {
@@ -790,17 +848,9 @@
                 sidebar.replaceWith(tempDiv.firstChild);
             }
 
-            const searchInput = fm.host.querySelector('.fm-search-input');
-            if (searchInput) {
-                searchInput.value = fm.searchQuery || '';
-            }
-
-            attachEvents();
             const root = fm.host.querySelector('.file-manager');
-            if (isReadonly()) root?.setAttribute('data-readonly', 'true');
-            else root?.removeAttribute('data-readonly');
-            updateWindowMenus();
-            updateToolbarState();
+            if (root) attachNavigationEvents(root);
+            updateSelectionDOM();
         }
     }
 
@@ -885,7 +935,7 @@
                 <button type="button" class="fm-toolbtn${fm.previewOpen ? ' active' : ''}" data-action="toggle-preview" title="${esc(t('desktop.fm.toggle_preview'))}" aria-label="${esc(t('desktop.fm.toggle_preview'))}" aria-pressed="${fm.previewOpen ? 'true' : 'false'}">
                     ${iconMarkup('layout', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}">
+                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}"${!fm.splitViewEnabled && !canSplitView() ? ' disabled' : ''}>
                     ${iconMarkup('columns', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-toolbtn${fm.showHidden ? ' active' : ''}" data-action="toggle-hidden" title="${esc(t('desktop.fm.toggle_hidden'))}" aria-label="${esc(t('desktop.fm.toggle_hidden'))}" aria-pressed="${fm.showHidden ? 'true' : 'false'}">
@@ -910,8 +960,8 @@
         const hidden = fm.searchQuery ? '' : ' hidden';
         return `<div class="fm-search-bar" data-fm-search${hidden}>
             ${iconMarkup('search', '\u2315', 'fm-search-icon', 14)}
-            <input type="text" class="fm-search-input" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
-            <button type="button" class="fm-search-clear" data-action="search-clear">${iconMarkup('x', '\u00D7', '', 14)}</button>
+            <input type="text" class="fm-search-input" aria-label="${esc(t('desktop.fm.search_placeholder'))}" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
+            <button type="button" class="fm-search-clear" data-action="search-clear" aria-label="${esc(t('desktop.fm.search_clear'))}">${iconMarkup('x', '\u00D7', '', 14)}</button>
         </div>`;
     }
 
@@ -964,6 +1014,11 @@
         if (fm.loading) {
             return `<div class="fm-loading"><div class="fm-spinner"></div><div>${esc(t('desktop.fm.loading'))}</div></div>`;
         }
+        if (fm.loadFailed) {
+            const retrying = !isRemote() && fm.fileMetadataRefreshes?.has(localDirectoryKey(fm.currentPath));
+            return `<div class="fm-empty"><div role="status">${esc(t('desktop.fm.error_load'))}</div>
+                <button type="button" class="vd-button" data-fm-retry${retrying ? ' aria-busy="true"' : ''}>${esc(t(retrying ? 'desktop.fm.loading' : 'desktop.retry'))}</button></div>`;
+        }
         const files = getDisplayFiles();
         if (!files.length) {
             if (fm.filteredFiles !== null && fm.searchQuery) {
@@ -1006,28 +1061,27 @@
     function scheduleIncrementalFileRender(root) {
         if (!root) return;
         const instance = fm;
-        const files = getDisplayFiles();
-        if (files.length <= FILE_INCREMENTAL_THRESHOLD) return;
-        const target = root.querySelector('[data-fm-incremental]');
-        if (!target) return;
-        const token = ++instance.incrementalRenderToken;
-        let index = FILE_RENDER_BATCH_SIZE;
         const schedule = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
-        function pump() {
-            if (!isLiveInstance(instance) || token !== instance.incrementalRenderToken || instance.host !== root.parentElement || !target.isConnected) return;
-            const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
-            if (chunk.length) {
-                withInstance(instance, () => {
-                    const html = chunk.map(file => fm.viewMode === 'grid' ? renderGridItem(file) : renderListRow(file)).join('');
-                    target.insertAdjacentHTML('beforeend', html);
-                    attachFileItemEvents(root);
-                });
+        for (const target of root.querySelectorAll('[data-fm-incremental]')) {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            const files = withInstance(paneRenderState(instance, side), getDisplayFiles);
+            let index = target.childElementCount;
+            function pump() {
+                if (!isLiveInstance(instance) || !target.isConnected || !instance.host.contains(target)) return;
+                const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
+                const html = withInstance(paneRenderState(instance, side), () =>
+                    chunk.map(fm.viewMode === 'grid' ? renderGridItem : renderListRow).join(''));
+                target.insertAdjacentHTML('beforeend', html);
+                withInstance(instance, () => attachFileItemEvents(target));
+                index += chunk.length;
+                if (index < files.length) schedule(pump);
+                else {
+                    delete target.dataset.fmIncremental;
+                    target.dispatchEvent(new Event('fm:rendered'));
+                }
             }
-            index += chunk.length;
-            if (index < files.length) schedule(pump);
-            else delete target.dataset.fmIncremental;
+            schedule(pump);
         }
-        schedule(pump);
     }
 
     function renderGridItem(file) {
@@ -1080,6 +1134,12 @@
 
     function api(url, options) {
         if (isRemote() && url.startsWith('/api/desktop/') && !url.startsWith('/api/desktop/storage/')) return Promise.reject(new Error(t('desktop.fm.storage_preview')));
+        if (typeof options?.body === 'string' && ['POST', 'PUT', 'PATCH'].includes(options.method)) {
+            const headers = new Headers(options.headers);
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+            headers.set('X-AuraGo-Require-Directory', '1');
+            options = { ...options, headers };
+        }
         if (fm.callbacks && typeof fm.callbacks.api === 'function') {
             return fm.callbacks.api(url, options);
         }
@@ -1095,8 +1155,8 @@
         });
     }
 
-    function isReadonly() {
-        return !!(fm.callbacks && fm.callbacks.readonly) || storageReadonly();
+    function isReadonly(instance = fm) {
+        return instance.loading || instance.loadFailed || !!instance.callbacks?.readonly || storageReadonly(instance);
     }
 
     function normalizeFmPath(path) {
@@ -1116,6 +1176,17 @@
     function isTrashLocation(path) {
         const clean = normalizeFmPath(path == null ? fm.currentPath : path);
         return isTrashFolderPath(clean) || isTrashItemPath(clean);
+    }
+
+    function activeFileArea(instance = fm) {
+        return instance.host?.querySelector(instance.splitViewEnabled
+            ? `.fm-pane[data-pane="${instance.activePane}"] [data-fm-main]`
+            : '[data-fm-main]');
+    }
+
+    function deleteActionKey() {
+        if (isRemote()) return 'desktop.fm.delete';
+        return isTrashLocation() ? 'desktop.fm.delete_permanently' : 'desktop.fm.move_to_trash';
     }
 
     function hasRestorableTrashSelection() {
@@ -1248,9 +1319,26 @@
         return PREVIEW_IMAGE_EXTS.has(fileExt(file.name));
     }
 
+    function isAudioPreview(file) {
+        const mime = String(file.mime_type || file.mime || '').toLowerCase();
+        if (mime.startsWith('video/')) return false;
+        return mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(fileExt(file.name));
+    }
+
     function previewURL(file) {
         if (file.storage || isRemote()) return storageURL('content', { ...(file.storage || storageLocation()), path: file.path || '' });
-        return '/api/desktop/preview?path=' + encodeURIComponent(file.path || '');
+        const path = encodeURIComponent(file.path || '');
+        return isPreviewableImage(file) ? '/api/desktop/preview?path=' + path : '/api/desktop/download?inline=1&path=' + path;
+    }
+
+    async function fetchTextPreview(file, signal) {
+        // Match the storage service's 64 KiB text limit without requiring its admin scope locally.
+        const remote = file.storage || isRemote();
+        const url = remote ? previewURL(file) + '&preview=text' : '/api/desktop/download?path=' + encodeURIComponent(file.path);
+        const headers = remote ? {} : { Range: 'bytes=0-65535' };
+        const res = await fetch(url, { signal, headers, cache: 'no-store', redirect: 'error' });
+        if (!res.ok) throw new Error();
+        return res.text();
     }
 
     function thumbnailMarkup(file, iconKey, fallback, mode) {
@@ -1424,9 +1512,9 @@
         });
     }
 
-    function confirmDialog(title, message) {
+    function confirmDialog(title, message, submitLabel, dialogOptions) {
         if (fm.callbacks && typeof fm.callbacks.confirmDialog === 'function') {
-            return fm.callbacks.confirmDialog(title, message);
+            return fm.callbacks.confirmDialog(title, message, submitLabel, dialogOptions);
         }
         return new Promise(resolve => {
             const overlay = document.createElement('div');
@@ -1436,7 +1524,7 @@
                 <p class="fm-modal-message">${esc(message)}</p>
                 <div class="fm-modal-actions">
                     <button type="button" class="fm-btn" data-cancel>${esc(t('desktop.cancel'))}</button>
-                    <button type="button" class="fm-btn danger" data-confirm>${esc(t('desktop.delete'))}</button>
+                    <button type="button" class="fm-btn danger" data-confirm>${esc(submitLabel || t('desktop.delete'))}</button>
                 </div>
             </div>`;
             document.body.appendChild(overlay);
@@ -1444,7 +1532,7 @@
             overlay.querySelector('[data-confirm]').addEventListener('click', () => cleanup(true));
             overlay.querySelector('[data-cancel]').addEventListener('click', () => cleanup(false));
             overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(false); });
-            overlay.querySelector('[data-confirm]').focus();
+            (dialogOptions?.focusCancel ? overlay.querySelector('[data-cancel]') : overlay.querySelector('[data-confirm]')).focus();
         });
     }
 
@@ -1506,10 +1594,18 @@
         </div>`;
     }
 
+    function fileCountText() {
+        if (fm.loadFailed) return t('desktop.fm.storage_offline');
+        if (fm.loading) return t('desktop.fm.loading');
+        const total = visibleFiles(fm.files).length;
+        if (fm.filteredFiles !== null) {
+            return t('desktop.fm.items_filtered', { count: visibleFiles(fm.filteredFiles).length, total });
+        }
+        return t(total === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: total });
+    }
+
     function renderStatusBarHtml() {
-        const files = getDisplayFiles();
         const selectedCount = fm.selectedPaths.size;
-        const totalItems = files.length;
         const selectedSize = selectedCount > 0 ? ' (' + fmtBytes(getSelectedSize()) + ')' : '';
         const clipboard = sharedFileClipboard();
         const clipboardIndicator = clipboard && clipboard.paths && clipboard.paths.length
@@ -1518,8 +1614,8 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(t('desktop.fm.items', { count: totalItems }))}</span>
-                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(t('desktop.fm.selected', { count: selectedCount }))}${esc(selectedSize)}</span>` : ''}
+                <span>${esc(fileCountText())}</span>
+                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
             <div class="fm-status-right">
@@ -1531,7 +1627,7 @@
     }
 
     function renderDropOverlayHtml() {
-        if (isReadonly()) return '';
+        if (fm.callbacks?.readonly || storageReadonly()) return '';
         return `<div class="fm-drop-overlay" data-fm-drop-overlay>
             <div class="fm-drop-message">
                 ${iconMarkup('upload', '\u2191', 'fm-drop-icon', 48)}
@@ -1540,51 +1636,8 @@
         </div>`;
     }
 
-    function attachEvents() {
-        if (!fm.host) return;
-        const instance = fm;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        attachStorageEvents(root);
-
-        root.addEventListener('focusin', activateKeyboardWindow);
-        root.addEventListener('pointerdown', activateKeyboardWindow);
-
-        // Toolbar buttons
-        root.querySelectorAll('[data-action]').forEach(btn => {
-            btn.addEventListener('click', handleActionClick);
-        });
-
-        // Tab click and drag-drop events
-        root.querySelectorAll('.fm-tab').forEach(tab => {
-            tab.addEventListener('click', e => {
-                if (e.target.closest('[data-action="close-tab"]')) return;
-                const idx = parseInt(tab.dataset.tabIndex);
-                if (typeof switchTab === 'function') switchTab(idx);
-            });
-            tab.addEventListener('dragstart', e => {
-                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
-            });
-            tab.addEventListener('dragover', e => {
-                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
-            });
-            tab.addEventListener('drop', e => {
-                if (typeof handleTabDrop === 'function') handleTabDrop(e);
-            });
-        });
-        const tabNewBtn = root.querySelector('.fm-tab-new');
-        if (tabNewBtn) {
-            tabNewBtn.addEventListener('click', () => {
-                if (typeof createNewTab === 'function') createNewTab();
-            });
-        }
-        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
-            btn.addEventListener('click', e => {
-                e.stopPropagation();
-                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
-            });
-        });
-
+    function attachNavigationEvents(root) {
+        attachStorageSidebarEvents(root);
         // Breadcrumb segments
         root.querySelectorAll('[data-breadcrumb-path]').forEach(seg => {
             seg.addEventListener('click', () => navigate(seg.dataset.breadcrumbPath));
@@ -1639,6 +1692,54 @@
                 if (typeof toggleFavorite === 'function') toggleFavorite(btn.dataset.path);
             });
         });
+    }
+
+    function attachEvents() {
+        if (!fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        if (!root) return;
+        attachNavigationEvents(root);
+        attachStorageEvents(root);
+
+        root.addEventListener('focusin', activateKeyboardWindow, true);
+        root.addEventListener('pointerdown', activateKeyboardWindow, true);
+        root.addEventListener('drop', activateKeyboardWindow, true);
+
+        // Toolbar buttons
+        root.querySelectorAll('[data-action]').forEach(btn => {
+            btn.addEventListener('click', handleActionClick);
+        });
+
+        // Tab click and drag-drop events
+        root.querySelectorAll('.fm-tab').forEach(tab => {
+            tab.addEventListener('keydown', handleTabKeyDown);
+            tab.addEventListener('click', e => {
+                if (e.target.closest('[data-action="close-tab"]')) return;
+                const idx = parseInt(tab.dataset.tabIndex);
+                if (typeof switchTab === 'function') switchTab(idx);
+            });
+            tab.addEventListener('dragstart', e => {
+                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
+            });
+            tab.addEventListener('dragover', e => {
+                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
+            });
+            tab.addEventListener('drop', e => {
+                if (typeof handleTabDrop === 'function') handleTabDrop(e);
+            });
+        });
+        const tabNewBtn = root.querySelector('.fm-tab-new');
+        if (tabNewBtn) {
+            tabNewBtn.addEventListener('click', () => {
+                if (typeof createNewTab === 'function') createNewTab();
+            });
+        }
+        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
+            });
+        });
 
         // Search input
         const searchInput = root.querySelector('.fm-search-input');
@@ -1648,14 +1749,18 @@
                 applyFilter();
                 renderFileContent();
             });
-            searchInput.addEventListener('keydown', e => {
-                if (e.key === 'Escape') { fm.searchQuery = ''; applyFilter(); renderAll(); }
-            });
         }
 
+        attachMainAreaEvents(root, true);
+        attachThumbnailEvents(root);
         attachFileItemEvents(root);
-        const renameInput = instance.host.querySelector('[data-rename-input]');
-        if (renameInput) {
+    }
+
+    function attachRenameEvents(root) {
+        const instance = fm;
+        root.querySelectorAll('[data-rename-input]').forEach(renameInput => {
+            if (renameInput.dataset.fmBound) return;
+            renameInput.dataset.fmBound = 'true';
             renameInput.addEventListener('click', event => event.stopPropagation());
             renameInput.addEventListener('input', () => withInstance(instance, () => { instance.renameDraft = renameInput.value; }));
             renameInput.addEventListener('keydown', event => {
@@ -1663,7 +1768,7 @@
                     event.stopPropagation();
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        finishRename(renameInput);
+                        finishRename(renameInput, true);
                     }
                     if (event.key === 'Escape') {
                         event.preventDefault();
@@ -1672,22 +1777,9 @@
                 });
             });
             renameInput.addEventListener('blur', () => {
-                if (renameInput.isConnected) withInstance(instance, () => finishRename(renameInput));
-            });
-        }
-        attachMainAreaEvents(root, true);
-
-        // Split pane pointerdown activation
-        root.querySelectorAll('.fm-pane').forEach(pane => {
-            pane.addEventListener('pointerdown', e => {
-                const paneName = pane.dataset.pane;
-                if (paneName && typeof switchActivePane === 'function') {
-                    switchActivePane(paneName);
-                }
+                if (renameInput.isConnected && activeFileArea(instance)?.contains(renameInput)) withInstance(instance, () => finishRename(renameInput));
             });
         });
-
-        attachThumbnailEvents(root);
     }
 
     function attachThumbnailEvents(root) {
@@ -1700,6 +1792,7 @@
     }
 
     function attachFileItemEvents(root) {
+        attachRenameEvents(root);
         root.querySelectorAll('[data-path]').forEach(item => {
             if (item.dataset.fmBound === 'true') return;
             item.dataset.fmBound = 'true';
@@ -1754,9 +1847,14 @@
             });
         });
 
-        // Click empty space to deselect
-        const main = root.querySelector('[data-fm-main]');
-        if (main) {
+        for (const main of root.matches('[data-fm-main]') ? [root] : root.querySelectorAll('[data-fm-main]')) {
+            main.querySelector('[data-fm-retry]')?.addEventListener('click', event => {
+                const button = event.currentTarget;
+                if (button.hasAttribute('aria-busy')) return;
+                button.setAttribute('aria-busy', 'true');
+                button.textContent = t('desktop.fm.loading');
+                refresh();
+            });
             main.addEventListener('click', e => {
                 if (e.target === main || e.target.classList.contains('fm-empty') || e.target.classList.contains('fm-grid') || e.target.classList.contains('fm-list-body')) {
                     exitSelectionMode();
@@ -1764,10 +1862,6 @@
                 }
             });
             main.addEventListener('contextmenu', handleEmptyContextMenu);
-        }
-
-        // Drag and drop on content area
-        if (main) {
             main.addEventListener('dragover', handleDragOver);
             main.addEventListener('dragleave', handleDragLeave);
             main.addEventListener('drop', handleDrop);
@@ -1794,19 +1888,30 @@
         else if (action === 'up') goUp();
         else if (action === 'view-grid') { fm.viewMode = 'grid'; savePreferences(); renderAll(); }
         else if (action === 'view-list') { fm.viewMode = 'list'; savePreferences(); renderAll(); }
-        else if (action === 'search-toggle') { toggleSearch(); }
-        else if (action === 'search-clear') { fm.searchQuery = ''; applyFilter(); renderAll(); }
+        else if (action === 'search-toggle' || action === 'search-clear') toggleSearch();
         else if (action === 'refresh') refresh();
         else if (action === 'upload') uploadFiles();
         else if (action === 'new-file') createNewFile();
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
-        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; renderAll(); }
-        else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
+        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
+        else if (action === 'toggle-preview') {
+            fm.previewOpen = e.currentTarget.getAttribute('aria-pressed') === 'false';
+            fm.compactPreviewOpen = fm.previewOpen;
+            if (!fm.previewOpen) fm.previewState?.request?.abort();
+            fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
+            fm.lastCanSplit = canSplitView();
+            savePreferences();
+            renderAll();
+            const root = fm.host?.querySelector('.file-manager');
+            const focusTarget = fm.previewOpen
+                ? root?.querySelector('.fm-preview-close')
+                : root?.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+            focusTarget?.focus({ preventScroll: true });
+        }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
-            const path = e.currentTarget.dataset.path;
-            calculateFolderSize(path);
+            calculateFolderSize(e.currentTarget.closest('[data-preview-folder-size]'));
         }
     }
 
@@ -1816,13 +1921,16 @@
     }
 
     function isCompactViewportFM() {
-        return !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+        const rootWidth = fm.host?.querySelector('.file-manager')?.clientWidth || 0;
+        return rootWidth > 0 ? rootWidth <= 820 : !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
     }
 
     function readonlyGuardItems(items) {
         if (isRemote()) items = items.filter(item => !['view', 'add-to-chat', 'ask-agent', 'create-symlink', 'compress-zip', 'extract-zip-here', 'extract-zip-to', 'open-terminal', 'batch-rename'].includes(item.action));
         if (!isReadonly()) return items;
-        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate']);
+        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate',
+            'compress-zip', 'extract-zip-here', 'extract-zip-to', 'create-symlink', 'batch-rename']);
+        if (fm.loading || fm.loadFailed) blocked.add('open-terminal');
         return items.map(item => item.separator || !blocked.has(item.action) ? item : Object.assign({}, item, { disabled: true, handler: () => {} }));
     }
 
@@ -1838,6 +1946,7 @@
             fm.searchQuery = '';
             applyFilter();
             renderAll();
+            fm.host.querySelector('.fm-toolbar [data-action="search-toggle"]')?.focus({ preventScroll: true });
         }
     }
 
@@ -1945,7 +2054,7 @@
         if (!fm.selectedPaths.has(path)) {
             clearSelection();
             addSelection(path);
-            renderFileContent();
+            updateSelectionDOM();
         }
         const hasClipboard = hasSharedFileClipboard();
         const items = [
@@ -2005,7 +2114,7 @@
         if (hasRestorableTrashSelection()) {
             items.push({ label: t('desktop.fm.restore'), action: 'restore', icon: 'undo', handler: () => restoreSelected() });
         }
-        items.push({ label: t('desktop.fm.delete'), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
+        items.push({ label: t(deleteActionKey()), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
         if (type === 'directory') {
             items.push(
                 { separator: true },
@@ -2102,7 +2211,7 @@
 
     function getGridColsCount() {
         if (!fm.host) return 1;
-        const container = fm.host.querySelector('.fm-main');
+        const container = activeFileArea();
         if (!container) return 1;
         const items = container.querySelectorAll('.fm-grid-item');
         if (items.length <= 1) return 1;
@@ -2147,11 +2256,9 @@
         };
     }
 
-    function toggleQuickLook() {
-        const previewLocation = storageLocation();
-        if (fm.quickLookOverlay) {
-            fm.quickLookOverlay.remove();
-            fm.quickLookOverlay = null;
+    async function toggleQuickLook() {
+        if (fm.quickLookOverlay?.open) {
+            fm.quickLookOverlay.close();
             return;
         }
 
@@ -2160,30 +2267,24 @@
 
         const file = selected[0];
         const isImg = isPreviewableImage(file);
-        const isMedia = isMediaFile(file.name);
+        const isMedia = file.type === 'file' && isMediaFile(file.name);
+        const isTxt = file.type === 'file' && isTextFile(file.name);
 
-        const ext = String(file.name || '').split('.').pop().toLowerCase();
-        const textExts = new Set(['txt', 'log', 'md', 'json', 'yaml', 'yml', 'sh', 'py', 'go', 'js', 'css', 'html', 'xml', 'ini', 'conf']);
-        const isTxt = textExts.has(ext);
-
-        const overlay = document.createElement('div');
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay fm-quick-look-overlay';
-        overlay.style.zIndex = '999999';
+        overlay.setAttribute('aria-label', file.name);
 
         let content = '';
         if (isImg) {
-            content = `<img src="${previewURL(file)}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
+            content = `<img src="${esc(previewURL(file))}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
         } else if (isMedia) {
-            const mime = file.mime || '';
-            const isAudio = mime.startsWith('audio/') || ext === 'mp3' || ext === 'wav' || ext === 'ogg';
-            if (isAudio) {
-                content = `<audio src="${previewURL(file)}" controls style="width: min(400px, 90vw)"></audio>`;
+            if (isAudioPreview(file)) {
+                content = `<audio src="${esc(previewURL(file))}" controls style="width: min(400px, 90vw)"></audio>`;
             } else {
-                content = `<video src="${previewURL(file)}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
+                content = `<video src="${esc(previewURL(file))}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
             }
         } else if (isTxt) {
             content = `<div class="fm-quick-look-text" style="width: min(700px, 90vw); height: 60vh; background: var(--vd-surface-strong, #1a1a1a); border: 1px solid var(--vd-border); border-radius: 8px; padding: 16px; overflow: auto; text-align: left; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; color: var(--vd-text);">${esc(t('desktop.fm.preview_loading'))}</div>`;
-            fetchTextPreview(file.path);
         } else {
             content = `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:16px;">
@@ -2206,34 +2307,28 @@
             </div>
         `;
 
-        document.body.appendChild(overlay);
         const instance = fm;
+        const request = new AbortController();
         instance.quickLookOverlay = overlay;
-
-        overlay.querySelector('[data-close-ql]').addEventListener('click', () => {
-            overlay.remove();
-            instance.quickLookOverlay = null;
-        });
         overlay.addEventListener('click', e => {
-            if (e.target === overlay) {
-                overlay.remove();
-                instance.quickLookOverlay = null;
-            }
+            if (!e.target.closest('.fm-quick-look-panel')) overlay.close();
         });
+        overlay.addEventListener('close', () => {
+            request.abort();
+            if (instance.quickLookOverlay === overlay) instance.quickLookOverlay = null;
+            overlay.remove();
+        }, { once: true });
+        instance.storageNavigation?.signal.addEventListener('abort', () => overlay.close(), { signal: request.signal });
+        document.body.appendChild(overlay);
+        overlay.showModal();
 
-        async function fetchTextPreview(path) {
-            try {
-                const res = await fetch(previewLocation.provider !== 'local' ? storageURL('content', { ...previewLocation, path }) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
-                if (!res.ok) throw new Error();
-                const text = await res.text();
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = text;
-            } catch (err) {
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = t('desktop.fm.quick_look_error');
-            }
+        const el = overlay.querySelector('.fm-quick-look-text');
+        if (!el) return;
+        try {
+            const text = await fetchTextPreview(file, request.signal);
+            if (overlay.open && isLiveInstance(instance)) el.textContent = text;
+        } catch {
+            if (overlay.open && isLiveInstance(instance)) el.textContent = t('desktop.fm.quick_look_error');
         }
     }
 
@@ -2243,11 +2338,115 @@
         renderAll();
     }
 
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
+    }
+
+    function syncSplitViewport() {
+        if (!fm.host) return;
+        const available = canSplitView();
+        const availabilityChanged = fm.lastCanSplit !== available;
+        fm.lastCanSplit = available;
+        const nextSuspended = fm.splitViewEnabled && !available;
+        if (fm.splitViewSuspended === nextSuspended) {
+            if (availabilityChanged || fm.previewOpen || fm.loadFailed) updateToolbarState();
+            if (availabilityChanged) updateWindowMenus();
+            return;
+        }
+
+        const focused = document.activeElement;
+        const focusInside = !!focused && fm.host.contains(focused);
+        const focusedPane = focusInside ? focused.closest('.fm-pane[data-pane]') : null;
+        if (nextSuspended && focusedPane && focusedPane.dataset.pane !== fm.activePane) {
+            switchActivePane(focusedPane.dataset.pane);
+        }
+        const layoutFocus = document.activeElement;
+        const keepFocus = !!layoutFocus && fm.host.contains(layoutFocus);
+        const focusTarget = keepFocus ? {
+            path: layoutFocus.closest('[data-path]')?.dataset.path || '',
+            action: layoutFocus.dataset.action || '',
+            retry: layoutFocus.hasAttribute('data-fm-retry'),
+            previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
+            search: layoutFocus.classList?.contains('fm-search-input') === true,
+            rename: layoutFocus.matches?.('[data-rename-input]') === true,
+            tabIndex: layoutFocus.dataset.tabIndex || '',
+            tabClose: layoutFocus.classList?.contains('fm-tab-close') === true,
+            root: layoutFocus.matches?.('.file-manager') === true
+        } : null;
+
+        fm.splitViewSuspended = nextSuspended;
+        renderAll();
+        if (fm.splitViewEnabled && fm.host) {
+            const paneNames = fm.splitViewSuspended ? [fm.activePane] : ['left', 'right'];
+            for (const paneName of paneNames) {
+                const main = fm.host.querySelector(`.fm-pane[data-pane="${paneName}"] [data-fm-main]`);
+                if (main) main.scrollTop = fm[paneName + 'Pane']?.scrollPosition || 0;
+            }
+        }
+        if (!focusTarget || !fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        let target = null;
+        if (root.hasAttribute('data-preview-overlay') && (focusTarget.path || focusTarget.search)) {
+            target = root.querySelector('.fm-preview-panel .fm-preview-close');
+        } else if (focusTarget.retry) {
+            target = activeFileArea()?.querySelector('[data-fm-retry]');
+        } else if (focusTarget.path) {
+            focusFileItem(focusTarget.path, focusTarget.rename);
+            return;
+        } else if (focusTarget.previewClose) {
+            target = root.querySelector('.fm-preview-panel:not([hidden]) .fm-preview-close') || root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+        } else if (focusTarget.search) {
+            target = root.querySelector('.fm-search-input');
+        } else if (focusTarget.tabIndex) {
+            const tabSelector = focusTarget.tabClose ? '.fm-tab-close' : '.fm-tab';
+            target = root.querySelector(`${tabSelector}[data-tab-index="${focusTarget.tabIndex}"]`);
+        } else if (focusTarget.action) {
+            target = [...root.querySelectorAll('[data-action]')].find(element => element.dataset.action === focusTarget.action) || null;
+        } else if (focusTarget.root) {
+            target = root;
+        }
+        if (target?.disabled && target.dataset.action === 'toggle-preview') target = activeFileArea()?.querySelector('[data-fm-retry]') || root;
+        if (target?.isConnected && !target.disabled && target.getClientRects().length) target.focus({ preventScroll: true });
+    }
+
+    function syncPreviewLayout(root) {
+        const toggle = root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+        if (!toggle) return;
+        // A narrow preview replaces the entire listing, including its retry action.
+        const compact = root.clientWidth <= 640;
+        const toggleFocused = document.activeElement === toggle;
+        toggle.disabled = compact && (fm.loadFailed || fm.loading);
+        if (!compact) fm.compactPreviewOpen = null;
+        else if (toggle.disabled) fm.compactPreviewOpen = false;
+        else fm.compactPreviewOpen ??= fm.selectedPaths.size > 0;
+        const open = fm.previewOpen && fm.compactPreviewOpen !== false;
+        const panel = root.querySelector('.fm-preview-panel');
+        const restore = (toggleFocused && toggle.disabled) || (!open && panel?.contains(document.activeElement));
+        if (panel) panel.hidden = !open;
+        if (compact && open && root.contains(document.activeElement) && document.activeElement.closest('.fm-content, .fm-sidebar, .fm-split-body')) {
+            panel?.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+        }
+        root.toggleAttribute('data-preview-overlay', compact && open);
+        if (open) root.dataset.previewOpen = 'true';
+        else delete root.dataset.previewOpen;
+        toggle.classList.toggle('active', open);
+        toggle.setAttribute('aria-pressed', String(open));
+        if (restore) (activeFileArea()?.querySelector('[data-fm-retry]') || (toggle.disabled ? root : toggle)).focus({ preventScroll: true });
+    }
+
     function updateToolbarState() {
         if (!fm.host) return;
         const backBtn = fm.host.querySelector('[data-action="back"]');
         const fwdBtn = fm.host.querySelector('[data-action="forward"]');
         const sidebarBtn = fm.host.querySelector('[data-action="sidebar-toggle"]');
+        const root = fm.host.querySelector('.file-manager');
+        if (root) syncPreviewLayout(root);
+        const splitBtn = fm.host.querySelector('[data-action="toggle-split"]');
         const history = sharedFileHistorySnapshot();
         const undoBtn = fm.host.querySelector('[data-action="history-undo"]');
         const redoBtn = fm.host.querySelector('[data-action="history-redo"]');
@@ -2255,6 +2454,12 @@
         if (fwdBtn) fwdBtn.disabled = !canGoForward();
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
+        if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
+        const deleteBtn = fm.host.querySelector('[data-action="selection-delete"]');
+        if (deleteBtn) {
+            deleteBtn.title = t(deleteActionKey());
+            deleteBtn.setAttribute('aria-label', deleteBtn.title);
+        }
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');
@@ -2329,7 +2534,7 @@
         const ops = sharedFileOps();
         if (ops && typeof ops.paste === 'function') {
             await ops.paste(targetBase, {
-                shouldContinue: () => isLiveInstance(instance),
+                shouldContinue: () => !unavailableLocalDestination(instance, targetBase),
                 refreshActiveFileManager: false
             });
             if (!isLiveInstance(instance)) return;
@@ -2360,7 +2565,7 @@
         let changed = false;
         try {
             for (const srcPath of sourcePaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destination)) return;
                 count++;
                 const name = baseName(srcPath);
                 let destPath = joinPath(destination, name);
@@ -2420,16 +2625,13 @@
             res = await createNewFileWithTemplate();
         } else {
             const name = await promptDialog(t('desktop.fm.new_file_prompt'), t('desktop.new_file_default'));
-            if (!isLiveInstance(instance)) return;
             if (name) res = { name, content: '' };
         }
-        if (!res || !isLiveInstance(instance)) return;
+        if (!res || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, res.name);
         try {
-            await api('/api/desktop/file', {
-                method: 'PUT',
-                body: JSON.stringify({ path, content: res.content })
-            });
+            const body = JSON.stringify({ path, content: res.content });
+            await api('/api/desktop/file', { method: 'PUT', body });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: res.name }); });
         } catch (err) {
@@ -2443,13 +2645,10 @@
         const directory = instance.currentPath;
         if (isReadonly()) return;
         const name = await promptDialog(t('desktop.fm.new_folder_prompt'), t('desktop.fm.new_folder'));
-        if (!name || !isLiveInstance(instance)) return;
+        if (!name || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, name);
         try {
-            await api('/api/desktop/directory', {
-                method: 'POST',
-                body: JSON.stringify({ path })
-            });
+            await api('/api/desktop/directory', { method: 'POST', body: JSON.stringify({ path }) });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: name }); });
         } catch (err) {
@@ -2464,34 +2663,29 @@
         fm.renamePath = path;
         fm.renameDraft = file.name;
         renderAll();
-        const input = fm.host.querySelector('[data-rename-input]');
-        if (input) {
-            input.focus();
-            input.select();
-        }
+        focusFileItem(path, true);
     }
 
-    function finishRename(input) {
+    function finishRename(input, byKey = false) {
         if (!input || !input.isConnected || !fm.renamePath) return;
         const nextName = String(input.value || '').trim();
         const path = fm.renamePath;
+        if (!nextName || nextName === fm.files.find(file => file.path === path)?.name) return cancelRename(byKey);
         fm.renamePath = '';
         fm.renameDraft = null;
-        if (!nextName) {
-            renderAll();
-            return;
-        }
-        renamePath(path, nextName);
+        renamePath(path, nextName, input, byKey);
     }
 
-    function cancelRename() {
+    function cancelRename(restoreFocus = true) {
+        const path = fm.renamePath;
         fm.renamePath = '';
         fm.renameDraft = null;
         renderAll();
+        if (restoreFocus) focusFileItem(path);
     }
 
-    async function renamePath(path, newName) {
-        if (isRemote()) return storageRename(path, newName);
+    async function renamePath(path, newName, input, byKey) {
+        if (isRemote()) return storageRename(path, newName, byKey);
         const instance = fm;
         if (isReadonly()) return;
         const file = instance.files.find(f => f.path === path);
@@ -2501,21 +2695,34 @@
         }
         const parent = parentPath(path);
         const nextPath = joinPath(parent, newName.trim());
+        let renamed;
         try {
-            const renamed = await api('/api/desktop/file', {
+            renamed = await api('/api/desktop/file', {
                 method: 'PATCH',
                 body: JSON.stringify({ old_path: path, new_path: nextPath })
-            });
-            window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                refresh();
             });
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
                 showNotification({ type: 'error', message: (err.message || String(err)) });
                 renderAll();
+            });
+            return;
+        }
+        window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
+        if (!isLiveInstance(instance)) return;
+        try {
+            instance.callbacks.refreshDesktop?.();
+            await refreshLocalFileMetadata(nextPath, byKey ? input : null);
+        } catch {
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                if (instance.host.contains(input)) {
+                    const focused = document.activeElement === input;
+                    renderFileContent(input.closest('.fm-pane')?.dataset.pane || instance.activePane, true);
+                    if (focused) instance.host.querySelector('.file-manager')?.focus({ preventScroll: true });
+                }
+                showNotification({ type: 'error', message: t('desktop.fm.rename_refresh_failed') });
             });
         }
     }
@@ -2527,7 +2734,42 @@
         if (!selected.length) return;
         const restoreFromTrash = instance.callbacks && instance.callbacks.restoreFromTrash;
         if (typeof restoreFromTrash === 'function') {
-            await restoreFromTrash(selected.map(file => file.path));
+            const noteItems = selected.filter(file => normalizeFmPath(file.path).toLowerCase().startsWith('trash/notes/'));
+            const ordinaryItems = selected.filter(file => !noteItems.includes(file));
+            if (noteItems.length && ordinaryItems.length) {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_notes_separately') });
+                return;
+            }
+            if (noteItems.length) {
+                const restored = await restoreFromTrash(noteItems.map(file => file.path));
+                if (Array.isArray(restored) && !restored.length) return;
+                if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
+                return;
+            }
+            const picker = instance.callbacks.openFileDialog;
+            if (typeof picker !== 'function') {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_destination_unavailable') });
+                return;
+            }
+            let choice;
+            try {
+                choice = await picker({ mode: 'select-folder', title: t('desktop.fm.restore_destination_title'), initialPath: 'Documents' });
+            } catch (err) {
+                showNotification({ type: 'error', message: err.message || String(err) });
+                return;
+            }
+            if (!choice || choice.canceled || !choice.path) return;
+            const destination = String(choice.path);
+            const confirmed = await confirmDialog(
+                t('desktop.fm.restore_destination_title'),
+                selected.length === 1
+                    ? t('desktop.fm.restore_destination_confirm_single', { name: selected[0].name, destination })
+                    : t('desktop.fm.restore_destination_confirm', { count: selected.length, destination }),
+                t('desktop.fm.restore')
+            );
+            if (!confirmed || !isLiveInstance(instance)) return;
+            const restored = await restoreFromTrash(selected.map(file => file.path), destination);
+            if (Array.isArray(restored) && !restored.length) return;
             if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
         }
     }
@@ -2538,16 +2780,28 @@
         if (isReadonly()) return;
         const selected = getSelectedFiles();
         if (!selected.length) return;
-        let confirmed;
-        if (selected.length === 1) {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete_single', { name: selected[0].name }), '');
-        } else {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete', { count: selected.length }), '');
-        }
-        if (!confirmed || !isLiveInstance(instance)) return;
-
         const trashItems = withInstance(instance, () => selected.filter(file => isTrashItemPath(file.path)));
         const workspaceItems = selected.filter(file => !trashItems.includes(file));
+        if (workspaceItems.length) {
+            const names = workspaceItems.map(file => file.name).join(', ');
+            const title = workspaceItems.length === 1
+                ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
+            const message = workspaceItems.length === 1
+                ? t('desktop.fm.move_to_trash_message_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.move_to_trash_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+        }
+        if (trashItems.length) {
+            const names = trashItems.map(file => file.name).join(', ');
+            const title = trashItems.length === 1
+                ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
+                : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
+            const message = trashItems.length === 1
+                ? t('desktop.fm.delete_permanently_message_single')
+                : t('desktop.fm.delete_permanently_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+        }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;
             if (typeof moveToTrash !== 'function') {
@@ -2609,8 +2863,13 @@
         if (isReadonly()) return;
         const importFilesFromHost = instance.callbacks && instance.callbacks.importFilesFromHost;
         if (!isRemote(instance) && typeof importFilesFromHost === 'function') {
-            const result = await importFilesFromHost({ path: directory, multiple: true });
-            if (result && !result.canceled && isLiveInstance(instance)) withInstance(instance, () => refresh());
+            const result = await importFilesFromHost({
+                path: directory, multiple: true, signal: instance.storageLifetime.signal,
+                canUpload: () => !unavailableLocalDestination(instance, directory)
+            });
+            if (result && (!result.canceled || result.files?.length) && isLiveInstance(instance)) {
+                await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            }
             return;
         }
         const input = document.createElement('input');
@@ -2637,6 +2896,7 @@
             });
             xhr.addEventListener('load', () => {
                 if (xhr.status >= 200 && xhr.status < 300) {
+                    window.AuraDesktopFileHistory?.invalidateRedo?.();
                     resolve(xhr.response);
                 } else {
                     let errMsg = t('desktop.fm.upload_error');
@@ -2652,14 +2912,14 @@
             xhr.addEventListener('error', () => reject(new Error(t('desktop.fm.upload_error'))));
             xhr.addEventListener('abort', () => reject(new Error(t('desktop.fm.upload_aborted'))));
             xhr.open('POST', '/api/desktop/upload');
+            xhr.setRequestHeader('If-None-Match', '*');
+            xhr.setRequestHeader('X-AuraGo-Require-Directory', '1');
             xhr.send(formData);
         });
     }
 
     async function uploadFileList(files, instance = fm, directory = instance.currentPath) {
-        if (isRemote(instance)) return storageUpload(files, instance, storageLocation(directory, instance));
-        const targetPath = directory;
-        if (isReadonly()) return;
+        if (unavailableLocalDestination(instance, directory)) return;
         const totalFiles = files.length;
         let completedFiles = 0;
 
@@ -2681,7 +2941,7 @@
 
         const limit = maxFileSize();
         for (const file of Array.from(files)) {
-            if (!isLiveInstance(instance)) break;
+            if (unavailableLocalDestination(instance, directory)) break;
             completedFiles++;
             if (limit > 0 && file.size > limit) {
                 withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.upload_too_large', { name: file.name }) }));
@@ -2689,7 +2949,7 @@
             }
             fileEl.textContent = `${esc(file.name)} (${completedFiles}/${totalFiles})`;
             try {
-                await uploadWithXHR(file, targetPath, (pct) => {
+                await uploadWithXHR(file, directory, (pct) => {
                     if (!isLiveInstance(instance)) return;
                     barFill.style.width = pct + '%';
                     percentEl.textContent = pct + '%';
@@ -2699,50 +2959,10 @@
             }
         }
         overlay.remove();
-        if (isLiveInstance(instance)) withInstance(instance, () => refresh());
-    }
-
-    // Properties dialog
-    async function showProperties(file) {
-        const instance = fm;
-        if (!file) return;
-        const isDir = file.type === 'directory';
-        let itemCount = '';
-        if (isDir) {
-            try {
-                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
-                if (!isLiveInstance(instance)) return;
-                const count = Array.isArray(result.files) ? result.files.length : 0;
-                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
-            } catch (_) {}
+        if (isLiveInstance(instance)) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            instance.callbacks?.refreshDesktop?.();
         }
-        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
-        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
-        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
-
-        const overlay = document.createElement('div');
-        overlay.className = 'fm-modal-overlay';
-        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
-        overlay.innerHTML = `<div class="fm-modal fm-properties">
-            <div class="fm-modal-title">${esc(t('desktop.fm.properties_title'))}</div>
-            <div class="fm-prop-body">
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
-                ${mimeRow}
-                ${modeRow}
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value">${esc(formatDate(file.modified))}</span></div>
-                ${createdRow}
-                ${itemCount}
-            </div>
-            <div class="fm-modal-actions">
-                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
-            </div>
-        </div>`;
-        document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
     }
 
     // Drag and drop
@@ -2790,7 +3010,7 @@
         const undoReceipts = [];
         try {
             for (const src of cleanPaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destPath)) return;
                 if (!src || src === destPath) continue;
                 const name = baseName(src);
                 const newPath = joinPath(destPath, name);
@@ -2887,7 +3107,8 @@
         if (isReadonly()) return;
         const files = e.dataTransfer.files;
         if (files && files.length) {
-            uploadFileList(files);
+            if (isRemote()) storageUpload(files, fm, storageLocation());
+            else uploadFileList(files);
         }
     }
 
@@ -3120,7 +3341,7 @@
     }
 
     function openTerminalHere(path) {
-        if (isRemote()) return;
+        if (fm.loading || fm.loadFailed || isRemote()) return;
         if (fm.callbacks && typeof fm.callbacks.openApp === 'function') {
             fm.callbacks.openApp('terminal', { path });
         }
@@ -3133,7 +3354,7 @@
         if (isReadonly()) return;
         const defaultName = file.name + '_symlink';
         const linkName = await promptDialog(t('desktop.fm.create_symlink_prompt'), defaultName);
-        if (!linkName || !isLiveInstance(instance)) return;
+        if (!linkName || unavailableLocalDestination(instance, directory)) return;
 
         const linkPath = joinPath(directory, linkName);
 
@@ -3151,11 +3372,10 @@
         }
     }
 
-    async function calculateFolderSize(path) {
-        if (isRemote()) return;
+    async function calculateFolderSize(span) {
+        if (!span || isRemote()) return;
         const instance = fm;
-        const span = instance.host ? instance.host.querySelector(`[data-preview-folder-size="${path.replace(/"/g, '\\"')}"]`) : null;
-        if (!span) return;
+        const path = span.dataset.previewFolderSize;
 
         span.innerHTML = `<span style="color:var(--vd-muted);font-style:italic">${esc(t('desktop.fm.calculating'))}</span>`;
         try {
@@ -3190,12 +3410,19 @@
             if (instance.host && instance.host.contains(root) && !instance.disposed) {
                 setActiveInstance(instance);
                 instance.activeKeyboardWindow = instance.windowId;
+                const pane = event.target?.closest('.fm-pane[data-pane]');
+                if (pane && instance.splitViewEnabled) switchActivePane(pane.dataset.pane);
+                if (event.type === 'drop' && (!instance.host.contains(root) || instance.loading)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
                 return;
             }
         }
     }
 
     function handleGlobalKeyDown(e) {
+        if (e.defaultPrevented) return;
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
@@ -3262,7 +3489,7 @@
                     }
                     return;
                 } else {
-                    const fmMain = root.querySelector('[data-fm-main]');
+                    const fmMain = activeFileArea();
                     if (document.activeElement === fmMain || root.contains(document.activeElement)) {
                         e.preventDefault();
                         const rect = (fmMain || root).getBoundingClientRect();
@@ -3307,38 +3534,31 @@
             return;
         }
         if (e.key === 'Escape') {
+            // Menus can register their document handler after the file manager.
+            if (document.querySelector('.fm-context-menu, .vd-context-menu:not(.vd-context-menu-closing)')) return;
             if (fm.renamePath) {
-                fm.renamePath = null;
-                renderAll();
-                return;
-            }
-            if (fm.searchQuery) {
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
-                return;
-            }
-            if (fm.selectedPaths.size) {
-                clearSelection();
-                renderAll();
+                cancelRename();
                 return;
             }
             const searchBar = root.querySelector('[data-fm-search]');
-            if (searchBar && !searchBar.hidden) {
-                searchBar.hidden = true;
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
+            if (searchBar && !searchBar.hidden && (fm.searchQuery || searchBar.contains(activeElement) || !fm.selectedPaths.size)) {
+                e.preventDefault();
+                toggleSearch();
+            } else if (fm.selectedPaths.size) {
+                clearSelection();
+                updateSelectionDOM();
             }
             return;
         }
         if (e.key === 'Enter' && !isInput) {
+            if (activeElement.matches('button, a[href], select, [role="button"]')) return;
+            const focusedPath = activeElement.dataset && activeElement.dataset.path;
+            if (!focusedPath) return;
+            const focusedFile = getDisplayFiles().find(file => file.path === focusedPath);
+            if (!focusedFile) return;
             e.preventDefault();
-            const selected = getSelectedFiles();
-            if (selected.length === 1) {
-                if (selected[0].type === 'directory') navigate(selected[0].path);
-                else openFileEntry(selected[0]);
-            }
+            if (focusedFile.type === 'directory') navigate(focusedFile.path);
+            else openFileEntry(focusedFile);
             return;
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isInput) {
@@ -3444,18 +3664,6 @@
                 fm.lastClickedPath = targetPath;
                 updateSelectionDOM();
                 focusFileItem(targetPath);
-
-                // Trigger preview panel update if it's open
-                const previewPanel = fm.host ? fm.host.querySelector('.fm-preview-panel') : null;
-                if (previewPanel && typeof renderPreviewPanelHtml === 'function') {
-                    const container = previewPanel.querySelector('.fm-preview-body');
-                    if (container) {
-                        const nextPanel = document.createElement('div');
-                        nextPanel.innerHTML = renderPreviewPanelHtml();
-                        const nextBody = nextPanel.querySelector('.fm-preview-body');
-                        if (nextBody) container.replaceWith(nextBody);
-                    }
-                }
             }
             return;
         }
@@ -3481,23 +3689,30 @@
         }
     }
 
+    function tabTitle(tab) {
+        const sourceName = storageName({ ...fm, storage: tab.storage });
+        if (!tab.path) return sourceName;
+        return (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop());
+    }
+
     function renderTabBarHtml() {
         initTabs(fm);
 
         const tabItems = fm.tabs.map((tab, idx) => {
             const active = idx === fm.activeTabIndex ? ' active' : '';
-            const sourceName = storageName({ ...fm, storage: tab.storage });
-            const title = tab.path ? (tab.storage?.provider !== 'local' ? sourceName + ' · ' : '') + (tab.storage?.name || tab.path.split('/').pop()) : sourceName;
-            return `<div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}">
-                <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
-                <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
-                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}">&times;</button>` : ''}
+            const title = tabTitle(tab);
+            return `<div class="fm-tab-wrap">
+                <div class="fm-tab${active}" data-tab-index="${idx}" draggable="true" role="tab" aria-label="${esc(title)}" aria-selected="${idx === fm.activeTabIndex ? 'true' : 'false'}" tabindex="${idx === fm.activeTabIndex ? '0' : '-1'}">
+                    <span class="fm-tab-icon">${iconMarkup('folder', 'F', 'fm-tab-folder-icon', 12, 'folder')}</span>
+                    <span class="fm-tab-title" title="${esc(tab.path || '/')}">${esc(title)}</span>
+                </div>
+                ${fm.tabs.length > 1 ? `<button type="button" class="fm-tab-close" data-action="close-tab" data-tab-index="${idx}" title="${esc(t('desktop.close'))}: ${esc(title)}" aria-label="${esc(t('desktop.close'))}: ${esc(title)}">&times;</button>` : ''}
             </div>`;
         }).join('');
 
         return `<div class="fm-tab-bar" role="tablist">
             <div class="fm-tabs-container">${tabItems}</div>
-            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}">+</button>
+            <button type="button" class="fm-tab-new" data-action="new-tab" title="${esc(t('desktop.fm.new_tab'))}" aria-label="${esc(t('desktop.fm.new_tab'))}">+</button>
         </div>`;
     }
 
@@ -3540,7 +3755,7 @@
             currentTab.history = [...fm.history];
             currentTab.historyIndex = fm.historyIndex;
             currentTab.selectedPaths = new Set(fm.selectedPaths);
-            const main = fm.host ? fm.host.querySelector('[data-fm-main]') : null;
+            const main = activeFileArea();
             currentTab.scrollPosition = main ? main.scrollTop : 0;
         }
 
@@ -3565,8 +3780,9 @@
             if (!isLiveInstance(instance) || instance.tabs[instance.activeTabIndex]?.id !== targetTab.id || locationKey(storageLocation(instance.currentPath, instance)) !== locationKey(location)) return;
             instance.selectedPaths = selection;
             withInstance(instance, renderFileContent);
-            const main = instance.host.querySelector('[data-fm-main]');
+            const main = activeFileArea(instance);
             if (main) main.scrollTop = targetTab.scrollPosition || 0;
+            instance.host.querySelector(`.fm-tab[data-tab-index="${index}"]`)?.focus({ preventScroll: true });
         });
     }
 
@@ -3577,6 +3793,20 @@
         dragTabSourceIndex = index;
         e.dataTransfer.effectAllowed = 'move';
         e.stopPropagation();
+    }
+
+    function handleTabKeyDown(event) {
+        const index = Number(event.currentTarget.dataset.tabIndex);
+        let next = index;
+        if (event.key === 'ArrowLeft') next = (index - 1 + fm.tabs.length) % fm.tabs.length;
+        else if (event.key === 'ArrowRight') next = (index + 1) % fm.tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = fm.tabs.length - 1;
+        else if (event.key === 'Enter' || event.key === ' ') next = index;
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        switchTab(next);
     }
 
     function handleTabDragOver(e) {
@@ -3607,7 +3837,7 @@
         dragTabSourceIndex = null;
     }
 
-    function syncActiveTab() {
+    function syncActiveTab(host) {
         initTabs(fm);
         if (fm.tabs && fm.tabs[fm.activeTabIndex]) {
             const currentTab = fm.tabs[fm.activeTabIndex];
@@ -3616,6 +3846,20 @@
             currentTab.history = [...fm.history];
             currentTab.historyIndex = fm.historyIndex;
             currentTab.selectedPaths = new Set(fm.selectedPaths);
+
+            // Preserve the pointer target and existing tab listeners during a pane switch.
+            const active = host?.querySelector('.fm-tab[aria-selected="true"]');
+            if (!active) return;
+            const title = tabTitle(currentTab);
+            const label = active.querySelector('.fm-tab-title');
+            active.setAttribute('aria-label', title);
+            label.textContent = title;
+            label.title = currentTab.path || '/';
+            const close = active.nextElementSibling;
+            if (close?.matches('.fm-tab-close')) {
+                close.title = t('desktop.close') + ': ' + title;
+                close.setAttribute('aria-label', close.title);
+            }
         }
     }
 
@@ -3629,22 +3873,22 @@
         return textExts.has(ext);
     }
 
-    async function loadTextExcerpt(path) {
-        const instance = fm, generation = instance.navigationGeneration;
-        const location = storageLocation(path, instance);
+    async function loadTextExcerpt(file) {
+        const instance = fm, preview = instance.previewState;
+        const path = file.path;
+        preview.request = new AbortController();
+        const signal = AbortSignal.any?.([preview.request.signal, instance.storageNavigation?.signal].filter(Boolean)) || preview.request.signal;
         try {
-            const res = await fetch(location.provider !== 'local' ? storageURL('content', location) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
-            if (!res.ok) throw new Error();
-            const text = await res.text();
+            const text = await fetchTextPreview(file, signal);
             const excerpt = text.length > 500 ? text.slice(0, 500) + '...' : text;
 
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<pre class="fm-preview-text-pre">${esc(excerpt)}</pre>`;
             }
         } catch (err) {
-            if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
+            if (!isLiveInstance(instance) || instance.previewState !== preview) return;
             const container = Array.from(instance.host.querySelectorAll('.fm-preview-text-wrap')).find(node => node.dataset.previewPath === path);
             if (container) {
                 container.innerHTML = `<div class="fm-preview-text-error">${esc(t('desktop.fm.preview_unavailable'))}</div>`;
@@ -3652,8 +3896,33 @@
         }
     }
 
-    function renderPreviewPanelHtml() {
+    function previewSelectionKey(selected) {
+        if (selected.length !== 1) return selected.length + ':' + selected.reduce((sum, file) => sum + (file.size || 0), 0);
+        const file = selected[0];
+        return JSON.stringify([locationKey(storageLocation(file.path)), file.name, file.type, file.mime, file.mime_type,
+            file.type === 'directory' ? null : file.size, file.modified, file.etag,
+            isTextFile(file.name) ? fm.navigationGeneration : null]);
+    }
+
+    function updatePreviewPanel(root) {
+        const current = root.querySelector('.fm-preview-body');
+        if (!current) return;
         const selected = getSelectedFiles();
+        // Keep playback, focus and in-flight requests when the displayed item has not changed.
+        if (fm.previewState?.key === previewSelectionKey(selected)) return;
+        const panel = document.createElement('div');
+        panel.innerHTML = renderPreviewPanelHtml(selected);
+        const body = panel.querySelector('.fm-preview-body');
+        const restoreFocus = current.contains(document.activeElement);
+        current.replaceWith(body);
+        body.querySelector('[data-action="calc-folder-size"]')?.addEventListener('click', handleActionClick);
+        attachThumbnailEvents(body);
+        if (restoreFocus) root.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+    }
+
+    function renderPreviewPanelHtml(selected = getSelectedFiles()) {
+        fm.previewState?.request?.abort();
+        fm.previewState = { key: previewSelectionKey(selected) };
 
         let header = '';
         let body = '';
@@ -3666,7 +3935,7 @@
             const size = getSelectedSize();
             body = `<div class="fm-preview-multi">
                 <div class="fm-preview-icon-large">${iconMarkup('copy', '📋', '', 48)}</div>
-                <div class="fm-preview-name">${esc(t('desktop.fm.selected', { count: selected.length }))}</div>
+                <div class="fm-preview-name">${esc(selectedCountText(selected.length))}</div>
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.prop_size'))}:</span>
                     <span class="fm-preview-info-val">${esc(fmtBytes(size))}</span>
@@ -3676,35 +3945,33 @@
             const file = selected[0];
             header = `<div class="fm-preview-header">
                 <h3>${esc(t('desktop.fm.preview_properties'))}</h3>
-                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>
+                <button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>
             </div>`;
 
             const isImg = isPreviewableImage(file);
-            const isMedia = isMediaFile(file.name);
-            const isText = isTextFile(file.name);
+            const isMedia = file.type === 'file' && isMediaFile(file.name);
+            const isText = file.type === 'file' && isTextFile(file.name);
 
             let previewContent = '';
             if (isImg) {
                 previewContent = `<div class="fm-preview-media-wrap">
-                    <img src="${previewURL(file)}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
+                    <img src="${esc(previewURL(file))}" alt="${esc(file.name)}" class="fm-preview-img-preview" />
                 </div>`;
             } else if (isMedia) {
-                const mime = file.mime || '';
-                const isAudio = mime.startsWith('audio/') || String(file.name).endsWith('.mp3') || String(file.name).endsWith('.wav') || String(file.name).endsWith('.ogg');
-                if (isAudio) {
+                if (isAudioPreview(file)) {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <audio src="${previewURL(file)}" controls class="fm-preview-audio-preview"></audio>
+                        <audio src="${esc(previewURL(file))}" controls class="fm-preview-audio-preview"></audio>
                     </div>`;
                 } else {
                     previewContent = `<div class="fm-preview-media-wrap">
-                        <video src="${previewURL(file)}" controls class="fm-preview-video-preview"></video>
+                        <video src="${esc(previewURL(file))}" controls class="fm-preview-video-preview"></video>
                     </div>`;
                 }
             } else if (isText) {
                 previewContent = `<div class="fm-preview-text-wrap" data-preview-path="${esc(file.path)}">
                     <div class="fm-preview-text-loading">${esc(t('desktop.fm.loading'))}</div>
                 </div>`;
-                loadTextExcerpt(file.path);
+                loadTextExcerpt(file);
             } else {
                 previewContent = `<div class="fm-preview-icon-large">${thumbnailMarkup(file, iconForFile(file), '', 'grid')}</div>`;
             }
@@ -3728,14 +3995,14 @@
                 <div class="fm-preview-info-row">
                     <span class="fm-preview-info-label">${esc(t('desktop.fm.folder_size'))}:</span>
                     <span class="fm-preview-info-val" data-preview-folder-size="${esc(file.path)}">
-                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size" data-path="${esc(file.path)}">${esc(t('desktop.fm.calculate_folder_size'))}</button>
+                        <button type="button" class="fm-preview-calc-size-btn" data-action="calc-folder-size">${esc(t('desktop.fm.calculate_folder_size'))}</button>
                     </span>
                 </div>` : ''}
             </div>`;
         }
 
         const width = fm.previewWidth || 250;
-        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.close'))}">&times;</button>`);
+        if (!header.includes('data-action="toggle-preview"')) header = header.replace('</h3>', `</h3><button type="button" class="fm-preview-close" data-action="toggle-preview" title="${esc(t('desktop.fm.preview_back'))}" aria-label="${esc(t('desktop.fm.preview_back'))}">${esc(t('desktop.fm.preview_back'))}</button>`);
 
         return `<div class="fm-preview-panel" style="width: ${width}px" role="complementary">
             <div class="fm-preview-resize" data-resize-handle="preview"></div>
@@ -3747,6 +4014,7 @@
     }
 
     function initPreviewResize(root) {
+        const instance = fm;
         const handle = root.querySelector('[data-resize-handle="preview"]');
         if (!handle) return;
 
@@ -3754,24 +4022,30 @@
         let startWidth = 0;
 
         function onPointerMove(e) {
-            const dx = startX - e.clientX;
-            const newWidth = Math.max(200, Math.min(500, startWidth + dx));
-            fm.previewWidth = newWidth;
-            const panel = root.querySelector('.fm-preview-panel');
-            if (panel) panel.style.width = newWidth + 'px';
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                const dx = startX - e.clientX;
+                const newWidth = Math.max(200, Math.min(500, startWidth + dx));
+                fm.previewWidth = newWidth;
+                const panel = root.querySelector('.fm-preview-panel');
+                if (panel) panel.style.width = newWidth + 'px';
+            });
         }
 
         function onPointerUp() {
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', onPointerUp);
-            localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+            if (isLiveInstance(instance)) withInstance(instance, () => {
+                localStorage.setItem('aurago.fm.previewWidth', fm.previewWidth);
+                if (typeof syncSplitViewport === 'function') syncSplitViewport();
+            });
         }
 
         handle.addEventListener('pointerdown', e => {
             e.preventDefault();
             startX = e.clientX;
             const panel = root.querySelector('.fm-preview-panel');
-            startWidth = panel ? panel.offsetWidth : (fm.previewWidth || 250);
+            startWidth = panel ? panel.offsetWidth : (instance.previewWidth || 250);
             document.addEventListener('pointermove', onPointerMove);
             document.addEventListener('pointerup', onPointerUp);
         });
@@ -3822,6 +4096,108 @@
 ;
 /* ui/js/desktop/file-manager/advanced-actions.js */
     // Advanced File Operations & Favorites for File Manager
+
+    function propertiesViewSnapshot(instance) {
+        const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        return {
+            pane,
+            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
+            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
+        };
+    }
+
+    function propertiesViewStillMatches(instance, view) {
+        if (!view) return false;
+        if (view.pane) {
+            return instance.splitViewEnabled &&
+                (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
+                normalizeFmPath(view.pane.currentPath) === view.path &&
+                view.pane.navigationGeneration === view.generation;
+        }
+        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
+            instance.navigationGeneration === view.generation;
+    }
+
+    function refreshOpenPropertiesForFile(instance, directory, files) {
+        const dialogs = instance && instance.propertiesDialogs;
+        if (!(dialogs instanceof Set)) return;
+        const directoryKey = normalizeFmPath(directory);
+        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
+        for (const record of dialogs) {
+            if (!record.dialog.isConnected) {
+                dialogs.delete(record);
+                continue;
+            }
+            if (isRemote(record.view.pane || instance) || record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            const file = byPath.get(record.path);
+            if (!file) continue;
+            const size = record.dialog.querySelector('[data-fm-prop="size"]');
+            const modified = record.dialog.querySelector('[data-fm-prop="modified"]');
+            if (size && file.type !== 'directory') size.textContent = fmtBytes(file.size);
+            if (modified) modified.textContent = formatDate(file.modified);
+        }
+    }
+
+    // Properties dialog
+    async function showProperties(file) {
+        const instance = fm;
+        if (!file) return;
+        const view = propertiesViewSnapshot(instance);
+        const path = normalizeFmPath(file.path);
+        const directory = normalizeFmPath(parentPath(file.path));
+        const opener = document.activeElement;
+        const isDir = file.type === 'directory';
+        let itemCount = '';
+        if (isDir) {
+            try {
+                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
+                if (!isLiveInstance(instance) || !propertiesViewStillMatches(instance, view)) return;
+                const count = Array.isArray(result.files) ? result.files.length : 0;
+                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
+            } catch (_) {}
+        }
+        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
+        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
+        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
+
+        const overlay = document.createElement('dialog');
+        overlay.className = 'fm-modal-overlay';
+        overlay.setAttribute('aria-modal', 'true');
+        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
+        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
+        overlay.setAttribute('aria-labelledby', titleId);
+        overlay.innerHTML = `<div class="fm-modal fm-properties">
+            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
+            <div class="fm-prop-body">
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value" data-fm-prop="size">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
+                ${mimeRow}
+                ${modeRow}
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value" data-fm-prop="modified">${esc(formatDate(file.modified))}</span></div>
+                ${createdRow}
+                ${itemCount}
+            </div>
+            <div class="fm-modal-actions">
+                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const record = { dialog: overlay, path, directory, view };
+        (instance.propertiesDialogs ||= new Set()).add(record);
+        overlay.addEventListener('close', () => {
+            instance.propertiesDialogs?.delete(record);
+            overlay.remove();
+            if (!isLiveInstance(instance)) return;
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            else focusFileItem(file.path);
+        }, { once: true });
+        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
+        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
+        overlay.showModal();
+        overlay.querySelector('[data-close]').focus();
+    }
 
     function toggleFavorite(path) {
         const loc = storageLocation(path);
@@ -3893,7 +4269,7 @@
     }
 
     async function compressSelectionToZip() {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const selected = getSelectedFiles().map(file => ({ path: file.path, name: file.name }));
         if (selected.length === 0) return;
@@ -3906,36 +4282,37 @@
         }
 
         const zipName = await promptDialog(t('desktop.fm.compress_zip'), defaultName);
-        if (!zipName || !isLiveInstance(instance)) return;
+        if (!zipName || unavailableLocalDestination(instance, currentPath)) return;
 
         const destPath = joinPath(currentPath, zipName);
 
         try {
             withInstance(instance, () => showNotification({ type: 'info', message: t('desktop.fm.copy_progress') }));
-            await api('/api/desktop/archive', {
+            const saved = await api('/api/desktop/archive', {
                 method: 'POST',
                 body: JSON.stringify({
                     paths: selected.map(f => f.path),
                     dest: destPath
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_created') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_created') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalFileMetadata(saved?.path || destPath).catch(() => {});
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
     }
 
     async function extractZip(file, extractHere = true) {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
         if (!zipPath) return;
-        let dest = currentPath;
+        let dest = currentPath || '.';
         if (!extractHere) {
             const dialogs = window.AuraDesktopFileDialogs;
             let chosen = '';
@@ -3945,10 +4322,10 @@
             } else {
                 chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
             }
-            if (!chosen || !isLiveInstance(instance)) return;
+            if (!chosen) return;
             dest = chosen;
         }
-        if (!isLiveInstance(instance)) return;
+        if (unavailableLocalDestination(instance, currentPath) || unavailableLocalDestination(instance, dest)) return;
 
         try {
             await api('/api/desktop/extract', {
@@ -3958,11 +4335,11 @@
                     dest: dest
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalDirectory(dest).catch(() => {});
         } catch (err) {
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
@@ -4188,8 +4565,9 @@
         if (isRemote()) return;
         const instance = fm;
         if (isReadonly()) return;
+        const directory = instance.currentPath;
         const payload = await withInstance(instance, () => showBatchRenameDialog());
-        if (!payload || !payload.length || !isLiveInstance(instance)) return;
+        if (!payload || !payload.length || unavailableLocalDestination(instance, directory)) return;
 
         try {
             await api('/api/desktop/batch-rename', {
@@ -4341,7 +4719,7 @@
             );
             if (changed) {
                 instance.storageBusy?.abort();
-                if (isRemote(instance)) instance.quickLookOverlay?.remove();
+                if (isRemote(instance)) instance.quickLookOverlay?.close();
                 for (const pane of [instance.leftPane, instance.rightPane]) {
                     if (!pane || !isRemote(pane)) continue;
                     pane.files = [];
@@ -4391,16 +4769,8 @@
         return `<div class="fm-sidebar-section">${button('local', '', t('desktop.fm.workspace_root'), false, '')}${(policy.gog_accounts || []).map(a => button('gog', a.id, 'Google Drive · ' + a.name, false, a.write ? '' : t('desktop.fm.storage_readonly'))).join('')}${policy.webdav ? button('webdav', '', 'WebDAV', false, policy.webdav_readonly ? t('desktop.fm.storage_readonly') : '') : ''}${policy.koofr ? `<button type="button" class="fm-sidebar-item" data-storage-group aria-expanded="${!!fm.storageMountsOpen}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">Koofr</span><span>${fm.storageMountsOpen ? '−' : '+'}</span></button>${fm.storageMountsOpen ? mounts || `<div class="fm-sidebar-empty">${esc(t('desktop.fm.empty_folder'))}</div>` : ''}` : ''}</div>${host ? `<div class="fm-sidebar-section" role="group" aria-label="${esc(t('disk_management.drives'))}">${host}</div>` : ''}`;
     }
 
-    function attachStorageEvents(root) {
+    function attachStorageSidebarEvents(root) {
         const instance = fm;
-        const dropLocation = target => {
-            const paneName = target.closest('.fm-pane')?.dataset.pane;
-            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
-            const button = target.closest('[data-storage-provider]');
-            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
-            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
-            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
-        };
         root.querySelectorAll('[data-remove-storage-favorite]').forEach(button => button.addEventListener('click', event => {
             event.stopPropagation();
             instance.favorites.splice(Number(button.dataset.removeStorageFavorite), 1);
@@ -4412,6 +4782,33 @@
             instance.sidebarOpen = false;
             navigate({ provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' });
         })));
+    }
+
+    function attachStorageEvents(root) {
+        const instance = fm;
+        const dropView = target => {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            return side && side !== instance.activePane ? instance[side + 'Pane'] || instance : instance;
+        };
+        // Check the actual drop pane before either the storage or legacy handler can write.
+        for (const type of ['dragover', 'drop']) {
+            root.addEventListener(type, event => {
+                if (event.target.closest('.fm-favorites-section')) return;
+                const view = dropView(event.target);
+                if (!view.loading && !view.loadFailed) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+                root.querySelector('[data-fm-drop-overlay]')?.classList.remove('visible');
+            }, true);
+        }
+        const dropLocation = target => {
+            const pane = dropView(target);
+            const button = target.closest('[data-storage-provider]');
+            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
+            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
+            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
+        };
         // Capture remote payloads before legacy local-only file and window drop handlers.
         root.addEventListener('dragover', event => {
             const destination = dropLocation(event.target);
@@ -4494,7 +4891,7 @@
         }
     }
 
-    async function storageOperation(instance, work) {
+    async function storageOperation(instance, work, rename = null) {
         if (!isLiveInstance(instance) || instance.storageBusy) return false;
         const controller = new AbortController();
         instance.storageBusy = controller;
@@ -4504,17 +4901,24 @@
         (document.fullscreenElement || document.body).appendChild(overlay);
         overlay.querySelector('button').addEventListener('click', () => controller.abort());
         overlay.querySelector('button').focus();
+        const generation = instance.navigationGeneration;
+        let focusPath = '';
         let complete = false;
         try {
-            await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
+            const result = await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
+            if (rename?.restoreFocus && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
+                focusPath = result?.path || '';
+            }
             complete = true;
         } catch (err) { storageNotify(instance, err); }
         finally {
             overlay.remove(); instance.storageBusy = null;
+            const affected = view => !rename || locationKey(view.storage) === rename.directory;
             instances.forEach(other => {
                 if (!isLiveInstance(other)) return;
-                for (const pane of [other.leftPane, other.rightPane]) if (pane) pane.loading = true;
-                withInstance(other, () => navigate(storageLocation(), false));
+                for (const pane of [other.leftPane, other.rightPane]) if (pane && affected(pane)) pane.loading = true;
+                if (!affected(other)) return;
+                withInstance(other, () => navigate(storageLocation(), false, other === instance ? focusPath : ''));
             });
         }
         return complete;
@@ -4522,12 +4926,25 @@
 
     async function storageTransfer(instance, source, destination, mode, signal, progress) {
         return storageConflictRequest(instance, destination, async (target, version) => {
-            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            const affectsLocal = target.provider === 'local' || (mode === 'move' && source.provider === 'local');
+            let historyUpdated = false;
+            const updateHistory = () => {
+                if (!affectsLocal || historyUpdated) return;
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+                historyUpdated = true;
+            };
+            let response;
+            try {
+                response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            } catch (err) {
+                updateHistory();
+                throw err;
+            }
             if (!response.ok) {
                 const body = await response.json(); const err = new Error(body.error || response.statusText); err.status = response.status; err.body = body; throw err;
             }
             const reader = response.body.getReader(), decoder = new TextDecoder();
-            let buffer = '', completed = false;
+            let buffer = '', completed = false, refused = false;
             try {
                 for (;;) {
                     const chunk = await reader.read();
@@ -4537,13 +4954,21 @@
                         const block = buffer.slice(0, end); buffer = buffer.slice(end + 2);
                         if (!block.startsWith('data: ')) continue;
                         const event = JSON.parse(block.slice(6));
+                        const localWrite = target.provider === 'local' && event.status === 'progress' && event.done > 0;
+                        if (localWrite || event.status === 'done' || event.local_changed === true) updateHistory();
+                        if (event.status === 'error') refused = event.local_changed !== true;
                         if (event.status === 'error') { const err = new Error(event.error); err.partial = event.partial; throw err; }
                         if (event.status === 'done') completed = true;
                         if (event.total) progress(baseName(source.path) + ' · ' + (event.done || 0) + '/' + event.total);
                     }
                     if (chunk.done) break;
                 }
-            } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+            } finally {
+                // A cancelled or truncated stream may have missed a committed write.
+                if (!completed && !refused) updateHistory();
+                await reader.cancel().catch(() => {});
+                reader.releaseLock();
+            }
             if (!completed) { const err = new Error(t('desktop.fm.storage_partial')); err.partial = true; throw err; }
             return target;
         }, signal);
@@ -4571,10 +4996,12 @@
         });
     }
 
-    function storageRename(path, newName) {
+    function storageRename(path, newName, restoreFocus = false) {
         const instance = fm, source = storageLocation(path);
         if (isReadonly() || !newName.trim() || baseName(path) === newName.trim()) return;
-        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim()), 'move', signal, progress));
+        const destination = storageChildLocation({ ...source, path: parentPath(path), item_id: source.parent_id }, newName.trim());
+        return storageOperation(instance, (signal, progress) => storageTransfer(instance, source, destination, 'move', signal, progress),
+            { directory: locationKey(storageLocation()), restoreFocus });
     }
 
     async function storageDelete() {
@@ -4663,31 +5090,166 @@
 
     async function dropDesktopFiles(windowId, paths, destPath) {
         const instance = instanceForWindow(windowId);
-        if (!instance || !instance.host) return false;
+        if (!instance || !instance.host || isReadonly(instance)) return false;
+        if (destPath != null && !isRemote(instance) && unavailableLocalDestination(instance, destPath)) return false;
         setActiveInstance(instance);
         await moveDroppedDesktopFilesToFolder(paths, destPath == null ? fm.currentPath : destPath);
         return true;
     }
 
+    function localDirectoryKey(path) {
+        const normalized = normalizeFmPath(path);
+        return normalized === '.' ? '' : normalized;
+    }
+
+    function unavailableLocalDestination(instance, path) {
+        if (!isLiveInstance(instance) || instance.callbacks?.readonly || instance.storagePolicy?.readonly) return true;
+        const directory = localDirectoryKey(path);
+        const view = [instance, instance.leftPane, instance.rightPane].find(
+            pane => pane && !isRemote(pane) && localDirectoryKey(pane.currentPath) === directory
+        );
+        return view && (view.loading || view.loadFailed);
+    }
+
     async function refreshLocalInstances() {
-        const pending = [...instances.values()];
-        for (const instance of pending) {
-            if (!isLiveInstance(instance) || isRemote(instance)) continue;
-            const path = instance.currentPath;
-            await withInstance(instance, () => navigate(path, false));
+        const directories = new Set();
+        for (const instance of instances.values()) {
+            if (!isLiveInstance(instance)) continue;
+            for (const view of [instance, instance.leftPane, instance.rightPane]) {
+                if (view && !isRemote(view)) directories.add(localDirectoryKey(view.currentPath));
+            }
         }
+        for (const directory of directories) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+        }
+    }
+
+    async function refreshLocalFileMetadata(path, renameInput = null) {
+        const target = normalizeFmPath(path);
+        if (!target) return;
+        const slash = target.lastIndexOf('/');
+        const directory = slash < 0 ? '' : target.slice(0, slash);
+        return refreshLocalDirectory(directory, target, renameInput);
+    }
+
+    async function refreshLocalDirectory(path, target = '', renameInput = null, { clearOnFailure = false } = {}) {
+        const directory = localDirectoryKey(path);
+        const matches = view => view && !isRemote(view) && localDirectoryKey(view.currentPath) === directory;
+        const pending = [...instances.values()];
+        let firstError = null;
+        for (const instance of pending) {
+            if (!isLiveInstance(instance) || typeof instance.callbacks?.api !== 'function') continue;
+            if (!matches(instance) && ![instance.leftPane, instance.rightPane].some(matches)) continue;
+            const refreshKey = directory;
+            if (matches(instance) && instance.loading) {
+                // Invalidate a listing requested before this change, even for the same path.
+                instance.navigationGeneration++;
+                const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+                if (matches(activePane)) activePane.navigationGeneration = instance.navigationGeneration;
+            }
+            const navigationGeneration = instance.navigationGeneration;
+            const paneGenerations = new Map(
+                [instance.leftPane, instance.rightPane]
+                    .filter(matches)
+                    .map(pane => [pane, pane.navigationGeneration])
+            );
+            const refreshes = instance.fileMetadataRefreshes instanceof Map ? instance.fileMetadataRefreshes : new Map();
+            const refreshToken = {};
+            refreshes.set(refreshKey, refreshToken);
+            instance.fileMetadataRefreshes = refreshes;
+            let result, failure;
+            try {
+                result = await instance.callbacks.api('/api/desktop/files?path=' + encodeURIComponent(directory));
+            } catch (error) {
+                failure = error;
+            }
+            if (!isLiveInstance(instance) || instance.fileMetadataRefreshes?.get(refreshKey) !== refreshToken) continue;
+            refreshes.delete(refreshKey);
+            const panes = [instance.leftPane, instance.rightPane].filter(pane => matches(pane) && pane.navigationGeneration === paneGenerations.get(pane));
+            const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+            // A pane switch changes the window generation, but the live filter belongs to the new active pane.
+            const currentMatches = matches(instance) && (instance.navigationGeneration === navigationGeneration || panes.includes(activePane));
+            if (!currentMatches && !panes.length) continue;
+            if (failure && clearOnFailure) {
+                // A move may have removed the folder itself. Do not leave stale entries actionable.
+                withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.error_load') }));
+                result = { files: [] };
+            } else if (failure) {
+                firstError ||= failure;
+                withInstance(instance, () => {
+                    const activeLoading = currentMatches && instance.loading;
+                    if (activeLoading || panes.some(pane => pane.loading)) {
+                        showNotification({ type: 'error', message: t('desktop.fm.error_load') });
+                    }
+                    if (activeLoading) {
+                        instance.loading = false;
+                        instance.loadFailed = true;
+                        renderFileContent(instance.activePane, true);
+                    }
+                    for (const pane of panes) {
+                        if (!pane.loading) continue;
+                        pane.loading = false;
+                        pane.loadFailed = true;
+                        if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
+                    }
+                });
+                continue;
+            }
+            const files = Array.isArray(result.files) ? result.files : [];
+
+            const keepVisibleSelection = (selected, filtered) => {
+                const visible = visibleFiles(filtered ?? files, instance.showHidden);
+                const visiblePaths = new Set(visible.map(file => file.path));
+                return new Set([...selected].filter(selectedPath => visiblePaths.has(selectedPath)));
+            };
+            for (const pane of panes) {
+                pane.loading = false;
+                pane.loadFailed = !!failure;
+                pane.files = files;
+                pane.filteredFiles = matchingFiles(files, pane.searchQuery);
+                pane.selectedPaths = keepVisibleSelection(pane.selectedPaths, pane.filteredFiles);
+            }
+            if (currentMatches) {
+                instance.loading = false;
+                instance.loadFailed = !!failure;
+                instance.files = files;
+                instance.filteredFiles = matchingFiles(files, instance.searchQuery);
+                instance.selectedPaths = keepVisibleSelection(instance.selectedPaths, instance.filteredFiles);
+            }
+            withInstance(instance, () => {
+                refreshOpenPropertiesForFile(instance, directory, files);
+                if (currentMatches) {
+                    const visiblePaths = applyFilter();
+                    const focusedPath = activeFileArea()?.contains(document.activeElement) && document.activeElement.dataset.path;
+                    const restore = renameInput && document.activeElement === renameInput && activeFileArea()?.contains(renameInput);
+                    if (restore && visiblePaths.has(target)) {
+                        instance.selectedPaths = new Set([target]);
+                        instance.lastClickedPath = target;
+                    }
+                    renderFileContent(instance.activePane, true);
+                    if (restore) focusFileItem(target);
+                    else if (focusedPath && visiblePaths.has(focusedPath)) focusFileItem(focusedPath);
+                }
+                for (const pane of panes) {
+                    if (pane !== activePane) renderFileContent(pane === instance.leftPane ? 'left' : 'right', true);
+                }
+            });
+        }
+        if (firstError) throw firstError;
     }
 
     function dispose(windowId) {
         const instance = instanceForWindow(windowId);
         if (!instance) return;
+        instance.splitResizeObserver?.disconnect();
+        instance.splitResizeObserver = null;
         instance.fileHistoryUnsubscribe?.();
         instance.fileHistoryUnsubscribe = null;
         instance.disposed = true;
         instance.storageLifetime.abort();
         instance.storageNavigation?.abort();
         instance.storageBusy?.abort();
-        instance.quickLookOverlay?.remove();
+        instance.quickLookOverlay?.close();
         document.removeEventListener('aurago:desktop-policy', instance.storagePolicyListener);
         instance.navigationGeneration++;
         if (instance.callbacks && typeof instance.callbacks.clearWindowMenus === 'function') {
@@ -4722,11 +5284,25 @@
     });
 
     // Expose the module
-    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,
-        storageReady: id => isLiveInstance(instanceForWindow(id)),
+    window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, refreshLocalDirectory, dispose,
+        storageReady: (id, target) => {
+            const instance = instanceForWindow(id);
+            if (!isLiveInstance(instance)) return false;
+            if (target) {
+                // A different navigation must never release a transfer waiting for this listing.
+                target.signal ??= instance.storageNavigation?.signal;
+                if (target.signal?.aborted || instance.loadFailed || isRemote(instance) ||
+                    localDirectoryKey(instance.currentPath) !== localDirectoryKey(target.path)) {
+                    target.cancelled = true;
+                    return false;
+                }
+            }
+            return !instance.loading && !instance.loadFailed;
+        },
         transferStorage: (id, entries, destination, mode, clipboard) => {
             const instance = instanceForWindow(id);
-            if (!instance || instance.callbacks.readonly) return Promise.resolve(false);
+            if (!instance || instance.callbacks.readonly || (!destination && isReadonly(instance))) return Promise.resolve(false);
+            if (destination?.provider === 'local' && unavailableLocalDestination(instance, destination.path)) return Promise.resolve(false);
             return withInstance(instance, () => storageTransferSelection(instance, entries, destination || storageLocation(), mode, clipboard));
         }
     };

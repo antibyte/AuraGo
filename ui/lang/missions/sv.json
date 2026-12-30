@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion är avstängt. Aktivera det i inställningarna eller välj ett annat sätt att köra uppdraget.",
+  "missions.invasion_unavailable": "Målen för Invasion kunde inte läsas in. Kontrollera anslutningen och valet innan du sparar.",
   "missions.card_blocked": "Blockerad",
   "missions.action_rule_required": "En passande åtgärdsregel saknas. Lägg till en regel under Konfiguration → Farozon och starta sedan om manuellt. Inget automatiskt nytt försök görs.",
   "missions.action_rules": "Granska åtgärdsregler",

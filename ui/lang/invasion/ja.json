@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "設定で Invasion がオフになっています。一覧の表示と編集はできません。",
+  "invasion.load_failed": "一覧を読み込めませんでした。編集はできません。",
+  "invasion.retry": "再読み込み",
   "invasion.allow_unsandboxed": "隔離なしの shell を許可（shell の選択も必要）",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "ローカル",

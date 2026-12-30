@@ -768,6 +768,89 @@ func TestPaperlessTestConnectionCancelled(t *testing.T) {
 	}
 }
 
+func TestPaperlessTestConnectionDoesNotExposeErrorBody(t *testing.T) {
+	const upstreamHTML = "<!doctype html><title>synthetic upstream failure</title><p>private diagnostic fixture</p>"
+	srv, cfg := newTestPaperlessServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = io.WriteString(w, upstreamHTML)
+	})
+	defer srv.Close()
+
+	result := PaperlessTestConnection(cfg)
+	var parsed FSResult
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		t.Fatalf("parse result: %v", err)
+	}
+	if parsed.Status != "error" || !strings.Contains(parsed.Message, "HTTP 500") {
+		t.Fatalf("status/message = %q/%q", parsed.Status, parsed.Message)
+	}
+	if strings.Contains(result, upstreamHTML) || strings.Contains(result, "private diagnostic fixture") {
+		t.Fatal("connection test returned the upstream error document")
+	}
+	details, ok := parsed.Data.(map[string]interface{})
+	if !ok || details["code"] != "paperless_http_error" || details["http_status"] != float64(http.StatusInternalServerError) {
+		t.Fatalf("safe diagnostic data = %#v", parsed.Data)
+	}
+}
+
+func TestPaperlessTestConnectionRejectsUnusableCount(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "null", body: "null"},
+		{name: "missing count", body: `{"results":[]}`},
+		{name: "error document", body: `{"error":"synthetic upstream diagnostic"}`},
+		{name: "string count", body: `{"count":"0"}`},
+		{name: "negative count", body: `{"count":-1}`},
+		{name: "fractional count", body: `{"count":1.5}`},
+		{name: "non-finite count", body: `{"count":1e309}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv, cfg := newTestPaperlessServer(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, tt.body)
+			})
+			defer srv.Close()
+
+			result := PaperlessTestConnection(cfg)
+			var parsed FSResult
+			if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+				t.Fatalf("parse result: %v", err)
+			}
+			if parsed.Status != "error" {
+				t.Fatalf("status = %q, want error", parsed.Status)
+			}
+			details, ok := parsed.Data.(map[string]interface{})
+			if !ok || details["code"] != "paperless_invalid_response" {
+				t.Fatalf("safe diagnostic data = %#v", parsed.Data)
+			}
+			if strings.Contains(result, "synthetic upstream diagnostic") || strings.Contains(result, tt.body) {
+				t.Fatal("connection test returned the unusable response body")
+			}
+		})
+	}
+}
+
+func TestPaperlessTestConnectionAcceptsZeroTags(t *testing.T) {
+	srv, cfg := newTestPaperlessServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"count":0,"results":[]}`)
+	})
+	defer srv.Close()
+
+	result := PaperlessTestConnection(cfg)
+	var parsed FSResult
+	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
+		t.Fatalf("parse result: %v", err)
+	}
+	if parsed.Status != "success" || parsed.Message != "Connection successful (0 tags found)" {
+		t.Fatalf("status/message = %q/%q", parsed.Status, parsed.Message)
+	}
+}
+
 func TestPaperlessSearchUsesNameFoundBeforeForeignNext(t *testing.T) {
 	var srv *httptest.Server
 	tagPages := 0

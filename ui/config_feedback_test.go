@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Shared feedback building blocks of the config page (js/config/feedback.js).
@@ -85,10 +86,13 @@ func TestConfigFeedbackScriptContract(t *testing.T) {
 	}
 
 	integration := normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))
-	for _, marker := range []string{"cfgActionResult.html", `data-config-action-draft="true"`, "draftPatch", "JSON.stringify({ draft:", "successDetail: true"} {
+	for _, marker := range []string{"cfgActionResult.html", `data-config-action-draft="true"`, "draftPatch", "JSON.stringify({ draft:", "config.integration_test.success"} {
 		if !strings.Contains(integration, marker) {
 			t.Errorf("integration_actions.js missing %q", marker)
 		}
+	}
+	if strings.Contains(integration, "successDetail: true") {
+		t.Error("generic integration successes must not append an unlocalized server message")
 	}
 
 	catalog := normalizeAssetText(mustReadUIFile(t, "js/config/catalog.js"))
@@ -434,22 +438,33 @@ func TestConfigFeedbackDraftPatchAndSecretsBrowser(t *testing.T) {
 		// A stored secret reads as an empty field: not dirty, no '' in the patch.
 		type('key', '');
 		expect('empty field keeps the mask', [S.isDirty(), S.get('demo.api_key'), 'demo' in S.buildPatch()], [false, mask, false]);
-		type('key', 'abc');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustFocus()
+	page.Keyboard.MustType(input.KeyA, input.KeyB, input.KeyC)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const mask = String.fromCharCode(8226).repeat(8);
+		const S = window.AuraConfigState;
 		expect('typed secret is a change', [S.isDirty(), S.buildPatch()], [true, { demo: { api_key: 'abc' } }]);
-		type('key', '');
+		const key = document.getElementById('key'); key.value = ''; S.syncFromDOM();
 		expect('clearing the field reverts to the mask', [S.isDirty(), S.get('demo.api_key')], [false, mask]);
-		// restoring the DOM never writes the mask into the field
 		S.discard();
-		expect('mask never shown', document.getElementById('key').value, '');
-		// an unset secret that stays empty is not a change either
+		expect('mask never shown', key.value, '');
+		const type = (id, value) => { const control = document.getElementById(id); control.value = value; control.dispatchEvent(new Event('input', { bubbles: true })); };
 		type('fresh', '');
 		expect('empty unset secret', S.isDirty(), false);
-
-		// draftPatch: all data-path fields under the prefixes, same nested shape as the PUT patch.
 		type('url', 'https://typed.example');
 		type('num', '587');
 		expect('patch', window.cfgDraftPatch(['demo']), { demo: { url: 'https://typed.example', port: 587, enabled: false } });
-		type('fresh', 'new-secret');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#fresh").MustFocus()
+	page.Keyboard.MustType(input.KeyN, input.KeyE, input.KeyW, input.Minus, input.KeyS, input.KeyE, input.KeyC, input.KeyR, input.KeyE, input.KeyT)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
 		expect('typed secret in patch', window.cfgDraftPatch(['demo']).demo.token, 'new-secret');
 		expect('stored secret left out', 'api_key' in window.cfgDraftPatch(['demo']).demo, false);
 		expect('prefix only', Object.keys(window.cfgDraftPatch(['other'])), ['other']);
@@ -463,7 +478,7 @@ func TestConfigFeedbackDraftPatchAndSecretsBrowser(t *testing.T) {
 func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 	page := feedbackPage(t, `
 		<input id="url" data-path="demo.url" value="https://saved.example">
-		<div class="password-wrap"><input id="key" type="password" data-path="demo.api_key" value=""></div>
+		<div class="field-group"><label class="field-label" for="key">API key</label><div class="password-wrap"><input id="key" type="password" data-path="demo.api_key" value=""></div></div>
 		<button id="draft-btn" type="button" data-config-action-draft="true">Draft</button>
 		<button id="plain-btn" type="button">Plain</button>
 		<button id="runtime-btn" type="button" data-config-action-draft="false">Runtime</button>
@@ -499,11 +514,27 @@ func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 		type('url', 'https://typed.example');
 		expect('field back', locked('draft-btn'), 'false');
 		S.init({ demo: { url: 'https://saved.example' } });
-		expect('no credential saved or typed', [locked('draft-btn'), reasonOf('draft-btn')], ['true', 'Enter credential']);
-		type('key', 'typed-key');
-		expect('credential typed, not yet saved', locked('draft-btn'), 'false');
-		type('key', '');
-		expect('credential removed again', locked('draft-btn'), 'true');
+		expect('no credential saved or typed', locked('draft-btn'), 'true');
+		const missingCredentialReason = document.getElementById('draft-btn-reason');
+		expect('missing credential names focusable field', [reasonOf('draft-btn').includes('API key'), missingCredentialReason.getAttribute('role'), missingCredentialReason.dataset.focusTarget], [true, 'link', 'key']);
+		missingCredentialReason.click();
+		expect('missing credential link focuses field', document.activeElement === document.getElementById('key'), true);
+
+		// A secret replacement must come from real browser text input, not a synthetic event.
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		if (document.getElementById('draft-btn').dataset.configActionLocked !== 'false') failures.push('credential typed, not yet saved: button is locked');
+		return JSON.stringify(failures);
+	}`)
+	page.MustElement("#key").MustSelectAllText().MustType(input.Backspace)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		if (document.getElementById('draft-btn').dataset.configActionLocked !== 'true') failures.push('credential removed again: button stayed open');
 
 		// the reason joins the existing description instead of replacing it
 		const described = document.getElementById('draft-test-btn').getAttribute('aria-describedby').split(' ');
@@ -517,6 +548,114 @@ func TestConfigFeedbackDraftLockRuleBrowser(t *testing.T) {
 		auto.click();
 		expect('busy click swallowed', clicks, 0);
 		auto.dataset.configActionBusy = 'false';
+		return JSON.stringify(failures);
+	}`)
+}
+
+func TestConfigActionCredentialAlternativesNameAndFocusBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><label class="field-label" for="hp-password">Deploy password</label><input id="hp-password" data-path="homepage.deploy_password"></div>
+		<div class="field-group"><label class="field-label" for="hp-key">Deploy key</label><input id="hp-key" data-path="homepage.deploy_key"></div>
+		<button id="hp-test-btn" type="button" data-config-action-draft="true">Test Homepage</button>
+		<div class="field-group"><label class="field-label" for="webdav-password">WebDAV password</label><input id="webdav-password" data-path="webdav.password"></div>
+		<div class="field-group"><label class="field-label" for="webdav-token">WebDAV token</label><input id="webdav-token" data-path="webdav.token"></div>
+		<button id="webdav-test-btn" type="button" data-config-action-draft="true">Test WebDAV</button>`)
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const state = window.AuraConfigState;
+		state.init({
+			homepage: { deploy_host: '127.0.0.1', deploy_user: 'operator', deploy_password: '', deploy_key: '' },
+			webdav: { url: 'https://files.example', username: 'operator', password: '', token: '' }
+		});
+		const hpReason = document.getElementById('hp-test-btn-reason');
+		const webdavReason = document.getElementById('webdav-test-btn-reason');
+		expect('Homepage alternatives are named and focusable', [hpReason.textContent.includes('Deploy password'), hpReason.textContent.includes('Deploy key'), hpReason.getAttribute('role'), hpReason.dataset.focusTarget], [true, true, 'link', 'hp-password']);
+		expect('WebDAV alternatives are named and focusable', [webdavReason.textContent.includes('WebDAV password'), webdavReason.textContent.includes('WebDAV token'), webdavReason.getAttribute('role'), webdavReason.dataset.focusTarget], [true, true, 'link', 'webdav-password']);
+		hpReason.click();
+		expect('Homepage reason focuses first visible option', document.activeElement.id, 'hp-password');
+		webdavReason.click();
+		expect('WebDAV reason focuses first visible option', document.activeElement.id, 'webdav-password');
+		state.set('homepage.deploy_key', 'synthetic-homepage-key');
+		state.set('webdav.token', 'synthetic-webdav-token');
+		expect('one Homepage alternative unlocks probe', document.getElementById('hp-test-btn').dataset.configActionLocked, 'false');
+		expect('one WebDAV alternative unlocks probe', document.getElementById('webdav-test-btn').dataset.configActionLocked, 'false');
+		return JSON.stringify(failures);
+	}`)
+}
+
+func TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><div class="field-label">Server address</div><input id="ansible-url" data-path="ansible.url" value=""></div>
+		<div class="field-group"><div class="field-label">Access token</div><div class="password-wrap"><input id="ansible-token" type="password" data-path="ansible.token" value=""></div></div>
+		<button id="integration-ansible-test-btn" type="button" data-config-action-draft="true">Test</button>
+		<div id="integration-ansible-test-btn-result"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))); err != nil {
+		t.Fatalf("load integration actions: %v", err)
+	}
+	evalFailures(t, page, `() => {
+		const failures = [];
+		const expect = (name, actual, wanted) => { if (JSON.stringify(actual) !== JSON.stringify(wanted)) failures.push(name + ': got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(wanted)); };
+		const state = window.AuraConfigState;
+		state.init({ ansible: { mode: 'local', url: '', token: '' } });
+		state.bind(document);
+		window.AuraConfigIntegrationActions.bind('ansible');
+		const button = document.getElementById('integration-ansible-test-btn');
+		const reason = document.getElementById(button.id + '-reason');
+		expect('local mode has no sidecar requirements', [button.dataset.configActionLocked, reason.hidden], ['false', true]);
+
+		state.set('ansible.mode', 'sidecar');
+		expect('missing server URL is named', [button.dataset.configActionLocked, reason.textContent], ['true', 'Fill in fields: Server address']);
+		reason.focus();
+		reason.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		expect('keyboard URL link focuses its field', document.activeElement.id, 'ansible-url');
+
+		state.set('ansible.url', 'http://127.0.0.1:8080');
+		expect('missing token is named', [button.dataset.configActionLocked, reason.textContent], ['true', 'Fill in fields: Access token']);
+		reason.click();
+		expect('token link focuses its field', document.activeElement.id, 'ansible-token');
+		state.set('ansible.token', 'synthetic-token');
+		expect('sidecar test becomes available', button.dataset.configActionLocked, 'false');
+		return JSON.stringify(failures);
+	}`)
+}
+
+func TestConfigIntegrationSuccessStaysLocalizedBrowser(t *testing.T) {
+	page := feedbackPage(t, `
+		<div class="field-group"><div class="field-label">Bot token</div><input data-path="telegram.bot_token"></div>
+		<button id="integration-telegram-test-btn" type="button" data-config-action-draft="true">Test Telegram</button><div id="integration-telegram-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Bot token</div><input data-path="discord.bot_token"></div>
+		<button id="integration-discord-test-btn" type="button" data-config-action-draft="true">Test Discord</button><div id="integration-discord-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Home Assistant URL</div><input data-path="home_assistant.url"></div>
+		<div class="field-group"><div class="field-label">Access token</div><input data-path="home_assistant.access_token"></div>
+		<button id="integration-home-assistant-test-btn" type="button" data-config-action-draft="true">Test Home Assistant</button><div id="integration-home-assistant-test-btn-result"></div>
+		<div class="field-group"><div class="field-label">Proxmox URL</div><input data-path="proxmox.url"></div>
+		<div class="field-group"><div class="field-label">Token ID</div><input data-path="proxmox.token_id"></div>
+		<div class="field-group"><div class="field-label">Token secret</div><input data-path="proxmox.secret"></div>
+		<button id="integration-proxmox-test-btn" type="button" data-config-action-draft="true">Test Proxmox</button><div id="integration-proxmox-test-btn-result"></div>`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/config/integration_actions.js"))); err != nil {
+		t.Fatalf("load integration actions: %v", err)
+	}
+	evalFailures(t, page, `async () => {
+		const failures = [];
+		const ids = ['telegram', 'discord', 'home_assistant', 'proxmox'];
+		const fields = {
+			telegram: { bot_token: 'synthetic-telegram-token' },
+			discord: { bot_token: 'synthetic-discord-token' },
+			home_assistant: { url: 'http://ha.invalid', access_token: 'synthetic-ha-token' },
+			proxmox: { url: 'https://pve.invalid', token_id: 'synthetic@pve!test', secret: 'synthetic-pve-secret' }
+		};
+		window.I18N['config.integration_test.success'] = 'Verbindung erfolgreich.';
+		window.AuraConfigState.init(fields);
+		window.AuraConfigState.bind(document);
+		window.fetch = async () => new Response(JSON.stringify({ status: 'ok', message: 'English connection successful detail' }), { status: 200 });
+		for (const id of ids) {
+			const button = 'integration-' + id.replace('_', '-') + '-test-btn';
+			window.AuraConfigIntegrationActions.bind(id);
+			await window.AuraConfigActions.run(button);
+			const result = document.getElementById(button + '-result');
+			if (result.textContent !== 'Verbindung erfolgreich.') failures.push(id + ' produced duplicate or untranslated success: ' + result.textContent);
+		}
 		return JSON.stringify(failures);
 	}`)
 }

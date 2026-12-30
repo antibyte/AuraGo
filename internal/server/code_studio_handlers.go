@@ -60,6 +60,13 @@ type codeStudioSearchOptions struct {
 	Exclude       string
 	Limit         int  // results at most, 0 = codeStudioSearchResultLimit
 	Git           bool // tracked and new files only, without ignored ones
+	// Only callers that surface incomplete local searches may opt in.
+	partial *codeStudioPartialSearch
+}
+
+type codeStudioPartialSearch struct {
+	unreadable bool
+	oversized  bool
 }
 
 func (options codeStudioSearchOptions) limit() int {
@@ -441,6 +448,10 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var results []codeStudioSearchResult
+	var partial codeStudioPartialSearch
+	if _, local := b.(*codeStudioLocalBackend); local && !options.Git && r.URL.Query().Get("allow_partial") == "true" {
+		options.partial = &partial
+	}
 	var truncated bool
 	if options.Git {
 		if results, truncated, err = codeStudioGitSearch(r.Context(), b, options); err != nil {
@@ -452,6 +463,12 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	payload := map[string]interface{}{"status": "ok", "results": results}
+	if partial.unreadable {
+		payload["unreadable"] = true
+	}
+	if partial.oversized {
+		payload["oversized"] = true
+	}
 	if truncated {
 		payload["truncated"] = true
 	}
@@ -1195,7 +1212,10 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 		args = append(args, "-w")
 	}
 	args = append(args, "-e", options.Query, "--")
-	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": options.limit() + 1})
+	payload, _ := json.Marshal(map[string]interface{}{
+		"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude),
+		"limit": options.limit() + 1, "allowPartial": options.partial != nil,
+	})
 	return codeStudioPathCommand("search", path, string(payload)), nil
 }
 

@@ -30,6 +30,11 @@ type go2RTCMediaRuntime struct {
 	ready        bool
 	lastSnapshot string
 	lastError    string
+	previews     map[string]time.Time
+	thumbnails   map[Go2RTCSnapshotOptions]*go2RTCThumbnail
+	inFlight     int
+	failures     int
+	lastNotice   time.Time
 }
 
 // Go2RTCMediaLease owns a media operation until Release. Its context is also
@@ -560,6 +565,137 @@ type Go2RTCMediaSettings struct {
 	TalkEnabled     bool   `json:"talk_enabled"`
 }
 
+// Preview IDs are transient hints, not identities or leases. Keep them local to
+// one camera revision and expire silent widgets after the longest retry interval.
+func (r *go2RTCMediaRuntime) recentPreviews(now time.Time) int {
+	for key, seen := range r.previews {
+		if now.Sub(seen) > 45*time.Second {
+			delete(r.previews, key)
+		}
+	}
+	return len(r.previews)
+}
+
+type go2RTCThumbnail struct {
+	done    chan struct{}
+	cancel  context.CancelFunc
+	waiters int
+	result  Go2RTCSnapshotResult
+	data    []byte
+	err     error
+}
+
+// ThumbnailBytes shares only an in-progress capture on this camera revision.
+// Each caller can leave independently. Never reuse a finished cache=0 frame.
+func (m *Go2RTCManager) ThumbnailBytes(ctx context.Context, id string, opts Go2RTCSnapshotOptions) (Go2RTCSnapshotResult, []byte, error) {
+	if err := ctx.Err(); err != nil {
+		return Go2RTCSnapshotResult{}, nil, err
+	}
+	m.mediaMu.Lock()
+	r := m.media[id]
+	if m.mediaClosed || r == nil || !r.ready || r.ctx.Err() != nil {
+		m.mediaMu.Unlock()
+		return Go2RTCSnapshotResult{}, nil, fmt.Errorf("camera is disabled or its source update is pending")
+	}
+	call := r.thumbnails[opts]
+	if call == nil {
+		if r.thumbnails == nil {
+			r.thumbnails = make(map[Go2RTCSnapshotOptions]*go2RTCThumbnail)
+		}
+		capture, cancel := context.WithTimeout(r.ctx, 20*time.Second)
+		call = &go2RTCThumbnail{done: make(chan struct{}), cancel: cancel}
+		r.thumbnails[opts] = call
+		go func() {
+			defer cancel()
+			call.result, call.data, call.err = m.SnapshotBytes(capture, id, opts)
+			m.mediaMu.Lock()
+			if r.thumbnails[opts] == call {
+				delete(r.thumbnails, opts)
+			}
+			close(call.done)
+			m.mediaMu.Unlock()
+		}()
+	}
+	call.waiters++
+	m.mediaMu.Unlock()
+
+	select {
+	case <-ctx.Done():
+		m.mediaMu.Lock()
+		call.waiters--
+		if call.waiters == 0 && r.thumbnails[opts] == call {
+			delete(r.thumbnails, opts)
+			call.cancel()
+		}
+		m.mediaMu.Unlock()
+		return Go2RTCSnapshotResult{}, nil, ctx.Err()
+	case <-call.done:
+		if err := ctx.Err(); err != nil {
+			return Go2RTCSnapshotResult{}, nil, err
+		}
+		if call.err != nil {
+			return Go2RTCSnapshotResult{}, nil, call.err
+		}
+		if call.result.Revision != r.revision || !m.MediaRevisionCurrent(id, r.revision) {
+			return Go2RTCSnapshotResult{}, nil, fmt.Errorf("camera source changed during snapshot")
+		}
+		return call.result, append([]byte(nil), call.data...), nil
+	}
+}
+
+// BeginThumbnail counts preview requests independently of live WebRTC viewers.
+// Call the returned completion function once, including on client cancellation.
+func (m *Go2RTCManager) BeginThumbnail(id, preview string) func(error) {
+	m.mediaMu.Lock()
+	r := m.media[id]
+	if r == nil {
+		m.mediaMu.Unlock()
+		return func(error) {}
+	}
+	now := time.Now()
+	r.inFlight++
+	if preview != "" && len(preview) <= 64 {
+		if r.previews == nil {
+			r.previews = make(map[string]time.Time)
+		}
+		if count := r.recentPreviews(now); count < 128 || !r.previews[preview].IsZero() {
+			r.previews[strings.Clone(preview)] = now
+		}
+	}
+	m.mediaMu.Unlock()
+	return func(err error) {
+		m.mediaMu.Lock()
+		r.inFlight--
+		if m.media[id] != r || r.ctx.Err() != nil || errors.Is(err, context.Canceled) {
+			m.mediaMu.Unlock()
+			return
+		}
+		now := time.Now()
+		failed := r.failures
+		if err != nil {
+			r.failures++
+			failed = r.failures
+			if failed > 1 && now.Sub(r.lastNotice) < time.Minute {
+				m.mediaMu.Unlock()
+				return
+			}
+			r.lastNotice = now
+		} else {
+			r.failures = 0
+		}
+		recent, concurrent := r.recentPreviews(now), r.inFlight+1
+		m.mediaMu.Unlock()
+		if m.logger == nil || failed == 0 {
+			return
+		}
+		if err != nil {
+			m.logger.Warn("[go2rtc] Thumbnail unavailable", "stream_id", id, "failed_requests", failed, "recent_previews", recent, "in_flight", concurrent)
+		} else {
+			m.logger.Info("[go2rtc] Thumbnail recovered", "stream_id", id, "failed_requests", failed, "recent_previews", recent)
+		}
+	}
+}
+
 func (m *Go2RTCManager) applyMediaStatus(out *Go2RTCStreamStatus, s config.Go2RTCStreamConfig) {
 	out.SourceType = config.Go2RTCStreamSourceType(s)
 	m.mediaMu.Lock()
@@ -570,6 +706,9 @@ func (m *Go2RTCManager) applyMediaStatus(out *Go2RTCStreamStatus, s config.Go2RT
 		out.MediaReady = !m.mediaClosed && r.ready && r.ctx.Err() == nil
 		out.SourcePending = r.key != r.desiredKey || !r.registered
 		out.LastSnapshotAt = r.lastSnapshot
+		out.RecentPreviews = r.recentPreviews(time.Now())
+		out.ThumbnailInFlight = r.inFlight
+		out.ThumbnailFailures = r.failures
 		out.LastError = r.lastError
 	}
 	out.HasSubstream = s.SubSource != ""

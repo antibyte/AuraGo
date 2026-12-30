@@ -216,7 +216,9 @@
 
 .vd-toast-container {
     position: fixed;
-    top: 14px;
+    /* Fruity windows with an in-window menu use a 78px titlebar. Keep the
+       toast stack below that action row so a paused notice cannot cover it. */
+    top: calc(86px + env(safe-area-inset-top, 0px));
     right: 14px;
     display: flex;
     flex-direction: column;

@@ -9,16 +9,13 @@
             res = await createNewFileWithTemplate();
         } else {
             const name = await promptDialog(t('desktop.fm.new_file_prompt'), t('desktop.new_file_default'));
-            if (!isLiveInstance(instance)) return;
             if (name) res = { name, content: '' };
         }
-        if (!res || !isLiveInstance(instance)) return;
+        if (!res || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, res.name);
         try {
-            await api('/api/desktop/file', {
-                method: 'PUT',
-                body: JSON.stringify({ path, content: res.content })
-            });
+            const body = JSON.stringify({ path, content: res.content });
+            await api('/api/desktop/file', { method: 'PUT', body });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: res.name }); });
         } catch (err) {
@@ -32,13 +29,10 @@
         const directory = instance.currentPath;
         if (isReadonly()) return;
         const name = await promptDialog(t('desktop.fm.new_folder_prompt'), t('desktop.fm.new_folder'));
-        if (!name || !isLiveInstance(instance)) return;
+        if (!name || unavailableLocalDestination(instance, directory)) return;
         const path = joinPath(directory, name);
         try {
-            await api('/api/desktop/directory', {
-                method: 'POST',
-                body: JSON.stringify({ path })
-            });
+            await api('/api/desktop/directory', { method: 'POST', body: JSON.stringify({ path }) });
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => { refresh(); showNotification({ type: 'success', message: name }); });
         } catch (err) {
@@ -53,34 +47,29 @@
         fm.renamePath = path;
         fm.renameDraft = file.name;
         renderAll();
-        const input = fm.host.querySelector('[data-rename-input]');
-        if (input) {
-            input.focus();
-            input.select();
-        }
+        focusFileItem(path, true);
     }
 
-    function finishRename(input) {
+    function finishRename(input, byKey = false) {
         if (!input || !input.isConnected || !fm.renamePath) return;
         const nextName = String(input.value || '').trim();
         const path = fm.renamePath;
+        if (!nextName || nextName === fm.files.find(file => file.path === path)?.name) return cancelRename(byKey);
         fm.renamePath = '';
         fm.renameDraft = null;
-        if (!nextName) {
-            renderAll();
-            return;
-        }
-        renamePath(path, nextName);
+        renamePath(path, nextName, input, byKey);
     }
 
-    function cancelRename() {
+    function cancelRename(restoreFocus = true) {
+        const path = fm.renamePath;
         fm.renamePath = '';
         fm.renameDraft = null;
         renderAll();
+        if (restoreFocus) focusFileItem(path);
     }
 
-    async function renamePath(path, newName) {
-        if (isRemote()) return storageRename(path, newName);
+    async function renamePath(path, newName, input, byKey) {
+        if (isRemote()) return storageRename(path, newName, byKey);
         const instance = fm;
         if (isReadonly()) return;
         const file = instance.files.find(f => f.path === path);
@@ -90,21 +79,34 @@
         }
         const parent = parentPath(path);
         const nextPath = joinPath(parent, newName.trim());
+        let renamed;
         try {
-            const renamed = await api('/api/desktop/file', {
+            renamed = await api('/api/desktop/file', {
                 method: 'PATCH',
                 body: JSON.stringify({ old_path: path, new_path: nextPath })
-            });
-            window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                refresh();
             });
         } catch (err) {
             if (!isLiveInstance(instance)) return;
             withInstance(instance, () => {
                 showNotification({ type: 'error', message: (err.message || String(err)) });
                 renderAll();
+            });
+            return;
+        }
+        window.AuraDesktopFileHistory?.record(renamed, t('desktop.file_history_move'));
+        if (!isLiveInstance(instance)) return;
+        try {
+            instance.callbacks.refreshDesktop?.();
+            await refreshLocalFileMetadata(nextPath, byKey ? input : null);
+        } catch {
+            if (!isLiveInstance(instance)) return;
+            withInstance(instance, () => {
+                if (instance.host.contains(input)) {
+                    const focused = document.activeElement === input;
+                    renderFileContent(input.closest('.fm-pane')?.dataset.pane || instance.activePane, true);
+                    if (focused) instance.host.querySelector('.file-manager')?.focus({ preventScroll: true });
+                }
+                showNotification({ type: 'error', message: t('desktop.fm.rename_refresh_failed') });
             });
         }
     }
@@ -116,7 +118,42 @@
         if (!selected.length) return;
         const restoreFromTrash = instance.callbacks && instance.callbacks.restoreFromTrash;
         if (typeof restoreFromTrash === 'function') {
-            await restoreFromTrash(selected.map(file => file.path));
+            const noteItems = selected.filter(file => normalizeFmPath(file.path).toLowerCase().startsWith('trash/notes/'));
+            const ordinaryItems = selected.filter(file => !noteItems.includes(file));
+            if (noteItems.length && ordinaryItems.length) {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_notes_separately') });
+                return;
+            }
+            if (noteItems.length) {
+                const restored = await restoreFromTrash(noteItems.map(file => file.path));
+                if (Array.isArray(restored) && !restored.length) return;
+                if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
+                return;
+            }
+            const picker = instance.callbacks.openFileDialog;
+            if (typeof picker !== 'function') {
+                showNotification({ type: 'error', message: t('desktop.fm.restore_destination_unavailable') });
+                return;
+            }
+            let choice;
+            try {
+                choice = await picker({ mode: 'select-folder', title: t('desktop.fm.restore_destination_title'), initialPath: 'Documents' });
+            } catch (err) {
+                showNotification({ type: 'error', message: err.message || String(err) });
+                return;
+            }
+            if (!choice || choice.canceled || !choice.path) return;
+            const destination = String(choice.path);
+            const confirmed = await confirmDialog(
+                t('desktop.fm.restore_destination_title'),
+                selected.length === 1
+                    ? t('desktop.fm.restore_destination_confirm_single', { name: selected[0].name, destination })
+                    : t('desktop.fm.restore_destination_confirm', { count: selected.length, destination }),
+                t('desktop.fm.restore')
+            );
+            if (!confirmed || !isLiveInstance(instance)) return;
+            const restored = await restoreFromTrash(selected.map(file => file.path), destination);
+            if (Array.isArray(restored) && !restored.length) return;
             if (isLiveInstance(instance)) withInstance(instance, () => { clearSelection(); refresh(); });
         }
     }
@@ -127,16 +164,28 @@
         if (isReadonly()) return;
         const selected = getSelectedFiles();
         if (!selected.length) return;
-        let confirmed;
-        if (selected.length === 1) {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete_single', { name: selected[0].name }), '');
-        } else {
-            confirmed = await confirmDialog(t('desktop.fm.confirm_delete', { count: selected.length }), '');
-        }
-        if (!confirmed || !isLiveInstance(instance)) return;
-
         const trashItems = withInstance(instance, () => selected.filter(file => isTrashItemPath(file.path)));
         const workspaceItems = selected.filter(file => !trashItems.includes(file));
+        if (workspaceItems.length) {
+            const names = workspaceItems.map(file => file.name).join(', ');
+            const title = workspaceItems.length === 1
+                ? t('desktop.fm.confirm_move_to_trash_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.confirm_move_to_trash', { count: workspaceItems.length });
+            const message = workspaceItems.length === 1
+                ? t('desktop.fm.move_to_trash_message_single', { name: workspaceItems[0].name })
+                : t('desktop.fm.move_to_trash_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.move_to_trash')) || !isLiveInstance(instance)) return;
+        }
+        if (trashItems.length) {
+            const names = trashItems.map(file => file.name).join(', ');
+            const title = trashItems.length === 1
+                ? t('desktop.fm.confirm_delete_permanently_single', { name: trashItems[0].name })
+                : t('desktop.fm.confirm_delete_permanently', { count: trashItems.length });
+            const message = trashItems.length === 1
+                ? t('desktop.fm.delete_permanently_message_single')
+                : t('desktop.fm.delete_permanently_message', { names });
+            if (!await confirmDialog(title, message, t('desktop.fm.delete_permanently'), { focusCancel: true }) || !isLiveInstance(instance)) return;
+        }
         if (workspaceItems.length) {
             const moveToTrash = instance.callbacks && instance.callbacks.moveToTrash;
             if (typeof moveToTrash !== 'function') {
@@ -198,8 +247,13 @@
         if (isReadonly()) return;
         const importFilesFromHost = instance.callbacks && instance.callbacks.importFilesFromHost;
         if (!isRemote(instance) && typeof importFilesFromHost === 'function') {
-            const result = await importFilesFromHost({ path: directory, multiple: true });
-            if (result && !result.canceled && isLiveInstance(instance)) withInstance(instance, () => refresh());
+            const result = await importFilesFromHost({
+                path: directory, multiple: true, signal: instance.storageLifetime.signal,
+                canUpload: () => !unavailableLocalDestination(instance, directory)
+            });
+            if (result && (!result.canceled || result.files?.length) && isLiveInstance(instance)) {
+                await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            }
             return;
         }
         const input = document.createElement('input');
@@ -226,6 +280,7 @@
             });
             xhr.addEventListener('load', () => {
                 if (xhr.status >= 200 && xhr.status < 300) {
+                    window.AuraDesktopFileHistory?.invalidateRedo?.();
                     resolve(xhr.response);
                 } else {
                     let errMsg = t('desktop.fm.upload_error');
@@ -241,14 +296,14 @@
             xhr.addEventListener('error', () => reject(new Error(t('desktop.fm.upload_error'))));
             xhr.addEventListener('abort', () => reject(new Error(t('desktop.fm.upload_aborted'))));
             xhr.open('POST', '/api/desktop/upload');
+            xhr.setRequestHeader('If-None-Match', '*');
+            xhr.setRequestHeader('X-AuraGo-Require-Directory', '1');
             xhr.send(formData);
         });
     }
 
     async function uploadFileList(files, instance = fm, directory = instance.currentPath) {
-        if (isRemote(instance)) return storageUpload(files, instance, storageLocation(directory, instance));
-        const targetPath = directory;
-        if (isReadonly()) return;
+        if (unavailableLocalDestination(instance, directory)) return;
         const totalFiles = files.length;
         let completedFiles = 0;
 
@@ -270,7 +325,7 @@
 
         const limit = maxFileSize();
         for (const file of Array.from(files)) {
-            if (!isLiveInstance(instance)) break;
+            if (unavailableLocalDestination(instance, directory)) break;
             completedFiles++;
             if (limit > 0 && file.size > limit) {
                 withInstance(instance, () => showNotification({ type: 'error', message: t('desktop.fm.upload_too_large', { name: file.name }) }));
@@ -278,7 +333,7 @@
             }
             fileEl.textContent = `${esc(file.name)} (${completedFiles}/${totalFiles})`;
             try {
-                await uploadWithXHR(file, targetPath, (pct) => {
+                await uploadWithXHR(file, directory, (pct) => {
                     if (!isLiveInstance(instance)) return;
                     barFill.style.width = pct + '%';
                     percentEl.textContent = pct + '%';
@@ -288,50 +343,10 @@
             }
         }
         overlay.remove();
-        if (isLiveInstance(instance)) withInstance(instance, () => refresh());
-    }
-
-    // Properties dialog
-    async function showProperties(file) {
-        const instance = fm;
-        if (!file) return;
-        const isDir = file.type === 'directory';
-        let itemCount = '';
-        if (isDir) {
-            try {
-                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
-                if (!isLiveInstance(instance)) return;
-                const count = Array.isArray(result.files) ? result.files.length : 0;
-                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
-            } catch (_) {}
+        if (isLiveInstance(instance)) {
+            await refreshLocalDirectory(directory, '', null, { clearOnFailure: true });
+            instance.callbacks?.refreshDesktop?.();
         }
-        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
-        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
-        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
-
-        const overlay = document.createElement('div');
-        overlay.className = 'fm-modal-overlay';
-        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
-        overlay.innerHTML = `<div class="fm-modal fm-properties">
-            <div class="fm-modal-title">${esc(t('desktop.fm.properties_title'))}</div>
-            <div class="fm-prop-body">
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
-                ${mimeRow}
-                ${modeRow}
-                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value">${esc(formatDate(file.modified))}</span></div>
-                ${createdRow}
-                ${itemCount}
-            </div>
-            <div class="fm-modal-actions">
-                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
-            </div>
-        </div>`;
-        document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
     }
 
     // Drag and drop
@@ -379,7 +394,7 @@
         const undoReceipts = [];
         try {
             for (const src of cleanPaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destPath)) return;
                 if (!src || src === destPath) continue;
                 const name = baseName(src);
                 const newPath = joinPath(destPath, name);
@@ -476,7 +491,8 @@
         if (isReadonly()) return;
         const files = e.dataTransfer.files;
         if (files && files.length) {
-            uploadFileList(files);
+            if (isRemote()) storageUpload(files, fm, storageLocation());
+            else uploadFileList(files);
         }
     }
 
@@ -709,7 +725,7 @@
     }
 
     function openTerminalHere(path) {
-        if (isRemote()) return;
+        if (fm.loading || fm.loadFailed || isRemote()) return;
         if (fm.callbacks && typeof fm.callbacks.openApp === 'function') {
             fm.callbacks.openApp('terminal', { path });
         }
@@ -722,7 +738,7 @@
         if (isReadonly()) return;
         const defaultName = file.name + '_symlink';
         const linkName = await promptDialog(t('desktop.fm.create_symlink_prompt'), defaultName);
-        if (!linkName || !isLiveInstance(instance)) return;
+        if (!linkName || unavailableLocalDestination(instance, directory)) return;
         
         const linkPath = joinPath(directory, linkName);
         
@@ -740,11 +756,10 @@
         }
     }
 
-    async function calculateFolderSize(path) {
-        if (isRemote()) return;
+    async function calculateFolderSize(span) {
+        if (!span || isRemote()) return;
         const instance = fm;
-        const span = instance.host ? instance.host.querySelector(`[data-preview-folder-size="${path.replace(/"/g, '\\"')}"]`) : null;
-        if (!span) return;
+        const path = span.dataset.previewFolderSize;
         
         span.innerHTML = `<span style="color:var(--vd-muted);font-style:italic">${esc(t('desktop.fm.calculating'))}</span>`;
         try {
@@ -779,12 +794,19 @@
             if (instance.host && instance.host.contains(root) && !instance.disposed) {
                 setActiveInstance(instance);
                 instance.activeKeyboardWindow = instance.windowId;
+                const pane = event.target?.closest('.fm-pane[data-pane]');
+                if (pane && instance.splitViewEnabled) switchActivePane(pane.dataset.pane);
+                if (event.type === 'drop' && (!instance.host.contains(root) || instance.loading)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
                 return;
             }
         }
     }
 
     function handleGlobalKeyDown(e) {
+        if (e.defaultPrevented) return;
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
@@ -851,7 +873,7 @@
                     }
                     return;
                 } else {
-                    const fmMain = root.querySelector('[data-fm-main]');
+                    const fmMain = activeFileArea();
                     if (document.activeElement === fmMain || root.contains(document.activeElement)) {
                         e.preventDefault();
                         const rect = (fmMain || root).getBoundingClientRect();
@@ -896,38 +918,31 @@
             return;
         }
         if (e.key === 'Escape') {
+            // Menus can register their document handler after the file manager.
+            if (document.querySelector('.fm-context-menu, .vd-context-menu:not(.vd-context-menu-closing)')) return;
             if (fm.renamePath) {
-                fm.renamePath = null;
-                renderAll();
-                return;
-            }
-            if (fm.searchQuery) {
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
-                return;
-            }
-            if (fm.selectedPaths.size) {
-                clearSelection();
-                renderAll();
+                cancelRename();
                 return;
             }
             const searchBar = root.querySelector('[data-fm-search]');
-            if (searchBar && !searchBar.hidden) {
-                searchBar.hidden = true;
-                fm.searchQuery = '';
-                applyFilter();
-                renderAll();
+            if (searchBar && !searchBar.hidden && (fm.searchQuery || searchBar.contains(activeElement) || !fm.selectedPaths.size)) {
+                e.preventDefault();
+                toggleSearch();
+            } else if (fm.selectedPaths.size) {
+                clearSelection();
+                updateSelectionDOM();
             }
             return;
         }
         if (e.key === 'Enter' && !isInput) {
+            if (activeElement.matches('button, a[href], select, [role="button"]')) return;
+            const focusedPath = activeElement.dataset && activeElement.dataset.path;
+            if (!focusedPath) return;
+            const focusedFile = getDisplayFiles().find(file => file.path === focusedPath);
+            if (!focusedFile) return;
             e.preventDefault();
-            const selected = getSelectedFiles();
-            if (selected.length === 1) {
-                if (selected[0].type === 'directory') navigate(selected[0].path);
-                else openFileEntry(selected[0]);
-            }
+            if (focusedFile.type === 'directory') navigate(focusedFile.path);
+            else openFileEntry(focusedFile);
             return;
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isInput) {
@@ -1033,18 +1048,6 @@
                 fm.lastClickedPath = targetPath;
                 updateSelectionDOM();
                 focusFileItem(targetPath);
-                
-                // Trigger preview panel update if it's open
-                const previewPanel = fm.host ? fm.host.querySelector('.fm-preview-panel') : null;
-                if (previewPanel && typeof renderPreviewPanelHtml === 'function') {
-                    const container = previewPanel.querySelector('.fm-preview-body');
-                    if (container) {
-                        const nextPanel = document.createElement('div');
-                        nextPanel.innerHTML = renderPreviewPanelHtml();
-                        const nextBody = nextPanel.querySelector('.fm-preview-body');
-                        if (nextBody) container.replaceWith(nextBody);
-                    }
-                }
             }
             return;
         }

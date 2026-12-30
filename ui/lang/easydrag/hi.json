@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "निर्यात करें",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "स्टॉक न्यूनतम से कम",
-  "easydrag.template.infra_alert.text_1": "डिवाइस ऑफ़लाइन"
+  "easydrag.template.infra_alert.text_1": "डिवाइस ऑफ़लाइन",
+  "easydrag.search_alias.virtual_computers": "वर्चुअल कंप्यूटर|वर्चुअल मशीनें",
+  "easydrag.search_alias.package_manager": "पैकेज मैनेजर|पैकेज प्रबंधन",
+  "easydrag.search_alias.three_d_printer": "3D प्रिंटर|प्रिंटर",
+  "easydrag.search_alias.virtual_desktop": "वर्चुअल डेस्कटॉप|आभासी डेस्कटॉप",
+  "easydrag.search_alias.virtual_desktop_app_install": "वर्चुअल डेस्कटॉप ऐप इंस्टॉल करें|वर्चुअल डेस्कटॉप ऐप इंस्टॉलेशन",
+  "easydrag.search_alias.virtual_desktop_apps": "वर्चुअल डेस्कटॉप ऐप|डेस्कटॉप ऐप",
+  "easydrag.search_alias.virtual_desktop_files": "वर्चुअल डेस्कटॉप फ़ाइलें|डेस्कटॉप फ़ाइलें",
+  "easydrag.search_alias.virtual_desktop_widgets": "वर्चुअल डेस्कटॉप विजेट|डेस्कटॉप विजेट",
+  "easydrag.search_alias.three_d_printer.list_printers": "प्रिंटर सूचीबद्ध करें|3D प्रिंटर सूचीबद्ध करें"
 }

@@ -71,6 +71,24 @@ export const tests = [
   ['switch: unavailable entities show the host word and no affordance; the arm marker sits in the body', () => { const x = env({ 'ha:switch.coffee': c => { c.state = { value: null, text: 'unavailable', available: false, updated_at: c.state.updated_at }; } }), w = x.mount('switch', 'pill', 'ha:switch.coffee');
     assert.equal(w.q('.hd-toggle').getAttribute('aria-disabled'), 'true'); assert.equal(w.q('.hd-state-text').textContent, EN['homedash.state.unavailable']); w.q('.hd-toggle').dispatchEvent(click);
     assert.equal(x.calls.commands.length, 0); eq(x.calls.announced, [EN['homedash.state.unavailable']]); assert.equal(w.h.body.querySelectorAll('.hd-arm').length, 1); }],
+  ['switch: unknown references differ from unavailable and are disabled on every switch style', () => {
+    for (const [variant, sel] of [['pill', '.hd-toggle'], ['rocker', '.hd-rocker'], ['push', '.hd-push'], ['tile', '.hd-push']]) {
+      const x = env(), w = x.mount('switch', variant, 'ha:switch.coffee');
+      w.set(Object.assign({}, x.view('ha:switch.coffee'), { status: 'unknown', available: false, value: null }));
+      const b = w.q(sel); assert.equal(w.q('.hd-state-text').textContent, EN['homedash.state.unknown'], variant);
+      assert.equal(w.h.el.getAttribute('data-hd-status'), 'unknown', variant + ': keep unknown status instead of folding it into unavailable');
+      assert.equal(b.getAttribute('aria-disabled'), 'true', variant); b.dispatchEvent(click);
+      assert.equal(x.calls.commands.length, 0, variant); eq(x.calls.announced, [EN['homedash.state.unknown']], variant);
+    }
+  }],
+  ['switch: no primary binding keeps the state line empty; transiently stale values remain visible', () => {
+    const x = env(), none = x.mount('switch', 'pill', 'ha:switch.missing');
+    assert.equal(none.q('.hd-state-text').textContent, ''); assert.equal(none.q('.hd-toggle').getAttribute('aria-disabled'), 'true');
+    const w = x.mount('switch', 'rocker', 'ha:switch.coffee'), stale = Object.assign({}, x.view('ha:switch.coffee'), { value: true, stale: true });
+    w.set(stale); assert.equal(w.q('.hd-state-text').textContent.includes(EN['homedash.state.unavailable']), false); assert.equal(w.q('.hd-state-text').textContent.includes(EN['homedash.state.unknown']), false);
+    assert.equal(w.q('.hd-rocker').getAttribute('aria-checked'), 'true'); assert.equal(w.q('.hd-rocker').getAttribute('aria-disabled'), null);
+    assert.equal(w.h.el.getAttribute('data-hd-stale'), 'true');
+  }],
   ['switch: M1 pill and rocker keep their markup; a missing capability disables, destroy unbinds', () => { const x = env(), pill = x.mount('switch', 'pill', 'ha:switch.coffee'), rk = x.mount('switch', 'rocker', 'ha:switch.coffee');
     assert.ok(pill.q('.hd-toggle-key') && pill.q('.hd-toggle-led') && pill.q('.hd-toggle-legend')); eq(rk.q('.hd-rocker').querySelectorAll('.hd-rocker-legend').map(n => n.textContent), ['I', 'O']);
     assert.equal(pill.q('.hd-toggle').getAttribute('data-hd-input'), 'press');

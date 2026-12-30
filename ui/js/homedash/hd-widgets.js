@@ -118,7 +118,7 @@
             const entities = {};
             for (const b of def.bindings) entities[b] = fns.entity(b) || null;
             const p = def.bindings.length ? entities[def.bindings[0]] : null;
-            setAttr(wrapper, 'data-hd-status', !p ? 'ok' : p.available === false ? 'unavailable' : STATUSES.includes(p.status) ? p.status : 'ok');
+            setAttr(wrapper, 'data-hd-status', !p ? 'ok' : p.status === 'unknown' ? 'unknown' : p.available === false ? 'unavailable' : STATUSES.includes(p.status) ? p.status : 'ok');
             const on = F.isOn(p); setAttr(wrapper, 'data-hd-on', on === null ? null : String(on));
             setAttr(wrapper, 'data-hd-pending', !!(p && p.pending)); setAttr(wrapper, 'data-hd-stale', !!(p && p.stale)); setAttr(wrapper, 'data-hd-readonly', !!(p && p.readonly));
             setAttr(wrapper, 'data-hd-armed', !!(p && p.armed)); setAttr(wrapper, 'data-hd-confirmed', !!(p && p.confirmed));

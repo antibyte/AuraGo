@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "Eksportér",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Lager under minimum",
-  "easydrag.template.infra_alert.text_1": "Enhed offline"
+  "easydrag.template.infra_alert.text_1": "Enhed offline",
+  "easydrag.search_alias.virtual_computers": "Virtuelle computere|Virtuelle maskiner",
+  "easydrag.search_alias.package_manager": "Pakkehåndtering|Pakkemanager",
+  "easydrag.search_alias.three_d_printer": "3D-printer|Printere",
+  "easydrag.search_alias.virtual_desktop": "Virtuelt skrivebord|Virtuelt arbejdsområde",
+  "easydrag.search_alias.virtual_desktop_app_install": "Installation af virtuelle skrivebordsapps|Installer app på det virtuelle skrivebord",
+  "easydrag.search_alias.virtual_desktop_apps": "Virtuelle skrivebordsapps|Apps på det virtuelle skrivebord",
+  "easydrag.search_alias.virtual_desktop_files": "Virtuelle skrivebordsfiler|Filer på det virtuelle skrivebord",
+  "easydrag.search_alias.virtual_desktop_widgets": "Virtuelle skrivebordswidgets|Widgets på det virtuelle skrivebord",
+  "easydrag.search_alias.three_d_printer.list_printers": "Vis printere|Vis 3D-printere"
 }

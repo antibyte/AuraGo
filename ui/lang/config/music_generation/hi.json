@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "माँग पर उपलब्ध",
+  "config.music_gen.state_standby": "स्टैंडबाय (ज़रूरत पड़ने पर शुरू होगा)",
   "config.music_gen.vulkan_help": "Vulkan अधिक GPU का समर्थन करने के लिए अलग मॉडल इस्तेमाल करता है। इसके लिए काम करने वाले Vulkan ड्राइवर वाला Linux Docker होस्ट चाहिए।",
   "config.music_gen.action_start": "सेवा शुरू हो रही है…",
   "config.music_gen.action_stop": "सेवा बंद हो रही है…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash के लिए Linux पर Vulkan और आरक्षित मेमोरी के अलावा कम से कम 5 GiB खाली GPU मेमोरी चाहिए।",
   "config.music_gen.vram_busy": "GPU व्यस्त है। मौजूदा काम पूरा होने के बाद फिर कोशिश करें।",
   "config.music_gen.local_provider": "स्थानीय संगीत",
-  "config.music_gen.local_help": "Docker को लिखने की अनुमति चाहिए। शुरू करने पर या पहले अनुरोध पर मॉडल तैयार होता है और ऑडियो नमूने से उसकी जाँच होती है। रोकने पर फ़ाइलें सुरक्षित रहती हैं।",
+  "config.music_gen.local_help": "Docker को लिखने की अनुमति चाहिए। शुरू करने या पहला संगीत कार्य चलाने पर बड़ी रनटाइम और मॉडल फ़ाइलें डाउनलोड हो सकती हैं और छोटे ऑडियो नमूने से प्रोफ़ाइल जाँचने के लिए GPU संसाधन इस्तेमाल हो सकते हैं। कनेक्शन जाँच स्टैंडबाय सेवा को शुरू नहीं करती। रोकने पर फ़ाइलें बनी रहती हैं।",
   "config.music_gen.state_disabled": "निष्क्रिय",
   "config.music_gen.state_probing": "हार्डवेयर जाँच",
   "config.music_gen.state_downloading": "डाउनलोड जारी",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "स्थानीय मॉडल या क्लाउड प्रदाता चुनें।",
   "config.music_gen.device_help": "ग्राफ़िक्स कार्ड या कंप्यूट डिवाइस जिस पर स्थानीय मॉडल चलता है। \"auto\" अपने आप चुनता है।",
   "config.music_gen.reserve_help": "ग्राफ़िक्स मेमोरी GiB में, जिसे स्थानीय मॉडल अन्य प्रोग्रामों के लिए खाली छोड़ता है (0-256, डिफ़ॉल्ट 1)।",
-  "config.music_gen.timeout_help": "इस समय के बाद AuraGo स्थानीय जनरेशन रद्द कर देता है (30-1800 सेकंड, डिफ़ॉल्ट 1800)।"
+  "config.music_gen.timeout_help": "इस समय के बाद AuraGo स्थानीय जनरेशन रद्द कर देता है (30-1800 सेकंड, डिफ़ॉल्ट 1800)।",
+  "config.music_gen.test_standby": "सेवा स्टैंडबाय में है। कनेक्शन जाँच इसे शुरू नहीं करती। शुरू करें चुनें या संगीत कार्य शुरू करें।",
+  "config.music_gen.test_starting": "सेवा शुरू हो रही है। स्थिति जाँच की प्रतीक्षा करें, फिर दोबारा कोशिश करें।",
+  "config.music_gen.test_busy": "सेवा अभी उपयोग में है। कार्य पूरा होने के बाद दोबारा कोशिश करें।",
+  "config.music_gen.test_local_unavailable": "स्थानीय सेवा तैयार नहीं है। स्थानीय संगीत में इसकी स्थिति और त्रुटियाँ जाँचें।"
 }

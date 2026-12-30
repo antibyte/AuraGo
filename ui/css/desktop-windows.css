@@ -482,6 +482,10 @@
     display: inline-flex;
 }
 
+.vd-window-menu-compact {
+    display: none;
+}
+
 .vd-window-menu-button {
     height: 24px;
     padding: 0 10px;
@@ -507,21 +511,22 @@
     outline: none;
 }
 
-/* A narrow window must not push its menu strip past its own frame. The titlebar is a size container; below about 440px the menu buttons
-   tighten (smaller padding and type, so all names stay whole), and as the last resort every button gives up width itself (its text is
-   cut inside the button, never an ellipsis) so the strip ends at the frame. The dropdown lives in the wrapper, not in the button, so it
-   is not clipped and the strip itself is not an overflow container. */
+/* A narrow window keeps a single entry point for long app menus. Its popover lists the original full menu names, so users can still
+   identify every section without clipped labels or shrinking the titlebar controls. */
 .vd-window.has-window-menu > .vd-window-titlebar { container: vd-window-titlebar / inline-size; }
 
 @container vd-window-titlebar (max-width: 440px) {
     .vd-window-menubar { gap: 0; padding: 0 2px; }
-    .vd-window-menubar > .vd-window-menu { flex: 0 1 auto; min-width: 0; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu:not(.vd-window-menu-compact) { display: none; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact { display: inline-flex; flex: 0 0 auto; }
     .desktop-body .vd-window .vd-window-menubar .vd-window-menu-button { min-width: 0; padding: 0 6px; flex-shrink: 1; overflow: hidden; text-overflow: clip; }
+    .desktop-body .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact > .vd-window-menu-button { padding: 0 8px; flex-shrink: 0; overflow: visible; }
     :where(.vd-window) .vd-window-menubar .vd-window-menu-button { font-size: 12.5px; } /* low specificity: a skin with its own menu type size keeps it */
 }
 
 .vd-window-menu-popover {
     position: absolute;
+    visibility: hidden;
     top: calc(100% + 4px);
     left: 0;
     z-index: calc(var(--vd-z-menu) + 1);
@@ -551,8 +556,9 @@
 
 
 .vd-window-menu.open > .vd-window-menu-popover,
-.vd-window-menu-submenu:hover > .vd-window-menu-popover,
-.vd-window-menu-submenu:focus-within > .vd-window-menu-popover {
+.vd-window-menu.open:not(.vd-window-menu-compact) .vd-window-menu-submenu:is(:hover, :focus-within) > .vd-window-menu-popover,
+.vd-window-menu-compact.open .vd-window-menu-item[aria-expanded="true"] + .vd-window-menu-popover {
+    visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
@@ -565,6 +571,29 @@
 .vd-window-menu-submenu > .vd-window-menu-popover {
     top: -7px;
     left: calc(100% + 6px);
+}
+
+.vd-window-menu-compact > .vd-window-menu-popover {
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.vd-window-menu-compact .vd-window-menu-submenu > .vd-window-menu-popover {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0 2px 8px;
+    box-shadow: none;
+}
+
+.vd-window-menu-compact .vd-window-menu-item[aria-expanded="false"] + .vd-window-menu-popover {
+    display: none;
+}
+
+.vd-window-menu-compact [aria-expanded="true"] > .vd-window-menu-arrow {
+    transform: rotate(90deg);
 }
 
 .vd-window-menu-item {
@@ -668,6 +697,55 @@
     min-height: 0;
     border: 0;
     background: #fff;
+}
+
+.vd-node-red {
+    container: node-red / inline-size;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+}
+
+.vd-node-red-viewport {
+    overflow: auto;
+}
+
+.vd-node-red-viewport > iframe {
+    display: block;
+    min-width: 600px;
+}
+
+.vd-node-red-pan {
+    display: none;
+}
+
+@container node-red (width < 600px) {
+    .vd-node-red-pan {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--vd-border);
+    }
+
+    .vd-node-red-pan button {
+        min-width: 44px;
+        min-height: 44px;
+        flex: 1;
+        font-size: 20px;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .vd-node-red-pan button:hover {
+        background: var(--vd-border);
+    }
+
+    .vd-node-red-pan button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -3px;
+    }
 }
 
 .vd-store-terminal-shell {
@@ -1371,6 +1449,7 @@
         --vd-mobile-taskbar-reserve: calc(116px + env(safe-area-inset-bottom, 0px));
     }
 
+.desktop-body[data-theme="fruity"] .vd-window:not(.has-window-menu, .no-titlebar),
 .vd-window,
 .vd-window.maximized,
 .vd-window.vd-mobile-forced-maximized {

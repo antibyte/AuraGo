@@ -7,6 +7,24 @@ let eggsData = [];
 let providersData = [];
 let configHistoryData = [];
 let invasionSearchQuery = '';
+let invasionUnavailable = '';
+const invasionLoaded = new Set();
+
+function updateInvasionAvailability() {
+    const blocked = !!invasionUnavailable || invasionLoaded.size < 2;
+    for (const id of ['btn-create', 'nest-save-btn', 'egg-save-btn', 'btn-validate']) {
+        document.getElementById(id).disabled = blocked;
+    }
+    const notice = document.getElementById('invasion-unavailable');
+    notice.classList.toggle('is-hidden', !invasionUnavailable);
+    if (!invasionUnavailable) return;
+    notice.querySelector('span').textContent = t(invasionUnavailable);
+    for (const kind of ['nests', 'eggs']) {
+        setInvasionLoading(kind, false);
+        document.getElementById(kind + '-grid').replaceChildren();
+        document.getElementById(kind + '-empty').classList.add('is-hidden');
+    }
+}
 
 // ── Init ─────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -20,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function bindInvasionUI() {
+    document.getElementById('invasion-retry').addEventListener('click', () => location.reload());
     document.getElementById('btn-create')?.addEventListener('click', openCreateModal);
     document.getElementById('nest-access-type')?.addEventListener('change', onAccessTypeChange);
     document.getElementById('nest-deploy-method')?.addEventListener('change', onDeployMethodSelect);
@@ -147,6 +166,11 @@ async function api(path, options = {}) {
     });
     if (!resp.ok) {
         const err = await resp.json().catch(() => ({ error: resp.statusText }));
+        if (resp.status === 503 && /^Invasion Control is (?:disabled|not enabled)$/.test(err.error)) {
+            invasionUnavailable = 'invasion.disabled';
+            updateInvasionAvailability();
+            throw new Error(t(invasionUnavailable));
+        }
         throw new Error(err.error || resp.statusText);
     }
     return resp.json();
@@ -158,22 +182,28 @@ function setInvasionLoading(kind, loading) {
     if (el) el.classList.toggle('is-hidden', !loading);
 }
 
-async function loadNests() {
+async function loadInvasionList(kind) {
     try {
-        nestsData = (await api('nests')) || [];
-        setInvasionLoading('nests', false);
+        const items = (await api(kind)) ?? [];
+        if (!Array.isArray(items)) throw new Error('Invalid list');
+        if (invasionUnavailable) return;
+        invasionLoaded.add(kind);
+        setInvasionLoading(kind, false);
+        if (kind === 'eggs') {
+            eggsData = items;
+            renderEggs();
+        } else {
+            nestsData = items;
+        }
         renderNests();
-    } catch (e) { setInvasionLoading('nests', false); showToast(t('invasion.error') + ': ' + e.message, 'error'); }
+    } catch {
+        if (!invasionUnavailable) invasionUnavailable = 'invasion.load_failed';
+    }
+    updateInvasionAvailability();
 }
 
-async function loadEggs() {
-    try {
-        eggsData = (await api('eggs')) || [];
-        setInvasionLoading('eggs', false);
-        renderEggs();
-        renderNests();
-    } catch (e) { setInvasionLoading('eggs', false); showToast(t('invasion.error') + ': ' + e.message, 'error'); }
-}
+function loadNests() { return loadInvasionList('nests'); }
+function loadEggs() { return loadInvasionList('eggs'); }
 
 // ── Render ───────────────────────────────────────────────
 function matchesInvasionQuery(item) {
@@ -186,10 +216,12 @@ function matchesInvasionQuery(item) {
 function filterInvasionItems() {
     const input = document.getElementById('invasion-search');
     invasionSearchQuery = input ? input.value : '';
-    if (currentTab === 'eggs') renderEggs(); else renderNests();
+    renderEggs();
+    renderNests();
 }
 
 function renderNests() {
+    if (invasionUnavailable || !invasionLoaded.has('nests')) return;
     const grid = document.getElementById('nests-grid');
     const empty = document.getElementById('nests-empty');
     const visibleNests = (nestsData || []).filter(matchesInvasionQuery);
@@ -266,6 +298,7 @@ function renderNests() {
 }
 
 function renderEggs() {
+    if (invasionUnavailable || !invasionLoaded.has('eggs')) return;
     const grid = document.getElementById('eggs-grid');
     const empty = document.getElementById('eggs-empty');
     const visibleEggs = (eggsData || []).filter(matchesInvasionQuery);
@@ -305,6 +338,7 @@ function renderEggs() {
 
 // ── Create / Edit ────────────────────────────────────────
 function openCreateModal() {
+    if (invasionUnavailable || invasionLoaded.size < 2) return;
     if (currentTab === 'nests') {
         openNestModal();
     } else {
@@ -313,6 +347,7 @@ function openCreateModal() {
 }
 
 function openNestModal(nest = null) {
+    if (invasionUnavailable || invasionLoaded.size < 2) return;
     try {
         const isEdit = !!nest;
         const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; else console.warn('[IC] missing element:', id); };
@@ -372,6 +407,7 @@ function openNestModal(nest = null) {
 }
 
 function openEggModal(egg = null) {
+    if (invasionUnavailable || invasionLoaded.size < 2) return;
     const isEdit = !!egg;
     document.getElementById('egg-modal-title').textContent = t(isEdit ? 'invasion.edit_egg' : 'invasion.create_egg');
     document.getElementById('egg-id').value = egg?.id || '';
@@ -495,6 +531,7 @@ function onAccessTypeChange() {
 
 // ── Save ─────────────────────────────────────────────────
 async function saveNest() {
+    if (invasionUnavailable || invasionLoaded.size < 2) return;
     const id = document.getElementById('nest-id').value;
     const deployMethod = document.getElementById('nest-deploy-method').value;
     const body = {
@@ -540,6 +577,7 @@ async function saveNest() {
 }
 
 async function saveEgg() {
+    if (invasionUnavailable || invasionLoaded.size < 2) return;
     const id = document.getElementById('egg-id').value;
     const body = {
         name: document.getElementById('egg-name').value.trim(),

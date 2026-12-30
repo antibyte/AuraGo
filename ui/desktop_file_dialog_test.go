@@ -27,6 +27,7 @@ func TestDesktopFileDialogRuntimeIsEmbeddedAndWired(t *testing.T) {
 		"data-file-dialog-filename",
 		"data-file-dialog-multi-select",
 		"defaultExtension",
+		"defaultFilterIndex",
 		"confirmOverwrite",
 		"readonly",
 	} {

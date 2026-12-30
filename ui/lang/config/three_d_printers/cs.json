@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Tiskárna není dostupná. Zkontroluj napájení, síť a adresu tiskárny.",
+  "config.three_d_printers.probe_access": "Moonraker odmítl přístup. Zkontroluj klíč API a oprávnění.",
+  "config.three_d_printers.probe_response": "Zkontroluj protokol tiskárny, adresu a port pro čtení stavu.",
   "config.three_d_printers.add_button": "Přidat tiskárnu",
   "config.three_d_printers.default_printer_label": "Výchozí tiskárna",
   "config.three_d_printers.elegoo_enabled_label": "Povolit Elegoo Centauri Carbon",

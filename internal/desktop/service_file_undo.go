@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type fileUndoReceipt struct {
 	from      string
 	path      string
 	identity  *os.File
+	pinnedAt  string // Current location of the pinned handle across ancestor moves on Windows.
 	expiresAt time.Time
 	createdAt time.Time
 	trashMove bool
@@ -93,8 +95,30 @@ func (s *Service) closeFileUndoReceipts() {
 	}
 }
 
+// A restored folder keeps its identity when another client adds a child.
+// The caller holds desktopMutationMu. An empty endpoint means create or delete.
+func (s *Service) discardTrashRedo(from, to string) {
+	s.fileUndoMu.Lock()
+	defer s.fileUndoMu.Unlock()
+	s.discardTrashRedoLocked(from, to)
+}
+
+func (s *Service) discardTrashRedoLocked(from, to string) {
+	for token, receipt := range s.fileUndo {
+		if receipt == nil || !isDesktopTrashPath(receipt.from) {
+			continue
+		}
+		// Moving an ancestor can take a restored folder out and back under its old name.
+		if from != "" && (isWithinPath(receipt.path, from) || isWithinPath(from, receipt.path)) ||
+			to != "" && isWithinPath(receipt.path, to) {
+			s.discardFileUndoReceiptLocked(token)
+		}
+	}
+}
+
 func (s *Service) registerFileUndoReceiptLocked(token string, receipt *fileUndoReceipt) {
 	s.fileUndoStoreLocked()
+	receipt.pinnedAt = receipt.path
 	receipt.timer = time.AfterFunc(time.Until(receipt.expiresAt), func() {
 		s.expireFileUndoReceipt(token, receipt)
 	})
@@ -112,6 +136,70 @@ func (s *Service) expireFileUndoReceipt(token string, expected *fileUndoReceipt)
 		return
 	}
 	s.discardFileUndoReceiptLocked(token)
+}
+
+// moveWorkspaceEntry is called under desktopMutationMu, before registering any new receipt.
+func (s *Service) moveWorkspaceEntry(ctx context.Context, root, from, to string, expected *os.File) error {
+	if runtime.GOOS == "windows" {
+		s.fileUndoMu.Lock()
+		defer s.fileUndoMu.Unlock()
+	}
+	return s.moveWorkspaceEntryLocked(ctx, root, from, to, expected)
+}
+
+func (s *Service) moveWorkspaceEntryLocked(ctx context.Context, root, from, to string, expected *os.File) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if runtime.GOOS == "windows" && len(s.fileUndo) != 0 {
+		// Windows refuses a directory rename while a descendant has an open handle.
+		// Suspend only our own descendant pins. Never reattach by name alone.
+		src, dst, pathErr := desktopRootTransferPaths(root, from, to)
+		if pathErr != nil {
+			return pathErr
+		}
+		for token, receipt := range s.fileUndo {
+			if receipt.identity == nil || receipt.identity == expected {
+				continue
+			}
+			rel, relErr := filepath.Rel(src, receipt.pinnedAt)
+			if relErr != nil || !filepath.IsLocal(rel) {
+				continue
+			}
+			if rel == "." {
+				defer func() {
+					if err == nil {
+						receipt.pinnedAt = dst
+					}
+				}()
+				continue
+			}
+			info, statErr := receipt.identity.Stat()
+			if statErr != nil {
+				return statErr
+			}
+			_ = receipt.identity.Close()
+			defer func() {
+				if err == nil {
+					receipt.pinnedAt = filepath.Join(dst, rel)
+				}
+				file, openErr := pinWorkspaceIdentity(root, receipt.pinnedAt)
+				if openErr == nil {
+					current, statErr := file.Stat()
+					if statErr == nil && os.SameFile(info, current) {
+						receipt.identity = file
+						return
+					}
+					_ = file.Close()
+				}
+				s.discardFileUndoReceiptLocked(token)
+			}()
+		}
+	}
+	if expected != nil {
+		return moveDesktopPathRootNoReplace(ctx, root, from, to, expected)
+	}
+	return moveDesktopPathRoot(ctx, root, from, to)
 }
 
 // MovePathWithReceipt moves a workspace path and returns a one-use receipt
@@ -217,13 +305,13 @@ func (s *Service) MovePathWithReceipt(ctx context.Context, oldPath, newPath, sou
 	}
 	defer observed()
 	if receiptEligible {
-		err = moveDesktopPathRootNoReplace(ctx, rootAbs, from, to, identity)
+		err = s.moveWorkspaceEntry(ctx, rootAbs, from, to, identity)
 	} else if freeDestination && sourceInfo.Mode()&os.ModeSymlink != 0 {
 		err = moveDesktopSymlinkRootNoReplace(ctx, rootAbs, from, to)
 	} else if freeDestination {
 		return "", "", fmt.Errorf("desktop file type cannot be moved safely without a receipt")
 	} else {
-		err = moveDesktopPathRoot(ctx, rootAbs, from, to)
+		err = s.moveWorkspaceEntry(ctx, rootAbs, from, to, nil)
 	}
 	if err != nil {
 		if desktopNoReplaceCollision(err) {
@@ -234,6 +322,7 @@ func (s *Service) MovePathWithReceipt(ctx context.Context, oldPath, newPath, sou
 		}
 		return "", "", fmt.Errorf("move desktop path: %w", err)
 	}
+	s.discardTrashRedo(fromRel, toRel)
 	if receiptEligible {
 		s.fileUndoMu.Lock()
 		if err := s.makeRoomForFileUndoReceiptLocked(nil, time.Now()); err != nil {
@@ -321,7 +410,7 @@ func (s *Service) undoWorkspaceReceiptLocked(ctx context.Context, token string, 
 		return FileUndoMove{}, err
 	}
 	defer observed()
-	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
+	err = s.moveWorkspaceEntryLocked(ctx, root, current, target, receipt.identity)
 	from, currentPath := receipt.from, receipt.path
 	if err != nil {
 		if desktopNoReplaceCollision(err) {
@@ -348,6 +437,7 @@ func (s *Service) undoWorkspaceReceiptLocked(ctx context.Context, token string, 
 
 func (s *Service) rotateFileUndoReceiptLocked(oldToken, newToken string, receipt *fileUndoReceipt, now time.Time) {
 	delete(s.fileUndo, oldToken)
+	s.discardTrashRedoLocked(receipt.path, receipt.from)
 	if receipt.timer != nil {
 		receipt.timer.Stop()
 	}

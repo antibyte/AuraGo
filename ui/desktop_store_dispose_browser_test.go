@@ -22,13 +22,15 @@ func TestSoftwareStoreDisposesSensitiveDialogsBrowser(t *testing.T) {
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><body><div id="host"></div>
-<script src="/js/desktop/apps/software-store.js"></script><script>
+<script src="/js/shared/explicit-secret-input.js"></script><script src="/js/desktop/apps/software-store.js"></script><script>
 window.holdCredential=false;window.holdConfig=false;window.resolveCredential=null;window.resolveConfig=null;
 const catalog={catalog:[
  {id:'credentials',name:'Credentials',generated_secrets:[{expose:true}]},
  {id:'gods-eye-view',name:'Gods Eye'},{id:'uptime-kuma',name:'Uptime Kuma'},{id:'ziro-designer',name:'Ziro'}],
  installed:[{app_id:'credentials',status:'running'},{app_id:'gods-eye-view',status:'running'},{app_id:'uptime-kuma',status:'running'},{app_id:'ziro-designer',status:'running'}]};
-const api=url=>{
+const writes=[];
+const api=(url,options={})=>{
+ if(options.method==='PUT')writes.push(JSON.parse(options.body));
  if(url==='/api/desktop/store/catalog')return Promise.resolve(catalog);
  if(url.endsWith('/credentials'))return window.holdCredential?new Promise(resolve=>window.resolveCredential=resolve):Promise.resolve({credentials:[{label:'Key',value:'synthetic-test-secret'}]});
  if(url.endsWith('/config'))return window.holdConfig?new Promise(resolve=>window.resolveConfig=resolve):Promise.resolve({configured:{},allowed_origins:[]});
@@ -65,7 +67,16 @@ window.mountStore=()=>SoftwareStoreApp.render(document.getElementById('host'),'a
  const token=document.querySelector('input[name=credential]');
  if(token.value)throw Error('integration token was prefilled');
  if(document.querySelector('input[name=notify]').checked)throw Error('new notification consent enabled');
- token.value='synthetic-store-token';token.dispatchEvent(new Event('input',{bubbles:true}));
+ const form=token.form;
+ token.value='autofill-without-an-input-event';
+ form.elements.read.click();
+ form.requestSubmit();
+ await until(()=>writes.length===1&&!form.elements.read.disabled);
+ if(writes[0].credential||writes[0].clear_credential||!writes[0].read)throw Error('autofill leaked into an unrelated grant update');
+ token.value='simulated-token';token.dispatchEvent(new Event('input',{bubbles:true}));
+ token.dispatchEvent(new Event('change',{bubbles:true}));
+ if(token.value||form.querySelector('[data-ig-test]').disabled)throw Error('autofill changed the stored connection draft');
+ form.elements.read.click();
  if(!document.querySelector('[data-ig-test]').disabled)throw Error('unsaved settings can be tested');
  SoftwareStoreApp.dispose('audit');
  if(token.value||token.getAttribute('value')||token.isConnected||document.querySelector('.vd-modal-backdrop'))throw Error('integration token retained after disposal');

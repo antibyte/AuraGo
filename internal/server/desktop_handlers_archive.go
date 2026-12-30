@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -42,8 +43,21 @@ func handleDesktopArchive(s *Server) http.HandlerFunc {
 			return
 		}
 
-		if err := svc.CreateArchive(r.Context(), body.Paths, body.Dest, desktop.SourceUser); err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+		var precondition desktop.FileWritePrecondition
+		if r.Header.Get("If-Match") != "" || r.Header.Get("If-None-Match") != "" {
+			precondition, err = desktopFilePrecondition(r)
+			if err != nil {
+				writeDesktopFileError(w, err)
+				return
+			}
+		}
+		if err := svc.CreateArchiveConditional(desktopTargetContext(r.Context(), r, filepath.Dir(body.Dest)), body.Paths, body.Dest, desktop.SourceUser, precondition); err != nil {
+			if errors.Is(err, desktop.ErrArchiveDestinationDirectory) {
+				err = &desktopFileConflict{Code: "directory_conflict", Path: body.Dest, Status: http.StatusConflict}
+			} else if errors.Is(err, fs.ErrExist) {
+				err = &desktopFileConflict{Code: "file_conflict", Path: body.Dest, Status: http.StatusPreconditionFailed}
+			}
+			writeDesktopFileError(w, err)
 			return
 		}
 
@@ -56,7 +70,7 @@ func handleDesktopArchive(s *Server) http.HandlerFunc {
 		broadcastDesktopEvent(s, hub, event)
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok"})
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "path": body.Dest})
 	}
 }
 
@@ -89,8 +103,12 @@ func handleDesktopExtract(s *Server) http.HandlerFunc {
 			return
 		}
 
-		if err := svc.ExtractArchive(r.Context(), body.Path, body.Dest, desktop.SourceUser); err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+		if err := svc.ExtractArchive(desktopTargetContext(r.Context(), r, body.Dest), body.Path, body.Dest, desktop.SourceUser); err != nil {
+			if errors.Is(err, fs.ErrExist) {
+				writeDesktopFileError(w, &desktopFileConflict{Code: "archive_destination_exists", Status: http.StatusConflict})
+				return
+			}
+			writeDesktopServiceError(w, err)
 			return
 		}
 

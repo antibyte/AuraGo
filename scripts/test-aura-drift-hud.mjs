@@ -82,6 +82,28 @@ function stepAndRender(hud, race, seconds, onFrame) {
     }
 }
 
+/* Waiting on the grid must not look like the end of lap one. */
+{
+    let rows = [];
+    const create = AD.createHudStandings;
+    AD.createHudStandings = () => ({ reset() {}, showAll() {}, draw(race, car, next) { rows = next; } });
+    const hud = makeHud();
+    AD.createHudStandings = create;
+    const race = makeRace('quick'), me = race.cars[0];
+    check('grid slots start before the line', race.cars.every(car => car.progress < 0));
+    stepAndRender(hud, race, 12);
+    check('five starters lead the idle grid slot', !me.started && race.cars.slice(1).every(car => car.started) &&
+        race.standings[5] === me && rows.length === 6 && rows[5].me);
+    check('no invented time gaps while waiting on the grid',
+        rows.filter(row => !row.me).every(row => row.gap === '—'));
+    race.playerInput.throttle = 1;
+    stepAndRender(hud, race, 4);
+    check('the first crossing starts lap one behind the field', me.started && me.lap === 0 &&
+        me.progress >= 0 && me.progress < track.length / 2 && race.standings[5] === me && rows[5].me);
+    check('time gaps are available after crossing', rows.some(row => !row.me && row.gap.startsWith('▲ ')));
+    hud.dispose();
+}
+
 /* every mode renders through countdown, running and the first events */
 for (const mode of ['quick', 'time_trial', 'drift_attack', 'elimination', 'hot_potato', 'cup']) {
     let ok = true, detail = '';

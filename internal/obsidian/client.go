@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -238,6 +239,9 @@ func (c *Client) postJSON(ctx context.Context, endpoint string, reqBody, result 
 	return nil
 }
 
+// ErrUnexpectedStatus identifies a response other than the plugin's public status.
+var ErrUnexpectedStatus = errors.New("unexpected Obsidian REST API status response")
+
 // Ping checks if the Obsidian Local REST API is reachable (unauthenticated).
 func (c *Client) Ping(ctx context.Context) (*ServerStatus, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/", nil)
@@ -252,16 +256,23 @@ func (c *Client) Ping(ctx context.Context) (*ServerStatus, error) {
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, ErrUnexpectedStatus
+	}
+	const limit = 1 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read ping response: %w", err)
 	}
 
 	var status ServerStatus
-	if len(body) > 0 {
-		_ = json.Unmarshal(body, &status)
+	if len(body) > limit || json.Unmarshal(body, &status) != nil ||
+		!strings.EqualFold(status.Status, "OK") ||
+		!strings.EqualFold(status.Service, "Obsidian Local REST API") ||
+		status.Versions["self"] == "" || status.Versions["obsidian"] == "" {
+		return nil, ErrUnexpectedStatus
 	}
-	status.Online = resp.StatusCode == http.StatusOK
+	status.Online = true
 	return &status, nil
 }
 

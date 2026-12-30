@@ -1758,5 +1758,14 @@
   "easydrag.option.op_render": "Exportovat",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Zásoby pod minimem",
-  "easydrag.template.infra_alert.text_1": "Zařízení offline"
+  "easydrag.template.infra_alert.text_1": "Zařízení offline",
+  "easydrag.search_alias.virtual_computers": "Virtuální počítače|Virtuální stroje",
+  "easydrag.search_alias.package_manager": "Správce balíčků|Správa balíčků",
+  "easydrag.search_alias.three_d_printer": "3D tiskárna|Tiskárny",
+  "easydrag.search_alias.virtual_desktop": "Virtuální plocha|Virtuální pracovní plocha",
+  "easydrag.search_alias.virtual_desktop_app_install": "Instalace aplikací virtuální plochy|Nainstalovat aplikaci na virtuální plochu",
+  "easydrag.search_alias.virtual_desktop_apps": "Aplikace virtuální plochy|Aplikace na virtuální ploše",
+  "easydrag.search_alias.virtual_desktop_files": "Soubory virtuální plochy|Soubory na virtuální ploše",
+  "easydrag.search_alias.virtual_desktop_widgets": "Widgety virtuální plochy|Widgety na virtuální ploše",
+  "easydrag.search_alias.three_d_printer.list_printers": "Vypsat tiskárny|Seznam 3D tiskáren"
 }

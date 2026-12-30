@@ -36,6 +36,7 @@
             searchQuery: '',
             directories: [],
             loading: false,
+            loadFailed: false,
             lastClickedPath: null,
             renamePath: null,
             dragOverPath: null,
@@ -46,18 +47,22 @@
             fileHistoryUnsubscribe: null,
             renameDraft: null,
             sidebarOpen: false,
-            incrementalRenderToken: 0,
             tabs: null,
             activeTabIndex: 0,
             showHidden: false,
             selectionMode: false,
             previewOpen: false,
+            compactPreviewOpen: null,
             previewWidth: 250,
             favorites: [],
             splitViewEnabled: false,
+            splitViewSuspended: false,
             activePane: 'left',
             leftPane: null,
             rightPane: null,
+            splitResizeObserver: null,
+            lastObservedWidth: null,
+            lastCanSplit: null,
         };
     }
 
@@ -196,18 +201,21 @@
         return [...dirs, ...regFiles];
     }
 
+    function visibleFiles(files, showHidden = fm.showHidden) {
+        return showHidden ? files : files.filter(file => !String(file.name || '').startsWith('.'));
+    }
+
     function getDisplayFiles() {
-        let list = fm.filteredFiles !== null ? fm.filteredFiles : fm.files;
-        if (!fm.showHidden) {
-            list = list.filter(f => !String(f.name || '').startsWith('.'));
-        }
-        list = sortFiles(list);
-        return list;
+        return sortFiles(visibleFiles(fm.filteredFiles ?? fm.files));
     }
 
     function getSelectedFiles() {
         const list = getDisplayFiles();
         return list.filter(f => fm.selectedPaths.has(f.path));
+    }
+
+    function selectedCountText(count) {
+        return t(count === 1 ? 'desktop.fm.selected_one' : 'desktop.fm.selected', { count });
     }
 
     function getSelectedSize() {
@@ -246,7 +254,7 @@
         if (parent !== fm.currentPath) navigate(parent);
     }
 
-    async function navigate(path, addHistory = true) {
+    async function navigate(path, addHistory = true, focusPath = '') {
         if (!path && path !== '') path = '';
         const instance = fm;
         const location = storageLocation(path);
@@ -256,7 +264,10 @@
         instance.storageNavigation?.abort();
         instance.storageNavigation = new AbortController();
         const generation = ++instance.navigationGeneration;
+        const activePane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        if (activePane) activePane.navigationGeneration = generation;
         fm.loading = true;
+        fm.loadFailed = false;
         fm.currentPath = path;
         fm.files = [];
         fm.filteredFiles = null;
@@ -265,11 +276,18 @@
         fm.renamePath = null;
         fm.renameDraft = null;
         fm.searchQuery = '';
+        if (activePane) {
+            const main = activeFileArea();
+            if (main) main.scrollTop = 0;
+            activePane.scrollPosition = 0;
+        }
         if (addHistory) addToHistory(path);
         if (fm.callbacks && typeof fm.callbacks.onPathChange === 'function') {
             fm.callbacks.onPathChange(path, location);
         }
         renderAll();
+        const focusRoot = focusPath ? instance.host?.querySelector('.file-manager') : null;
+        focusRoot?.focus({ preventScroll: true });
         try {
             const result = isRemote(instance)
                 ? await storageJSON(storageURL('files', location), { signal: instance.storageNavigation.signal })
@@ -284,13 +302,20 @@
                     fm.files.forEach(file => instance.gogLocations.set(location.account_id + '/' + file.path, file.storage));
                 }
                 fm.loading = false;
-                applyFilter();
+                const visiblePaths = applyFilter();
+                const restore = focusRoot && document.activeElement === focusRoot && visiblePaths.has(focusPath);
+                if (restore) {
+                    fm.selectedPaths.add(focusPath);
+                    fm.lastClickedPath = focusPath;
+                }
                 renderAll();
+                if (restore) focusFileItem(focusPath);
             });
         } catch (err) {
             if (!isLiveInstance(instance) || instance.navigationGeneration !== generation) return;
             withInstance(instance, () => {
-                showNotification({ type: 'error', message: t('desktop.fm.error_load') + ': ' + storageErrorMessage(err) });
+                showNotification({ type: 'error', message: t('desktop.fm.error_load') + (isRemote() ? ': ' + storageErrorMessage(err) : '') });
+                fm.loadFailed = true;
                 fm.files = [];
                 fm.loading = false;
                 applyFilter();
@@ -299,16 +324,24 @@
         }
     }
 
+    function matchingFiles(files, query) {
+        const term = String(query || '').trim().toLowerCase();
+        return term ? files.filter(file => String(file.name || '').toLowerCase().includes(term)) : null;
+    }
+
     function applyFilter() {
-        if (!fm.searchQuery.trim()) {
-            fm.filteredFiles = null;
-            return;
+        fm.filteredFiles = matchingFiles(fm.files, fm.searchQuery);
+        const visiblePaths = new Set(getDisplayFiles().map(file => file.path));
+        for (const path of fm.selectedPaths) {
+            if (!visiblePaths.has(path)) fm.selectedPaths.delete(path);
         }
-        const q = fm.searchQuery.toLowerCase();
-        fm.filteredFiles = fm.files.filter(f => String(f.name || '').toLowerCase().includes(q));
+        return visiblePaths;
     }
 
     function refresh() {
+        if (fm.loadFailed && !isRemote()) {
+            return refreshLocalDirectory(fm.currentPath, '', null, { clearOnFailure: true });
+        }
         navigate(fm.currentPath, false);
         if (fm.callbacks && typeof fm.callbacks.refreshDesktop === 'function') {
             fm.callbacks.refreshDesktop();
@@ -324,6 +357,19 @@
         fm.callbacks = callbacks || {};
         fm.directories = Array.isArray(callbacks.directories) ? callbacks.directories : [];
         instances.set(windowId, instance);
+        if (typeof ResizeObserver === 'function') {
+            instance.splitResizeObserver = new ResizeObserver(entries => {
+                const width = entries[0]?.contentRect.width;
+                if (!isLiveInstance(instance) || !Number.isFinite(width) || Math.abs(width - (instance.lastObservedWidth ?? -1)) < 0.5) return;
+                instance.lastObservedWidth = width;
+                withInstance(instance, syncSplitViewport);
+            });
+            instance.splitResizeObserver.observe(host);
+        } else {
+            window.addEventListener('resize', () => {
+                if (isLiveInstance(instance)) withInstance(instance, syncSplitViewport);
+            }, { signal: instance.storageLifetime.signal });
+        }
         window.AuraDesktopEmail?.attach(windowId, '.fm-toolbar', () => withInstance(instance, () => {
             const files=getSelectedFiles().filter(file=>file.type==='file');
             const entries=files.map(file=>({name:file.name,url:isRemote()?storageURL('content',storageLocation(file.path))+'&download=1'
@@ -362,11 +408,10 @@
 
     function renderAll() {
         if (!fm.host) return;
-        const renameInput = fm.renamePath && fm.host.querySelector('[data-rename-input]');
+        const renameInput = fm.renamePath && activeFileArea()?.querySelector('[data-rename-input]');
         if (renameInput && renameInput.isConnected) fm.renameDraft = renameInput.value;
         saveActivePaneState();
         if (typeof syncActiveTab === 'function') syncActiveTab();
-        fm.incrementalRenderToken++;
         updateWindowMenus();
         fm.host.innerHTML = buildMarkup();
         attachEvents();
@@ -402,7 +447,7 @@
                     { id: 'upload', labelKey: 'desktop.fm.upload', icon: 'upload', disabled: readonly, action: () => uploadFiles() },
                     { type: 'separator' },
                     { id: 'duplicate', labelKey: 'desktop.fm.duplicate', shortcut: 'Ctrl+D', disabled: readonly || !hasSelection, action: () => duplicateSelected() },
-                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
+                    { id: 'open-terminal', labelKey: 'desktop.fm.open_terminal', disabled: fm.loading || fm.loadFailed || isRemote() || selected.length > 1, action: () => openTerminalHere(selectedFile && selectedFile.type === 'directory' ? selectedFile.path : fm.currentPath) },
                     { type: 'separator' },
                     { id: 'download', labelKey: 'desktop.fm.download', icon: 'download', disabled: !selectedFile || selectedFile.type !== 'file', action: () => selectedFile && downloadFile(selectedFile) },
                     { id: 'properties', labelKey: 'desktop.fm.properties', icon: 'info', disabled: !selectedFile, action: () => selectedFile && showProperties(selectedFile) }
@@ -422,7 +467,7 @@
                     { type: 'separator' },
                     { id: 'rename', labelKey: 'desktop.fm.rename', icon: 'edit', shortcut: 'F2', disabled: readonly || selected.length !== 1, action: () => selectedFile && startRename(selectedFile.path) },
                     { id: 'restore', labelKey: 'desktop.fm.restore', icon: 'undo', disabled: readonly || !hasRestorableTrashSelection(), action: () => restoreSelected() },
-                    { id: 'delete', labelKey: 'desktop.fm.delete', icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
+                    { id: 'delete', labelKey: deleteActionKey(), icon: 'trash', shortcut: 'Del', danger: true, disabled: readonly || !hasSelection, action: () => deleteSelected() },
                     { type: 'separator' },
                     { id: 'select-all', labelKey: 'desktop.fm.select_all', icon: 'check-square', shortcut: 'Ctrl+A', action: () => selectAll() }
                 ]
@@ -437,7 +482,7 @@
                     { id: 'view-grid', labelKey: 'desktop.fm.view_grid', icon: 'grid', checked: fm.viewMode === 'grid', action: () => { fm.viewMode = 'grid'; savePreferences(); renderAll(); } },
                     { id: 'view-list', labelKey: 'desktop.fm.view_list', icon: 'list', checked: fm.viewMode === 'list', action: () => { fm.viewMode = 'list'; savePreferences(); renderAll(); } },
                     { type: 'separator' },
-                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, action: () => toggleSplitView() },
+                    { id: 'toggle-split', labelKey: 'desktop.fm.toggle_split', icon: 'columns', checked: fm.splitViewEnabled, disabled: !fm.splitViewEnabled && !canSplitView(), action: () => toggleSplitView() },
                     { type: 'separator' },
                     {
                         id: 'sort',
@@ -458,41 +503,58 @@
         ].map(bindMenu));
     }
 
-    function focusFileItem(path) {
-        if (!fm.host || !path) return;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        const item = Array.from(root.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
-        if (item && typeof item.focus === 'function') {
-            item.focus({ preventScroll: true });
-        } else if (typeof root.focus === 'function') {
-            root.focus({ preventScroll: true });
+    function focusFileItem(path, rename = false) {
+        const instance = fm;
+        const main = activeFileArea();
+        const root = main?.closest('.file-manager');
+        if (!root || !path) return;
+        function focus(scroll) {
+            const item = Array.from(main.querySelectorAll('[data-path]')).find(node => node.dataset.path === path);
+            const target = rename ? item?.querySelector('[data-rename-input]') : item;
+            if (!target) return false;
+            target.focus({ preventScroll: !scroll && !rename });
+            if (rename) target.select();
+            return true;
         }
+        if (focus(!main.contains(document.activeElement))) return;
+        root.focus({ preventScroll: true });
+        main.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+            if (document.activeElement === root && activeFileArea(instance) === main) focus(true);
+        }, { once: true });
     }
 
-    function renderFileContent() {
-        if (!fm.host) return;
-        const root = fm.host.querySelector('.file-manager');
-        const main = root && root.querySelector('[data-fm-main]');
-        if (!root || !main) {
-            return;
-        }
+    function renderFileContent(side = fm.activePane, keepScroll = false) {
+        const state = paneRenderState(fm, side);
+        const main = activeFileArea(state);
+        if (!main) return;
+        const retryFocused = state === fm && main.querySelector('[data-fm-retry]') === document.activeElement;
         const nextMain = main.cloneNode(false);
-        nextMain.innerHTML = renderContentHtml();
+        nextMain.innerHTML = withInstance(state, renderContentHtml);
+        const top = keepScroll ? main.scrollTop : 0;
         main.replaceWith(nextMain);
-        const status = root.querySelector('.fm-statusbar');
-        if (status) status.outerHTML = renderStatusBarHtml();
-        attachFileItemEvents(root);
-        attachMainAreaEvents(root, false);
-        scheduleIncrementalFileRender(root);
-        updateToolbarState();
+        attachFileItemEvents(nextMain);
+        attachMainAreaEvents(nextMain, false);
+        attachThumbnailEvents(nextMain);
+        scheduleIncrementalFileRender(nextMain);
+        if (top) {
+            nextMain.scrollTop = top;
+            const initial = nextMain.scrollTop;
+            if (initial < top) nextMain.querySelector('[data-fm-incremental]')?.addEventListener('fm:rendered', () => {
+                if (nextMain.scrollTop === initial) nextMain.scrollTop = top;
+            }, { once: true });
+        }
+        if (state === fm) updateSelectionDOM();
+        if (retryFocused) (nextMain.querySelector('[data-fm-retry]') || nextMain.closest('.file-manager'))?.focus({ preventScroll: true });
     }
 
     function updateSelectionDOM() {
         if (!fm.host) return;
         const root = fm.host.querySelector('.file-manager');
         if (!root) return;
-        root.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
+        if (isReadonly()) root.setAttribute('data-readonly', 'true');
+        else root.removeAttribute('data-readonly');
+        const content = activeFileArea();
+        content?.querySelectorAll('.fm-grid-item[data-path], .fm-list-row[data-path]').forEach(item => {
             const selected = fm.selectedPaths.has(item.dataset.path);
             item.classList.toggle('selected', selected);
             item.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -505,7 +567,7 @@
             selToolbar.classList.toggle('active', !!(fm.selectionMode && hasSelection));
             selToolbar.classList.toggle('has-selection', hasSelection);
             const labelEl = selToolbar.querySelector('.fm-selection-label');
-            if (labelEl) labelEl.textContent = t('desktop.fm.selected', { count: fm.selectedPaths.size });
+            if (labelEl) labelEl.textContent = selectedCountText(fm.selectedPaths.size);
             const downloadBtn = selToolbar.querySelector('[data-action="selection-download"]');
             if (downloadBtn) {
                 const selected = typeof getSelectedFiles === 'function' ? getSelectedFiles() : [];
@@ -517,6 +579,7 @@
                 restoreBtn.classList.toggle('is-hidden', !hasRestorableTrashSelection());
             }
         }
+        if (fm.previewOpen) updatePreviewPanel(root);
         updateWindowMenus();
         updateToolbarState();
     }
@@ -525,6 +588,7 @@
         const selected = getSelectedFiles ? (typeof getSelectedFiles === 'function' ? getSelectedFiles() : []) : [];
         const hasFile = selected.length === 1 && selected[0] && selected[0].type === 'file';
         const canRestore = typeof hasRestorableTrashSelection === 'function' && hasRestorableTrashSelection();
+        const deleteLabel = esc(t(deleteActionKey()));
         const readonly = (typeof isReadonly === 'function') ? isReadonly() : false;
         const hasSelection = fm.selectedPaths.size > 0;
         const stateClasses = `${fm.selectionMode && hasSelection ? ' active' : ''}${hasSelection ? ' has-selection' : ''}`;
@@ -533,7 +597,7 @@
                 <button type="button" class="fm-selection-close" data-action="selection-close" title="${esc(t('desktop.close'))}" aria-label="${esc(t('desktop.close'))}">
                     ${iconMarkup('x', '\u00D7', 'fm-btn-icon', 16)}
                 </button>
-                <span class="fm-selection-label">${esc(t('desktop.fm.selected', { count: fm.selectedPaths.size }))}</span>
+                <span class="fm-selection-label">${esc(selectedCountText(fm.selectedPaths.size))}</span>
             </div>
             <div class="fm-selection-toolbar-actions">
                 <button type="button" class="fm-selection-btn" data-action="selection-open" title="${esc(t('desktop.context_open'))}" aria-label="${esc(t('desktop.context_open'))}">
@@ -551,7 +615,7 @@
                 <button type="button" class="fm-selection-btn${canRestore ? '' : ' is-hidden'}" data-action="selection-restore" title="${esc(t('desktop.fm.restore'))}" aria-label="${esc(t('desktop.fm.restore'))}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('undo', '\u21A9', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${esc(t('desktop.fm.delete'))}" aria-label="${esc(t('desktop.fm.delete'))}"${readonly ? ' disabled' : ''}>
+                <button type="button" class="fm-selection-btn" data-action="selection-delete" title="${deleteLabel}" aria-label="${deleteLabel}"${readonly ? ' disabled' : ''}>
                     ${iconMarkup('trash', '\u267B', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-selection-btn" data-action="selection-properties" title="${esc(t('desktop.fm.properties'))}" aria-label="${esc(t('desktop.fm.properties'))}">
@@ -566,37 +630,20 @@
         const previewHtml = fm.previewOpen && typeof renderPreviewPanelHtml === 'function' ? renderPreviewPanelHtml() : '';
         
         let bodyHtml = '';
-        if (fm.splitViewEnabled) {
-            let leftContentHtml = '';
-            let rightContentHtml = '';
-            
-            const originalActivePane = fm.activePane;
-            if (originalActivePane === 'right') {
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-                leftContentHtml = renderPaneHtml('left');
-                
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-            } else {
-                leftContentHtml = renderPaneHtml('left');
-                
-                fm.activePane = 'right';
-                loadPaneState(fm.rightPane);
-                rightContentHtml = renderPaneHtml('right');
-                
-                fm.activePane = 'left';
-                loadPaneState(fm.leftPane);
-            }
-            
+        if (fm.splitViewEnabled && !fm.splitViewSuspended) {
             bodyHtml = `
                 ${renderSidebarHtml()}
-                <div class="fm-split-body" style="display: flex; flex: 1; min-height: 0; position: relative;">
-                    ${leftContentHtml}
+                <div class="fm-split-body">
+                    ${renderPaneHtml('left')}
                     <div class="fm-split-resizer" style="width: 4px; background: var(--vd-border, #333); cursor: col-resize; z-index: 10;"></div>
-                    ${rightContentHtml}
+                    ${renderPaneHtml('right')}
                 </div>
+                ${previewHtml}
+            `;
+        } else if (fm.splitViewEnabled) {
+            bodyHtml = `
+                ${renderSidebarHtml()}
+                ${renderPaneHtml(fm.activePane)}
                 ${previewHtml}
             `;
         } else {
@@ -611,12 +658,12 @@
             `;
         }
 
-        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
+        return `<div class="file-manager" data-fm-window="${esc(fm.windowId)}" ${fm.sidebarOpen ? 'data-sidebar-open="true"' : ''} ${fm.previewOpen ? 'data-preview-open="true"' : ''} ${isReadonly() ? 'data-readonly="true"' : ''} tabindex="-1">
             <div class="fm-sidebar-backdrop" ${fm.sidebarOpen && isCompactViewportFM() ? '' : 'hidden'} data-action="sidebar-backdrop-close"></div>
             ${tabHtml}
             ${renderToolbarHtml()}
             ${renderSelectionToolbarHtml()}
-            ${renderSearchHtml()}
+            ${fm.splitViewEnabled ? '' : renderSearchHtml()}
             <div class="fm-body">
                 ${bodyHtml}
             </div>
@@ -625,14 +672,21 @@
         </div>`;
     }
 
+    // Render a background pane without changing the live selection or navigation state.
+    function paneRenderState(instance, side) {
+        return !side || side === instance.activePane ? instance : { ...instance, ...instance[side + 'Pane'], activePane: side };
+    }
+
     function renderPaneHtml(paneName) {
+        const state = paneRenderState(fm, paneName);
         const isActive = fm.activePane === paneName ? ' active' : '';
-        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="display: flex; flex: 1; flex-direction: column; min-width: 0; position: relative;">
+        return `<div class="fm-pane fm-content${isActive}" data-pane="${paneName}" style="position: relative;">
             <div class="fm-pane-header" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--vd-border, #333); display: flex; align-items: center; justify-content: space-between;">
-                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(fm.currentPath || '/')}</span>
+                <span class="fm-pane-path" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; color: ${fm.activePane === paneName ? 'var(--vd-accent, #27c7a6)' : 'var(--vd-muted, #888)'};">${esc(state.currentPath || '/')}</span>
+                ${isActive ? renderSearchHtml() : ''}
             </div>
             <div class="fm-main" data-fm-main style="flex: 1; overflow-y: auto;">
-                ${renderContentHtml()}
+                ${withInstance(state, renderContentHtml)}
             </div>
         </div>`;
     }
@@ -641,7 +695,9 @@
         return {
             storage: { ...fm.storage },
             currentPath: path || '',
+            navigationGeneration: fm.navigationGeneration,
             loading: fm.loading,
+            loadFailed: fm.loadFailed,
             files: [],
             filteredFiles: null,
             selectedPaths: new Set(),
@@ -658,40 +714,35 @@
 
     function toggleSplitView() {
         if (!fm.splitViewEnabled) {
+            if (!canSplitView()) return;
             fm.splitViewEnabled = true;
             fm.activePane = 'left';
             
             fm.leftPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.leftPane.files = [...fm.files];
             fm.leftPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.leftPane.searchQuery = fm.searchQuery;
             fm.leftPane.selectedPaths = new Set(fm.selectedPaths);
             fm.leftPane.lastClickedPath = fm.lastClickedPath;
             
             fm.rightPane = createPaneState(fm.currentPath, [...fm.history], fm.historyIndex);
             fm.rightPane.files = [...fm.files];
             fm.rightPane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
+            fm.rightPane.searchQuery = fm.searchQuery;
             
             loadPaneState(fm.leftPane);
         } else {
-            const activeState = fm.activePane === 'right' ? fm.rightPane : fm.leftPane;
+            // The live pane may have newer selection or filter changes than its last snapshot.
             fm.splitViewEnabled = false;
-            if (activeState) {
-                fm.storage = { ...activeState.storage };
-                fm.currentPath = activeState.currentPath;
-                fm.files = [...activeState.files];
-                fm.filteredFiles = activeState.filteredFiles ? [...activeState.filteredFiles] : null;
-                fm.selectedPaths = new Set(activeState.selectedPaths);
-                fm.history = [...activeState.history];
-                fm.historyIndex = activeState.historyIndex;
-                fm.searchQuery = activeState.searchQuery;
-                fm.lastClickedPath = activeState.lastClickedPath;
-                fm.renamePath = activeState.renamePath;
-                fm.renameDraft = activeState.renameDraft;
-            }
             fm.leftPane = null;
             fm.rightPane = null;
         }
+        fm.splitViewSuspended = false;
         renderAll();
+        const toolbar = fm.host?.querySelector('.fm-toolbar');
+        const target = toolbar?.querySelector('[data-action="toggle-split"]:enabled')
+            || toolbar?.querySelector('[data-action="toggle-preview"]');
+        target?.focus({ preventScroll: true });
     }
 
     function saveActivePaneState() {
@@ -702,6 +753,7 @@
         pane.currentPath = fm.currentPath;
         pane.storage = { ...fm.storage };
         pane.loading = fm.loading;
+        pane.loadFailed = fm.loadFailed;
         pane.files = [...fm.files];
         pane.filteredFiles = fm.filteredFiles ? [...fm.filteredFiles] : null;
         pane.selectedPaths = new Set(fm.selectedPaths);
@@ -712,7 +764,7 @@
         pane.renamePath = fm.renamePath;
         pane.renameDraft = fm.renameDraft;
         
-        const main = fm.host ? fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] [data-fm-main]`) : null;
+        const main = activeFileArea();
         pane.scrollPosition = main ? main.scrollTop : 0;
     }
 
@@ -721,6 +773,7 @@
         fm.currentPath = pane.currentPath;
         fm.storage = { ...pane.storage };
         fm.loading = pane.loading;
+        fm.loadFailed = pane.loadFailed;
         fm.files = [...pane.files];
         fm.filteredFiles = pane.filteredFiles ? [...pane.filteredFiles] : null;
         fm.selectedPaths = new Set(pane.selectedPaths);
@@ -731,14 +784,19 @@
         fm.renamePath = pane.renamePath;
         fm.renameDraft = pane.renameDraft;
         
-        const searchInput = fm.host ? fm.host.querySelector('.fm-search-input') : null;
-        if (searchInput) searchInput.value = pane.searchQuery || '';
+        const search = fm.host?.querySelector('[data-fm-search]');
+        if (search) {
+            search.hidden = !pane.searchQuery;
+            search.querySelector('.fm-search-input').value = pane.searchQuery || '';
+            fm.host.querySelector(`.fm-pane[data-pane="${fm.activePane}"] .fm-pane-header`)?.append(search);
+        }
     }
 
     function switchActivePane(paneName) {
         if (!fm.splitViewEnabled || fm.activePane === paneName) return;
         fm.navigationGeneration++;
         fm.storageNavigation?.abort();
+        fm.storageNavigation = new AbortController();
         
         saveActivePaneState();
         fm.activePane = paneName;
@@ -753,7 +811,7 @@
             return;
         }
         fm.callbacks.onPathChange?.(fm.currentPath, storageLocation());
-        if (typeof syncActiveTab === 'function') syncActiveTab();
+        if (typeof syncActiveTab === 'function') syncActiveTab(fm.host);
         
         if (fm.host) {
             fm.host.querySelectorAll('.fm-pane').forEach(pane => {
@@ -785,17 +843,9 @@
                 sidebar.replaceWith(tempDiv.firstChild);
             }
             
-            const searchInput = fm.host.querySelector('.fm-search-input');
-            if (searchInput) {
-                searchInput.value = fm.searchQuery || '';
-            }
-            
-            attachEvents();
             const root = fm.host.querySelector('.file-manager');
-            if (isReadonly()) root?.setAttribute('data-readonly', 'true');
-            else root?.removeAttribute('data-readonly');
-            updateWindowMenus();
-            updateToolbarState();
+            if (root) attachNavigationEvents(root);
+            updateSelectionDOM();
         }
     }
 
@@ -880,7 +930,7 @@
                 <button type="button" class="fm-toolbtn${fm.previewOpen ? ' active' : ''}" data-action="toggle-preview" title="${esc(t('desktop.fm.toggle_preview'))}" aria-label="${esc(t('desktop.fm.toggle_preview'))}" aria-pressed="${fm.previewOpen ? 'true' : 'false'}">
                     ${iconMarkup('layout', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
-                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}">
+                <button type="button" class="fm-toolbtn${fm.splitViewEnabled ? ' active' : ''}" data-action="toggle-split" title="${esc(t('desktop.fm.toggle_split'))}" aria-label="${esc(t('desktop.fm.toggle_split'))}" aria-pressed="${fm.splitViewEnabled ? 'true' : 'false'}"${!fm.splitViewEnabled && !canSplitView() ? ' disabled' : ''}>
                     ${iconMarkup('columns', '\u25EB', 'fm-btn-icon', 16)}
                 </button>
                 <button type="button" class="fm-toolbtn${fm.showHidden ? ' active' : ''}" data-action="toggle-hidden" title="${esc(t('desktop.fm.toggle_hidden'))}" aria-label="${esc(t('desktop.fm.toggle_hidden'))}" aria-pressed="${fm.showHidden ? 'true' : 'false'}">
@@ -905,8 +955,8 @@
         const hidden = fm.searchQuery ? '' : ' hidden';
         return `<div class="fm-search-bar" data-fm-search${hidden}>
             ${iconMarkup('search', '\u2315', 'fm-search-icon', 14)}
-            <input type="text" class="fm-search-input" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
-            <button type="button" class="fm-search-clear" data-action="search-clear">${iconMarkup('x', '\u00D7', '', 14)}</button>
+            <input type="text" class="fm-search-input" aria-label="${esc(t('desktop.fm.search_placeholder'))}" placeholder="${esc(t('desktop.fm.search_placeholder'))}" value="${esc(fm.searchQuery)}" inputmode="search" enterkeyhint="search" autocapitalize="off">
+            <button type="button" class="fm-search-clear" data-action="search-clear" aria-label="${esc(t('desktop.fm.search_clear'))}">${iconMarkup('x', '\u00D7', '', 14)}</button>
         </div>`;
     }
 
@@ -959,6 +1009,11 @@
         if (fm.loading) {
             return `<div class="fm-loading"><div class="fm-spinner"></div><div>${esc(t('desktop.fm.loading'))}</div></div>`;
         }
+        if (fm.loadFailed) {
+            const retrying = !isRemote() && fm.fileMetadataRefreshes?.has(localDirectoryKey(fm.currentPath));
+            return `<div class="fm-empty"><div role="status">${esc(t('desktop.fm.error_load'))}</div>
+                <button type="button" class="vd-button" data-fm-retry${retrying ? ' aria-busy="true"' : ''}>${esc(t(retrying ? 'desktop.fm.loading' : 'desktop.retry'))}</button></div>`;
+        }
         const files = getDisplayFiles();
         if (!files.length) {
             if (fm.filteredFiles !== null && fm.searchQuery) {
@@ -1001,28 +1056,27 @@
     function scheduleIncrementalFileRender(root) {
         if (!root) return;
         const instance = fm;
-        const files = getDisplayFiles();
-        if (files.length <= FILE_INCREMENTAL_THRESHOLD) return;
-        const target = root.querySelector('[data-fm-incremental]');
-        if (!target) return;
-        const token = ++instance.incrementalRenderToken;
-        let index = FILE_RENDER_BATCH_SIZE;
         const schedule = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
-        function pump() {
-            if (!isLiveInstance(instance) || token !== instance.incrementalRenderToken || instance.host !== root.parentElement || !target.isConnected) return;
-            const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
-            if (chunk.length) {
-                withInstance(instance, () => {
-                    const html = chunk.map(file => fm.viewMode === 'grid' ? renderGridItem(file) : renderListRow(file)).join('');
-                    target.insertAdjacentHTML('beforeend', html);
-                    attachFileItemEvents(root);
-                });
+        for (const target of root.querySelectorAll('[data-fm-incremental]')) {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            const files = withInstance(paneRenderState(instance, side), getDisplayFiles);
+            let index = target.childElementCount;
+            function pump() {
+                if (!isLiveInstance(instance) || !target.isConnected || !instance.host.contains(target)) return;
+                const chunk = files.slice(index, index + FILE_RENDER_BATCH_SIZE);
+                const html = withInstance(paneRenderState(instance, side), () =>
+                    chunk.map(fm.viewMode === 'grid' ? renderGridItem : renderListRow).join(''));
+                target.insertAdjacentHTML('beforeend', html);
+                withInstance(instance, () => attachFileItemEvents(target));
+                index += chunk.length;
+                if (index < files.length) schedule(pump);
+                else {
+                    delete target.dataset.fmIncremental;
+                    target.dispatchEvent(new Event('fm:rendered'));
+                }
             }
-            index += chunk.length;
-            if (index < files.length) schedule(pump);
-            else delete target.dataset.fmIncremental;
+            schedule(pump);
         }
-        schedule(pump);
     }
 
     function renderGridItem(file) {

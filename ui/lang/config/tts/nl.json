@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Start de lokale Piper-container. Wordt alleen gebruikt als Piper hierboven als aanbieder is gekozen.",
   "config.tts.piper_voice_label": "Stem",
   "config.tts.piper_voice_help": "Piper-spraak-ID (bijv. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Schakel de Piper-container in om beschikbare stemmen te bekijken.",
   "config.tts.piper_browse_voices": "Stemmen bekijken",
   "config.tts.piper_speaker_label": "Spreker-ID",
   "config.tts.piper_speaker_help": "Spreker-ID voor modellen met meerdere stemmen (0 = standaard).",

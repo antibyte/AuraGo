@@ -1,9 +1,8 @@
 /* AuraGo chess - the table around the board.
  *
- * Owns the two player plates (name, captured material, clock), the thinking
- * indicator and the engraved coordinates of the board rim. Like chess-fx.js it
- * is a companion of chess.js: it reads the app state it is handed and never
- * mutates the game.
+ * Owns the player plates, the thinking indicator, the engraved coordinates
+ * and keyboard access to the board. Move requests use the same commands as
+ * mouse input. Only chess.js changes the game.
  */
 (function () {
   'use strict';
@@ -169,5 +168,114 @@
     }
   }
 
-  window.ChessTable = { mount, update };
+  // cm-chessboard replaces the SVG rectangles on resize and when the board turns.
+  // Keep the keyboard cursor on the same square, independent of move selection.
+  function bindSquares(state, actions) {
+    const svg = state.refs.board.querySelector('svg.cm-chessboard');
+    const board = svg.querySelector('g.board');
+    const t = state.ctx.t;
+    const names = {
+      p: t('desktop.chess_pawn'), k: t('desktop.chess_king'), q: t('desktop.chess_promo_queen'),
+      b: t('desktop.chess_promo_bishop'), n: t('desktop.chess_promo_knight'), r: t('desktop.chess_promo_rook')
+    };
+    const colors = { w: t('desktop.chess_color_white'), b: t('desktop.chess_color_black') };
+    const selector = 'rect.square[data-square]';
+    svg.setAttribute('role', 'group');
+    // Chromium can put an SVG group with focus listeners in the tab order.
+    board.setAttribute('tabindex', '-1');
+    svg.setAttribute('aria-label', t('desktop.chess_title') + ' · ' + t('desktop.chess_square_keys'));
+    let cursor = isBlackAtBottom(state) ? 'e7' : 'e2';
+    let focused = null;
+
+    function sync() {
+      if (state.disposed) return;
+      const canMove = actions.canMove();
+      const targets = canMove && state.selectedSquare
+        ? new Set(state.game.moves({ square: state.selectedSquare, verbose: true }).map(move => move.to)) : null;
+      for (const cell of board.querySelectorAll(selector)) {
+        const square = cell.dataset.square;
+        const piece = state.board.getPiece(square);
+        const occupant = piece ? colors[piece[0]] + ' · ' + names[piece[1]] : t('desktop.chess_square_empty');
+        cell.setAttribute('role', 'button');
+        let label = square + ' · ' + occupant;
+        if (targets?.has(square)) label += ' · ' + t('desktop.chess_legal_target');
+        if (square === state.selectedSquare && targets?.size) label += ' · ' + t('desktop.chess_moves') + ' ' + [...targets].join(', ');
+        cell.setAttribute('aria-label', label);
+        cell.setAttribute('aria-pressed', String(square === state.selectedSquare));
+        cell.setAttribute('aria-disabled', String(!canMove));
+        cell.setAttribute('tabindex', square === cursor ? '0' : '-1');
+      }
+    }
+
+    function activate(square) {
+      if (!actions.canMove()) return;
+      const from = state.selectedSquare;
+      state.board.cancelMoveInput?.();
+      if (from === square) actions.cancel();
+      else if (!from || state.game.get(square)?.color === state.game.turn()) actions.select(square);
+      else actions.move(from, square);
+    }
+
+    function focusCell(square) {
+      board.querySelector('[data-square="' + square + '"]')?.focus({ preventScroll: true });
+    }
+
+    function focusCurrent() {
+      if (state.refs.board.hidden || !state.refs.board.isConnected) return false;
+      const cell = board.querySelector('[data-square="' + cursor + '"]');
+      if (!cell || !cell.isConnected || cell.getClientRects().length === 0 || getComputedStyle(cell).visibility !== 'visible') return false;
+      focusCell(cursor);
+      return document.activeElement === cell;
+    }
+
+    board.addEventListener('focusin', event => {
+      if (!event.target.matches(selector)) return;
+      board.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1');
+      focused = event.target;
+      cursor = focused.dataset.square;
+      focused.setAttribute('tabindex', '0');
+    });
+    board.addEventListener('focusout', event => {
+      if (event.relatedTarget) focused = null;
+      else queueMicrotask(() => {
+        if (focused === event.target && focused.isConnected) focused = null;
+      });
+    });
+    board.addEventListener('keydown', event => {
+      if (!event.target.matches(selector) || event.altKey || event.ctrlKey || event.metaKey) return;
+      const square = event.target.dataset.square;
+      const step = isBlackAtBottom(state) ? -1 : 1;
+      let file = FILES.indexOf(square[0]), rank = Number(square[1]);
+      switch (event.key) {
+        case 'ArrowLeft': file -= step; break;
+        case 'ArrowRight': file += step; break;
+        case 'ArrowDown': rank -= step; break;
+        case 'ArrowUp': rank += step; break;
+        case 'Enter': case ' ':
+          if (!event.repeat) activate(square);
+          break;
+        case 'Escape':
+          if (!state.selectedSquare) return;
+          state.board.cancelMoveInput?.();
+          actions.cancel();
+          break;
+        default: return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key.startsWith('Arrow') && FILES[file] && rank >= 1 && rank <= 8) focusCell(FILES[file] + rank);
+    });
+    board.addEventListener('click', event => {
+      if (event.detail === 0 && event.target.matches(selector)) activate(event.target.dataset.square);
+    });
+    const observer = new MutationObserver(() => {
+      sync();
+      if (focused && !focused.isConnected && document.activeElement === document.body && !state.refs.board.hidden) focusCell(cursor);
+    });
+    observer.observe(board, { childList: true });
+    sync();
+    return { sync, focusCurrent, dispose: () => observer.disconnect() };
+  }
+
+  window.ChessTable = { mount, update, bindSquares };
 })();

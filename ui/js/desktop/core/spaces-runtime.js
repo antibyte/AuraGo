@@ -126,16 +126,20 @@
     function renderSpacePager() {
         let pager = document.getElementById('vd-space-pager');
         const system = document.querySelector('.vd-taskbar-system');
-        if (!pager && system) {
+        const overflow = document.getElementById('vd-taskbar-overflow');
+        const host = overflow && overflow.parentElement === system ? overflow : system;
+        if (!host) return;
+        if (!pager) {
             pager = document.createElement('div');
             pager.id = 'vd-space-pager';
             pager.className = 'vd-space-pager';
             pager.setAttribute('role', 'group');
-            const notifyBtn = document.getElementById('vd-notification-button');
-            if (notifyBtn) system.insertBefore(pager, notifyBtn);
-            else system.prepend(pager);
+            host.appendChild(pager);
         }
         if (!pager) return;
+        if (pager.parentElement !== host) host.appendChild(pager);
+        const notifyBtn = document.getElementById('vd-notification-button');
+        if (notifyBtn && notifyBtn.parentElement === host && pager.nextSibling !== notifyBtn) host.insertBefore(pager, notifyBtn);
         pager.hidden = !spacesEnabled();
         pager.setAttribute('aria-label', t('desktop.space'));
         pager.innerHTML = workspaceRecords().map(workspace => {
@@ -156,6 +160,7 @@
         hideTaskbarThumbnail();
         applyActiveSpaceWallpaper();
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderSpacePager();
         renderTaskbar();
         const visible = taskbarWindows().filter(win => win.element && win.element.style.display !== 'none');
@@ -190,6 +195,7 @@
         if (!win || win.isGadget) return;
         assignWindowSpace(win, spaceId);
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderTaskbar();
         scheduleSessionPersist();
         if (normalizeSpaceId(spaceId) === normalizeSpaceId(state.activeSpaceId)) focusWindow(windowId);

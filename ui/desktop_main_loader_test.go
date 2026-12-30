@@ -13,6 +13,7 @@ func TestDesktopHTMLLoadsFragmentedAppsOnlyThroughMainLoader(t *testing.T) {
 	mainBundle := readDesktopAssetText(t, "js/desktop/main.js")
 	for _, part := range []string{
 		"/js/desktop/apps/editor-filemenu.js",
+		"/js/desktop/apps/webamp-keyboard.js",
 		"/js/desktop/apps/planning-gallery-music.js",
 		"/js/desktop/apps/quickconnect-launchpad-chat.js",
 	} {

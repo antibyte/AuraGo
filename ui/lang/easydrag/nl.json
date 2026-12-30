@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "Exporteren",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Voorraad onder minimum",
-  "easydrag.template.infra_alert.text_1": "Apparaat offline"
+  "easydrag.template.infra_alert.text_1": "Apparaat offline",
+  "easydrag.search_alias.virtual_computers": "Virtuele computers|Virtuele machines",
+  "easydrag.search_alias.package_manager": "Pakketbeheer|Pakketmanager",
+  "easydrag.search_alias.three_d_printer": "3D-printer|Printers",
+  "easydrag.search_alias.virtual_desktop": "Virtuele desktop|Virtuele werkomgeving",
+  "easydrag.search_alias.virtual_desktop_app_install": "Virtuele desktopapps installeren|Virtuele desktopapp installeren",
+  "easydrag.search_alias.virtual_desktop_apps": "Virtuele desktopapps|Desktopapps",
+  "easydrag.search_alias.virtual_desktop_files": "Virtuele desktopbestanden|Desktopbestanden",
+  "easydrag.search_alias.virtual_desktop_widgets": "Virtuele desktopwidgets|Desktopwidgets",
+  "easydrag.search_alias.three_d_printer.list_printers": "Printers weergeven|3D-printers weergeven"
 }

@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus ha negato l’accesso. Controlla la chiave API e le sue autorizzazioni.",
   "config.manus.allow_create_tasks": "Consenti creazione attività",
   "config.manus.allow_file_downloads": "Consenti download degli allegati",
   "config.manus.allow_file_uploads": "Consenti caricamento file",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Stato Manus non disponibile",
   "config.manus.status_loading": "Caricamento stato Manus...",
   "config.manus.status_missing_key": "Manca la chiave API Manus",
-  "config.manus.status_ready": "Manus è pronto",
+  "config.manus.status_ready": "Chiave salvata; connessione non verificata",
+  "config.manus.status_draft_changed": "Modifiche non salvate; connessione non verificata",
   "config.manus.test_connection": "Verifica connessione",
   "config.manus.test_failed": "Verifica connessione Manus non riuscita",
   "config.manus.test_ok": "API Manus raggiungibile",

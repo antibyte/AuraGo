@@ -36,3 +36,100 @@
 
 .galaxa-planet-status { position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px; background: #111d32e8; color: #e5edf7; font: 11px/1.4 sans-serif; }
 .galaxa-planet-status button { color: #e5edf7; background: #243d72; border: 1px solid #74d6ff; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+
+.galaxa-title-controls {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 540px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(var(--gc-display-scale, 1));
+    pointer-events: none;
+    z-index: 3;
+}
+.galaxa-title-controls button {
+    position: absolute;
+    pointer-events: auto;
+    cursor: pointer;
+    background: transparent;
+    color: #b6d1e2;
+    border: 0;
+    border-radius: 6px;
+    font: bold 12px "Share Tech Mono", monospace;
+}
+.galaxa-title-controls button[data-title-action="start"] { color: #f2d495; font-size: 17px; }
+.galaxa-title-controls button:hover { background: #e1be7d18; }
+.galaxa-title-controls button:focus-visible { outline: 3px solid #ffdb96; outline-offset: -2px; }
+.galaxa-pause-controls {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 540px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(var(--gc-display-scale, 1));
+    pointer-events: none;
+    z-index: 4;
+}
+.galaxa-pause-controls button {
+    position: absolute;
+    pointer-events: auto;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 8px;
+    color: #a1b7cb;
+    font: bold 16px "Share Tech Mono", monospace;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    touch-action: manipulation;
+}
+.galaxa-pause-controls button[data-selected="true"], .galaxa-pause-controls button:hover { color: #e1be7d; background: #e1be7d18; }
+.galaxa-pause-controls button:focus-visible { outline: 3px solid #ffdb96; outline-offset: -2px; }
+.galaxa-settings-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    margin: auto;
+    box-sizing: border-box;
+    max-width: 540px;
+    max-height: 720px;
+    padding: 8px clamp(8px, 3%, 24px);
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow-y: auto;
+    touch-action: pan-y;
+    color: #b6d1e2;
+    background: #050a17f7;
+    font: bold 13px "Share Tech Mono", monospace;
+}
+.galaxa-settings-controls :is(h2,p) { text-align: center; margin: 8px 0; }
+.galaxa-settings-controls h2 { color: #e1be7d; font-size: 22px; }
+.galaxa-settings-controls :is(button,label) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    min-height: 32px;
+    flex: 1 0 auto;
+    max-height: 42px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    overflow-wrap: anywhere;
+}
+.galaxa-settings-controls :is(button,label):hover { background: #b6d1e214; }
+.galaxa-settings-controls :is(button,label):focus-within {
+    color: #ffe3af;
+    border-color: #e1be7d;
+    background: #373020;
+    outline-offset: -1px;
+}
+.galaxa-settings-controls input { flex: 1 1 25%; min-width: 44px; margin: 0; accent-color: #e1be7d; }
+.galaxa-settings-controls span { margin-left: auto; text-align: right; }
+.galaxa-settings-controls [data-setting="quit"] { justify-content: center; color: #f2d495; }
+.galaxa-settings-controls [data-setting="quit"] span { display: none; }

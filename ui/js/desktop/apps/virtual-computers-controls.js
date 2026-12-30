@@ -62,6 +62,10 @@
             else if (action === 'run-setup') confirmRunSetup(state, target);
             else if (action === 'section') switchSection(state, target.dataset.section || 'machines');
             else if (action === 'new-agent-job') {
+                if (agentTasksBlocked(state)) {
+                    notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+                    return;
+                }
                 switchSection(state, 'workspaces');
                 state.host.querySelector('[data-role="agent-request"]')?.focus();
             }
@@ -76,7 +80,13 @@
             else if (action === 'extend-machine') extendMachine(state, id, Number(target.dataset.ttl) || 0);
             else if (action === 'save-machine') openSaveMachine(state, id, target);
             else if (action === 'confirm-save-machine') saveMachine(state);
-            else if (action === 'assign-agent') openModal(state, { type: 'assign-agent', id, label: machineLabel(state, id) }, target);
+            else if (action === 'assign-agent') {
+                if (agentTasksBlocked(state)) {
+                    notify(state, tx(state.context, K + 'assign_blocked'), 'error');
+                    return;
+                }
+                openModal(state, { type: 'assign-agent', id, label: machineLabel(state, id) }, target);
+            }
             else if (action === 'confirm-assign-agent') assignMachine(state);
             else if (action === 'upload-file') openModal(state, { type: 'upload', id, label: machineLabel(state, id) }, target);
             else if (action === 'confirm-upload') uploadFile(state);
@@ -194,6 +204,10 @@
     // Opens the agent chat for a workspace. An adopted workspace wraps a computer the user
     // handed over, so the guide tells the agent that closing it only releases it.
     function sendToAgent(state, workspaceId, requestText, adopted) {
+        if (agentTasksBlocked(state)) {
+            notify(state, tx(state.context, K + 'assign_blocked'), 'error');
+            return false;
+        }
         if (typeof state.context.openApp !== 'function') return false;
         let guide = 'Use virtual_workspace and virtual_browser for webpages; use virtual_computer_ui for native applications and dialogs when enabled. Keep the same workspace. Do not use legacy agent task tools.';
         if (adopted) guide += ' This computer was handed over by the user; closing the workspace releases it without destroying it.';
@@ -220,6 +234,10 @@
     }
 
     function openAgentRequest(state) {
+        if (agentTasksBlocked(state)) {
+            notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+            return;
+        }
         const input = state.host.querySelector('[data-role="agent-request"]');
         const choice = state.host.querySelector('[data-role="agent-workspace"]')?.value || '';
         const machineId = choice.startsWith('machine:') ? choice.slice('machine:'.length) : '';
@@ -254,7 +272,7 @@
     async function assignAndSend(state, machineId, requestText) {
         const key = 'assign-' + machineId;
         if (isPending(state, key)) return;
-        if (setupRunning(state) || repairRequired(state)) {
+        if (agentTasksBlocked(state)) {
             notify(state, tx(state.context, K + 'assign_blocked'), 'error');
             return;
         }

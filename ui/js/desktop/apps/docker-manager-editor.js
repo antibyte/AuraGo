@@ -361,14 +361,16 @@
             // files: the file names to save together; deploy: run "up" after a successful save. Resolves true when everything
             // asked for is on the host (nothing dirty counts as saved).
             async function save(files, deploy) {
-                if (saving || disposed || !w.canMutate()) return false;
+                if (disposed || !w.canMutate()) return false;
+                if (saving) { w.toast(t('editor_saving'), 'info'); return false; }
                 const names = files.filter(dirty), mine = generation, target = ids, stackKey = key;
                 const stale = () => disposed || mine !== generation;
                 if (!names.length) { if (deploy) w.onDeploy(stackKey); return true; }
                 saving = true;
                 paintState();
+                w.onChange();
                 try {
-                    for (let attempt = 0; attempt < 4; attempt += 1) {
+                    for (let retries = 3; ; retries -= 1) {
                         const payload = {};
                         for (const file of names) payload[file] = { content: drafts[file].text, revision: drafts[file].base.revision };
                         try {
@@ -378,14 +380,13 @@
                                 drafts[file].base = { content: payload[file].content, revision: String(revisions[file] || ''), exists: true };
                                 drafts[file].stale = false;
                             }
-                            w.toast(t('editor_saved_toast', { files: names.map(file => (file === 'env' ? '.env' : 'compose')).join(', ') }), 'success');
-                            w.announce(t('editor_saved'));
-                            if (deploy) w.onDeploy(stackKey);
-                            return true;
+                            break;
                         } catch (error) {
                             const info = (error && error.dm) || {};
-                            if (info.code !== 'revision_conflict' || !info.data || !info.data.current) { w.toast(views.errorText(info), 'error'); return false; }
                             if (stale()) return false;
+                            if (info.code !== 'revision_conflict' || !info.data || !info.data.current) { w.toast(views.errorText(info), 'error'); return false; }
+                            if (!retries) { w.toast(t('error_revision_conflict'), 'error'); return false; }
+                            if (names.some(name => drafts[name].text !== payload[name].content)) { w.toast(t('editor_unsaved'), 'info'); return false; }
                             const file = FILES.includes(info.data.file) ? info.data.file : names[0], current = info.data.current;
                             const choice = await w.dialogs.confirmConflict({ file, mine: drafts[file].text, theirs: String(current.content || ''), name: file === 'env' ? '.env' : String(current.name || 'compose.yaml') });
                             if (stale()) return false;
@@ -400,11 +401,19 @@
                             drafts[file].base = { content: String(current.content || ''), revision: String(current.revision || ''), exists: !!current.exists };
                         }
                     }
-                    return false;
                 } finally {
                     // close() and open() already reset the flag for the stack that replaced this one.
                     if (mine === generation) { saving = false; paintState(); w.onChange(); }
                 }
+                if (stale()) return false;
+                if (files.some(dirty) || (deploy && anyDirty())) {
+                    w.toast(t('editor_unsaved'), 'info');
+                    return false;
+                }
+                w.toast(t('editor_saved_toast', { files: names.map(file => (file === 'env' ? '.env' : 'compose')).join(', ') }), 'success');
+                w.announce(t('editor_saved'));
+                if (deploy) w.onDeploy(stackKey);
+                return true;
             }
 
             return {
@@ -442,6 +451,7 @@
                 dirty,
                 anyDirty,
                 dirtyState: () => ({ compose: dirty('compose'), env: dirty('env') }),
+                isSaving: () => saving,
                 save: (files, deploy) => save(files || FILES, !!deploy),
                 isOpen: () => !!pane && !disposed,
                 key: () => key

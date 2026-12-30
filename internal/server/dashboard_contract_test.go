@@ -971,6 +971,9 @@ func TestHandleDashboardOverviewContract(t *testing.T) {
 	cfg.Homepage.Enabled = true
 	cfg.Netlify.Enabled = true
 	cfg.Tools.SkillManager.Enabled = true
+	cfg.NetworkShares.Enabled = true
+	cfg.Bluetooth.Enabled = true
+	cfg.Evomap.Enabled = true
 
 	s := &Server{Cfg: cfg}
 
@@ -1008,6 +1011,16 @@ func TestHandleDashboardOverviewContract(t *testing.T) {
 	integrations, ok := body["integrations"].(map[string]interface{})
 	if !ok {
 		t.Fatalf("integrations has unexpected type %T", body["integrations"])
+	}
+	stamp, _ := body["observed_at"].(string)
+	if _, err := time.Parse(time.RFC3339Nano, stamp); err != nil {
+		t.Fatal("missing snapshot time")
+	}
+	setup, _ := body["needs_setup"].(map[string]any)
+	for _, name := range []string{"network_shares", "bluetooth", "evomap"} {
+		if integrations[name] != true || setup[name] != true {
+			t.Fatalf("%s configuration and readiness were conflated", name)
+		}
 	}
 	for _, key := range []string{"docker", "helper_llm", "memory_analysis", "llm_guardian", "homepage", "netlify", "skill_manager"} {
 		if _, ok := integrations[key]; !ok {

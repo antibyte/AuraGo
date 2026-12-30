@@ -147,10 +147,12 @@ async function spaceAgentStatus() {
         pending: t('config.space_agent.loading'),
         failure: t('config.space_agent.status_error'),
         interpret: outcome => {
-            if (!outcome.ok || !outcome.body) return null;
-            const status = outcome.body.status || 'unknown';
+            if (outcome.httpStatus !== 200 || !outcome.body) return null;
+            const status = outcome.body.status;
+            if (!outcome.ok && status !== 'disabled' && status !== 'unknown') return null;
             // Only a running container is a success; every other state is shown as a warning.
-            return { state: status === 'running' ? 'success' : 'warning', reason: t('config.space_agent.status_prefix') + ' ' + status };
+            const reason = cfgStatusBanner.serviceLabel(status) || t(status === 'disabled' ? 'config.status.off' : 'config.status.unknown');
+            return { state: status === 'running' ? 'success' : 'warning', reason };
         },
         success: outcome => outcome.reason
     });

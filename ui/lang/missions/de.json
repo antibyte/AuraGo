@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion ist deaktiviert. Aktiviere die Funktion in den Einstellungen oder wähle eine andere Ausführungsart.",
+  "missions.invasion_unavailable": "Die Invasion-Ziele konnten nicht geladen werden. Prüfe Verbindung und Auswahl vor dem Speichern.",
   "missions.card_blocked": "Gesperrt",
   "missions.action_rule_required": "Eine passende Aktionsregel fehlt. Ergänze eine Regel unter Konfiguration → Gefahrenzone und starte danach manuell neu. Es gibt keinen automatischen Wiederholungsversuch.",
   "missions.action_rules": "Aktionsregeln prüfen",

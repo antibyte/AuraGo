@@ -46,11 +46,16 @@
                 <p class="pw-page-description" data-i18n="invasion.page_description"></p>
             </div>
             <div class="header-actions pw-page-heading-actions">
-                <button class="btn btn-primary" id="btn-create" type="button">
+                <button class="btn btn-primary" id="btn-create" type="button" disabled>
                     <span>+</span> <span data-i18n="invasion.create_new"></span>
                 </button>
             </div>
         </header>
+
+        <div id="invasion-unavailable" class="pw-toolbar is-hidden" role="status">
+            <span></span>
+            <button type="button" class="btn btn-secondary" id="invasion-retry" data-i18n="invasion.retry"></button>
+        </div>
 
         <div class="invasion-tabs pw-tabs" role="tablist" data-i18n-aria-label="invasion.tablist_label">
             <button class="invasion-tab pw-tab active" type="button" id="tab-nests" data-tab="nests" role="tab" aria-selected="true" aria-controls="panel-nests" tabindex="0">
@@ -62,7 +67,7 @@
         </div>
 
         <div class="pw-toolbar invasion-toolbar">
-            <input type="search" id="invasion-search" class="pw-search" autocomplete="off"
+            <input type="search" data-i18n-aria-label="invasion.search_placeholder" id="invasion-search" class="pw-search" autocomplete="off"
                 placeholder="" data-i18n-placeholder="invasion.search_placeholder">
         </div>
 
@@ -232,7 +237,7 @@
             </div>
             <div class="modal-actions">
                 <button class="btn btn-secondary" id="nest-cancel-btn" type="button" data-i18n="invasion.cancel"></button>
-                <button class="btn btn-primary" id="nest-save-btn" type="button" data-i18n="invasion.save"></button>
+                <button class="btn btn-primary" id="nest-save-btn" type="button" disabled data-i18n="invasion.save"></button>
             </div>
         </div>
     </div>
@@ -325,7 +330,7 @@
             </div>
             <div class="modal-actions">
                 <button class="btn btn-secondary" id="egg-cancel-btn" type="button" data-i18n="invasion.cancel"></button>
-                <button class="btn btn-primary" id="egg-save-btn" type="button" data-i18n="invasion.save"></button>
+                <button class="btn btn-primary" id="egg-save-btn" type="button" disabled data-i18n="invasion.save"></button>
             </div>
         </div>
     </div>

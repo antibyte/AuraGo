@@ -100,6 +100,55 @@ func TestTrashRestoreRequiresCurrentDestinationVersion(t *testing.T) {
 	}
 }
 
+func TestTrashRestoreUsesOnlyValidatedChosenDestination(t *testing.T) {
+	ctx := context.Background()
+	svc := testService(t)
+	if err := svc.WriteFile(ctx, "Documents/report.xlsx", "spreadsheet", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(svc.Config().WorkspaceDir, "Projects"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	moved, err := svc.TrashPaths(ctx, []string{"Documents/report.xlsx"}, false, nil)
+	if err != nil || len(moved) != 1 {
+		t.Fatalf("trash: %v, %v", moved, err)
+	}
+	trashed := moved[0].Path
+	restored, err := svc.TrashPaths(ctx, []string{trashed}, true, map[string]TrashResolution{
+		trashed: {Destination: "Projects"},
+	})
+	if err != nil || len(restored) != 1 || restored[0].Path != "Projects/report.xlsx" {
+		t.Fatalf("restore to chosen folder: %v, %v", restored, err)
+	}
+	data, err := os.ReadFile(filepath.Join(svc.Config().WorkspaceDir, "Projects", "report.xlsx"))
+	if err != nil || string(data) != "spreadsheet" {
+		t.Fatalf("restored file: %q, %v", data, err)
+	}
+
+	for _, destination := range []string{"../Desktop", "Trash", "Documents/Notes", "missing-folder", "Projects/report.xlsx"} {
+		name := strings.ReplaceAll(destination, "/", "_")
+		t.Run(name, func(t *testing.T) {
+			file := "Documents/" + name + ".txt"
+			if err := svc.WriteFile(ctx, file, "keep in trash", SourceUser); err != nil {
+				t.Fatal(err)
+			}
+			entry, err := svc.TrashPaths(ctx, []string{file}, false, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			trashPath := entry[0].Path
+			if moves, err := svc.TrashPaths(ctx, []string{trashPath}, true, map[string]TrashResolution{
+				trashPath: {Destination: destination},
+			}); err == nil || len(moves) != 0 {
+				t.Fatalf("accepted destination %q: %v %v", destination, moves, err)
+			}
+			if _, err := os.Stat(filepath.Join(svc.Config().WorkspaceDir, filepath.FromSlash(trashPath))); err != nil {
+				t.Fatalf("rejected destination changed trash source: %v", err)
+			}
+		})
+	}
+}
+
 func TestDesktopLegacyTransfersNeverReplaceDestinations(t *testing.T) {
 	ctx := context.Background()
 	svc := testService(t)

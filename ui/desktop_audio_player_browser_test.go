@@ -294,6 +294,51 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopAudioPlayerPartialImportBrowser(t *testing.T) {
+	page := newDesktopAudioPlayerPage(t)
+	page.MustEval(`async()=>{
+        const files=[], uploads=[], originalFetch=window.fetch;
+        let release, listings=0;
+        window.fetch=async(url,options={})=>{
+            if(String(url).startsWith('/api/desktop/files?path=Music')){
+                const snapshot=files.slice();
+                if(++listings===1)await new Promise(resolve=>{release=resolve;});
+                return reply({files:snapshot});
+            }
+            if(String(url)==='/api/desktop/upload'){
+                const name=options.body.get('file').name;
+                uploads.push([options.body.get('path'),name]);
+                if(name==='second.wav')return new Response('{"error":"rejected second file"}',{status:400});
+                const item={name,path:'Music/'+name,type:'file',web_path:'/api/desktop/download?path=Music/'+name};
+                files.push(item);
+                return reply(item);
+            }
+            return originalFetch(url,options);
+        };
+        const wait=async(test,label)=>{
+            const end=performance.now()+5000;
+            while(!test()&&performance.now()<end)await new Promise(r=>setTimeout(r,10));
+            if(!test())throw Error(label+': '+JSON.stringify({listings,uploads,errors:fixtureErrors}));
+        };
+        aurora.openApp('audio-player',{});
+        await wait(()=>release&&document.querySelector('.vd-player [data-import]'),'player opened');
+        document.querySelector('.vd-player [data-import]').click();
+        const picker=document.querySelector('input[type="file"][hidden]');
+        if(!picker)throw Error('missing file picker');
+        const selection=new DataTransfer();
+        for(const name of ['first.wav','second.wav'])selection.items.add(new File([],name,{type:'audio/wav'}));
+        picker.files=selection.files;
+        picker.dispatchEvent(new Event('change'));
+        await wait(()=>!picker.isConnected,'partial import completed');
+        release();
+        const player=[...AudioPlayerApp.instances.values()][0];
+        await wait(()=>player.lib.tracks.some(item=>item.path==='Music/first.wav'),'missing saved import after stale scan');
+        if(player.lib.tracks.length!==1||JSON.stringify(uploads)!=='[["Music","first.wav"],["Music","second.wav"]]'||fixtureErrors.length)
+            throw Error('unexpected import result: '+JSON.stringify({uploads,errors:fixtureErrors}));
+        [...aurora.state.windows.keys()].forEach(id=>aurora.closeWindow(id));
+    }`)
+}
+
 // Count actual canvas paints instead of depending on the speed of the CI
 // runner. Use a large library and real audio playback.
 func TestDesktopAudioPlayerQueueAndVisualizerBrowser(t *testing.T) {

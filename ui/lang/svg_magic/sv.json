@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparensrutnät",
   "svg_magic.background_light": "Ljust",
   "svg_magic.background_dark": "Mörkt",
+  "svg_magic.conversion_notice": "Modellen ritar om bilden och kan ändra former, proportioner, detaljer och färger. Genomskinliga bildpunkter läggs mot vitt; bakgrundsvalen ändrar bara förhandsvisningen.",
   "svg_magic.tools": "Resultatverktyg",
   "svg_magic.compare": "Jämför",
   "svg_magic.compare_position": "Jämförelseposition",

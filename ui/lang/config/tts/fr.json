@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Démarre le conteneur Piper local. Il n'est utilisé que si Piper est choisi comme fournisseur ci-dessus.",
   "config.tts.piper_voice_label": "Voix",
   "config.tts.piper_voice_help": "Identifiant de voix Piper (par ex. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Active le conteneur Piper pour parcourir les voix disponibles.",
   "config.tts.piper_browse_voices": "Parcourir les voix",
   "config.tts.piper_speaker_label": "ID du locuteur",
   "config.tts.piper_speaker_help": "ID du locuteur pour les modèles multi-voix (0 = défaut).",

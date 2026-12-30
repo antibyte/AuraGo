@@ -344,7 +344,7 @@ func NewManager(cfg *config.Config, logger *slog.Logger) *Manager {
 		upForServer: func(ctx context.Context, server *tsnet.Server) (*ipnstate.Status, error) {
 			return server.Up(ctx)
 		},
-		listenTLSForNode:    listenTLSWithContext,
+		listenTLSForNode:    listenMainTLSWithContext,
 		listenFunnelForNode: listenFunnelWithContext,
 		recoveryFS:          osRecoveryFileSystem{},
 		nodeRuntime: map[NodeID]*nodeRuntimeState{
@@ -2437,7 +2437,7 @@ func (m *Manager) startMainListener(ctx context.Context, srv *tsnet.Server, hand
 		IdleTimeout:  2 * time.Minute,
 	}
 	if !usingHTTP {
-		httpSrv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		httpSrv.TLSConfig = mainTLSConfig(srv)
 	}
 
 	m.mu.Lock()
@@ -2839,7 +2839,7 @@ func (m *Manager) startManifestListener(ctx context.Context, _ *tsnet.Server) er
 		return err
 	}
 	port := manifestTsNetPort(cfg.Tailscale.TsNet.ManifestPort)
-	ln, err := m.listenTLSForNode(ctx, manifestNode, ":"+strconv.Itoa(port), tsnetTLSStrictTimeout, true)
+	ln, err := listenTLSWithContext(ctx, manifestNode, ":"+strconv.Itoa(port), tsnetTLSStrictTimeout, true)
 	if err != nil {
 		resources := m.detachChildResources(NodeManifest, generation)
 		resources.Listener = ln
@@ -3069,7 +3069,7 @@ func (m *Manager) startSpaceAgentListener(ctx context.Context) error {
 		m.setNodeError(NodeSpaceAgent, err)
 		return err
 	}
-	ln, err := m.listenTLSForNode(ctx, spaceNode, ":443", tsnetTLSStrictTimeout, true)
+	ln, err := listenTLSWithContext(ctx, spaceNode, ":443", tsnetTLSStrictTimeout, true)
 	if err != nil {
 		resources := m.detachChildResources(NodeSpaceAgent, generation)
 		resources.Listener = ln
@@ -3141,6 +3141,43 @@ func listenTLSWithTimeout(srv *tsnet.Server, addr string, timeout time.Duration)
 	return listenTLSWithContext(context.Background(), srv, addr, timeout, false)
 }
 
+// tsnet's default TLS listener omits ALPN. Several open SSE streams can then
+// exhaust a browser's HTTP/1.1 connections and block navigation in other tabs.
+func mainTLSConfig(srv *tsnet.Server) *tls.Config {
+	return &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		NextProtos: []string{"h2", "http/1.1"},
+		GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+			client, err := srv.LocalClient()
+			if err != nil {
+				return nil, err
+			}
+			return client.GetCertificate(hello)
+		},
+	}
+}
+
+func listenMainTLSWithContext(parent context.Context, srv *tsnet.Server, addr string, timeout time.Duration, closeServerOnCancel bool) (net.Listener, error) {
+	return listenTLSWithFunction(parent, srv, addr, timeout, closeServerOnCancel, func(srv *tsnet.Server, addr string, _ time.Duration) (net.Listener, error) {
+		// Preserve ListenTLS's tailnet-only binding and certificate prerequisites.
+		status, err := srv.Up(parent)
+		if err != nil {
+			return nil, err
+		}
+		if status == nil || status.CurrentTailnet == nil || !status.CurrentTailnet.MagicDNSEnabled {
+			return nil, errors.New("tsnet: you must enable MagicDNS in the DNS page of the admin panel to proceed")
+		}
+		if len(status.CertDomains) == 0 {
+			return nil, errors.New("tsnet: you must enable HTTPS in the admin panel to proceed")
+		}
+		ln, err := srv.Listen("tcp", addr)
+		if err != nil {
+			return nil, err
+		}
+		return tls.NewListener(ln, mainTLSConfig(srv)), nil
+	})
+}
+
 func listenTLSWithContext(parent context.Context, srv *tsnet.Server, addr string, timeout time.Duration, closeServerOnCancel bool) (net.Listener, error) {
 	return listenTLSWithFunction(parent, srv, addr, timeout, closeServerOnCancel, func(srv *tsnet.Server, addr string, _ time.Duration) (net.Listener, error) {
 		return srv.ListenTLS("tcp", addr)
@@ -3180,7 +3217,7 @@ func listenFunnelWithTimeout(srv *tsnet.Server, addr string, timeout time.Durati
 func listenFunnelWithContext(parent context.Context, srv *tsnet.Server, addr string, timeout time.Duration, closeServerOnCancel bool) (net.Listener, error) {
 	ch := make(chan listenerResult, 1)
 	go func() {
-		ln, err := srv.ListenFunnel("tcp", addr)
+		ln, err := srv.ListenFunnel("tcp", addr, tsnet.FunnelTLSConfig(mainTLSConfig(srv)))
 		ch <- listenerResult{ln, err}
 	}()
 	timer := time.NewTimer(timeout)

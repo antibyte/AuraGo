@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "输出格式",
+  "config.media_conversion.unknown_formats": "无法确定格式",
+  "config.media_conversion.no_formats": "没有支持的输出格式",
+  "config.media_conversion.missing_av": "不可用。无法转换音频和视频。",
+  "config.media_conversion.missing_image": "不可用。无法转换图片。",
   "config.media_conversion.note": "FFmpeg 负责音频和视频转换。ImageMagick 用于图像格式转换。",
   "config.media_conversion.enabled_label": "已启用",
   "config.media_conversion.disabled_notice": "媒体转换已禁用",

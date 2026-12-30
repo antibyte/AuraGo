@@ -96,7 +96,10 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 
 	table := readEmbeddedText(t, "js/desktop/apps/chess-table.js")
 	for _, want := range []string{
-		"window.ChessTable = { mount, update }",
+		"window.ChessTable = { mount, update, bindSquares }",
+		"desktop.chess_square_empty",
+		"desktop.chess_square_keys",
+		"desktop.chess_legal_target",
 		/* the plate on top belongs to the side that is not at the bottom */
 		"renderPlate(ui.top, state, blackAtBottom ? 'w' : 'b')",
 		"renderPlate(ui.bottom, state, blackAtBottom ? 'b' : 'w')",

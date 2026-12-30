@@ -44,8 +44,9 @@ type MutationObserver interface {
 }
 
 type (
-	mutationObserverKey struct{}
-	readOnlyKey         struct{}
+	mutationObserverKey  struct{}
+	readOnlyKey          struct{}
+	requiredDirectoryKey struct{}
 )
 
 // ErrReadOnlyContext refuses a change by a caller that may only read.
@@ -56,6 +57,31 @@ var ErrReadOnlyContext = errors.New("this conversation may only read; it cannot 
 // its own, and because changes by anyone else are none of its business.
 func WithMutationObserver(ctx context.Context, o MutationObserver) context.Context {
 	return context.WithValue(ctx, mutationObserverKey{}, o)
+}
+
+// WithRequiredDirectory binds a pending change to an existing workspace folder.
+// Check under desktopMutationMu so moving the folder cannot recreate it on a late write.
+func WithRequiredDirectory(ctx context.Context, dir string) context.Context {
+	return context.WithValue(ctx, requiredDirectoryKey{}, dir)
+}
+
+func (s *Service) checkRequiredDirectory(ctx context.Context) error {
+	dir, ok := ctx.Value(requiredDirectoryKey{}).(string)
+	if !ok {
+		return nil
+	}
+	path, err := s.resolveWorkspacePathNoSymlinks(dir, false)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return os.ErrNotExist
+	}
+	return nil
 }
 
 // WithReadOnly returns a context that can change no desktop file.
@@ -75,6 +101,11 @@ func IsReadOnly(ctx context.Context) bool {
 func (s *Service) observe(ctx context.Context, source string, m Mutation) (func(), error) {
 	if IsReadOnly(ctx) {
 		return nil, ErrReadOnlyContext
+	}
+	if !m.Media {
+		if err := s.checkRequiredDirectory(ctx); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.guardGitFolder(ctx, source, m); err != nil {
 		return nil, err
@@ -124,13 +155,20 @@ func realRelativePath(workspace, rel string) string {
 }
 
 // createParent creates the folder that a file is staged in before the change itself.
-func (s *Service) createParent(ctx context.Context, source string, root *os.Root, dir string) error {
+func (s *Service) createParent(ctx context.Context, source string, root *os.Root, dir string) (*os.Root, error) {
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
 	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(dir)})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer observed()
-	return root.MkdirAll(dir, 0o700)
+	_, statErr := root.Lstat(dir)
+	if err := root.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	if os.IsNotExist(statErr) {
+		s.discardTrashRedo("", filepath.ToSlash(dir))
+	}
+	return root.OpenRoot(dir)
 }

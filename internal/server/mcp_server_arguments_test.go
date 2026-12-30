@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"html"
 	"io"
 	"log/slog"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/services"
 )
 
 func mcpArgumentTestServer(t *testing.T) *Server {
@@ -22,6 +24,52 @@ func mcpArgumentTestServer(t *testing.T) *Server {
 	cfg.MCPServer.Enabled = true
 	cfg.MCPServer.AllowedTools = []string{"invoke_tool", "text_diff"}
 	return &Server{Cfg: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+}
+
+func TestMCPCallToolWorkspaceSearchStatus(t *testing.T) {
+	s := mcpArgumentTestServer(t)
+	s.Cfg.Directories.DataDir = t.TempDir()
+	s.Cfg.WorkspaceSearch.Enabled = true
+	s.Cfg.MCPServer.AllowedTools = []string{"invoke_tool", "workspace_search"}
+	args := map[string]any{"operation": "status"}
+	direct := mustMCPJSON(t, mcpCallToolParams{Name: "workspace_search", Arguments: args})
+	wrapped := mustMCPJSON(t, mcpCallToolParams{Name: "invoke_tool", Arguments: map[string]any{"tool_name": "workspace_search", "arguments": args}})
+	got, rpcErr := mcpCallTool(t.Context(), s, direct)
+	if rpcErr != nil || !got.IsError || len(got.Content) != 1 || !strings.Contains(got.Content[0].Text, "service is not available") {
+		t.Fatalf("missing service response = %+v, protocol error = %+v", got, rpcErr)
+	}
+	search, err := services.NewWorkspaceSearchService(s.Cfg, &s.CfgMu, s.Logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer search.Close()
+	s.WorkspaceSearch = search
+	for _, params := range []json.RawMessage{direct, wrapped} {
+		got, rpcErr := mcpCallTool(t.Context(), s, params)
+		if rpcErr != nil || got.IsError || len(got.Content) != 1 {
+			t.Fatalf("status failed: result=%+v protocol error=%+v", got, rpcErr)
+		}
+		var payload struct {
+			Status string                         `json:"status"`
+			Data   services.WorkspaceSearchStatus `json:"data"`
+		}
+		body := strings.TrimSpace(got.Content[0].Text)
+		if !strings.HasPrefix(body, "<external_data>") || !strings.HasSuffix(body, "</external_data>") {
+			t.Fatalf("status lost its external data envelope: %q", body)
+		}
+		body = html.UnescapeString(strings.TrimSuffix(strings.TrimPrefix(body, "<external_data>"), "</external_data>"))
+		if err := json.Unmarshal([]byte(body), &payload); err != nil || payload.Status != "success" ||
+			!payload.Data.Enabled || payload.Data.WorkspaceDir != search.Status().WorkspaceDir || payload.Data.Ready || search.Status().LastScanAt != "" {
+			t.Fatalf("status must reflect the resident service without starting a scan: %+v, %v", got, err)
+		}
+	}
+	s.Cfg.MCPServer.AllowedTools = []string{"invoke_tool"}
+	for _, params := range []json.RawMessage{direct, wrapped} {
+		got, rpcErr := mcpCallTool(t.Context(), s, params)
+		if rpcErr != nil || !got.IsError || len(got.Content) != 1 || strings.Contains(got.Content[0].Text, "indexed_files") {
+			t.Fatalf("unauthorized index status: result=%+v protocol error=%+v", got, rpcErr)
+		}
+	}
 }
 
 func TestMCPCallToolInvokeArguments(t *testing.T) {

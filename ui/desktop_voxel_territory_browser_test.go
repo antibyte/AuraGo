@@ -12,11 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
-	requirePrecisionBrowserSmoke(t)
+func voxelTerritoryFixture(t *testing.T) *http.ServeMux {
+	t.Helper()
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/embedded-chat", func(w http.ResponseWriter, _ *http.Request) {
@@ -181,9 +182,83 @@ window.click=(selector,i=0)=>{
     if(vt()?.mode==='film' && !vt().film.replay)key('Space');
 };
 window.start=()=>VoxelTerritoryApp.render(document.querySelector('#host'),'test',{t:k=>words[k]||k,testing:!window.native,isActive:()=>window.active!==false});
+window.native=location.search==='?native';
 await start();window.loaded=true;
 </script></body></html>`)
 	})
+	return mux
+}
+
+func TestDesktopVoxelTerritoryObserverWithoutPointerLockBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	server := httptest.NewServer(voxelTerritoryFixture(t))
+	t.Cleanup(server.Close)
+	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		l.Set("disable-webgpu")
+		l.Set("mute-audio")
+		l.Set("enable-unsafe-swiftshader")
+	})
+	page := browser.MustPage("about:blank").Timeout(2 * time.Minute)
+	t.Cleanup(func() { _ = page.Close() })
+	page.MustSetViewport(824, 708, 1, false)
+	page.MustNavigate(server.URL + "/fixture?native")
+	page.MustWait(`()=>window.loaded && !!document.querySelector('.vt-observe')`)
+	page.MustEval(`() => {
+		window.lockAttempts=0;window.rawAttempts=0;
+		HTMLCanvasElement.prototype.requestPointerLock=function(options){
+			lockAttempts++;
+			if(options?.unadjustedMovement){
+				rawAttempts++;
+				return Promise.reject(new DOMException('Raw input unavailable','NotSupportedError'));
+			}
+			if (window.legacyLock) {
+				setTimeout(()=>document.dispatchEvent(new Event('pointerlockerror')),0);
+				return;
+			}
+			return Promise.reject(new DOMException('Unavailable in frame','NotAllowedError'));
+		};
+	}`)
+	page.MustElement(".vt-observe").MustClick()
+	page.MustWait(`()=>vt().mode==='film'||vt().observing`)
+	if page.MustEval(`()=>vt().mode==='film'`).Bool() {
+		page.Keyboard.MustType(input.Space)
+	}
+	page.MustWait(`()=>lockAttempts>0&&vt().observing&&(vt().mode==='pause'||vt().tick>10)`)
+	if !page.MustEval(`()=>vt().mode==='play'&&!vt().locked&&!!vt().camera`).Bool() {
+		t.Fatal("pointer lock rejection paused a local spectator")
+	}
+	page.MustEval(`()=>{
+		window.yawBefore=vt().camera.yaw;
+		document.body.dispatchEvent(new MouseEvent('mousemove',{movementX:19,bubbles:true}));
+		if(vt().camera.yaw!==yawBefore)throw Error('The observer tracked motion outside the canvas');
+		document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent('mousemove',{movementX:19,bubbles:true}));
+	}`)
+	page.MustWait(`()=>Math.abs(vt().camera.yaw-yawBefore)>0.001`)
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`()=>vt().mode==='pause'`)
+	page.MustEval(`()=>{window.legacyLock=true;window.lastTick=vt().tick;window.attemptsBefore=lockAttempts}`)
+	page.MustElement(".vt-modal button").MustFocus()
+	page.Keyboard.MustType(input.Enter)
+	page.MustWait(`()=>lockAttempts>attemptsBefore && (vt().mode==='pause'||vt().tick>lastTick+8)`)
+	if !page.MustEval(`()=>vt().mode==='play'&&!vt().locked&&vt().observing&&!vt().player&&observerCommands.length===0`).Bool() {
+		t.Fatal("legacy pointer lock failure after Resume stopped the match or let the observer control it")
+	}
+	page.MustEval(`()=>{window.active=false}`)
+	page.MustWait(`()=>vt().mode==='pause'`)
+	page.MustEval(`()=>{window.active=true;window.lastTick=vt().tick;window.attemptsBefore=lockAttempts;window.legacyLock=false}`)
+	page.MustElement(".vt-modal button").MustClick()
+	page.MustWait(`()=>lockAttempts>attemptsBefore && vt().mode==='play' && vt().tick>lastTick+8`)
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);window.attemptsBefore=lockAttempts;click('.vt-launch')}`)
+	page.MustWait(`()=>lockAttempts>attemptsBefore && !vt().observing && vt().mode==='pause'`)
+	if !page.MustEval(`()=>rawAttempts===1&&lockAttempts>rawAttempts`).Bool() {
+		t.Fatal("unsupported raw mouse input must be tried only once per game instance")
+	}
+	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
+}
+
+func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	mux := voxelTerritoryFixture(t)
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	benchmark := os.Getenv("AURAGO_VT_BENCHMARK") == "1"

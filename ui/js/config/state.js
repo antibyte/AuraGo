@@ -9,6 +9,10 @@
     let boundRoot = null;
     const changed = new Set();
     const listeners = new Set();
+    let userSecretInputValues = new WeakMap();
+    let pendingSecretInputEdits = new WeakMap();
+    let userSecretEditGestures = new WeakMap();
+    let composingSecretInputs = new WeakSet();
     // Values the server replaces wholesale, such as lists (go2rtc.streams). An
     // edit inside one marks the whole value, so the patch never carries a
     // sparse or partial copy that would replace the saved one.
@@ -50,6 +54,42 @@
         return value === '••••••••';
     }
 
+    function isSecretInput(element) {
+        return element && element.tagName === 'INPUT' &&
+            (element.type === 'password' || element.dataset.cfgSecretInput === 'true');
+    }
+
+    function userEnteredSecretValue(element) {
+        return element && userSecretInputValues.get(element) === element.value ? element.value : '';
+    }
+
+    function hasUserEnteredSecretValue(element) {
+        return !!element && userSecretInputValues.has(element) && userSecretInputValues.get(element) === element.value;
+    }
+
+    function isMobileTextInputEvent(event) {
+        return event.inputType === 'insertText' && (
+            navigator.userAgentData?.mobile === true || window.matchMedia?.('(pointer: coarse)').matches === true
+        );
+    }
+
+    function resetSecretInputState() {
+        userSecretInputValues = new WeakMap();
+        pendingSecretInputEdits = new WeakMap();
+        userSecretEditGestures = new WeakMap();
+        composingSecretInputs = new WeakSet();
+    }
+
+    function clearCleanSecretInputState() {
+        if (!boundRoot || typeof boundRoot.querySelectorAll !== 'function') return;
+        boundRoot.querySelectorAll('input[data-path]').forEach(element => {
+            if (isSecretInput(element) && !changed.has(trackedPath(element.dataset.path))) {
+                userSecretInputValues.delete(element);
+                pendingSecretInputEdits.delete(element);
+            }
+        });
+    }
+
     function same(left, right) {
         return JSON.stringify(left) === JSON.stringify(right);
     }
@@ -89,6 +129,7 @@
         draftConfig = clone(config || {});
         changed.clear();
         invalidControls.clear();
+        resetSecretInputState();
         notify();
         return snapshot();
     }
@@ -128,6 +169,7 @@
         write(savedConfig, path, value);
         write(draftConfig, path, value);
         track(path);
+        clearCleanSecretInputState();
         notify();
     }
 
@@ -176,11 +218,16 @@
         if (element.dataset.type === 'json') {
             try { return JSON.parse(element.value); } catch (_) { return element.value; }
         }
-        // A stored secret is shown as an empty field. Leaving it empty keeps the
-        // stored mask: not a change, and no '' in the patch that would clear it.
         // Atomic list entries may have moved since the saved snapshot. Their
         // current draft owns the credential; an old array index cannot restore it.
         const secretSource = trackedPath(element.dataset.path) !== element.dataset.path ? draftConfig : savedConfig;
+        // Password managers can fill these fields even when autocomplete is disabled.
+        // Only a trusted edit event may contribute a new value.
+        if (isSecretInput(element) && !hasUserEnteredSecretValue(element)) {
+            return read(secretSource, element.dataset.path);
+        }
+        // A stored secret is shown as an empty field. Leaving it empty keeps the
+        // stored mask: not a change, and no '' in the patch that would clear it.
         if (element.value === '' && isMaskedSecret(read(secretSource, element.dataset.path))) {
             return read(secretSource, element.dataset.path);
         }
@@ -279,11 +326,83 @@
         boundRoot = root || document;
         if (boundRoot.__auraConfigStateBound === true) return;
         boundRoot.__auraConfigStateBound = true;
+        ['keydown', 'keyup', 'paste', 'drop', 'compositionstart', 'compositionend'].forEach(type => boundRoot.addEventListener(type, event => {
+            const element = event.target;
+            if (!isSecretInput(element)) return;
+            if (type === 'keyup' || type === 'compositionend') {
+                userSecretEditGestures.delete(element);
+                if (type === 'compositionend') composingSecretInputs.delete(element);
+                return;
+            }
+            if (event.isTrusted !== true) return;
+            if (type === 'compositionstart') {
+                composingSecretInputs.add(element);
+            } else if (type === 'keydown') {
+                const altGraph = event.getModifierState?.('AltGraph') === true;
+                const commandModifier = event.metaKey || (event.ctrlKey && !altGraph) || (event.altKey && !altGraph);
+                const deletion = (event.key === 'Backspace' || event.key === 'Delete') && !event.metaKey && (!event.altKey || altGraph);
+                const printable = Array.from(event.key || '').length === 1 && !commandModifier && event.key !== 'Dead' && event.key !== 'Unidentified';
+                if (deletion || printable) userSecretEditGestures.set(element, Date.now());
+            } else {
+                userSecretEditGestures.set(element, Date.now());
+            }
+        }, true));
+        boundRoot.addEventListener('blur', event => {
+            const element = event.target;
+            if (!isSecretInput(element)) return;
+            userSecretEditGestures.delete(element);
+            pendingSecretInputEdits.delete(element);
+            composingSecretInputs.delete(element);
+        }, true);
+        boundRoot.addEventListener('beforeinput', event => {
+            const element = event.target;
+            const gestureAt = element ? userSecretEditGestures.get(element) : undefined;
+            const userGesture = gestureAt != null && Date.now() - gestureAt <= 1500;
+            if (element) userSecretEditGestures.delete(element);
+            const intentional = userGesture || isMobileTextInputEvent(event) ||
+                composingSecretInputs.has(element) && event.inputType === 'insertCompositionText' ||
+                event.inputType === 'insertFromComposition' || event.inputType === 'insertFromDictation';
+            if (event.isTrusted === true && isSecretInput(element) && event.inputType?.startsWith('delete') && element.value === '') {
+                pendingSecretInputEdits.delete(element);
+                return;
+            }
+            if (event.isTrusted === true && isSecretInput(element) && intentional &&
+                event.inputType && event.inputType !== 'insertReplacementText') {
+                if (!hasUserEnteredSecretValue(element)) {
+                    userSecretInputValues.delete(element);
+                    element.value = '';
+                }
+                const pendingMarker = {};
+                pendingSecretInputEdits.set(element, pendingMarker);
+                setTimeout(() => {
+                    if (pendingSecretInputEdits.get(element) === pendingMarker) pendingSecretInputEdits.delete(element);
+                }, 0);
+            }
+        }, true);
         const syncEvent = event => {
+            const input = event.target;
+            if (event.type === 'input' && isSecretInput(input)) {
+                if (event.isTrusted === true && pendingSecretInputEdits.has(input)) {
+                    userSecretInputValues.set(input, input.value);
+                }
+                pendingSecretInputEdits.delete(input);
+                if (!hasUserEnteredSecretValue(input)) {
+                    userSecretInputValues.delete(input);
+                    input.value = '';
+                    return;
+                }
+            }
             const custom = event.target?.dataset?.customFor ? event.target : null;
             const element = custom ? custom.previousElementSibling : event.target?.closest?.('[data-path]');
             if (!element) return;
             if (custom && element.dataset.path !== custom.dataset.customFor) return;
+            if (isSecretInput(element) && event.type !== 'input') {
+                if (!hasUserEnteredSecretValue(element)) {
+                    userSecretInputValues.delete(element);
+                    if (element.value !== '') element.value = '';
+                    return;
+                }
+            }
             // A locked switch ignores the click, so the value it shows is not an edit.
             if (event.type === 'click' && (!element.classList.contains('toggle') || lockedToggle(element))) return;
             if (syncElement(element)) notify();
@@ -427,6 +546,7 @@
             track(path);
         });
         restoreDOM();
+        clearCleanSecretInputState();
         notify();
         return snapshot();
     }
@@ -443,6 +563,7 @@
         Array.from(changed).filter(path => path === section || path.startsWith(section + '.')).forEach(path => changed.delete(path));
         new Set([...Object.keys(config), ...Object.keys(current)]).forEach(key => track(section + '.' + key));
         restoreDOM();
+        clearCleanSecretInputState();
         notify();
         return snapshot();
     }
@@ -451,6 +572,7 @@
         draftConfig = clone(savedConfig);
         changed.clear();
         invalidControls.clear();
+        resetSecretInputState();
         restoreDOM();
         notify();
         return clone(draftConfig);
@@ -491,6 +613,7 @@
         commitSent: commitSent,
         commitSectionSent: commitSectionSent,
         discard: discard,
+        getUserEnteredSecret: userEnteredSecretValue,
         bind: bind,
         syncFromDOM: syncFromDOM,
         subscribe: subscribe,

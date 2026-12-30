@@ -377,7 +377,7 @@ function sqlConnPayload() {
         // SQLite hides the TLS field; leave it to the server default.
         ssl_mode: isSQLite ? '' : document.getElementById('sqlconn-field-ssl').value,
         username: document.getElementById('sqlconn-field-username').value.trim(),
-        password: document.getElementById('sqlconn-field-password').value,
+        password: window.AuraConfigState?.getUserEnteredSecret(document.getElementById('sqlconn-field-password')) || '',
         allow_read: sqlConnPermOn('sqlconn-perm-read'),
         allow_write: sqlConnPermOn('sqlconn-perm-write'),
         allow_change: sqlConnPermOn('sqlconn-perm-change'),

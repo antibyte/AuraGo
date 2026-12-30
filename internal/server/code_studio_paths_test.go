@@ -118,6 +118,49 @@ with tempfile.TemporaryDirectory() as scratch:
         assert moved.read_text() == '  needle: kept  \n'
         assert run(root, 'delete', moved).returncode == 0 and not moved.exists()
     (root/'local.txt').write_text('inside needle')
+    # Deny one child deterministically, including when tests run as root.
+    blocked = root/'private.txt'
+    blocked.write_text('must not appear needle')
+    deny = '''
+original_open = os.open
+def denied_open(name, *args, **kwargs):
+    if name == 'private.txt':
+        raise PermissionError(errno.EACCES, 'Permission denied')
+    return original_open(name, *args, **kwargs)
+os.open = denied_open
+'''
+    denied = SCRIPT.replace('directory_flags =', deny+'\ndirectory_flags =', 1)
+    partial = json.dumps(dict(json.loads(OPTIONS), allowPartial=True))
+    strict = run(root, 'search', root, OPTIONS, script=denied)
+    assert strict.returncode == 2 and not strict.stdout, strict.stdout
+    assert run(root, 'search', blocked, partial, script=denied).returncode == 2
+    found = run(root, 'search', root, partial, script=denied)
+    assert found.returncode == 3 and not found.stderr, (found.returncode,found.stderr)
+    assert found.stdout == os.fsencode(root/'local.txt') + b'\0' + b'1:inside needle\n', found.stdout
+    # A huge match must not turn its tail into a record or hide later complete lines.
+    wide = root/'wide.txt'
+    wide.write_bytes(b'needle first\nneedle ' + b'x'*(2*1024*1024) + b'9:fake needle\nneedle last\n')
+    strict = run(root, 'search', wide, OPTIONS)
+    assert strict.returncode == 2 and not strict.stdout and b'1 MiB' in strict.stderr
+    found = run(root, 'search', wide, partial)
+    prefix = os.fsencode(wide)+b'\0'
+    assert found.returncode == 4 and not found.stderr, (found.returncode,found.stderr)
+    assert found.stdout == prefix+b'1:needle first\n'+prefix+b'3:needle last\n', len(found.stdout)
+    found = run(root, 'search', root, partial, script=denied)
+    assert found.returncode == 5 and not found.stderr and b'inside needle' in found.stdout and b'fake' not in found.stdout
+    wide.write_bytes(b'needle ' + b'x'*(1024*1024))
+    found = run(root, 'search', wide, partial)
+    assert found.returncode == 4 and not found.stdout and not found.stderr
+    # Lower the byte budget to check record boundaries without materializing 16 MiB here.
+    narrow = SCRIPT.replace("16 * 1024 * 1024]", "len(os.fsencode(target)) + 11]", 1)
+    wide.write_bytes(b'needle\nneedle again\n')
+    strict = run(root, 'search', wide, OPTIONS, script=narrow)
+    assert strict.returncode == 2 and not strict.stdout and b'16 MiB' in strict.stderr
+    found = run(root, 'search', wide, partial, script=narrow)
+    assert found.returncode == 4 and found.stdout == prefix+b'1:needle\n' and not found.stderr
+    wide.unlink()
+    blocked.unlink()
+    assert run(root, 'search', root, partial, script=denied).returncode == 0
     (root/'local-link').symlink_to('local.txt')
     read = run(root, 'read', root/'local-link', 1024)
     assert read.returncode == 0 and base64.b64decode(read.stdout) == b'inside needle', read.stderr

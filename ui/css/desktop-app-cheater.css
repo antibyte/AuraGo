@@ -162,6 +162,7 @@
 
 .cheater-library-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -191,7 +192,8 @@
     display: flex;
     align-items: center;
     gap: .5rem;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
 }
 
 .cheater-library-toolbar {
@@ -351,6 +353,7 @@
 
 .cheater-app[data-state="library"] {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
 }
 

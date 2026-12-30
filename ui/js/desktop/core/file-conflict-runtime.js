@@ -31,6 +31,8 @@
         if (endpoint === '/api/desktop/file' && method === 'PATCH') field = 'new_path';
         if (endpoint === '/api/desktop/copy' && method === 'POST') field = 'dest_path';
         if (endpoint === '/api/pixel/save' && method === 'POST') field = 'path';
+        const archive = endpoint === '/api/desktop/archive' && method === 'POST';
+        if (archive) field = 'dest';
         const trash = endpoint === '/api/desktop/trash' && method === 'POST';
         const upload = endpoint === '/api/desktop/upload' && method === 'POST' && options.body instanceof FormData;
         if (!field && !upload && !trash) return null;
@@ -40,14 +42,15 @@
         const body = upload ? options.body : JSON.parse(options.body || '{}');
         const file = upload ? body.get('file') : null;
         const originalPath = upload ? workspaceJoinPath(body.get('path') || '', file.name) : body[field];
-        return { body, file, field, upload, trash, originalPath, copy: 0, copying: false };
+        return { body, file, field, upload, trash, archive, originalPath, copy: 0, copying: false };
     }
 
     async function resolveDesktopFileConflict(mutation, options, body) {
         if (!mutation || !['file_conflict', 'directory_conflict'].includes(body.code)) return false;
         if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         const conflict = body.conflict || {};
-        const confirmed = !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
+        // Confirm the archive version here, never a path remembered by another window.
+        const confirmed = !mutation.archive && !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
         const decision = confirmed ? 'replace' : mutation.copying ? 'copy' : await modalDialog({
             title: t('desktop.file_conflict_title'),
             message: t('desktop.file_conflict_message').replace('{{path}}', conflict.path || mutation.originalPath),
@@ -60,9 +63,11 @@
         if (!decision) throw new DOMException('Cancelled', 'AbortError');
         if (mutation.trash) {
             mutation.body.resolutions ||= {};
+            const previous = mutation.body.resolutions[conflict.source] || {};
+            const destination = Object.hasOwn(previous, 'destination') ? { destination: previous.destination } : {};
             mutation.body.resolutions[conflict.source] = decision === 'replace'
-                ? { version: String(conflict.version) }
-                : { copy: true };
+                ? { ...destination, version: String(conflict.version) }
+                : { ...destination, copy: true };
             options.body = JSON.stringify(mutation.body);
             return true;
         }
@@ -77,7 +82,8 @@
             mutation.copying = true;
             const path = mutation.originalPath;
             const name = pathBaseName(path);
-            const dot = name.lastIndexOf('.');
+            const dot = mutation.archive && /\.tar\.(gz|xz|zst)$/i.test(name)
+                ? name.toLowerCase().lastIndexOf('.tar.') : name.lastIndexOf('.');
             const copyName = dot > 0 ? name.slice(0, dot) + ' (' + mutation.copy + ')' + name.slice(dot) : name + ' (' + mutation.copy + ')';
             if (mutation.upload) mutation.body.set('file', mutation.file, copyName);
             else mutation.body[mutation.field] = workspaceJoinPath(pathDir(path), copyName);

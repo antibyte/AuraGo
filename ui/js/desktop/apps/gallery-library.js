@@ -55,6 +55,29 @@
         return TAB_KIND[tab] || 'image';
     }
 
+    function acceptEntry(entry, tab) {
+        if (!entry || entry.type === 'directory') return false;
+        const kind = String(entry.media_kind || '').toLowerCase();
+        return kind ? kind === TAB_KIND[tab] : true;
+    }
+
+    function itemDetails(item, tab, t, fmtBytes) {
+        const kind = itemKind(item, tab);
+        const label = kind === 'video' ? t('desktop.gallery_kind_video')
+            : kind === 'audio' ? t('desktop.gallery_kind_audio') : t('desktop.gallery_kind_image');
+        const rows = [];
+        rows.push([t('desktop.gallery_field_type'), label]);
+        rows.push([t('desktop.gallery_field_size'), fmtBytes(Number(item.size) || 0)]);
+        if (item._width && item._height) rows.push([t('desktop.gallery_field_dimensions'), `${item._width} × ${item._height}`]);
+        if (kind === 'video' && item._duration) rows.push([t('desktop.gallery_field_duration'), formatDuration(item._duration)]);
+        const modified = formatDateTime(item.mod_time || item.modified);
+        if (modified) rows.push([t('desktop.gallery_field_modified'), modified]);
+        const created = formatDateTime(item.created);
+        if (created && created !== modified) rows.push([t('desktop.gallery_field_created'), created]);
+        rows.push([t('desktop.gallery_field_path'), dirOf(item.path) || tab]);
+        return { kind, rows };
+    }
+
     function formatDuration(seconds) {
         const total = Math.max(0, Math.round(Number(seconds) || 0));
         const hours = Math.floor(total / 3600);
@@ -188,6 +211,8 @@
     window.GalleryLibrary = {
         TILE_SIZES,
         countLabel,
+        acceptEntry,
+        itemDetails,
         DEFAULT_TILE_INDEX,
         TABS,
         SORTS,

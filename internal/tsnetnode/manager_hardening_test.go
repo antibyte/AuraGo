@@ -3,12 +3,15 @@ package tsnetnode
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -482,6 +485,73 @@ func TestTimedOutListenerIsClosedWhenItArrivesLate(t *testing.T) {
 	case <-listener.closed:
 	case <-time.After(time.Second):
 		t.Fatal("late listener was not closed")
+	}
+}
+
+func TestMainHTTPSMultiplexesLiveViews(t *testing.T) {
+	seed := httptest.NewTLSServer(http.NotFoundHandler())
+	seed.Close()
+	roots := x509.NewCertPool()
+	roots.AddCert(seed.Certificate())
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	cfg := &config.Config{}
+	cfg.Tailscale.TsNet.Enabled = true
+	manager := NewManager(cfg, slog.Default())
+	manager.server = &tsnet.Server{}
+	manager.listenTLSForNode = func(_ context.Context, srv *tsnet.Server, _ string, _ time.Duration, _ bool) (net.Listener, error) {
+		conf := mainTLSConfig(srv)
+		conf.GetCertificate = nil
+		conf.Certificates = seed.TLS.Certificates
+		return tls.NewListener(ln, conf), nil
+	}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/events" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	if err := manager.startMainListener(t.Context(), manager.server, handler); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := manager.stopMainListener(ctx); err != nil {
+			t.Error(err)
+		}
+	}()
+	base := "https://" + ln.Addr().String()
+	for _, version := range []int{2, 1} {
+		tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}, MaxConnsPerHost: 1, ForceAttemptHTTP2: version == 2}
+		defer tr.CloseIdleConnections()
+		client := &http.Client{Transport: tr, Timeout: 10 * time.Second}
+		if version == 2 {
+			for range 6 {
+				resp, err := client.Get(base + "/events")
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer resp.Body.Close()
+				if resp.ProtoMajor != 2 || resp.StatusCode != http.StatusOK {
+					t.Fatalf("stream got %s %s", resp.Proto, resp.Status)
+				}
+			}
+		}
+		resp, err := client.Get(base + "/skills")
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.ProtoMajor != version || resp.StatusCode != http.StatusNoContent {
+			t.Fatalf("navigation got %s %s, want HTTP/%d 204", resp.Proto, resp.Status, version)
+		}
 	}
 }
 

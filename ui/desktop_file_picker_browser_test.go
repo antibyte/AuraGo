@@ -11,6 +11,7 @@ import (
 func TestDesktopFilePickerBrowser(t *testing.T) {
 	var mu sync.Mutex
 	puts := 0
+	var created bool
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
 		"/api/desktop/files": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -22,8 +23,25 @@ func TestDesktopFilePickerBrowser(t *testing.T) {
 					{"name": "b.txt", "path": "Documents/b.txt", "type": "file", "size": 7, "modified": "2026-12-02T10:00:00Z"},
 					{"name": "notes.md", "path": "Documents/notes.md", "type": "file", "size": 9},
 				}
+				mu.Lock()
+				if created {
+					files = append(files, map[string]interface{}{"name": "NewDir", "path": "Documents/NewDir", "type": "directory"})
+				}
+				mu.Unlock()
 			}
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"files": files})
+		}),
+		"/api/desktop/directory": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var body struct{ Path string }
+			if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&body) != nil || body.Path != "Documents/NewDir" {
+				http.Error(w, "unexpected create request", http.StatusBadRequest)
+				return
+			}
+			mu.Lock()
+			created = true
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 		}),
 		"/api/desktop/file": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
@@ -112,6 +130,26 @@ func TestDesktopFilePickerBrowser(t *testing.T) {
 		}
 	})
 
+	t.Run("project save selects ORA and enforces its extension", func(t *testing.T) {
+		page.MustEval(`()=>{window.saved=null;window.AuraDesktopFileDialogs.save({
+			initialPath:'Documents',defaultName:'New image.ora',defaultExtension:'ora',defaultFilterIndex:0,forceExtension:true,
+			filters:[{label:'OpenRaster project (.ora)',extensions:['ora']}]
+		}).then(r=>window.saved=r)}`)
+		page.MustWait(`()=>document.querySelector('[data-file-dialog-filter]')?.value==='0'`)
+		if got := page.MustEval(`()=>document.querySelector('[data-file-dialog-filter]').value`).Str(); got != "0" {
+			t.Fatalf("the requested OpenRaster filter was not selected by default: %q", got)
+		}
+		if got := page.MustEval(`()=>document.querySelector('[data-file-dialog-filename]').value`).Str(); got != "New image.ora" {
+			t.Fatalf("the project filename should include .ora by default: %q", got)
+		}
+		page.MustElement(`[data-file-dialog-filename]`).MustInput("Pixel draft")
+		page.MustElement(`[data-file-dialog-confirm]`).MustClick()
+		page.MustWait(`()=>window.saved!==null`)
+		if got := page.MustEval(`()=>window.saved.path`).Str(); got != "Documents/Pixel draft.ora" {
+			t.Fatalf("forced project extension produced %q", got)
+		}
+	})
+
 	t.Run("save next to a subfolder search hit", func(t *testing.T) {
 		page.MustEval(`()=>{window.saved=null;window.AuraDesktopFileDialogs.save({initialPath:'Documents',filename:'x.txt'}).then(r=>window.saved=r)}`)
 		rowsReady()
@@ -143,6 +181,22 @@ func TestDesktopFilePickerBrowser(t *testing.T) {
 		page.MustWait(`()=>window.changed!==null`)
 		if got := page.MustEval(`()=>window.changed.name+window.changed.count`).Str(); got != "a.txt1" {
 			t.Fatalf("workspace choice did not reach the input: %s", got)
+		}
+	})
+
+	t.Run("workspace folder creation refreshes open views independently", func(t *testing.T) {
+		page.MustEval(`()=>{window.previousManager=window.FileManager;window.folderRefresh=[];
+			window.FileManager={refreshLocalFileMetadata:async path=>{folderRefresh.push(path);throw Error('listing unavailable')}};
+			window.AuraDesktopFileDialogs.open({initialPath:'Documents',mode:'select-folder'})}`)
+		defer page.MustEval(`()=>{window.FileManager=window.previousManager}`)
+		defer closeDialog()
+		page.MustElement(`.vd-file-dialog-row[data-path="Documents/Sub"]`).MustWaitVisible()
+		page.MustElement(`.vd-file-dialog [data-fd-action="newfolder"]`).MustClick()
+		page.MustElement(`.vd-modal-input`).MustSelectAllText().MustInput("NewDir")
+		page.MustElement(`.vd-modal [type="submit"]`).MustClick()
+		page.MustElement(`.vd-file-dialog-row[data-path="Documents/NewDir"]`).MustWaitVisible()
+		if !page.MustEval(`()=>folderRefresh.length===1 && folderRefresh[0]==='Documents/NewDir' && !document.querySelector('.vd-file-dialog').textContent.includes('listing unavailable') && !fixtureErrors.length`).Bool() {
+			t.Fatal("folder creation must update the local parent once, independently of other windows' listing errors")
 		}
 	})
 

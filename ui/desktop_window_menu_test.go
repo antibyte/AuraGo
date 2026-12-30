@@ -39,6 +39,12 @@ func TestDesktopWindowMenuAssets(t *testing.T) {
 			t.Fatalf("desktop shell missing menu marker %q", want)
 		}
 	}
+	menuSource := readDesktopAssetText(t, "js/desktop/core/menus-and-routing.js")
+	for _, want := range []string{"__vd_compact_menus", "has-window-menu-compact", "desktop.menu_all"} {
+		if !strings.Contains(menuSource, want) {
+			t.Fatalf("desktop shell missing compact menu marker %q", want)
+		}
+	}
 
 	sdkBytes, err := Content.ReadFile("js/desktop/aura-desktop-sdk.js")
 	if err != nil {
@@ -64,6 +70,7 @@ func TestDesktopWindowMenuAssets(t *testing.T) {
 	for _, want := range []string{
 		".vd-window.has-window-menu",
 		".vd-window-menubar",
+		".vd-window-menu-compact",
 		".vd-window-menu-button",
 		".vd-window-menu-popover",
 		".vd-window-menu-item.checked",
@@ -163,6 +170,7 @@ func TestDesktopWindowMenuTranslations(t *testing.T) {
 		"desktop.menu_playback",
 		"desktop.menu_window",
 		"desktop.menu_help",
+		"desktop.menu_all",
 		"desktop.menu_minimize_window",
 		"desktop.menu_maximize_window",
 		"desktop.menu_restore_window",
@@ -276,8 +284,8 @@ func TestDesktopWindowMenuSelectiveMigration(t *testing.T) {
 		{
 			name:     "music player",
 			body:     jsFunctionBodyInWindowMenuTest(t, mainText, "async function renderMusicPlayer(id)"),
-			removed:  []string{`vd-webamp-launcher-actions`, `data-action="refresh-music"`, `data-action="load-folder"`, `data-action="reopen-webamp"`},
-			retained: []string{`data-track-count`, `data-folder`},
+			removed:  []string{`data-action="refresh-music"`, `data-action="load-folder"`, `data-action="reopen-webamp"`},
+			retained: []string{`data-track-count`, `data-folder`, `data-webamp-action="play"`, `data-webamp-action="pause"`, `data-webamp-volume`},
 		},
 		{
 			name:     "launchpad",

@@ -309,14 +309,24 @@
 
         // ---- actions -----------------------------------------------------------------------------------------------------
 
+        function setSort(sort) {
+            ui.sort = sort;
+            ui.frozen = null;
+            ui.ver += 1;
+            if (loadSort()) openFreeze();
+            repaint();
+        }
+        root.addEventListener('change', event => {
+            if (!event.target.matches('[data-sort-order]')) return;
+            const [key, dir] = event.target.value.split(':');
+            if (!key) setSort(null);
+            else if (model.SORT_KEYS.includes(key) && (dir === 'asc' || dir === 'desc')) setSort({ key, dir });
+        }, { signal });
+
         function action(name, el, event) {
             switch (name) {
                 case 'sort':
-                    ui.sort = model.nextSort(ui.sort, el.dataset.sort);
-                    ui.frozen = null;
-                    ui.ver += 1;
-                    if (loadSort()) openFreeze();
-                    repaint();
+                    setSort(model.nextSort(ui.sort, el.dataset.sort));
                     return true;
                 case 'select-row': toggleSelect(el.dataset.rowKey, !!(event && event.shiftKey)); return true;
                 case 'select-all': selectAll(); return true;

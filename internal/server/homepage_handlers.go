@@ -260,18 +260,13 @@ func homepageStatusBrowserURL(s *Server, cfg *config.Config, r *http.Request) st
 	if cfg == nil {
 		return ""
 	}
-	if cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeHomepage {
+	if cfg.Tailscale.TsNet.Enabled && cfg.Tailscale.TsNet.ExposeHomepage && requestLooksTailscale(r) {
 		if s != nil && s.TsNetManager != nil {
 			status := s.TsNetManager.GetStatus()
 			if status.HomepageServing {
 				if host := tsnetStatusHost(status.DNS, status.CertDNS); host != "" {
 					return fmt.Sprintf("https://%s:8443", host)
 				}
-			}
-		}
-		if requestLooksTailscale(r) {
-			if host := requestForwardedHost(r); host != "" {
-				return fmt.Sprintf("https://%s:8443", host)
 			}
 		}
 	}

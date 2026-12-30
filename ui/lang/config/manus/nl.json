@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus heeft de toegang geweigerd. Controleer de API-sleutel en de bijbehorende rechten.",
   "config.manus.allow_create_tasks": "Taken maken toestaan",
   "config.manus.allow_file_downloads": "Bijlagen downloaden toestaan",
   "config.manus.allow_file_uploads": "Bestanden uploaden toestaan",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Manus-status niet beschikbaar",
   "config.manus.status_loading": "Manus-status laden...",
   "config.manus.status_missing_key": "Manus API-sleutel ontbreekt",
-  "config.manus.status_ready": "Manus is gereed",
+  "config.manus.status_ready": "Sleutel opgeslagen; verbinding niet geverifieerd",
+  "config.manus.status_draft_changed": "Niet-opgeslagen wijzigingen; verbinding niet geverifieerd",
   "config.manus.test_connection": "Verbinding testen",
   "config.manus.test_failed": "Manus-verbindingstest mislukt",
   "config.manus.test_ok": "Manus API bereikbaar",

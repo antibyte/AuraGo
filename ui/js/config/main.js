@@ -1586,7 +1586,16 @@ function enhanceConfigControls(root = document) {
             if (event.key !== ' ' && event.key !== 'Enter') return;
             event.preventDefault();
             if (toggle.disabled === true || toggle.classList.contains('cfg-toggle-disabled') || toggle.getAttribute('aria-disabled') === 'true') return;
+            const wasFocused = document.activeElement === toggle;
+            const path = toggle.dataset.path || '';
             toggle.click();
+            if (!wasFocused || toggle.isConnected || !path) return;
+            const active = document.activeElement;
+            if (active && active !== document.body && active !== document.documentElement) return;
+            const replacement = [...document.querySelectorAll('.toggle[data-path]')].find(candidate =>
+                candidate.dataset.path === path && candidate.tabIndex >= 0 && candidate.getClientRects().length > 0 &&
+                !candidate.closest('[hidden], [aria-hidden="true"]'));
+            if (replacement) replacement.focus({ preventScroll: true });
         });
     });
 }
@@ -2858,13 +2867,19 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
     const helpOptions = help ? help.options : null;
     const isSensitive = fieldSchema?.sensitive || SENSITIVE_KEYS.includes(key);
     const fieldType = fieldSchema?.type || guessType(value);
+    const learningMode = ['agent.auto_learning.mode', 'agent.importance_scoring.mode'].includes(fullPath);
+    const learningModeValue = value == null || value === '' ? 'active' : String(value);
+    const learningModeLabelId = 'cfg-mode-label-' + fullPath.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const learningModeDescriptionId = learningModeLabelId + '-description';
+    const learningModeHelpId = learningModeLabelId + '-default';
 
     let html = '<div class="field-group">';
     const labelFallback = fieldLabelIsFallback(fullPath);
-    html += '<div class="field-label"' + (labelFallback ? ' data-label-fallback="true"' : '') + '>' + fieldLabelText(fullPath, key);
+    html += '<div class="field-label"' + (labelFallback ? ' data-label-fallback="true"' : '')
+        + (learningMode ? ' id="' + learningModeLabelId + '"' : '') + '>' + fieldLabelText(fullPath, key);
     if (isSensitive) html += ' <span class="cfg-sensitive-icon">🔒</span>';
     html += '</div>';
-    if (helpText) html += '<div class="field-help">' + helpText + '</div>';
+    if (helpText) html += '<div class="field-help"' + (learningMode ? ' id="' + learningModeDescriptionId + '"' : '') + '>' + helpText + '</div>';
 
     if (fieldType === 'bool') {
         const isOn = value === true;
@@ -2872,6 +2887,15 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
         html += '<div class="toggle' + (isOn ? ' on' : '') + '" data-path="' + fullPath + '" onclick="toggleBool(this)"></div>';
         html += '<span class="toggle-label">' + (isOn ? t('config.toggle.active') : t('config.toggle.inactive')) + '</span>';
         html += '</div>';
+    } else if (learningMode) {
+        html += '<select class="field-select" data-path="' + fullPath + '" aria-labelledby="' + learningModeLabelId + '" aria-describedby="' + learningModeDescriptionId + ' ' + learningModeHelpId + '">';
+        if (learningModeValue !== 'active' && learningModeValue !== 'log_only') {
+            html += '<option value="' + escapeAttr(learningModeValue) + '" selected>' + escapeHtml(learningModeValue) + '</option>';
+        }
+        html += '<option value="active"' + (learningModeValue === 'active' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_active_label')) + '</option>';
+        html += '<option value="log_only"' + (learningModeValue === 'log_only' ? ' selected' : '') + '>' + escapeHtml(t('config.optimizations.mode_log_only_label')) + '</option>';
+        html += '</select>';
+        html += '<div class="field-help" id="' + learningModeHelpId + '">' + escapeHtml(t('config.optimizations.mode_default_active')) + '</div>';
     } else if (cfgChoiceSource(help)) {
         // Personality/provider dropdown. A saved value that is unknown or whose list
         // failed to load stays selected, so saving never clears it silently.
@@ -2957,10 +2981,12 @@ function renderField(fullPath, key, value, parentPath, fieldSchema) {
 }
 
 function fieldLabelTranslation(fullPath) {
-    const labelKey = 'config.' + fullPath + '_label';
-    const translated = t(labelKey);
-    if (typeof translated === 'string' && translated.trim() !== '' && translated !== labelKey && translated !== '-') {
-        return translated;
+    const leafKey = fullPath.split('.').pop();
+    for (const labelKey of ['config.' + fullPath + '_label', 'config.field.' + leafKey + '_label']) {
+        const translated = t(labelKey);
+        if (typeof translated === 'string' && translated.trim() !== '' && translated !== labelKey && translated !== '-') {
+            return translated;
+        }
     }
     return '';
 }
@@ -2999,6 +3025,7 @@ function toggleBool(el) {
 
 function togglePassword(btn) {
     const input = btn.closest('.password-wrap').querySelector('.field-input');
+    input.dataset.cfgSecretInput = 'true';
     const isVisible = btn.dataset.visible === 'true';
     if (isVisible) {
         input.type = 'password';
@@ -3271,6 +3298,14 @@ function markDirty(event) {
     setDirty(dirty);
 }
 
+function configChangedFieldLabel(path) {
+    const control = document.querySelector('[data-path="' + CSS.escape(path) + '"]');
+    if (!control) return '';
+    const label = control.closest('.field-group')?.querySelector('.field-label')?.textContent ||
+        control.getAttribute('aria-label') || (control.labels && control.labels.length ? control.labels[0].textContent : '');
+    return String(label).replace(/\s*\*\s*/g, ' ').trim();
+}
+
 function setDirty(dirty) {
     const sipDirty = typeof window.sipHasUnsavedChanges === 'function' && window.sipHasUnsavedChanges();
     const telephoneAgentDirty = typeof window.telephoneAgentHasUnsavedChanges === 'function' && window.telephoneAgentHasUnsavedChanges();
@@ -3304,7 +3339,9 @@ function setDirty(dirty) {
     if (btn) btn.disabled = !dirty || configSaveInFlight;
     if (pill) pill.classList.toggle('visible', dirty);
     if (changeCount) {
-        changeCount.textContent = t('config.precision.changed_fields').replace('{count}', String(count));
+        const fieldNames = window.AuraConfigState ? window.AuraConfigState.dirtyPaths().map(configChangedFieldLabel).filter(Boolean) : [];
+        const countLabel = count === 1 ? t('config.precision.changed_field') : t('config.precision.changed_fields').replace('{count}', String(count));
+        changeCount.textContent = countLabel + (fieldNames.length ? ': ' + fieldNames.join(', ') : '');
         changeCount.classList.toggle('visible', dirty);
     }
     if (validation) {
@@ -3444,6 +3481,7 @@ function setConfigSaveBusy(busy) {
 
 function attachChangeListeners() {
     // Include data-path controls even when modules omit field-* classes (e.g. indexing selects).
+    document.querySelectorAll('input[type="password"]').forEach(el => { el.dataset.cfgSecretInput = 'true'; });
     document.querySelectorAll('.field-input, .field-select, .field-textarea, .cfg-input, [data-path]').forEach(el => {
         if (el.closest('#auth-webauthn')) return;
         if (el.dataset.cfgDirtyBound === 'true') return;
@@ -3469,6 +3507,37 @@ function configSaveStatusText(result) {
         list = new Intl.ListFormat(document.documentElement.lang || undefined, { type: 'conjunction' }).format(names);
     } catch (_) { /* keep the comma-separated list */ }
     return t('config.save_bar.restart_needed_for', { reasons: list });
+}
+
+const CONFIG_SAVE_ERROR_CODES = Object.freeze({
+    provider_use_api_providers: 'config.save_bar.provider_use_api_providers',
+    tuya_account_in_use: 'config.save_bar.tuya_account_in_use',
+    sip_use_dedicated_api: 'config.save_bar.sip_use_dedicated_api',
+    storage_switch_required: 'config.save_bar.storage_switch_required',
+    workspace_compatibility_unverified: 'config.virtual_computers.workspace_compatibility_unverified',
+    control_plane_repair_required: 'config.virtual_computers.gate_setup_not_verified',
+    workspace_agent_upgrade_required: 'config.virtual_computers.gate_workspace_upgrade_required'
+});
+
+const CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS = Object.freeze({
+    'agent control must be enabled before native applications': 'config.virtual_computers.gate_native_apps_requires_agent_control',
+    'virtual_computers must be enabled before agent control': 'config.virtual_computers.gate_agent_control_requires_virtual_computers',
+    'tools.virtual_computers must be enabled before agent control': 'config.virtual_computers.gate_agent_control_requires_tool',
+    'boringd URL is not configured': 'config.virtual_computers.gate_agent_control_requires_boringd_url'
+});
+
+function configSaveErrorText(result) {
+    const payload = result && typeof result === 'object' ? result : {};
+    if (typeof payload.code === 'string' && Object.hasOwn(CONFIG_SAVE_ERROR_CODES, payload.code)) {
+        return t(CONFIG_SAVE_ERROR_CODES[payload.code]);
+    }
+    if (typeof payload.error === 'string' && Object.hasOwn(CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS, payload.error)) {
+        return t(CONFIG_VIRTUAL_COMPUTERS_GATE_ERRORS[payload.error]);
+    }
+    if (typeof payload.code === 'string' || typeof payload.error === 'string') {
+        return t('config.save_bar.error');
+    }
+    return typeof payload.message === 'string' && payload.message || t('config.save_bar.error');
 }
 
 async function saveConfig() {
@@ -3633,7 +3702,7 @@ async function saveConfig() {
                 updateSaveDockValidation(false);
             }
             status.className = 'save-status error';
-            status.textContent = '✗ ' + (result.message || t('config.save_bar.error'));
+            status.textContent = '✗ ' + configSaveErrorText(result);
         }
     } catch (e) {
         status.className = 'save-status error';

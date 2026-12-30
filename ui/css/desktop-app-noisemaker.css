@@ -571,6 +571,8 @@
     box-shadow: var(--nm-card-shadow);
     cursor: pointer;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     gap: 10px;
     min-width: 0;
     overflow: hidden;
@@ -579,7 +581,7 @@
     transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 .nm-card:hover { border-color: var(--vd-mat-card-border, var(--nm-border-strong)); box-shadow: var(--vd-mat-card-shadow, var(--nm-shadow)); transform: translateY(-2px); }
-.nm-card-media { aspect-ratio: 1; position: relative; }
+.nm-card-media { align-self: start; aspect-ratio: 1; width: 100%; position: relative; }
 .nm-card-cover { height: 100%; width: 100%; }
 .nm-card-cover .nm-cover-fallback svg { height: 34%; width: 34%; }
 .nm-card-play {
@@ -646,11 +648,13 @@
 .nm-library.is-select-mode .nm-card-check, .nm-card.is-selected .nm-card-check { display: inline-flex; }
 .nm-library.is-select-mode .nm-card-fav { display: none; }
 .nm-card-check[aria-pressed="true"] { background: var(--nm-primary); border-color: var(--nm-primary-border); box-shadow: var(--nm-primary-shadow); color: var(--nm-primary-text); }
-.nm-card-body { display: grid; gap: 3px; min-width: 0; }
+.nm-card-body { display: grid; grid-template-rows: auto auto 1fr auto; gap: 3px; min-width: 0; }
 .nm-card-title { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nm-card-style { color: var(--nm-muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nm-card-meta { display: flex; flex-wrap: wrap; font-size: 11px; }
-.nm-card-foot { align-items: center; display: flex; justify-content: space-between; margin-top: 4px; min-height: 28px; }
+.nm-card-foot { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin-top: 4px; min-height: 28px; }
+.nm-card-foot .nm-tag { max-width: 100%; overflow-wrap: anywhere; }
+.nm-card-foot .nm-card-actions { flex-wrap: wrap; margin-inline-start: auto; opacity: 1; }
 .nm-card-actions { display: flex; gap: 0; opacity: 0; transition: opacity .15s ease; }
 .nm-card-actions .nm-icon-btn { height: 28px; width: 28px; }
 .nm-card-actions .nm-icon-btn svg { height: 15px; width: 15px; }

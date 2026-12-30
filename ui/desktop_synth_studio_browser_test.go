@@ -124,6 +124,36 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>document.querySelector('[data-sd-banner]').hidden && synthInstance().sid().live().output.context.state === 'running'`)
 	reopen("")
 	check("stored mode restored for later checks", `()=>fixtureErrors.length===0&&document.querySelector('[data-master-panel]').hidden`)
+	// An empty arrangement has no track lane to make the off-screen loop end scrollable.
+	page.MustElement("[data-action=new]").MustClick()
+	waitForJSBool(t, page, `()=>{const i=synthInstance(),s=i.storage.state;return i.project().tracks.length===0&&s.dirty&&!s.loading}`)
+	page.MustElement("[data-work-tab=performance]").MustClick()
+	page.MustEval(`()=>{const set=(q,v)=>{const e=document.querySelector(q);if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-loop]',true);set('[data-loop-start]',1);set('[data-loop-end]',5);}`)
+	waitForJSBool(t, page, `()=>{const p=synthInstance().project();return p.loop.enabled&&p.loop.start===0&&p.loop.end===4*1920}`)
+	page.MustElement("[data-work-tab=notes]").MustClick()
+	for _, sizeCase := range []struct {
+		width int
+		size  string
+	}{{390, "phone"}, {768, "mid"}, {1280, "wide"}} {
+		windowWidth := sizeCase.width
+		page.MustEval(`width=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width=width+'px';w.style.height='800px';w.style.left='8px';w.style.top='8px';synthInstance().editor.setZoom(16);synthInstance().editor.scrollToTick(0);}`, windowWidth)
+		waitForJSBool(t, page, fmt.Sprintf(`()=>{const app=document.querySelector('.ss-app'),view=document.querySelector('.ss-ruler-view');return app?.dataset.size===%q&&view&&view.clientWidth>0&&!!document.querySelector('.ss-loop-handle.is-end')}`, sizeCase.size))
+		if windowWidth == 390 && !page.MustEval(`()=>parseFloat(document.querySelector('.ss-loop-handle.is-end').style.left)>document.querySelector('.ss-ruler-view').clientWidth`).Bool() {
+			t.Fatal("the 390 px setup must place the loop end outside the visible ruler before focus")
+		}
+		page.MustElement(".ss-loop-handle.is-start").MustFocus()
+		for _, kind := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+			if err := (proto.InputDispatchKeyEvent{Type: kind, Key: "Tab", Code: "Tab", WindowsVirtualKeyCode: 9}).Call(page); err != nil {
+				t.Fatal(err)
+			}
+		}
+		result := page.MustEval(`()=>{const h=document.querySelector('.ss-loop-handle.is-end'),v=document.querySelector('.ss-ruler-view'),r=h.getBoundingClientRect(),b=v.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {focused:document.activeElement===h,visible:r.left>=b.left&&r.right<=b.right,hit:hit===h||h.contains(hit),x:parseFloat(h.style.left),view:v.clientWidth,scroll:document.querySelector('.ss-arrangement').scrollLeft}}`)
+		if !result.Get("focused").Bool() || !result.Get("visible").Bool() || !result.Get("hit").Bool() {
+			t.Fatalf("%d px: Tab must bring the loop-end handle into the visible ruler: %s", windowWidth, result.JSON("", ""))
+		}
+	}
+	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.style.width='1380px';w.style.height='800px';}`)
+	waitForJSBool(t, page, `()=>document.querySelector('.ss-app')?.dataset.size==='wide'`)
 	page.MustElement("[data-template=electronic]").MustClick()
 	waitForJSBool(t, page, `()=>synthInstance().project().tracks.length===5`)
 	check("template is sixteen bars and paused", `()=>{const p=synthInstance().project();return p.loop.end===30720&&!document.querySelector('[data-action=play]').classList.contains('is-active')}`)

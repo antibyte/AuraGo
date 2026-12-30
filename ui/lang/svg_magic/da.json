@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Transparensgitter",
   "svg_magic.background_light": "Lys",
   "svg_magic.background_dark": "Mørk",
+  "svg_magic.conversion_notice": "Modellen tegner billedet på ny og kan ændre former, proportioner, detaljer og farver. Gennemsigtige pixels lægges på hvidt; baggrundsvalget ændrer kun forhåndsvisningen.",
   "svg_magic.tools": "Resultatværktøjer",
   "svg_magic.compare": "Sammenlign",
   "svg_magic.compare_position": "Sammenligningsposition",

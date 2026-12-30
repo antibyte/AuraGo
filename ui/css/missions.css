@@ -767,6 +767,9 @@
 }
 
 .pw-page[data-workspace-page="missions"] .mission-runner-option {
+    position: relative;
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -779,8 +782,17 @@
 
 .pw-page[data-workspace-page="missions"] .mission-runner-option input {
     position: absolute;
+    inset: 50% auto auto 50%;
+    width: 1px;
+    height: 1px;
+    margin: 0;
     opacity: 0;
     pointer-events: none;
+}
+
+.pw-page[data-workspace-page="missions"] :is(.mission-runner-option, .toggle, .exec-type-option):has(input:focus-visible) {
+    outline: 2px solid var(--pw-accent);
+    outline-offset: 2px;
 }
 
 .pw-page[data-workspace-page="missions"] .mission-runner-option:hover, .pw-page[data-workspace-page="missions"] .mission-runner-option.active {

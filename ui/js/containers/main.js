@@ -334,7 +334,14 @@ function renderContainers() {
 function buildCardElement(html) {
     const tpl = document.createElement('template');
     tpl.innerHTML = String(html || '').trim();
-    return tpl.content.firstElementChild;
+    const card = tpl.content.firstElementChild;
+    const target = card.querySelector('.ct-card-name').textContent;
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-label', target);
+    for (const label of card.querySelectorAll('.ct-card-actions button span[data-i18n]')) {
+        label.closest('button').setAttribute('aria-label', t(label.dataset.i18n) + ' · ' + target);
+    }
+    return card;
 }
 
 // stateBadgeStatus maps a Docker state to the shared pw-badge status.
@@ -343,6 +350,28 @@ function stateBadgeStatus(state) {
     if (state === 'paused') return 'warn';
     if (state === 'restarting') return 'running';
     return 'idle';
+}
+
+// Docker sends a human duration alongside the machine-readable state.
+function containerStatus(state, status) {
+    const known = ['created', 'running', 'paused', 'restarting', 'removing', 'exited', 'dead', 'stopped'];
+    const parts = [t('containers.' + (known.includes(state) ? 'state_' + state : 'state_unknown'))];
+    const exit = /^(?:Exited|Restarting) \((\d+)\)/i.exec(status);
+    if (exit) parts.push('(' + exit[1] + ')');
+    const duration = /\b(less than |about )?(\d+|an?) (second|minute|hour|day|week|month|year)s?\b/i.exec(status);
+    if (duration) {
+        const lang = document.documentElement.lang || undefined;
+        const n = Number(duration[2]) || 1;
+        const unit = duration[3].toLowerCase();
+        const approx = duration[1] ? (/less/i.test(duration[1]) ? '< ' : '≈ ') : '';
+        const value = /\bago\b/i.test(status)
+            ? new Intl.RelativeTimeFormat(lang).format(-n, unit)
+            : new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(n);
+        parts.push(approx + value);
+    }
+    const health = /\((?:health:\s*)?(healthy|unhealthy|starting)\)/i.exec(status);
+    if (health) parts.push(t('containers.health_' + health[1].toLowerCase()));
+    return parts.join(' · ');
 }
 
 function renderCard(c) {
@@ -387,7 +416,7 @@ function renderCard(c) {
         </div>
         <div class="ct-card-meta">
             <span><span class="ct-meta-icon">${pwIcon('package')}</span> ${esc(c.image)}</span>
-            <span><span class="ct-card-state pw-badge ${stateClass}" data-status="${stateBadgeStatus(stateClass)}">${esc(c.status)}</span></span>
+            <span><span class="ct-card-state pw-badge ${stateClass}" data-status="${stateBadgeStatus(stateClass)}" title="${escAttr(c.status || state)}">${esc(containerStatus(state, c.status || ''))}</span></span>
         </div>
         <div class="ct-card-actions">
             ${actionBtns}

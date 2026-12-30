@@ -1,4 +1,9 @@
 {
+  "config.media_conversion.output_formats": "Uitvoerformaten",
+  "config.media_conversion.unknown_formats": "Kan de formaten niet bepalen",
+  "config.media_conversion.no_formats": "Geen ondersteunde uitvoerformaten",
+  "config.media_conversion.missing_av": "is niet beschikbaar. Audio en video kunnen niet worden geconverteerd.",
+  "config.media_conversion.missing_image": "is niet beschikbaar. Afbeeldingen kunnen niet worden geconverteerd.",
   "config.media_conversion.note": "FFmpeg verzorgt audio- en videoconversie. ImageMagick converteert afbeeldingsformaten.",
   "config.media_conversion.enabled_label": "Ingeschakeld",
   "config.media_conversion.disabled_notice": "Mediaconversie is uitgeschakeld",

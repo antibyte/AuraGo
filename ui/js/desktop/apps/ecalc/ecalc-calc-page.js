@@ -146,6 +146,7 @@
         let result = null, parseErrors = {}, typing = {};
         const timers = new Map(), fields = new Map();
         let copyTimer = 0, comboTimer = 0, comboKey = '', combos = { series: '', list: [] };
+        const hasInvalidDraft = () => Object.values(typing).some(code => code === 'parse' || code === 'radix-range') || Object.keys(parseErrors).length > 0;
 
         // The variables the selected options of the choices do not use (the `ignore` lists of those options).
         function ignoredIds() {
@@ -157,9 +158,17 @@
             return out;
         }
 
-        function errorText(code) {
+        function errorText(code, v) {
             switch (code) {
-                case 'parse': return t('desktop.ecalc_error_parse');
+                case 'parse': {
+                    const selected = units.dim(v.dim).unitById.get(unitOf(v.id));
+                    if (selected?.radix) {
+                        const examples = ({ 2: '0b1010, 1010', 8: '0o377, 377', 10: '12_345, 9007199254740991', 16: '0x1F_FFFF, DEAD_BEEF' })[selected.radix];
+                        return t('desktop.ecalc_error_radix', { examples });
+                    }
+                    return t('desktop.ecalc_error_parse');
+                }
+                case 'radix-range': return t('desktop.ecalc_error_radix_range', { max: String(Number.MAX_SAFE_INTEGER) });
                 case 'nonfinite': return t('desktop.ecalc_error_nonfinite');
                 case 'range': return t('desktop.ecalc_error_range');
                 case 'undetermined': return t('desktop.ecalc_error_undetermined');
@@ -201,6 +210,7 @@
         if (header) el.dataset.finder = calc.id; else el.dataset.calc = calc.id;
         el.dataset.layout = 'stack';
         el.dataset.chips = spec ? 'listed' : 'none';
+        el.dataset.resultsStale = 'false';
         el.setAttribute('aria-labelledby', uid + '-title');
         const shownChoices = (calc.choices || []).filter(choice => !has(fixed, choice.id));
         const resetButton = '<button type="button" class="ec-btn" data-action="reset" title="' + esc(t('desktop.ecalc_reset')) + '" aria-label="' + esc(t('desktop.ecalc_reset')) + '">' + icon('reset') + '<span class="ec-btn-label">' + esc(t('desktop.ecalc_reset')) + '</span></button>';
@@ -210,6 +220,7 @@
             + '<button type="button" class="ec-btn" data-action="favorite" aria-pressed="false">' + icon('star') + '<span class="ec-btn-label" data-label="favorite"></span></button>'
             + '<button type="button" class="ec-btn" data-action="copy" title="' + esc(t('desktop.ecalc_copy_results')) + '" aria-label="' + esc(t('desktop.ecalc_copy_results')) + '">' + icon('copy') + '<span class="ec-btn-label" data-label="copy">' + esc(t('desktop.ecalc_copy_results')) + '</span></button>'
             + resetButton + '</div></header>')
+            + '<div class="ec-result-stale" data-result-stale role="status" aria-live="polite" hidden>' + esc(t('desktop.ecalc_result_stale')) + '</div>'
             + (shownChoices.length ? '<div class="ec-choices">' + shownChoices.map(choiceMarkup).join('') + '</div>' : '')
             + '<div class="ec-main"' + (formulas.length || chart ? '' : ' data-solo="true"') + '><section class="ec-stage" aria-label="' + esc(t('desktop.ecalc_inputs')) + '">'
             + (spec ? '<div class="ec-sch-wrap" style="--ec-w:' + spec.w + ';--ec-ar:' + spec.w + '/' + spec.h + '"><div class="ec-sch-art"></div><div class="ec-chips"></div></div>' : '')
@@ -264,7 +275,8 @@
             // option does not use; only a text the user typed that cannot be read still says so.
             const unused = ignoredIds().has(v.id);
             const code = typing[v.id] || parseErrors[v.id] || (unused ? '' : result.errors[v.id]) || '';
-            refs.root.dataset.state = code === 'undetermined' ? 'pending' : code ? 'error' : isInput || unused ? 'input' : 'computed';
+            const stale = hasInvalidDraft();
+            refs.root.dataset.state = code === 'undetermined' ? 'pending' : code ? 'error' : stale && !isInput && finite(value) ? 'stale' : isInput || unused ? 'input' : 'computed';
             refs.root.dataset.unused = unused ? 'true' : 'false';
             if (unused) refs.root.title = t('desktop.ecalc_unused_field'); else refs.root.removeAttribute('title');
             refs.root.dataset.locked = locked ? 'true' : 'false';
@@ -277,11 +289,12 @@
             }
             refs.input.readOnly = v.input === false;
             refs.input.setAttribute('aria-invalid', code && code !== 'undetermined' ? 'true' : 'false');
-            refs.msg.textContent = errorText(code);
+            refs.msg.textContent = errorText(code, v);
             const focused = refs.input.ownerDocument.activeElement === refs.input;
             if (focused && keep) return;
             let text;
-            if (focused) text = isInput ? state.inputs[v.id] : finite(value) ? display(v, value, unitOf(v.id)) : '';
+            if (typing[v.id] === 'parse' || typing[v.id] === 'radix-range') text = refs.input.value;
+            else if (focused) text = isInput ? state.inputs[v.id] : finite(value) ? display(v, value, unitOf(v.id)) : '';
             else if (isInput && !parseErrors[v.id]) text = display(v, value, unitOf(v.id));
             else if (isInput) text = state.inputs[v.id];
             else text = finite(value) ? display(v, value, unitOf(v.id)) : '';
@@ -430,7 +443,7 @@
         }
         function paintChart() {
             if (!chartBlock) return;
-            const data = chartData(), markup = data ? window.ECalcChart.svg(data.spec, data.sample) : '';
+            const data = hasInvalidDraft() ? null : chartData(), markup = data ? window.ECalcChart.svg(data.spec, data.sample) : '';
             chartBlock.hidden = !markup;
             chartArt.innerHTML = markup;
         }
@@ -451,6 +464,11 @@
 
         function paint(editing) {
             compute();
+            const stale = hasInvalidDraft();
+            el.dataset.resultsStale = String(stale);
+            el.querySelector('[data-result-stale]').hidden = !stale;
+            const copy = el.querySelector('[data-action="copy"]');
+            if (copy) copy.disabled = stale;
             for (const refs of fields.values()) paintField(refs, refs.v.id === editing);
             paintFormulas(false);
             paintResults();
@@ -471,15 +489,15 @@
             try {
                 readText(v, text, unitOf(v.id));
             } catch (error) {
-                typing[v.id] = 'parse';
-                paintField(refs, true);
+                typing[v.id] = error.kind === 'radix-range' ? 'radix-range' : 'parse';
+                paint(v.id);
                 return;
             }
             delete typing[v.id];
-            if (has(state.inputs, v.id) && state.inputs[v.id] === text) { paintField(refs, true); return; }
+            if (has(state.inputs, v.id) && state.inputs[v.id] === text) { paint(v.id); return; }
             const next = S.applyEdit(calc, state, v.id, text, units, unitOf, result.values);
             // A locked field stays an input: when it would have to give way the edit is refused and says so.
-            if (next === state) { typing[v.id] = 'locked'; paintField(refs, true); return; }
+            if (next === state) { typing[v.id] = 'locked'; paint(v.id); return; }
             state = next;
             persist();
             paint(v.id);
@@ -501,8 +519,13 @@
             if (!event.target.classList.contains('ec-input')) return;
             const refs = fields.get(event.target.closest('.ec-field').dataset.var);
             if (timers.has(refs.v.id)) commitText(refs);
-            delete typing[refs.v.id];
-            paintField(refs, false);
+            const issue = typing[refs.v.id];
+            if (issue && (!isRadix(refs.v) || issue === 'locked')) {
+                delete typing[refs.v.id];
+                paint();
+            } else {
+                paintField(refs, false);
+            }
         });
         el.addEventListener('keydown', event => {
             if (event.key === 'Enter' && event.target.classList.contains('ec-input')) event.target.blur();
@@ -522,6 +545,7 @@
                 }
                 // setUnit commits the pending input and its new unit in the same storage write.
                 store.setUnit(calc.id, v.id, target.value || 'auto');
+                delete typing[v.id];
                 paint();
             } else if (target.type === 'radio' && target.closest('.ec-choice')) {
                 const id = target.closest('.ec-choice').dataset.choice;

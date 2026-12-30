@@ -16,9 +16,9 @@
     const MAX_FILE_BYTES = 1024 * 1024;
 
     function create(deps) {
-        const { t, esc, model, stackModel: sm, views, editor, store, dialogs, toast, announce, uid, el } = deps;
+        const { t, dt, esc, model, stackModel: sm, views, editor, store, dialogs, toast, announce, uid, el } = deps;
         const fieldId = name => uid + '-ns-' + name;
-        const s = { open: false, tab: 'paste', hostId: '', locked: false, busy: false, lint: null, lintFailed: null, warnings: [], nameTouched: false, initial: '' };
+        const s = { open: false, tab: 'paste', hostId: '', locked: false, busy: false, reading: false, lint: null, lintFailed: null, warnings: [], nameTouched: false, initial: '' };
         let compose = null, env = null, linter = null, ac = null;
 
         const q = selector => el.querySelector(selector);
@@ -32,7 +32,7 @@
         const envText = () => (env ? env.getText() : '');
         const snapshot = () => JSON.stringify([nameValue(), composeText(), envText(), q('[name="command"]') ? q('[name="command"]').value : '']);
         const isOpen = () => s.open;
-        const isDirty = () => s.open && snapshot() !== s.initial;
+        const isDirty = () => s.open && (s.reading || snapshot() !== s.initial);
 
         // ---- preview -------------------------------------------------------------------------------------------------
 
@@ -139,13 +139,16 @@
         }
 
         function paintBusy() {
+            const busy = s.busy || s.reading;
             for (const button of el.querySelectorAll('[data-ns="save"], [data-ns="deploy"]')) {
-                button.disabled = s.busy || !deps.canMutate();
-                if (s.busy) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
+                button.disabled = busy || !deps.canMutate();
+                if (busy) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
             }
+            q('.dm-ns-body').inert = busy;
+            q('[data-ns="cancel"]').disabled = s.busy;
             // The host of a request in flight cannot be changed under it.
             const picker = q('[name="host"]');
-            if (picker) picker.disabled = s.busy;
+            if (picker) picker.disabled = busy;
         }
 
         function setTab(tab) {
@@ -167,10 +170,18 @@
         }
 
         function mountEditors() {
+            // The scroll container changes between the body and the full form as the window shrinks.
+            if (typeof ResizeObserver === 'function') {
+                const resize = new ResizeObserver(() => {
+                    q('.cm-content:focus .cm-activeLine')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                });
+                resize.observe(el);
+                ac.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
+            }
             // Escape in a CodeMirror editor (where Tab indents) hands the focus to the selected source tab above it.
-            const leaveEditor = () => q('[data-ns-tab][tabindex="0"]')?.focus({ preventScroll: true });
+            const leaveEditor = () => q('[data-ns-tab][tabindex="0"]')?.focus();
             compose = editor.mount(q('[data-ns-compose]'), {
-                label: t('editor_compose_label'), text: '', language: 'yaml', readOnly: !deps.canMutate(),
+                label: t('editor_compose_label'), text: '', language: 'yaml', wrap: true, readOnly: !deps.canMutate(),
                 onChange: text => { s.lint = text.trim() ? s.lint : null; linter.schedule(); suggestName(sm.firstServiceName(text)); paintPreview(); },
                 onSave: () => { void submit(false); }, onDeploy: () => { void submit(true); }, onEscape: leaveEditor, onFix: diagnostic => fix(diagnostic.fix && diagnostic.fix.variable)
             });
@@ -208,13 +219,28 @@
                 + s.warnings.map(w => '<li>' + esc(sm.CONVERT_WARNINGS.includes(w.code) ? t('convert_' + w.code, { flag: w.flag }) : w.message) + '</li>').join('') + '</ul></div></div>';
         }
 
+        async function readSource(load) {
+            const signal = ac.signal;
+            s.reading = true;
+            paintBusy();
+            showError('');
+            try {
+                const result = await load(signal);
+                return signal.aborted ? null : result;
+            } finally {
+                if (!signal.aborted) { s.reading = false; paintBusy(); }
+            }
+        }
+
         async function convert() {
+            if (s.busy || s.reading) return;
             const command = q('[name="command"]').value.trim(), state = q('[data-ns-convert-state]');
             if (!command) { state.textContent = t('ns_command_empty'); q('[name="command"]').focus(); return; }
             state.textContent = t('ns_converting');
+            announce(state.textContent);
             try {
-                const result = await store.convertDockerRun(command);
-                if (!s.open) return;
+                const result = await readSource(() => store.convertDockerRun(command));
+                if (!result || !state.isConnected) return;
                 compose.setText(String(result.compose || ''));
                 s.warnings = Array.isArray(result.warnings) ? result.warnings : [];
                 q('[data-ns-notes]').innerHTML = warningsHtml();
@@ -225,18 +251,19 @@
                 linter.schedule();
                 announce(t('ns_converted'));
             } catch (error) {
-                if (!s.open) return;
+                if (!state.isConnected) return;
                 state.textContent = views.errorText(error.dm);
             }
         }
 
         async function submit(deploy) {
-            if (s.busy || !deps.canMutate()) return;
+            if (s.busy || s.reading || !deps.canMutate()) return;
             showError('');
             const problem = nameProblem();
             if (problem) { nameProblem(); showError(t('sv_name_' + problem.code), 'name'); return; }
             if (!composeText().trim()) { showError(t('ns_compose_empty')); setTab('paste'); compose.focus(); return; }
             s.busy = true;
+            announce(t('editor_saving'));
             paintBusy();
             // The host and the name are read once: whatever the picker says while the request is out, this stack is created
             // on (and opened on) the host it was sent to.
@@ -274,7 +301,7 @@
         function open(options) {
             const o = options || {};
             if (s.open) {
-                if (o.compose != null && compose) compose.setText(o.compose);
+                if (!s.busy && !s.reading && o.compose != null && compose) compose.setText(o.compose);
                 return;
             }
             const hosts = store.state.hosts;
@@ -285,7 +312,7 @@
             s.lint = null;
             s.lintFailed = null;
             s.warnings = [];
-            s.busy = false;
+            s.busy = s.reading = false;
             s.nameTouched = false;
             s.pendingEnv = '';
             ac = new AbortController();
@@ -303,7 +330,7 @@
                 if (event.target.matches('[name="name"]')) { s.nameTouched = true; nameProblem(); }
             }, { signal });
             el.addEventListener('change', event => {
-                if (event.target.matches('[name="host"]')) { s.hostId = event.target.value; nameProblem(); linter.schedule(); }
+                if (!s.busy && !s.reading && event.target.matches('[name="host"]')) { s.hostId = event.target.value; nameProblem(); linter.schedule(); }
             }, { signal });
             el.addEventListener('click', event => {
                 const tab = event.target.closest('[data-ns-tab]'), action = event.target.closest('[data-ns]');
@@ -334,7 +361,7 @@
             if (o.name) { q('[name="name"]').value = sm.sanitizeName(o.name); nameProblem(); }
             s.initial = snapshot();
             if (o.compose != null || o.env != null) linter.schedule();
-            q('[name="name"]').focus({ preventScroll: true });
+            q('[name="name"]').focus();
         }
 
         function close(force) {
@@ -353,25 +380,37 @@
 
         // Files dropped on the window: the compose file and the .env go into the editors; anything else is ignored with a note.
         async function acceptFiles(files) {
-            let taken = 0;
-            for (const file of Array.from(files || [])) {
-                const kind = sm.classifyDroppedFile(file.name);
-                if (!kind) continue;
-                if (file.size > MAX_FILE_BYTES) { toast(views.errorText({ code: 'file_too_large' }), 'error'); continue; }
-                const content = await file.text();
-                if (!s.open) return taken;
+            if (!s.open) return 0;
+            if (s.busy || s.reading) { toast(s.busy ? t('editor_saving') : dt('desktop.loading'), 'info'); return 0; }
+            const batch = await readSource(async signal => {
+                const values = new Map();
+                for (const file of files) {
+                    const kind = sm.classifyDroppedFile(file.name);
+                    if (!kind) continue;
+                    if (file.size > MAX_FILE_BYTES) { showError(views.errorText({ code: 'file_too_large' })); return null; }
+                    try { values.set(kind, await file.text()); }
+                    catch (_) {
+                        if (!signal.aborted) showError(dt('desktop.file_dialog_read_error', { name: file.name }));
+                        return null;
+                    }
+                    if (signal.aborted) return null;
+                }
+                return values;
+            });
+            if (!batch) return 0;
+            // Keep the previous pair intact until every supported file was read.
+            for (const [kind, content] of batch) {
                 if (kind === 'compose') { compose.setText(content); suggestName(sm.firstServiceName(content)); setTab('paste'); }
                 else {
                     if (env) env.setText(content);
                     else { s.pendingEnv = content; q('[data-ns-env]').open = true; q('[data-ns-env]').dispatchEvent(new Event('toggle')); }
                 }
-                taken += 1;
             }
-            if (taken) { linter.schedule(); announce(t('ns_dropped', { count: taken })); } else toast(t('ns_drop_ignored'), 'error');
-            return taken;
+            if (batch.size) { linter.schedule(); announce(t('ns_dropped', { count: batch.size })); } else toast(t('ns_drop_ignored'), 'error');
+            return batch.size;
         }
 
-        return { open, close, isOpen, isDirty, acceptFiles, dispose: () => close(true) };
+        return { open, close, isOpen, isDirty, isBusy: () => s.open && s.busy, acceptFiles, dispose: () => close(true) };
     }
 
     window.DockerManagerNewStack = { create, MAX_FILE_BYTES };

@@ -481,7 +481,7 @@ func TestHandleIntegrationWebhostsDerivesDirectURLFromForwardedHost(t *testing.T
 	}
 }
 
-func TestHandleIntegrationWebhostsUsesDedicatedTailscaleSpaceAgentHost(t *testing.T) {
+func TestHandleIntegrationWebhostsDoesNotInventTailscaleSpaceAgentURLBeforeReady(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.SpaceAgent.Enabled = true
 	cfg.SpaceAgent.Port = 3100
@@ -513,8 +513,25 @@ func TestHandleIntegrationWebhostsUsesDedicatedTailscaleSpaceAgentHost(t *testin
 	if len(resp.Webhosts) != 1 {
 		t.Fatalf("webhosts = %#v, want one Space Agent entry", resp.Webhosts)
 	}
-	if resp.Webhosts[0].URL != "https://aurago-space-agent.taild1480.ts.net" {
-		t.Fatalf("url = %q, want dedicated Tailscale Space Agent host", resp.Webhosts[0].URL)
+	if resp.Webhosts[0].URL != "" {
+		t.Fatalf("url = %q, want no URL before the dedicated Tailscale listener is ready", resp.Webhosts[0].URL)
+	}
+}
+
+func TestSpaceAgentBrowserURLDoesNotInferTailscaleReadiness(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Tailscale.TsNet.Enabled = true
+	cfg.Tailscale.TsNet.ExposeSpaceAgent = true
+	req := httptest.NewRequest(http.MethodGet, "/api/integrations/webhosts", nil)
+	req.Host = "aurago.taild1480.ts.net"
+
+	for _, server := range []*Server{
+		{Cfg: cfg},
+		{Cfg: cfg, TsNetManager: tsnetnode.NewManager(cfg, slog.Default())},
+	} {
+		if got := spaceAgentBrowserURL(server, cfg, req); got != "" {
+			t.Fatalf("spaceAgentBrowserURL() = %q, want no inferred URL without ready tsnet status", got)
+		}
 	}
 }
 
@@ -606,7 +623,7 @@ func TestHandleIntegrationWebhostsDerivesHomepageURLFromRequestHost(t *testing.T
 	}
 }
 
-func TestHandleIntegrationWebhostsUsesTailscaleHomepageURL(t *testing.T) {
+func TestHandleIntegrationWebhostsDoesNotInventTailscaleHomepageURLBeforeReady(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Homepage.Enabled = true
 	cfg.Homepage.WebServerPort = 8080
@@ -634,7 +651,7 @@ func TestHandleIntegrationWebhostsUsesTailscaleHomepageURL(t *testing.T) {
 	if len(resp.Webhosts) != 1 {
 		t.Fatalf("webhosts = %#v, want one Homepage entry", resp.Webhosts)
 	}
-	if resp.Webhosts[0].ID != "homepage" || resp.Webhosts[0].URL != "https://aurago.taild1480.ts.net:8443" {
+	if resp.Webhosts[0].ID != "homepage" || resp.Webhosts[0].URL != "" {
 		t.Fatalf("unexpected webhost: %#v", resp.Webhosts[0])
 	}
 }

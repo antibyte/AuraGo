@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion は無効です。設定で有効にするか、別の実行方法を選んでください。",
+  "missions.invasion_unavailable": "Invasion の対象を読み込めませんでした。保存する前に接続と選択内容を確認してください。",
   "missions.card_blocked": "ブロック済み",
   "missions.action_rule_required": "一致するアクションルールがありません。設定 → 危険ゾーンでルールを追加し、手動で再実行してください。自動再試行は行われません。",
   "missions.action_rules": "アクションルールを確認",

@@ -60,7 +60,11 @@
         for (const char of digits) {
             if (char === '_') continue;
             value = value * unit.radix + parseInt(char, 16);
-            if (value > MAX_SAFE) throw fail('the value ' + JSON.stringify(text) + ' is out of range (at most ' + MAX_SAFE + ')');
+            if (value > MAX_SAFE) {
+                const error = fail('the value ' + JSON.stringify(text) + ' is out of range (at most ' + MAX_SAFE + ')');
+                error.kind = 'radix-range';
+                throw error;
+            }
         }
         return value;
     }

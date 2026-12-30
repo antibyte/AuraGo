@@ -318,7 +318,7 @@
     function renderReadout(st) {
         const total = st.status ? Number(st.status.total_games) || 0 : 0;
         const readout = st.ui.readout;
-        if (total > 0) readout.textContent = st.t('desktop.retro_games_results_count', { count: String(total).padStart(6, '0') });
+        if (total > 0) readout.textContent = st.t(total === 1 ? 'desktop.retro_games_results_count_one' : 'desktop.retro_games_results_count', { count: String(total).padStart(6, '0') });
         else readout.textContent = '';
         readout.hidden = total <= 0;
     }
@@ -495,7 +495,7 @@
         setListBusy(st, false);
         ui.retry.hidden = true;
         const total = st.view === 'all' ? st.total : st.items.length;
-        ui.count.textContent = t('desktop.retro_games_results_count', { count: v.formatNumber(total) });
+        ui.count.textContent = t(total === 1 ? 'desktop.retro_games_results_count_one' : 'desktop.retro_games_results_count', { count: v.formatNumber(total) });
         ui.more.hidden = !(st.view === 'all' && st.items.length < st.total);
         ui.empty.hidden = st.items.length > 0;
         if (!st.items.length) {
@@ -609,7 +609,7 @@
             chip.querySelector('.rg-chip-count').textContent = n ? v.formatNumber(n) : '';
         }
         if (status.total_games > 0) {
-            ui.indexText.textContent = t('desktop.retro_games_index_status', { count: v.formatNumber(status.total_games), date: v.formatDate(latest) });
+            ui.indexText.textContent = t(Number(status.total_games) === 1 ? 'desktop.retro_games_index_status_one' : 'desktop.retro_games_index_status', { count: v.formatNumber(status.total_games), date: v.formatDate(latest) });
         } else {
             ui.indexText.textContent = status.syncing ? t('desktop.retro_games_index_updating') : t('desktop.retro_games_index_empty');
         }

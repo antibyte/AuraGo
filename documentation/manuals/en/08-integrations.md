@@ -864,7 +864,7 @@ Monitor and control 3D printers via the `three_d_printer` tool. Supports **Elego
 3. Add printers under **Elegoo Centauri Carbon** or **Klipper** with `id`, `name`, and `url`.
 4. Enter optional Klipper Moonraker API keys in the UI; they are vault-only and are not stored in `config.yaml`.
 5. Set `readonly: true` for monitoring-only access (blocks start/pause/cancel).
-6. Test: `POST /api/3d-printers/test` (status only, no mutation).
+6. **Test connection** reads only printer status. Check the power, network and printer address if the printer is unreachable. If Moonraker denies access, check the API key and permissions.
 
 #### YAML Reference
 ```yaml
@@ -2242,6 +2242,7 @@ Connect AuraGo to your Obsidian vault for notes and knowledge management.
 2. Enable the integration.
 3. Enter the **Local REST API** host/port and store `obsidian_api_key` in the Vault.
 4. Save and restart.
+5. Select **Test connection**. AuraGo checks the public plugin status without validating the key or reading notes. If it fails, open Obsidian and check the plugin, host, port and HTTPS settings.
 
 #### YAML Reference
 ```yaml

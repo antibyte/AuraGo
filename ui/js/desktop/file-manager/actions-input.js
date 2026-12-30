@@ -26,10 +26,18 @@
         </div>`;
     }
 
+    function fileCountText() {
+        if (fm.loadFailed) return t('desktop.fm.storage_offline');
+        if (fm.loading) return t('desktop.fm.loading');
+        const total = visibleFiles(fm.files).length;
+        if (fm.filteredFiles !== null) {
+            return t('desktop.fm.items_filtered', { count: visibleFiles(fm.filteredFiles).length, total });
+        }
+        return t(total === 1 ? 'desktop.fm.items_one' : 'desktop.fm.items', { count: total });
+    }
+
     function renderStatusBarHtml() {
-        const files = getDisplayFiles();
         const selectedCount = fm.selectedPaths.size;
-        const totalItems = files.length;
         const selectedSize = selectedCount > 0 ? ' (' + fmtBytes(getSelectedSize()) + ')' : '';
         const clipboard = sharedFileClipboard();
         const clipboardIndicator = clipboard && clipboard.paths && clipboard.paths.length
@@ -38,8 +46,8 @@
         const sortField = ['name', 'size', 'date', 'type'].includes(fm.sortBy) ? fm.sortBy : 'name';
         return `<div class="fm-statusbar">
             <div class="fm-status-left">
-                <span>${esc(t('desktop.fm.items', { count: totalItems }))}</span>
-                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(t('desktop.fm.selected', { count: selectedCount }))}${esc(selectedSize)}</span>` : ''}
+                <span>${esc(fileCountText())}</span>
+                ${selectedCount > 0 ? `<span class="fm-status-sep">|</span><span>${esc(selectedCountText(selectedCount))}${esc(selectedSize)}</span>` : ''}
                 ${clipboardIndicator}
             </div>
             <div class="fm-status-right">
@@ -51,7 +59,7 @@
     }
 
     function renderDropOverlayHtml() {
-        if (isReadonly()) return '';
+        if (fm.callbacks?.readonly || storageReadonly()) return '';
         return `<div class="fm-drop-overlay" data-fm-drop-overlay>
             <div class="fm-drop-message">
                 ${iconMarkup('upload', '\u2191', 'fm-drop-icon', 48)}
@@ -60,51 +68,8 @@
         </div>`;
     }
 
-    function attachEvents() {
-        if (!fm.host) return;
-        const instance = fm;
-        const root = fm.host.querySelector('.file-manager');
-        if (!root) return;
-        attachStorageEvents(root);
-
-        root.addEventListener('focusin', activateKeyboardWindow);
-        root.addEventListener('pointerdown', activateKeyboardWindow);
-
-        // Toolbar buttons
-        root.querySelectorAll('[data-action]').forEach(btn => {
-            btn.addEventListener('click', handleActionClick);
-        });
-
-        // Tab click and drag-drop events
-        root.querySelectorAll('.fm-tab').forEach(tab => {
-            tab.addEventListener('click', e => {
-                if (e.target.closest('[data-action="close-tab"]')) return;
-                const idx = parseInt(tab.dataset.tabIndex);
-                if (typeof switchTab === 'function') switchTab(idx);
-            });
-            tab.addEventListener('dragstart', e => {
-                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
-            });
-            tab.addEventListener('dragover', e => {
-                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
-            });
-            tab.addEventListener('drop', e => {
-                if (typeof handleTabDrop === 'function') handleTabDrop(e);
-            });
-        });
-        const tabNewBtn = root.querySelector('.fm-tab-new');
-        if (tabNewBtn) {
-            tabNewBtn.addEventListener('click', () => {
-                if (typeof createNewTab === 'function') createNewTab();
-            });
-        }
-        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
-            btn.addEventListener('click', e => {
-                e.stopPropagation();
-                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
-            });
-        });
-
+    function attachNavigationEvents(root) {
+        attachStorageSidebarEvents(root);
         // Breadcrumb segments
         root.querySelectorAll('[data-breadcrumb-path]').forEach(seg => {
             seg.addEventListener('click', () => navigate(seg.dataset.breadcrumbPath));
@@ -159,6 +124,54 @@
                 if (typeof toggleFavorite === 'function') toggleFavorite(btn.dataset.path);
             });
         });
+    }
+
+    function attachEvents() {
+        if (!fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        if (!root) return;
+        attachNavigationEvents(root);
+        attachStorageEvents(root);
+
+        root.addEventListener('focusin', activateKeyboardWindow, true);
+        root.addEventListener('pointerdown', activateKeyboardWindow, true);
+        root.addEventListener('drop', activateKeyboardWindow, true);
+
+        // Toolbar buttons
+        root.querySelectorAll('[data-action]').forEach(btn => {
+            btn.addEventListener('click', handleActionClick);
+        });
+
+        // Tab click and drag-drop events
+        root.querySelectorAll('.fm-tab').forEach(tab => {
+            tab.addEventListener('keydown', handleTabKeyDown);
+            tab.addEventListener('click', e => {
+                if (e.target.closest('[data-action="close-tab"]')) return;
+                const idx = parseInt(tab.dataset.tabIndex);
+                if (typeof switchTab === 'function') switchTab(idx);
+            });
+            tab.addEventListener('dragstart', e => {
+                if (typeof handleTabDragStart === 'function') handleTabDragStart(e);
+            });
+            tab.addEventListener('dragover', e => {
+                if (typeof handleTabDragOver === 'function') handleTabDragOver(e);
+            });
+            tab.addEventListener('drop', e => {
+                if (typeof handleTabDrop === 'function') handleTabDrop(e);
+            });
+        });
+        const tabNewBtn = root.querySelector('.fm-tab-new');
+        if (tabNewBtn) {
+            tabNewBtn.addEventListener('click', () => {
+                if (typeof createNewTab === 'function') createNewTab();
+            });
+        }
+        root.querySelectorAll('[data-action="close-tab"]').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                if (typeof closeTab === 'function') closeTab(parseInt(btn.dataset.tabIndex));
+            });
+        });
 
         // Search input
         const searchInput = root.querySelector('.fm-search-input');
@@ -168,14 +181,18 @@
                 applyFilter();
                 renderFileContent();
             });
-            searchInput.addEventListener('keydown', e => {
-                if (e.key === 'Escape') { fm.searchQuery = ''; applyFilter(); renderAll(); }
-            });
         }
 
+        attachMainAreaEvents(root, true);
+        attachThumbnailEvents(root);
         attachFileItemEvents(root);
-        const renameInput = instance.host.querySelector('[data-rename-input]');
-        if (renameInput) {
+    }
+
+    function attachRenameEvents(root) {
+        const instance = fm;
+        root.querySelectorAll('[data-rename-input]').forEach(renameInput => {
+            if (renameInput.dataset.fmBound) return;
+            renameInput.dataset.fmBound = 'true';
             renameInput.addEventListener('click', event => event.stopPropagation());
             renameInput.addEventListener('input', () => withInstance(instance, () => { instance.renameDraft = renameInput.value; }));
             renameInput.addEventListener('keydown', event => {
@@ -183,7 +200,7 @@
                     event.stopPropagation();
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        finishRename(renameInput);
+                        finishRename(renameInput, true);
                     }
                     if (event.key === 'Escape') {
                         event.preventDefault();
@@ -192,22 +209,9 @@
                 });
             });
             renameInput.addEventListener('blur', () => {
-                if (renameInput.isConnected) withInstance(instance, () => finishRename(renameInput));
-            });
-        }
-        attachMainAreaEvents(root, true);
-        
-        // Split pane pointerdown activation
-        root.querySelectorAll('.fm-pane').forEach(pane => {
-            pane.addEventListener('pointerdown', e => {
-                const paneName = pane.dataset.pane;
-                if (paneName && typeof switchActivePane === 'function') {
-                    switchActivePane(paneName);
-                }
+                if (renameInput.isConnected && activeFileArea(instance)?.contains(renameInput)) withInstance(instance, () => finishRename(renameInput));
             });
         });
-
-        attachThumbnailEvents(root);
     }
 
     function attachThumbnailEvents(root) {
@@ -220,6 +224,7 @@
     }
 
     function attachFileItemEvents(root) {
+        attachRenameEvents(root);
         root.querySelectorAll('[data-path]').forEach(item => {
             if (item.dataset.fmBound === 'true') return;
             item.dataset.fmBound = 'true';
@@ -274,9 +279,14 @@
             });
         });
 
-        // Click empty space to deselect
-        const main = root.querySelector('[data-fm-main]');
-        if (main) {
+        for (const main of root.matches('[data-fm-main]') ? [root] : root.querySelectorAll('[data-fm-main]')) {
+            main.querySelector('[data-fm-retry]')?.addEventListener('click', event => {
+                const button = event.currentTarget;
+                if (button.hasAttribute('aria-busy')) return;
+                button.setAttribute('aria-busy', 'true');
+                button.textContent = t('desktop.fm.loading');
+                refresh();
+            });
             main.addEventListener('click', e => {
                 if (e.target === main || e.target.classList.contains('fm-empty') || e.target.classList.contains('fm-grid') || e.target.classList.contains('fm-list-body')) {
                     exitSelectionMode();
@@ -284,10 +294,6 @@
                 }
             });
             main.addEventListener('contextmenu', handleEmptyContextMenu);
-        }
-
-        // Drag and drop on content area
-        if (main) {
             main.addEventListener('dragover', handleDragOver);
             main.addEventListener('dragleave', handleDragLeave);
             main.addEventListener('drop', handleDrop);
@@ -314,19 +320,30 @@
         else if (action === 'up') goUp();
         else if (action === 'view-grid') { fm.viewMode = 'grid'; savePreferences(); renderAll(); }
         else if (action === 'view-list') { fm.viewMode = 'list'; savePreferences(); renderAll(); }
-        else if (action === 'search-toggle') { toggleSearch(); }
-        else if (action === 'search-clear') { fm.searchQuery = ''; applyFilter(); renderAll(); }
+        else if (action === 'search-toggle' || action === 'search-clear') toggleSearch();
         else if (action === 'refresh') refresh();
         else if (action === 'upload') uploadFiles();
         else if (action === 'new-file') createNewFile();
         else if (action === 'new-folder') createNewFolder();
         else if (action === 'sort-menu') showSortMenu(e);
-        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; renderAll(); }
-        else if (action === 'toggle-preview') { fm.previewOpen = !fm.previewOpen; savePreferences(); renderAll(); }
+        else if (action === 'toggle-hidden') { fm.showHidden = !fm.showHidden; applyFilter(); renderAll(); }
+        else if (action === 'toggle-preview') {
+            fm.previewOpen = e.currentTarget.getAttribute('aria-pressed') === 'false';
+            fm.compactPreviewOpen = fm.previewOpen;
+            if (!fm.previewOpen) fm.previewState?.request?.abort();
+            fm.splitViewSuspended = fm.splitViewEnabled && !canSplitView();
+            fm.lastCanSplit = canSplitView();
+            savePreferences();
+            renderAll();
+            const root = fm.host?.querySelector('.file-manager');
+            const focusTarget = fm.previewOpen
+                ? root?.querySelector('.fm-preview-close')
+                : root?.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+            focusTarget?.focus({ preventScroll: true });
+        }
         else if (action === 'toggle-split') { if (typeof toggleSplitView === 'function') toggleSplitView(); }
         else if (action === 'calc-folder-size') {
-            const path = e.currentTarget.dataset.path;
-            calculateFolderSize(path);
+            calculateFolderSize(e.currentTarget.closest('[data-preview-folder-size]'));
         }
     }
 
@@ -336,13 +353,16 @@
     }
 
     function isCompactViewportFM() {
-        return !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+        const rootWidth = fm.host?.querySelector('.file-manager')?.clientWidth || 0;
+        return rootWidth > 0 ? rootWidth <= 820 : !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
     }
 
     function readonlyGuardItems(items) {
         if (isRemote()) items = items.filter(item => !['view', 'add-to-chat', 'ask-agent', 'create-symlink', 'compress-zip', 'extract-zip-here', 'extract-zip-to', 'open-terminal', 'batch-rename'].includes(item.action));
         if (!isReadonly()) return items;
-        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate']);
+        const blocked = new Set(['cut', 'paste', 'rename', 'delete', 'new-file', 'new-folder', 'restore', 'empty-trash', 'duplicate',
+            'compress-zip', 'extract-zip-here', 'extract-zip-to', 'create-symlink', 'batch-rename']);
+        if (fm.loading || fm.loadFailed) blocked.add('open-terminal');
         return items.map(item => item.separator || !blocked.has(item.action) ? item : Object.assign({}, item, { disabled: true, handler: () => {} }));
     }
 
@@ -358,6 +378,7 @@
             fm.searchQuery = '';
             applyFilter();
             renderAll();
+            fm.host.querySelector('.fm-toolbar [data-action="search-toggle"]')?.focus({ preventScroll: true });
         }
     }
 
@@ -465,7 +486,7 @@
         if (!fm.selectedPaths.has(path)) {
             clearSelection();
             addSelection(path);
-            renderFileContent();
+            updateSelectionDOM();
         }
         const hasClipboard = hasSharedFileClipboard();
         const items = [
@@ -525,7 +546,7 @@
         if (hasRestorableTrashSelection()) {
             items.push({ label: t('desktop.fm.restore'), action: 'restore', icon: 'undo', handler: () => restoreSelected() });
         }
-        items.push({ label: t('desktop.fm.delete'), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
+        items.push({ label: t(deleteActionKey()), action: 'delete', icon: 'trash', shortcut: 'Del', danger: true, handler: () => deleteSelected() });
         if (type === 'directory') {
             items.push(
                 { separator: true },
@@ -622,7 +643,7 @@
 
     function getGridColsCount() {
         if (!fm.host) return 1;
-        const container = fm.host.querySelector('.fm-main');
+        const container = activeFileArea();
         if (!container) return 1;
         const items = container.querySelectorAll('.fm-grid-item');
         if (items.length <= 1) return 1;
@@ -667,11 +688,9 @@
         };
     }
 
-    function toggleQuickLook() {
-        const previewLocation = storageLocation();
-        if (fm.quickLookOverlay) {
-            fm.quickLookOverlay.remove();
-            fm.quickLookOverlay = null;
+    async function toggleQuickLook() {
+        if (fm.quickLookOverlay?.open) {
+            fm.quickLookOverlay.close();
             return;
         }
         
@@ -680,30 +699,24 @@
         
         const file = selected[0];
         const isImg = isPreviewableImage(file);
-        const isMedia = isMediaFile(file.name);
-        
-        const ext = String(file.name || '').split('.').pop().toLowerCase();
-        const textExts = new Set(['txt', 'log', 'md', 'json', 'yaml', 'yml', 'sh', 'py', 'go', 'js', 'css', 'html', 'xml', 'ini', 'conf']);
-        const isTxt = textExts.has(ext);
-        
-        const overlay = document.createElement('div');
+        const isMedia = file.type === 'file' && isMediaFile(file.name);
+        const isTxt = file.type === 'file' && isTextFile(file.name);
+
+        const overlay = document.createElement('dialog');
         overlay.className = 'fm-modal-overlay fm-quick-look-overlay';
-        overlay.style.zIndex = '999999';
+        overlay.setAttribute('aria-label', file.name);
         
         let content = '';
         if (isImg) {
-            content = `<img src="${previewURL(file)}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
+            content = `<img src="${esc(previewURL(file))}" style="max-width: 90vw; max-height: 80vh; object-fit: contain; border-radius: 8px;" />`;
         } else if (isMedia) {
-            const mime = file.mime || '';
-            const isAudio = mime.startsWith('audio/') || ext === 'mp3' || ext === 'wav' || ext === 'ogg';
-            if (isAudio) {
-                content = `<audio src="${previewURL(file)}" controls style="width: min(400px, 90vw)"></audio>`;
+            if (isAudioPreview(file)) {
+                content = `<audio src="${esc(previewURL(file))}" controls style="width: min(400px, 90vw)"></audio>`;
             } else {
-                content = `<video src="${previewURL(file)}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
+                content = `<video src="${esc(previewURL(file))}" controls style="max-width: 90vw; max-height: 80vh; border-radius: 8px;"></video>`;
             }
         } else if (isTxt) {
             content = `<div class="fm-quick-look-text" style="width: min(700px, 90vw); height: 60vh; background: var(--vd-surface-strong, #1a1a1a); border: 1px solid var(--vd-border); border-radius: 8px; padding: 16px; overflow: auto; text-align: left; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; color: var(--vd-text);">${esc(t('desktop.fm.preview_loading'))}</div>`;
-            fetchTextPreview(file.path);
         } else {
             content = `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:16px;">
@@ -726,34 +739,28 @@
             </div>
         `;
         
-        document.body.appendChild(overlay);
         const instance = fm;
+        const request = new AbortController();
         instance.quickLookOverlay = overlay;
-        
-        overlay.querySelector('[data-close-ql]').addEventListener('click', () => {
-            overlay.remove();
-            instance.quickLookOverlay = null;
-        });
         overlay.addEventListener('click', e => {
-            if (e.target === overlay) {
-                overlay.remove();
-                instance.quickLookOverlay = null;
-            }
+            if (!e.target.closest('.fm-quick-look-panel')) overlay.close();
         });
-        
-        async function fetchTextPreview(path) {
-            try {
-                const res = await fetch(previewLocation.provider !== 'local' ? storageURL('content', { ...previewLocation, path }) + '&preview=text' : '/api/desktop/file-content?path=' + encodeURIComponent(path), { signal: instance.storageNavigation?.signal });
-                if (!res.ok) throw new Error();
-                const text = await res.text();
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = text;
-            } catch (err) {
-                if (!isLiveInstance(instance)) return;
-                const el = overlay.querySelector('.fm-quick-look-text');
-                if (el) el.textContent = t('desktop.fm.quick_look_error');
-            }
+        overlay.addEventListener('close', () => {
+            request.abort();
+            if (instance.quickLookOverlay === overlay) instance.quickLookOverlay = null;
+            overlay.remove();
+        }, { once: true });
+        instance.storageNavigation?.signal.addEventListener('abort', () => overlay.close(), { signal: request.signal });
+        document.body.appendChild(overlay);
+        overlay.showModal();
+
+        const el = overlay.querySelector('.fm-quick-look-text');
+        if (!el) return;
+        try {
+            const text = await fetchTextPreview(file, request.signal);
+            if (overlay.open && isLiveInstance(instance)) el.textContent = text;
+        } catch {
+            if (overlay.open && isLiveInstance(instance)) el.textContent = t('desktop.fm.quick_look_error');
         }
     }
 
@@ -763,11 +770,115 @@
         renderAll();
     }
 
+    function canSplitView() {
+        const root = fm.host && fm.host.querySelector('.file-manager');
+        if (!root) return false;
+        const compact = typeof isCompactViewportFM === 'function' && isCompactViewportFM();
+        const sidebarWidth = compact ? 0 : (root.querySelector('.fm-sidebar')?.getBoundingClientRect().width || 0);
+        const previewWidth = fm.previewOpen ? (fm.previewWidth || 250) : 0;
+        return root.clientWidth - sidebarWidth - previewWidth >= 520;
+    }
+
+    function syncSplitViewport() {
+        if (!fm.host) return;
+        const available = canSplitView();
+        const availabilityChanged = fm.lastCanSplit !== available;
+        fm.lastCanSplit = available;
+        const nextSuspended = fm.splitViewEnabled && !available;
+        if (fm.splitViewSuspended === nextSuspended) {
+            if (availabilityChanged || fm.previewOpen || fm.loadFailed) updateToolbarState();
+            if (availabilityChanged) updateWindowMenus();
+            return;
+        }
+
+        const focused = document.activeElement;
+        const focusInside = !!focused && fm.host.contains(focused);
+        const focusedPane = focusInside ? focused.closest('.fm-pane[data-pane]') : null;
+        if (nextSuspended && focusedPane && focusedPane.dataset.pane !== fm.activePane) {
+            switchActivePane(focusedPane.dataset.pane);
+        }
+        const layoutFocus = document.activeElement;
+        const keepFocus = !!layoutFocus && fm.host.contains(layoutFocus);
+        const focusTarget = keepFocus ? {
+            path: layoutFocus.closest('[data-path]')?.dataset.path || '',
+            action: layoutFocus.dataset.action || '',
+            retry: layoutFocus.hasAttribute('data-fm-retry'),
+            previewClose: layoutFocus.classList?.contains('fm-preview-close') === true,
+            search: layoutFocus.classList?.contains('fm-search-input') === true,
+            rename: layoutFocus.matches?.('[data-rename-input]') === true,
+            tabIndex: layoutFocus.dataset.tabIndex || '',
+            tabClose: layoutFocus.classList?.contains('fm-tab-close') === true,
+            root: layoutFocus.matches?.('.file-manager') === true
+        } : null;
+
+        fm.splitViewSuspended = nextSuspended;
+        renderAll();
+        if (fm.splitViewEnabled && fm.host) {
+            const paneNames = fm.splitViewSuspended ? [fm.activePane] : ['left', 'right'];
+            for (const paneName of paneNames) {
+                const main = fm.host.querySelector(`.fm-pane[data-pane="${paneName}"] [data-fm-main]`);
+                if (main) main.scrollTop = fm[paneName + 'Pane']?.scrollPosition || 0;
+            }
+        }
+        if (!focusTarget || !fm.host) return;
+        const root = fm.host.querySelector('.file-manager');
+        let target = null;
+        if (root.hasAttribute('data-preview-overlay') && (focusTarget.path || focusTarget.search)) {
+            target = root.querySelector('.fm-preview-panel .fm-preview-close');
+        } else if (focusTarget.retry) {
+            target = activeFileArea()?.querySelector('[data-fm-retry]');
+        } else if (focusTarget.path) {
+            focusFileItem(focusTarget.path, focusTarget.rename);
+            return;
+        } else if (focusTarget.previewClose) {
+            target = root.querySelector('.fm-preview-panel:not([hidden]) .fm-preview-close') || root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+        } else if (focusTarget.search) {
+            target = root.querySelector('.fm-search-input');
+        } else if (focusTarget.tabIndex) {
+            const tabSelector = focusTarget.tabClose ? '.fm-tab-close' : '.fm-tab';
+            target = root.querySelector(`${tabSelector}[data-tab-index="${focusTarget.tabIndex}"]`);
+        } else if (focusTarget.action) {
+            target = [...root.querySelectorAll('[data-action]')].find(element => element.dataset.action === focusTarget.action) || null;
+        } else if (focusTarget.root) {
+            target = root;
+        }
+        if (target?.disabled && target.dataset.action === 'toggle-preview') target = activeFileArea()?.querySelector('[data-fm-retry]') || root;
+        if (target?.isConnected && !target.disabled && target.getClientRects().length) target.focus({ preventScroll: true });
+    }
+
+    function syncPreviewLayout(root) {
+        const toggle = root.querySelector('.fm-toolbar [data-action="toggle-preview"]');
+        if (!toggle) return;
+        // A narrow preview replaces the entire listing, including its retry action.
+        const compact = root.clientWidth <= 640;
+        const toggleFocused = document.activeElement === toggle;
+        toggle.disabled = compact && (fm.loadFailed || fm.loading);
+        if (!compact) fm.compactPreviewOpen = null;
+        else if (toggle.disabled) fm.compactPreviewOpen = false;
+        else fm.compactPreviewOpen ??= fm.selectedPaths.size > 0;
+        const open = fm.previewOpen && fm.compactPreviewOpen !== false;
+        const panel = root.querySelector('.fm-preview-panel');
+        const restore = (toggleFocused && toggle.disabled) || (!open && panel?.contains(document.activeElement));
+        if (panel) panel.hidden = !open;
+        if (compact && open && root.contains(document.activeElement) && document.activeElement.closest('.fm-content, .fm-sidebar, .fm-split-body')) {
+            panel?.querySelector('.fm-preview-close')?.focus({ preventScroll: true });
+        }
+        root.toggleAttribute('data-preview-overlay', compact && open);
+        if (open) root.dataset.previewOpen = 'true';
+        else delete root.dataset.previewOpen;
+        toggle.classList.toggle('active', open);
+        toggle.setAttribute('aria-pressed', String(open));
+        if (restore) (activeFileArea()?.querySelector('[data-fm-retry]') || (toggle.disabled ? root : toggle)).focus({ preventScroll: true });
+    }
+
     function updateToolbarState() {
         if (!fm.host) return;
         const backBtn = fm.host.querySelector('[data-action="back"]');
         const fwdBtn = fm.host.querySelector('[data-action="forward"]');
         const sidebarBtn = fm.host.querySelector('[data-action="sidebar-toggle"]');
+        const root = fm.host.querySelector('.file-manager');
+        if (root) syncPreviewLayout(root);
+        const splitBtn = fm.host.querySelector('[data-action="toggle-split"]');
         const history = sharedFileHistorySnapshot();
         const undoBtn = fm.host.querySelector('[data-action="history-undo"]');
         const redoBtn = fm.host.querySelector('[data-action="history-redo"]');
@@ -775,6 +886,12 @@
         if (fwdBtn) fwdBtn.disabled = !canGoForward();
         if (undoBtn) undoBtn.disabled = !history.canUndo;
         if (redoBtn) redoBtn.disabled = !history.canRedo;
+        if (splitBtn) splitBtn.disabled = !fm.splitViewEnabled && !canSplitView();
+        const deleteBtn = fm.host.querySelector('[data-action="selection-delete"]');
+        if (deleteBtn) {
+            deleteBtn.title = t(deleteActionKey());
+            deleteBtn.setAttribute('aria-label', deleteBtn.title);
+        }
         if (sidebarBtn) {
             sidebarBtn.classList.toggle('active', fm.sidebarOpen);
             sidebarBtn.setAttribute('aria-expanded', fm.sidebarOpen ? 'true' : 'false');
@@ -849,7 +966,7 @@
         const ops = sharedFileOps();
         if (ops && typeof ops.paste === 'function') {
             await ops.paste(targetBase, {
-                shouldContinue: () => isLiveInstance(instance),
+                shouldContinue: () => !unavailableLocalDestination(instance, targetBase),
                 refreshActiveFileManager: false
             });
             if (!isLiveInstance(instance)) return;
@@ -880,7 +997,7 @@
         let changed = false;
         try {
             for (const srcPath of sourcePaths) {
-                if (!isLiveInstance(instance)) return;
+                if (unavailableLocalDestination(instance, destination)) return;
                 count++;
                 const name = baseName(srcPath);
                 let destPath = joinPath(destination, name);

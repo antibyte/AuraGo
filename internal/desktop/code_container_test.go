@@ -1,9 +1,11 @@
 package desktop
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -520,6 +522,187 @@ func TestCodeContainerAutoStopTimerStopsAfterInactivity(t *testing.T) {
 			time.Sleep(10 * time.Millisecond)
 		}
 	}
+}
+
+type codeContainerIdleStopDocker struct {
+	*fakeCodeContainerDocker
+	inspectCalls   int
+	inspectErrorAt int
+	stopError      error
+	leaveRunning   bool
+}
+
+func (d *codeContainerIdleStopDocker) InspectContainer(ctx context.Context, container string) (CodeDockerInspect, error) {
+	d.inspectCalls++
+	if d.inspectErrorAt == d.inspectCalls {
+		return CodeDockerInspect{}, errors.New("inspect failed")
+	}
+	return d.fakeCodeContainerDocker.InspectContainer(ctx, container)
+}
+
+func (d *codeContainerIdleStopDocker) ContainerAction(ctx context.Context, container, action string) error {
+	if action == "stop" && d.stopError != nil {
+		d.actions = append(d.actions, container+" "+action)
+		return d.stopError
+	}
+	if action == "stop" && d.leaveRunning {
+		d.actions = append(d.actions, container+" "+action)
+		return nil
+	}
+	return d.fakeCodeContainerDocker.ContainerAction(ctx, container, action)
+}
+
+func TestCodeContainerIdleStopLogsOnlyAfterInspectConfirmsStop(t *testing.T) {
+	const id = "0123456789abcdef0123456789abcdef"
+
+	newService := func(t *testing.T) (*CodeContainerService, *codeContainerIdleStopDocker, *bytes.Buffer, uint64) {
+		logOutput := new(bytes.Buffer)
+		logger := slog.New(slog.NewJSONHandler(logOutput, nil))
+		base := &fakeCodeContainerDocker{
+			containers: []CodeDockerContainer{{ID: id, Names: []string{"/" + codeContainerName}}},
+			inspectByName: map[string]CodeDockerInspect{
+				id: {ID: id, Name: "/" + codeContainerName, State: CodeDockerState{Running: true}},
+			},
+		}
+		docker := &codeContainerIdleStopDocker{fakeCodeContainerDocker: base}
+		svc := NewCodeContainerService(Config{WorkspaceDir: t.TempDir(), CodeStudio: CodeStudioConfig{Enabled: true}}, logger)
+		svc.autoStopAfter = 0
+		svc.SetDockerClient(docker)
+		svc.markRunning(id)
+		return svc, docker, logOutput, svc.timerGeneration
+	}
+	stopLogged := func(output string) bool {
+		return strings.Contains(output, `"msg":"Code Studio idle-timeout stop request completed"`)
+	}
+
+	t.Run("confirmed timer transition logs bounded evidence", func(t *testing.T) {
+		svc, docker, logOutput, generation := newService(t)
+		if err := svc.stopContainerLocked(context.Background(), generation); err != nil {
+			t.Fatal(err)
+		}
+		output := logOutput.String()
+		for _, want := range []string{`"reason":"idle_timeout"`, `"container_ref":"0123456789ab"`, `"request_result":"ok"`, `"inspected_running_before":true`, `"inspected_running_after":false`} {
+			if !strings.Contains(output, want) {
+				t.Fatalf("idle stop evidence lacks %s: %s", want, output)
+			}
+		}
+		if strings.Contains(output, id) || len(docker.actions) != 1 {
+			t.Fatalf("idle stop log leaked the full ID or missed the stop: actions=%v log=%s", docker.actions, output)
+		}
+		if svc.IsRunning() || svc.containerID != "" || !stopLogged(output) {
+			t.Fatal("confirmed idle stop must clear the cached running container and record the request")
+		}
+	})
+
+	t.Run("a short reference is pinned to the inspected full ID", func(t *testing.T) {
+		svc, docker, logOutput, generation := newService(t)
+		svc.containerID = id[:12]
+		docker.inspectByName[id[:12]] = docker.inspectByName[id]
+		if err := svc.stopContainerLocked(t.Context(), generation); err != nil {
+			t.Fatal(err)
+		}
+		if len(docker.actions) != 1 || docker.actions[0] != id+" stop" || !stopLogged(logOutput.String()) {
+			t.Fatalf("idle stop must use the inspected ID: actions=%v log=%s", docker.actions, logOutput.String())
+		}
+	})
+
+	t.Run("already stopped is a no-op", func(t *testing.T) {
+		svc, docker, logOutput, generation := newService(t)
+		inspect := docker.inspectByName[id]
+		inspect.State.Running = false
+		docker.inspectByName[id] = inspect
+		if err := svc.stopContainerLocked(context.Background(), generation); err != nil {
+			t.Fatal(err)
+		}
+		if len(docker.actions) != 0 || stopLogged(logOutput.String()) {
+			t.Fatalf("a no-op emitted a stop or success log: actions=%v log=%s", docker.actions, logOutput.String())
+		}
+	})
+
+	t.Run("removed before inspection", func(t *testing.T) {
+		svc, docker, logOutput, generation := newService(t)
+		docker.containers = nil
+		docker.inspectErrorAt = 1
+		if err := svc.stopContainerLocked(t.Context(), generation); err != nil {
+			t.Fatal(err)
+		}
+		if len(docker.actions) != 0 || stopLogged(logOutput.String()) || svc.IsRunning() {
+			t.Fatal("missing container must be forgotten without requesting or attributing a stop")
+		}
+	})
+
+	t.Run("stale timer and active lease do not stop", func(t *testing.T) {
+		svc, docker, logOutput, generation := newService(t)
+		svc.mu.Lock()
+		svc.timerGeneration++
+		svc.mu.Unlock()
+		if err := svc.stopContainerLocked(context.Background(), generation); err != nil {
+			t.Fatal(err)
+		}
+		if len(docker.actions) != 0 || stopLogged(logOutput.String()) {
+			t.Fatalf("stale timer emitted a stop or success log: actions=%v log=%s", docker.actions, logOutput.String())
+		}
+
+		svc, docker, logOutput, _ = newService(t)
+		release, err := svc.HoldTerminal(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		generation = svc.timerGeneration
+		if err := svc.stopContainerLocked(context.Background(), generation); err != nil {
+			t.Fatal(err)
+		}
+		release()
+		if len(docker.actions) != 0 || stopLogged(logOutput.String()) {
+			t.Fatalf("active lease emitted a stop or success log: actions=%v log=%s", docker.actions, logOutput.String())
+		}
+	})
+
+	t.Run("manual stop does not claim an idle timeout", func(t *testing.T) {
+		svc, docker, logOutput, _ := newService(t)
+		if err := svc.Stop(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if len(docker.actions) != 1 || stopLogged(logOutput.String()) {
+			t.Fatalf("manual stop was attributed to idle timeout: actions=%v log=%s", docker.actions, logOutput.String())
+		}
+	})
+
+	t.Run("failed request or incomplete inspect gives no success log", func(t *testing.T) {
+		for _, mode := range []string{"stop failed", "inspect before failed", "inspect after failed", "still running after request"} {
+			t.Run(mode, func(t *testing.T) {
+				svc, docker, logOutput, generation := newService(t)
+				switch mode {
+				case "stop failed":
+					docker.stopError = errors.New("stop failed")
+				case "inspect before failed":
+					docker.inspectErrorAt = 1
+				case "inspect after failed":
+					docker.inspectErrorAt = 2
+				case "still running after request":
+					docker.leaveRunning = true
+				}
+				svc.autoStopAfter = time.Hour
+				if err := svc.stopContainerLocked(t.Context(), generation); err == nil {
+					t.Error("unconfirmed stop returned success")
+				}
+				if svc.stopTimer == nil {
+					t.Error("idle stop timer was not rearmed")
+				} else {
+					svc.stopTimer.Stop()
+				}
+				if !svc.IsRunning() || svc.containerID != id {
+					t.Error("an unconfirmed stop cleared the last known running state")
+				}
+				if mode == "inspect before failed" && len(docker.actions) != 0 {
+					t.Fatal("sent a stop without confirming the container was running")
+				}
+				if stopLogged(logOutput.String()) {
+					t.Fatalf("unconfirmed stop emitted a success log: %s", logOutput.String())
+				}
+			})
+		}
+	})
 }
 
 func TestCodeContainerStatusUsesDefaultsWithoutStartingContainer(t *testing.T) {

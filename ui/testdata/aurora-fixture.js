@@ -120,7 +120,11 @@ window.fixtureCheckMenus=()=>{
     aurora.focusWindow(files.id);
     check(owner()===files.id,'Focus must move the file menu');
     document.querySelector('#vd-global-menu-host [data-window-menu="verify"]').click();
-    document.querySelector('#vd-global-menu-host [data-menu-action$="/run"]').click();
+    const focusedAction=document.querySelector('#vd-global-menu-host [data-menu-action$="/run"]');
+    focusedAction.focus();
+    aurora.setWindowMenus(writer.id,menus(writer.id));
+    check(document.activeElement===focusedAction&&owner()===files.id&&aurora.state.openWindowMenu?.windowId===files.id,'A background update took the active menu or its focus');
+    focusedAction.click();
     check(selected===files.id,'Global action must dispatch to its owner');
     document.querySelector('#vd-global-menu-host [data-menu-action$="/disabled"]').click();
     check(selected===files.id,'Disabled menu action ran');
@@ -210,12 +214,33 @@ window.fixtureCaptureInfo=()=>{
 
 window.fixtureCheckWindowPopover=async()=>{
     Object.assign(fixtureWin.element.style,{left:(innerWidth-400)+'px',top:(innerHeight-250)+'px',width:'390px',height:'240px'});
-    aurora.setWindowMenus(fixtureWin.id,[{id:'edge',label:'Menu',items:Array.from({length:12},(_,i)=>({id:String(i),label:'Action '+i,action:()=>{}}))}]);
-    document.querySelector('[data-window-menu="edge"]').click();
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-    const pop=document.querySelector('.vd-window-menu.open > .vd-window-menu-popover'),r=pop.getBoundingClientRect();
+    // The file manager updates its own split action when the new width is observed.
+    const layout = () => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await layout();
+    const owner=()=>[...document.querySelectorAll('.vd-window-menubar')].find(bar=>bar.dataset.ownerWindow===fixtureWin.id);
+    const menus=[{id:'edge',label:'Menu',items:Array.from({length:12},(_,i)=>({id:String(i),label:'Action '+i,action:()=>{}}))}];
+    aurora.setWindowMenus(fixtureWin.id,menus);
+    const trigger=()=>owner()?.querySelector('[data-window-menu="edge"]');
+    if(!trigger())throw Error('Missing edge menu for the resized window');
+    trigger().click();
+    await layout();
+    const pop=trigger()?.parentElement.querySelector(':scope.open > .vd-window-menu-popover');
+    const active=aurora.state.openWindowMenu;
+    if(!pop||active?.windowId!==fixtureWin.id||active.menuId!=='edge')throw Error('Edge menu is not open in its owning window');
+    const r=pop.getBoundingClientRect();
     if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)throw Error('Window menu outside viewport');
     if(!pop.contains(document.elementFromPoint(r.left+r.width/2,r.top+20)))throw Error('Window menu clipped');
+    pop.querySelector('[data-menu-action]').focus();
+    if(!pop.contains(document.activeElement))throw Error('Could not focus the original action');
+    aurora.setWindowMenus(fixtureWin.id,menus);
+    if(aurora.state.openWindowMenu||owner().querySelector('.vd-window-menu.open'))throw Error('Rebuilding a menu left it marked open');
+    if(document.activeElement!==trigger())throw Error('Rebuilding a focused menu lost the opener');
+    trigger().click();
+    aurora.setWindowMenus(fixtureWin.id,[]);
+    const fallback=owner()?.querySelector('[data-window-menu="window"]');
+    if(!fallback||trigger())throw Error('Only the built-in window menu should remain');
+    fallback.dispatchEvent(new MouseEvent('mouseenter'));
+    if(aurora.state.openWindowMenu||fallback.getAttribute('aria-expanded')!=='false')throw Error('Hover reopened an unrelated menu');
 };
 
 window.fixtureCheckTouchLayout=async()=>{

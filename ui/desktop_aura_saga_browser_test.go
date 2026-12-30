@@ -271,6 +271,56 @@ func (b *auraSagaBrowser) say(text string) {
 	b.key(input.Enter)
 }
 
+func TestDesktopAuraSagaSettingsFocusBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	b := newAuraSagaBrowser(t, 1280, 800)
+	b.open()
+	page := b.page
+	const opener = ".sg-shelf > button.sg-btn--quiet"
+	page.MustElement(opener).MustFocus()
+	b.key(input.Enter)
+	b.wait(10*time.Second, "settings opened from shelf", `()=>document.querySelectorAll('.sg-set-row button').length===18`)
+	if !page.MustEval(`()=> {
+		const menu=document.querySelector('.sg-menu');
+		const names=[...menu.querySelectorAll('.sg-set-row button')].map(button=>{
+			const row=button.closest('.sg-set-row'), label=button.getAttribute('aria-label')||'';
+			return [button.textContent,row.querySelector('.sg-set-label').textContent,row.querySelector('.sg-set-value').textContent].every(x=>label.includes(x)) ? label : '';
+		});
+		return menu.getAttribute('role')==='dialog' && !!menu.getAttribute('aria-label') &&
+			!names.includes('') && new Set(names).size===18 && document.querySelector('.sg-shelf').inert;
+	}`).Bool() {
+		t.Error("settings must cover the shelf and name all 18 buttons with direction, setting and value")
+	}
+	const minus = ".sg-set-row[data-sg-set=music] .sg-set-dec"
+	page.MustElement(minus).MustFocus()
+	for i := 0; i < 2; i++ {
+		page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+		if !page.MustEval(`()=>!!document.activeElement.closest('.sg-menu')`).Bool() {
+			t.Fatalf("Shift+Tab %d left the settings", i+1)
+		}
+	}
+	b.key(input.Tab)
+	b.key(input.Tab)
+	if !page.MustEval(`sel=>document.activeElement.matches(sel)`, minus).Bool() {
+		t.Fatal("Tab did not return to the first setting")
+	}
+	before := b.str(`()=>document.activeElement.getAttribute('aria-label')`)
+	b.key(input.Enter)
+	if !page.MustEval(`(sel,old)=>document.activeElement.matches(sel) && document.activeElement.getAttribute('aria-label')!==old`, minus, before).Bool() {
+		t.Fatal("decreasing music did not announce the new value at the same control")
+	}
+	b.key(input.Tab)
+	b.key(input.Enter)
+	if !page.MustEval(`()=>document.activeElement.matches('.sg-set-row[data-sg-set=music] .sg-set-inc')`).Bool() {
+		t.Fatal("changing the setting lost the increase control")
+	}
+	b.key(input.Escape)
+	if !page.MustEval(`sel=>document.activeElement.matches(sel) && !document.querySelector('.sg-shelf').inert`, opener).Bool() {
+		t.Fatal("closing the menu must restore the shelf settings button")
+	}
+	b.check("settings focus")
+}
+
 func TestDesktopAuraSagaBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	b := newAuraSagaBrowser(t, 1280, 800)

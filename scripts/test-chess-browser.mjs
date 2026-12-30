@@ -73,7 +73,7 @@ try {
                 iconMarkup: (key, fallback, cls) => `<span class="${esc(cls || '')}">${esc(fallback || key || '')}</span>`,
                 api: async () => ({}),
                 notify: () => {},
-                setWindowMenus: () => {},
+                setWindowMenus: (_id, menus) => { window.chessWindowMenus = menus; },
                 clearWindowMenus: () => {}
             }, {});
         }, words);
@@ -144,6 +144,21 @@ try {
         await page.locator('[data-flip]').click();
         await page.waitForTimeout(600);
         assert.equal(await plate('top').getAttribute('data-clock'), 'white', 'flipping moves white to the top plate');
+        const squares = page.locator('svg.cm-chessboard g.board rect[role="button"]');
+        const cell = square => squares.and(page.locator('[data-square="' + square + '"]'));
+        assert.equal(await squares.count(), 64, 'every board square is accessible');
+        assert.equal(await squares.and(page.locator('[tabindex="0"]')).count(), 1, 'one tab stop for the board');
+        const commentary = page.locator('[data-commentary-toggle]');
+        await commentary.focus();
+        await page.keyboard.press('Tab');
+        const tabTarget = await page.evaluate(() => ({tag: document.activeElement?.tagName, square: document.activeElement?.dataset?.square, className: document.activeElement?.getAttribute('class'), tabIndex: document.activeElement?.getAttribute('tabindex')}));
+        assert.equal(await squares.evaluateAll(cells => cells.includes(document.activeElement)), true, `Tab enters a square directly (active ${JSON.stringify(tabTarget)})`);
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await commentary.evaluate(node => node === document.activeElement), true, 'no extra stop on the SVG group');
+
+        await cell('e7').focus();
+        await page.keyboard.press('ArrowUp');
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.square), 'e6', 'arrows follow the flipped board');
         rimText = await rim();
         assert.deepEqual(rimText.filter((_, i) => i % 4 === 0), ['H', 'G', 'F', 'E', 'D', 'C', 'B', 'A'], 'flipping mirrors the files');
         assert.deepEqual(rimText.filter((_, i) => i % 4 === 2), ['1', '2', '3', '4', '5', '6', '7', '8'], 'flipping mirrors the ranks');
@@ -187,8 +202,59 @@ try {
         await page.waitForTimeout(350);
         assert.equal(await page.locator('[data-undo]').isDisabled(), true, 'undo must disable after returning to the initial position');
 
-        await move('e2', 'e4');
-        await move('e7', 'e5');
+        await page.locator('[data-settings]').evaluate(node => { node.open = false; });
+        await commentary.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement?.dataset.square), 'e4', 'Tab returns to the current board square');
+        for (const key of ['ArrowDown', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
+        const undo = page.locator('[data-undo]');
+        let undoReachedByTab = false;
+        for (let step = 0; step < 8; step += 1) {
+            if (await undo.evaluate(node => node === document.activeElement)) { undoReachedByTab = true; break; }
+            await page.keyboard.press('Tab');
+        }
+        assert.equal(undoReachedByTab, true, 'Tab from the board reaches the enabled undo button');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.deepEqual(await page.evaluate(() => ({
+            square: document.activeElement?.dataset.square,
+            visible: !document.querySelector('[data-chess-board]').hidden && document.activeElement?.getClientRects().length > 0
+        })), {square: 'e4', visible: true}, 'keyboard undo returns focus to the current visible board square');
+
+        await cell('e2').focus();
+        for (const key of ['Enter', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
+        await commentary.focus();
+        await page.evaluate(() => {
+            const undoAction = window.chessWindowMenus?.find(menu => menu.id === 'game')?.items.find(item => item.id === 'undo')?.action;
+            if (typeof undoAction !== 'function') throw Error('game menu undo action is not available');
+            undoAction();
+        });
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.equal(await commentary.evaluate(node => node === document.activeElement), true, 'menu undo must not take focus from an unrelated control');
+
+        await cell('e2').focus();
+        const whitePawn = words['desktop.chess_color_white'] + ' · ' + words['desktop.chess_pawn'];
+        const blackPawn = words['desktop.chess_color_black'] + ' · ' + words['desktop.chess_pawn'];
+        assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + whitePawn);
+        await page.keyboard.press('Enter');
+        assert.equal(await cell('e2').getAttribute('aria-pressed'), 'true');
+        const destination = words['desktop.chess_legal_target'];
+        for (const square of ['e3', 'e4']) {
+            assert.ok((await cell('e2').getAttribute('aria-label')).includes(square));
+            assert.ok((await cell(square).getAttribute('aria-label')).endsWith(' · ' + destination));
+        }
+        assert.ok(!(await cell('d4').getAttribute('aria-label')).includes(destination));
+        await page.keyboard.press('Escape');
+        assert.equal(await cell('e2').getAttribute('aria-pressed'), 'false');
+        assert.equal(await cell('e3').getAttribute('aria-label'), 'e3 · ' + words['desktop.chess_square_empty']);
+        assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + whitePawn);
+        for (const key of ['Space', 'ArrowUp', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+        assert.equal(await cell('e2').getAttribute('aria-label'), 'e2 · ' + words['desktop.chess_square_empty']);
+        assert.equal(await cell('e4').getAttribute('aria-label'), 'e4 · ' + whitePawn);
+        for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter', 'ArrowDown', 'ArrowDown', 'Space']) await page.keyboard.press(key);
+        assert.equal(await cell('e5').getAttribute('aria-label'), 'e5 · ' + blackPawn);
         await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '2');
         assert.equal(await page.locator('.marker-square').count(), 2, 'the last move tints both of its squares');
         assert.equal(await page.locator('[data-jump][aria-current="true"]').getAttribute('data-jump'), '1', 'the live board must mark its latest move');
@@ -196,6 +262,8 @@ try {
         await firstMove.focus();
         await page.keyboard.press('Enter');
         assert.equal(await page.locator('[data-jump="0"]').getAttribute('aria-current'), 'true', 'reviewing a move must mark it current');
+        assert.equal(await cell('e7').getAttribute('aria-label'), 'e7 · ' + blackPawn, 'review labels use the displayed position');
+        assert.equal(await cell('e7').getAttribute('aria-disabled'), 'true', 'review is read only');
         assert.equal(await page.evaluate(() => document.activeElement.dataset.jump), '0', 'reviewing must preserve keyboard focus in the move list');
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => document.activeElement.dataset.jump), '1', 'Tab must advance to the next move button');
@@ -304,8 +372,20 @@ try {
         await page.locator('[data-chess-view="2d"]').click();
         assert.equal(await page.locator('[data-chess-fullscreen]').isVisible(), false, 'the fullscreen toggle hides in 2D');
         assert.equal(await page.evaluate(() => window.localStorage.getItem('aurago.desktop.chess.viewMode')), '2d', 'switching the view is remembered');
+        await page.locator('[data-settings]').evaluate(node => { node.open = true; });
+        await page.locator('[data-mode]').selectOption('local');
+        await page.locator('[data-settings]').evaluate(node => { node.open = false; });
+        await page.locator('.vd-chess-board [data-square="e2"]').first().click();
+        await page.locator('.vd-chess-board [data-square="e4"]').first().click();
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '1');
         await page.locator('[data-chess-view="3d"]').click();
         await page.waitForTimeout(500);
+        await page.waitForFunction(() => document.querySelector('[data-chess-board]').hidden && document.querySelector('.vd-chess').classList.contains('is-3d'));
+        await page.locator('[data-undo]').focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('[data-moves-count]').textContent === '0' && document.querySelector('[data-undo]').disabled);
+        assert.equal(await page.locator('[data-new-game]').evaluate(node => node === document.activeElement), true, '3D undo must keep focus on a visible action when the 2D board is hidden');
+        assert.equal(await page.locator('[data-new-game]').isVisible(), true, 'the 3D undo fallback must be visible');
         await page.locator('[data-chess-fullscreen]').click();
         await page.waitForFunction(() => !!document.fullscreenElement, null, {timeout: 5000});
         await page.waitForFunction(label => document.querySelector('[data-chess-fullscreen]').getAttribute('aria-label') === label, words['desktop.chess_fullscreen_exit'], {timeout: 3000});
@@ -453,7 +533,14 @@ try {
         assert.equal(await page.locator('[data-resign]').isVisible(), false, 'nobody can resign a game of two engines');
         assert.equal(await page.locator('[data-draw]').isVisible(), false, 'nobody can offer a draw in a game of two engines');
         assert.equal(await page.locator('[data-hint]').isVisible(), false, 'the hint steps aside for the cheat button');
-        await page.locator('.vd-chess-board [data-square="e2"]').first().click();
+        const watchedSquare = page.locator('svg.cm-chessboard g.board rect[data-square="e2"]');
+        assert.equal(await watchedSquare.getAttribute('aria-disabled'), 'true', 'the engines own the board');
+        await watchedSquare.focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await watchedSquare.getAttribute('aria-pressed'), 'false');
+        // A physical pointer can still land on the square while assistive activation is disabled.
+        const target = await watchedSquare.boundingBox();
+        await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
         await page.waitForTimeout(250);
         assert.equal(await page.locator('.marker-circle-primary').count(), 0, 'the board takes no hand moves while the engines play');
 

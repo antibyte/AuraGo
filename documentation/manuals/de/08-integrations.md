@@ -875,7 +875,7 @@ Im Modus **Erkennung** erkennt die App **Netzwerkkameras** Personen in den Kamer
 3. Füge Drucker unter **Elegoo Centauri Carbon** oder **Klipper** mit `id`, `name` und `url` hinzu.
 4. Gib optionale Klipper-Moonraker-API-Keys in der UI ein; sie liegen nur im Vault und werden nicht in der `config.yaml` gespeichert.
 5. Setze `readonly: true` für einen reinen Monitoring-Zugriff (blockiert Start, Pause und Abbruch).
-6. Test: `POST /api/3d-printers/test` (nur Status, keine Mutation).
+6. **Verbindung testen** fragt nur den Status ab. Bei Verbindungsproblemen prüfe Stromversorgung, Netzwerk und Adresse des Druckers. Wenn Moonraker den Zugriff verweigert, prüfe den API-Schlüssel und die Berechtigungen.
 
 #### YAML-Referenz
 ```yaml
@@ -2257,6 +2257,7 @@ Verknüpfe AuraGo mit deinem Obsidian-Vault für Notizen und Wissensmanagement.
 2. Aktiviere die Integration.
 3. Gib Host/Port der **Local REST API** ein und speichere `obsidian_api_key` im Vault.
 4. Speichern und neu starten.
+5. Klicke auf **Verbindung testen**. AuraGo prüft die öffentliche Statusantwort des Plugins. Der Schlüssel und Deine Notizen bleiben dabei ungeprüft. Scheitert der Test, öffne Obsidian und prüfe Plugin, Host, Port und HTTPS.
 
 #### YAML-Referenz
 ```yaml

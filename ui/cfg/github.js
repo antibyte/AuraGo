@@ -189,12 +189,20 @@ function githubReposRequest() {
     });
 }
 
+function githubReposFailure(body) {
+    if (body?.token_missing) return t('common.github_token_missing');
+    if (body?.github_status === 401) return t('common.github_unauthorized');
+    if ([403, 429].includes(body?.github_status)) return t('common.github_restricted');
+    return '';
+}
+
 function githubFetchRepos() {
     const btn = document.getElementById('github-fetch-btn');
     return cfgActionResult(btn, githubReposRequest, {
         target: 'github-fetch-status',
         pending: t('config.github.fetching_repos'),
         failure: t('config.github.fetch_error'),
+        reasonText: githubReposFailure,
         success: outcome => ((outcome.body && outcome.body.repos) || []).length + ' ' + t('config.github.repos_loaded'),
         onSuccess: outcome => {
             _githubReposData = (outcome.body && outcome.body.repos) || [];
@@ -265,6 +273,7 @@ function githubTestConnection() {
         target: 'github-test-result',
         pending: t('config.github.loading'),
         success: t('config.github.test_ok'),
-        failure: t('config.github.test_fail')
+        failure: t('config.github.test_fail'),
+        reasonText: githubReposFailure
     });
 }

@@ -140,7 +140,11 @@
         const flush = () => { if (pending) render(); };
 
         function laneBars(project) {
-            const end = Math.max(BAR * 8, ...project.tracks.flatMap(t => t.clips.map(c => c.start + c.length + BAR)));
+            const end = Math.max(
+                BAR * 8,
+                project.loop.end + BAR,
+                ...project.tracks.flatMap(t => t.clips.map(c => c.start + c.length + BAR))
+            );
             const head = inner.querySelector('.ss-track-head')?.offsetWidth || rulerRow.firstElementChild.offsetWidth;
             view.width = Math.max(0, arrangement.clientWidth - head);
             // The grid always reaches the edge of the view.
@@ -210,8 +214,12 @@
             const oldX = arrangement.scrollLeft, oldY = arrangement.scrollTop;
             view.bars = laneBars(project);
             const width = px(view.bars * BAR), solo = project.tracks.some(t => t.solo);
+            const headWidth = inner.querySelector('.ss-track-head')?.offsetWidth || rulerRow.firstElementChild.offsetWidth;
             count.textContent = project.tracks.length + ' ' + tr(project.tracks.length === 1 ? 'track' : 'tracks');
             host.querySelector('.ss-ruler-corner [data-add-track]').disabled = options.readonly();
+            // An empty song has no track lane to establish horizontal scroll width.
+            // Keep the ruler's loop handles reachable beyond the visible window.
+            inner.style.minWidth = (headWidth + width) + 'px';
             inner.style.setProperty('--ss-beat', state.zoom + 'px');
             inner.classList.toggle('has-beats', state.zoom >= 9);
             inner.classList.toggle('is-empty', !project.tracks.length);

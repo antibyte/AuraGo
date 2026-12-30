@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "घटाएँ",
+  "saga.ui.set.increase": "बढ़ाएँ",
+  "saga.ui.set.previous": "पिछला मान",
+  "saga.ui.set.next": "अगला मान",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "अलमारी खुल रही है…",
   "saga.ui.app.failed": "अलमारी खुल नहीं सकी।",

@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "导出",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "库存低于下限",
-  "easydrag.template.infra_alert.text_1": "设备离线"
+  "easydrag.template.infra_alert.text_1": "设备离线",
+  "easydrag.search_alias.virtual_computers": "虚拟计算机|虚拟机",
+  "easydrag.search_alias.package_manager": "软件包管理器|软件包管理",
+  "easydrag.search_alias.three_d_printer": "3D打印机|打印机",
+  "easydrag.search_alias.virtual_desktop": "虚拟桌面|虚拟桌面工作区",
+  "easydrag.search_alias.virtual_desktop_app_install": "安装虚拟桌面应用|虚拟桌面应用安装",
+  "easydrag.search_alias.virtual_desktop_apps": "虚拟桌面应用|桌面应用",
+  "easydrag.search_alias.virtual_desktop_files": "虚拟桌面文件|桌面文件",
+  "easydrag.search_alias.virtual_desktop_widgets": "虚拟桌面小组件|桌面小组件",
+  "easydrag.search_alias.three_d_printer.list_printers": "列出打印机|列出3D打印机"
 }

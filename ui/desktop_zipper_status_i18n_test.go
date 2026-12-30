@@ -44,6 +44,9 @@ func TestDesktopZipperStatusI18n(t *testing.T) {
 		if !strings.Contains(values["zipper.compressed_size"], "{{size}}") {
 			t.Fatalf("%s zipper.compressed_size must keep {{size}}", path)
 		}
+		if strings.TrimSpace(values["desktop.fm.items_one"]) == "" || !strings.Contains(values["zipper.items"], "{{count}}") {
+			t.Fatalf("%s needs both singular and plural archive totals", path)
+		}
 		if !strings.Contains(values["zipper.selected"], "{{count}}") {
 			t.Fatalf("%s zipper.selected must keep {{count}}", path)
 		}

@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "O Manus negou o acesso. Verifica a chave de API e as respetivas permissões.",
   "config.manus.allow_create_tasks": "Permitir criação de tarefas",
   "config.manus.allow_file_downloads": "Permitir download de anexos",
   "config.manus.allow_file_uploads": "Permitir envio de arquivos",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Status do Manus indisponível",
   "config.manus.status_loading": "Carregando status do Manus...",
   "config.manus.status_missing_key": "Falta a chave da API Manus",
-  "config.manus.status_ready": "Manus está pronto",
+  "config.manus.status_ready": "Chave guardada; ligação não verificada",
+  "config.manus.status_draft_changed": "Alterações não guardadas; ligação não verificada",
   "config.manus.test_connection": "Testar conexão",
   "config.manus.test_failed": "Falha no teste de conexão do Manus",
   "config.manus.test_ok": "API Manus acessível",

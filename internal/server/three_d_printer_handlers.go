@@ -94,8 +94,29 @@ func handleThreeDPrinterTest(s *Server) http.HandlerFunc {
 			}
 			req.PrinterID = id
 		}
-		_, _ = w.Write([]byte(tools.ExecuteThreeDPrinter(ctx, cfg, req)))
+		result := tools.ExecuteThreeDPrinter(ctx, cfg, req)
+		var body map[string]any
+		if err := json.Unmarshal([]byte(result), &body); err != nil || body == nil || body["status"] == "error" {
+			message, _ := body["message"].(string)
+			printerTestFailure(message).writeTest(w, http.StatusOK)
+			return
+		}
+		_, _ = w.Write([]byte(result))
 	}
+}
+
+// The printer tool returns JSON, including diagnostic text from the device.
+// Keep those details and local addresses out of the config test response.
+func printerTestFailure(message string) *integrationCheckFailure {
+	const prefix = "Moonraker GET /server/info returned HTTP "
+	if strings.HasPrefix(message, prefix+"401:") || strings.HasPrefix(message, prefix+"403:") {
+		return &integrationCheckFailure{"printer_access", "Moonraker denied access"}
+	}
+	if strings.HasPrefix(message, "connect Elegoo Centauri Carbon websocket:") ||
+		strings.HasPrefix(message, "call Moonraker GET /server/info:") {
+		return &integrationCheckFailure{"printer_unreachable", "Check the printer's network connection and address"}
+	}
+	return &integrationCheckFailure{"printer_response", "Check the printer protocol and status endpoint"}
 }
 
 func klipperTestAPIKey(req tools.ThreeDPrinterRequest, cfg tools.ThreeDPrinterConfig) string {

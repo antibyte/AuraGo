@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "Printeren kan ikke nås. Tjek strøm, netværk og printerens adresse.",
+  "config.three_d_printers.probe_access": "Moonraker afviste adgang. Tjek API-nøglen og tilladelserne.",
+  "config.three_d_printers.probe_response": "Tjek printerens protokol, adresse og port til statusforespørgsler.",
   "config.three_d_printers.add_button": "Tilføj printer",
   "config.three_d_printers.default_printer_label": "Standardprinter",
   "config.three_d_printers.elegoo_enabled_label": "Aktivér Elegoo Centauri Carbon",

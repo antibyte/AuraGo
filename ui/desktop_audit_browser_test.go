@@ -206,6 +206,58 @@ func TestDesktopPrintSandboxBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopArchiveConflictBrowser(t *testing.T) {
+	page := desktopAuditBrowser(t)
+	page.MustEval(`() => {
+		const original=window.fetch;
+		window.packCalls=[];
+		window.fetch=async (url,options)=>{
+			const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+			if (url==='/api/desktop/extract') return reply({code:'archive_destination_exists'},409);
+			if (url!=='/api/desktop/archive') return original(url,options);
+			const {dest}=JSON.parse(options.body), h=new Headers(options.headers);
+			packCalls.push({dest,create:h.get('If-None-Match'),match:h.get('If-Match')});
+			if (dest.includes(' (2)') || h.get('If-Match')==='"second"') return reply({status:'ok',path:dest},200);
+			return reply({code:'file_conflict',conflict:{path:dest,version:h.has('If-Match')?'"second"':'"first"'}},412);
+		};
+		window.pack=()=>{
+			window.packResult=null;
+			auditTest.api('/api/desktop/archive',{method:'POST',body:JSON.stringify({paths:['Documents/a.txt'],dest:'Documents/test.tar.gz'})})
+				.then(data=>packResult=data.path).catch(err=>packResult=err.name);
+		};
+		pack();
+	}`)
+	page.MustWait(`()=>!!document.querySelector('[data-choice="replace"]')||!!packResult`)
+	if !page.MustEval(`()=>!packResult && packCalls[0].create==='*' && document.activeElement.matches('.vd-modal [data-cancel]')`).Bool() {
+		t.Fatal("an archive conflict must begin create-only and focus Cancel")
+	}
+	page.MustElement(`.vd-modal [data-cancel]`).MustClick()
+	page.MustWait(`()=>packResult==='AbortError'`)
+	if page.MustEval(`()=>packCalls.length`).Int() != 1 {
+		t.Fatal("cancel retried the archive write")
+	}
+	page.MustEval(`()=>pack()`)
+	page.MustElement(`[data-choice="copy"]`).MustClick()
+	page.MustWait(`()=>!!packResult`)
+	if !page.MustEval(`()=>packResult==='Documents/test (2).tar.gz' && packCalls[2].dest==='Documents/test (1).tar.gz' && packCalls.every(c=>c.create==='*' && !c.match)`).Bool() {
+		t.Fatal("archive copies must preserve compound extensions and stay create-only")
+	}
+	page.MustEval(`()=>pack()`)
+	page.MustElement(`[data-choice="replace"]`).MustClick()
+	page.MustWait(`()=>packCalls.length===6 && !!document.querySelector('[data-choice="replace"]')`)
+	if !page.MustEval(`()=>!packResult && packCalls[5].match==='"first"' && !packCalls[5].create`).Bool() {
+		t.Fatal("a version change must require another decision")
+	}
+	page.MustElement(`[data-choice="replace"]`).MustClick()
+	page.MustWait(`()=>!!packResult`)
+	if !page.MustEval(`()=>packResult==='Documents/test.tar.gz' && packCalls[6].match==='"second"' && !packCalls[6].create`).Bool() {
+		t.Fatal("replacement must use the newly confirmed version")
+	}
+	if !page.MustEval(`async()=>{try{await auditTest.api('/api/desktop/extract',{method:'POST'})}catch(e){return e.status===409 && e.message===fixtureWords['desktop.fm.archive_destination_exists'] && !fixtureErrors.length}return false}`).Bool() {
+		t.Fatal("extraction must explain how to choose a safe destination")
+	}
+}
+
 func TestDesktopFileConflictBrowser(t *testing.T) {
 	page := desktopAuditBrowser(t)
 	page.MustEval(`()=>{

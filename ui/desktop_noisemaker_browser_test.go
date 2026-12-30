@@ -35,7 +35,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const t=(k,p={})=>Object.entries(p).reduce((s,[key,v])=>s.replaceAll('{{'+key+'}}',String(v)),locale[k]||k);
 window.requests=[];window.notices=[];window.enhancements=[];
 window.caps={enabled:true,provider_type:'minimax',supports_lyrics:true,llm_available:true,covers_enabled:true,cover_provider:'openai',daily_max:20,daily_used:0};
-window.tracks=Array.from({length:6},(_,i)=>({id:i+1,title:'Test song '+(i+1),style:'Piano',prompt:'A calm song',web_path:'/audio.mp3',duration_ms:30000,provider:'fixture',created_at:'2026-10-07T12:00:00Z'}));
+window.tracks=Array.from({length:6},(_,i)=>({id:i+1,instrumental:i%2===0,title:'Test song '+(i+1),style:'Piano',prompt:'A calm song',web_path:'/audio.mp3',duration_ms:30000,provider:'fixture',created_at:'2026-10-07T12:00:00Z'}));
 window.api=async(path,options={})=>{
  requests.push({path,body:options.body});
 if(path.endsWith('/state')){if(window.failState)throw new Error('Network unavailable');return window.stateResponse || structuredClone(caps)}
@@ -75,6 +75,30 @@ func TestDesktopNoisemakerAuditBrowser(t *testing.T) {
 		t.Cleanup(func() { _ = page.Close() })
 		return page
 	}
+	t.Run("card_actions", func(t *testing.T) {
+		page := pageFor(t)
+		for _, width := range []int{320, 357, 390, 430, 768, 1280, 1920} {
+			page.MustSetViewport(width, 844, 1, false)
+			page.MustEval(`width => {
+				document.getElementById('host').style.width=width+'px';
+				document.querySelector('[data-nm-pane-btn="library"]').click();
+				document.querySelector('[data-nm-view="grid"]').click();
+			}`, width)
+			waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelector('.noisemaker-app').classList.contains('is-compact') === %t`, width < 860))
+			if !page.MustEval(`() => {
+				const cards=[...document.querySelectorAll('.nm-card')];
+				return cards.length===6 && cards.some(card=>card.querySelector('.nm-card-foot .nm-tag')) && cards.every(card=>{
+					const outer=card.getBoundingClientRect(), buttons=[...card.querySelectorAll('.nm-card-actions button')];
+					return buttons.length===4 && card.scrollWidth<=card.clientWidth+1 && buttons.every(button=>{
+						const r=button.getBoundingClientRect();
+						return button.getAttribute('aria-label') && r.width>=27 && r.left>=outer.left && r.right<=outer.right+1 && r.bottom<=outer.bottom+1;
+					});
+				});
+			}`).Bool() {
+				t.Errorf("track actions clipped at %d px", width)
+			}
+		}
+	})
 	t.Run("responsive_list", func(t *testing.T) {
 		page := pageFor(t)
 		for _, theme := range []string{"standard", "fruity-light", "fruity-dark"} {

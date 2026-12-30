@@ -42,11 +42,13 @@
             '<input data-image type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"><input data-image-replace type="file" accept="image/png,image/jpeg,image/webp" hidden data-vd-picker="writer" data-vd-picker-path="Pictures"></div>';
         const root = host.firstElementChild, find = selector => root.querySelector(selector), mount = find('[data-editor]');
         // The page box moves with the canvas and the zoom, so the ruler follows the engine's layout.
-        const rulerResize=new ResizeObserver(()=>{rulerSignature='';if(editor&&!loading)syncRuler(editor.snapshot().pageSetup);});
+        const rulerResize=new ResizeObserver(()=>{rulerSignature='';if(editor&&!loading){syncRuler(editor.snapshot().pageSetup);scheduleCaretReveal();}});
         rulerResize.observe(find('.writer-canvas'));
         rulerResize.observe(mount);
+        rulerResize.observe(find('[data-scroll]'));
         let editor, lib, queue, path = ctx.path || newPath(), etag = null, generation = 0, disposed = false, fileOperation = false, pdfBusy = false;
-        let loadFailed = false, loading = true, pin = null, updateTimer, draftTimer, draftDeadline, lastDraft = null;
+        let loadFailed = false, loading = true, suppressChanges = false, pin = null, updateTimer, draftTimer, draftDeadline, lastDraft = null;
+        let caretRevealFrame=0;
         let statsRevision=-1, rulerSignature='', documentLanguage='', documentFonts, documentStats='', words=0, wordGoal=0;
         let leftPanel = '', rightPanel = '', author = localStorage.getItem('aurago.writer.author') || 'AuraGo';
         let noticeKind = '', retrySaveAs = null, recorded = false;
@@ -145,8 +147,13 @@
         async function write(bytes,target=path,expected=etag) {
             const response=await responseOK(await fetch(nativeURL(target),{method:'PUT',credentials:'same-origin',signal:documentLife.signal,
                 headers:{'Content-Type':MIME,...(expected?{'If-Match':expected}:{'If-None-Match':'*'})},body:bytes}));
+            if(typeof ctx.afterFileChange==='function') {
+                try { await ctx.afterFileChange(target); }
+                catch(error) { ctx.notify?.({title:tr('saved'),message:error?.message || String(error)}); }
+            }
             if(target===path) {
                 etag=response.headers.get('ETag');
+                ctx.updateWindowContext?.(windowId,{path});
                 if(!recorded && editor?.surface.session.bodyText().trim())remember();
             }
             return response.headers.get('ETag');
@@ -170,6 +177,8 @@
         // take: put the kept draft in without asking, and start a new document when the file is gone.
         async function load(target,template,take) {
             const token=++generation;
+            const newDocument=!!template;
+            suppressChanges=false;
             documentLife.abort();documentLife=new AbortController();const requestLife=documentLife;
             queue?.dispose();queue=null;editor?.destroy();editor=null;contextBar.refresh();panels.reset();
             wordGoal=0;words=0;
@@ -181,7 +190,7 @@
             find('[data-loading]').hidden=false;find('[data-load-status]').textContent=tr('loading');find('[data-load-actions]').hidden=true;
             find('[data-name]').textContent=basename(path);find('[data-location]').textContent=path;notice('');
             find('[data-save-state]').textContent=tr('loading');delete find('[data-save-state]').dataset.state;
-            ctx.updateWindowContext?.(windowId,{path});
+            if(!newDocument)ctx.updateWindowContext?.(windowId,{path});
             try {
                 enginePromise ||= import('/js/vendor/writer/engine.js').catch(error=>{enginePromise=null;throw error;});lib=await enginePromise;
                 fontsPromise ||= lib.defaultFonts().then(async result=>result.failures.length?lib.defaultFonts():result);
@@ -223,35 +232,41 @@
                     } finally {preview.destroy();}
                 }
                 if(disposed || token!==generation)return;
-                editor=lib.createDocxEditor({container:mount,document:bytes,fonts,author,locale,modules:[lib.reviewModule],zoomMode:{type:'fit',fit:'pageWidth',minZoom:.25,maxZoom:1},mode:ctx.readonly?'view':undefined,revisionStyles:'kind',onFontError:()=>notice(tr('fonts_failed'),true)});
+                editor=lib.createDocxEditor({container:mount,document:bytes,fonts,author,locale,translate:key=>key==='editor.documentContent'?tr('content'):undefined,modules:[lib.reviewModule],zoomMode:{type:'fit',fit:'pageWidth',minZoom:.25,maxZoom:1},mode:ctx.readonly?'view':undefined,revisionStyles:'kind',onFontError:()=>notice(tr('fonts_failed'),true)});
                 const mounted=editor;
                 if(mounted.snapshot().isOpening)await mounted.save();
                 if(disposed || token!==generation || editor!==mounted)return;
                 if(editor.snapshot().parseError)throw new Error(String(editor.snapshot().parseError));
+                mount.setAttribute('aria-label',tr('content'));
                 loading=false;makeQueue();
-                editor.on('change',()=>{if(!loading){queue.changed();scheduleDraft();refreshSoon();}});
+                editor.on('change',()=>{if(!loading&&!suppressChanges){queue.changed();scheduleDraft();refreshSoon();}});
                 editor.on('selectionChange',refreshSoon);editor.on('error',fail);
                 find('[data-scroll]').addEventListener('scroll',refreshSoon,{signal:documentLife.signal,passive:true});
                 if(!started && (template || imported)) {
                     if(!ctx.readonly) {
-                        run({type:'setPageSetup',pageWidth:11906,pageHeight:16838,marginTop:1417,marginBottom:1417,marginLeft:1417,marginRight:1417});
-                        if(imported){const html=sanitize(imported.html || '');run({type:'paste',text:imported.text || '',html});restoreHTMLHeadings(editor,html);}
-                        // The prepared document is where the undo history starts: loading its own bytes
-                        // empties the history, so Undo cannot take the paper size or the template away.
-                        loading=true;
-                        const prepared=await editor.save();
-                        if(disposed || token!==generation || editor!==mounted)return;
-                        editor.load(prepared);
-                        if(editor.snapshot().isOpening)await editor.save();
-                        if(disposed || token!==generation || editor!==mounted)return;
-                        loading=false;
+                        suppressChanges=true;
+                        try {
+                            run({type:'setPageSetup',pageWidth:11906,pageHeight:16838,marginTop:1417,marginBottom:1417,marginLeft:1417,marginRight:1417});
+                            if(imported){const html=sanitize(imported.html || '');run({type:'paste',text:imported.text || '',html});restoreHTMLHeadings(editor,html);}
+                            // The prepared document is where the undo history starts: loading its own bytes
+                            // empties the history, so Undo cannot take the paper size or the template away.
+                            loading=true;
+                            const prepared=await editor.save();
+                            if(disposed || token!==generation || editor!==mounted)return;
+                            editor.load(prepared);
+                            if(editor.snapshot().isOpening)await editor.save();
+                            if(disposed || token!==generation || editor!==mounted)return;
+                        } finally {
+                            if(token===generation && editor===mounted){loading=false;suppressChanges=false;}
+                        }
+                        if(imported){queue.changed();scheduleDraft();}
                     }
                     if(imported)notice(tr('import_copy'));
                 }
                 find('[data-name]').textContent=basename(path);find('[data-location]').textContent=path;
                 // An untouched document from a template is not written; its first change or Save makes it a file.
                 find('[data-save-state]').textContent=tr(queue.dirty || started?'unsaved':'saved');
-                ctx.updateWindowContext?.(windowId,{path});
+                if(!newDocument)ctx.updateWindowContext?.(windowId,{path});
                 if(etag)remember();
                 toolbar.fill();menus.sync(true);refresh();
                 const draft=await WriterSession.draft('get',draftKey()).catch(()=>null);
@@ -279,7 +294,7 @@
                 if(warnings.length)notice(warnings.join(' · '));
             } catch(error) {
                 if(disposed || token!==generation || error.name==='AbortError')return;
-                loading=false;loadFailed=true;editor?.destroy();editor=null;queue?.dispose();queue=null;mount.replaceChildren();
+                loading=false;suppressChanges=false;loadFailed=true;editor?.destroy();editor=null;queue?.dispose();queue=null;mount.replaceChildren();
                 find('[data-loading]').hidden=false;find('[data-load-status]').textContent=tr('load_failed');find('[data-load-actions]').hidden=false;
                 find('[data-save-state]').textContent=tr('load_failed');find('[data-save-state]').dataset.state='error';
                 if(error.status===404){ctx.updateWindowContext?.(windowId,{path:''});ctx.forgetRecentFile?.(target);}
@@ -349,6 +364,27 @@
                 ruler.innerHTML=Array.from({length:ticks},(_,i)=>'<span>'+i*2+'</span>').join('');
             }
         }
+        function scheduleCaretReveal() {
+            if(caretRevealFrame)cancelAnimationFrame(caretRevealFrame);
+            const viewport=find('[data-scroll]'),scheduledScrollTop=viewport.scrollTop;
+            caretRevealFrame=requestAnimationFrame(()=>{
+                caretRevealFrame=0;
+                if(Math.abs(viewport.scrollTop-scheduledScrollTop)>0.5)return;
+                if(disposed||loading||!editor)return;
+                const selection=window.getSelection();
+                if(!selection?.focusNode||!mount.contains(selection.focusNode))return;
+                const bounds=viewport.getBoundingClientRect();
+                if(!viewport.clientHeight)return;
+                const caret=document.createRange();
+                caret.setStart(selection.focusNode,selection.focusOffset);caret.collapse(true);
+                const node=selection.focusNode.nodeType===Node.ELEMENT_NODE?selection.focusNode:selection.focusNode.parentElement;
+                const rect=node?.closest?.('.layout-line')?.getBoundingClientRect()||caret.getBoundingClientRect();
+                if(!rect.height)return;
+                const safeTop=bounds.top+viewport.clientTop+2,safeBottom=bounds.bottom-2;
+                const delta=rect.top<safeTop?rect.top-safeTop:rect.bottom>safeBottom?rect.bottom-safeBottom:0;
+                if(Math.abs(delta)>0.5)viewport.scrollTop+=delta;
+            });
+        }
         function refresh() {
             if(!editor || disposed || loading)return;
             const snapshot=editor.snapshot();
@@ -358,7 +394,7 @@
                 statsRevision=queue.revision;
                 const text=editor.surface.session.bodyText();
                 words=countWords(text);
-                documentStats=tr('word_count',{count:commands.format(words)})+' · '+tr('char_count',{count:commands.format([...text].length)});
+                documentStats=tr(words===1?'word_count_one':'word_count',{count:commands.format(words)})+' · '+tr('char_count',{count:commands.format([...text].length)});
                 updateGoal();
             }
             let stats=documentStats;
@@ -863,6 +899,9 @@
                 ...(s?.scope?.kind==='headerFooter'?[activeAction('headerFirstPage'),activeAction('headerOddEven')]:[])]);
         }
         root.addEventListener('pointerdown',event=>{if(event.target.closest('.writer-toolbar-wrap,.writer-contextbar,.writer-right,.writer-views'))pinSelection();},{signal:lifecycle.signal});
+        root.addEventListener('keyup',scheduleCaretReveal,{signal:lifecycle.signal});
+        mount.addEventListener('input',scheduleCaretReveal,{signal:lifecycle.signal});
+        mount.addEventListener('click',event=>{if(event.detail>0 && window.getSelection()?.isCollapsed)scheduleCaretReveal();},{signal:lifecycle.signal});
         root.addEventListener('click',event=>{
             const menu=find('[data-document-menu]');
             if(menu && !menu.hidden && !event.target.closest('.writer-document-menu,.writer-document-name'))closeDocumentMenu();
@@ -918,7 +957,7 @@
         window.addEventListener('beforeunload',event=>{if(queue?.dirty){event.preventDefault();event.returnValue='';}},{signal:lifecycle.signal});
         function cleanup() {
             if(disposed)return;disposed=true;generation++;
-            clearTimeout(updateTimer);clearTimeout(draftTimer);clearTimeout(draftDeadline);cancelAnimationFrame(wheelFrame);
+            clearTimeout(updateTimer);clearTimeout(draftTimer);clearTimeout(draftDeadline);cancelAnimationFrame(wheelFrame);cancelAnimationFrame(caretRevealFrame);
             lifecycle.abort();documentLife.abort();rulerResize.disconnect();toolbar.dispose();contextBar.dispose();panels.dispose();queue?.dispose();editor?.destroy();
             ctx.setWindowBeforeClose?.(windowId,null);ctx.clearWindowMenus?.(windowId);instances.delete(windowId);
         }

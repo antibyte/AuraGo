@@ -126,14 +126,11 @@
                                 const close = this.openDialog(dlg);
                                 dlg.querySelector('form').addEventListener('submit', e => {
                                     e.preventDefault();
-                                    const w = parseInt(dlg.querySelector('[data-new-w]').value) || 1024;
-                                    const h = parseInt(dlg.querySelector('[data-new-h]').value) || 1024;
-                                    this.state.imageRead?.abort();
-                                    this.filePath = '';
-                                    this.state.fileVersion = '';
-                                    this.state.versionPath = '';
-                                    this.newBlankCanvas(Math.max(1, Math.min(w, 8192)), Math.max(1, Math.min(h, 8192)));
-                                    close();
+                                    (async () => {
+                                        const w = parseInt(dlg.querySelector('[data-new-w]').value) || 1024;
+                                        const h = parseInt(dlg.querySelector('[data-new-h]').value) || 1024;
+                                        if (await this.createNewDocument(Math.max(1, Math.min(w, 8192)), Math.max(1, Math.min(h, 8192)))) close();
+                                    })().catch(() => {});
                                 });
                                 dlg.querySelector('[data-cancel]').addEventListener('click', close);
                                 dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
@@ -160,6 +157,7 @@
             loadDesktopImagePath: Pixel.bindRuntime(runtime, async function loadDesktopImagePath(path, options) {
                                 const nextPath = String(path || '').trim();
                                 if (!nextPath) return;
+                                if (this.isDirty && !await this.confirmBeforeLeave()) return false;
                                 // Layered OpenRaster projects are fetched and decoded by pixel-ora.js.
                                 if (/\.ora$/i.test(nextPath) && this.loadOraProject) return this.loadOraProject(nextPath, options);
                                 this.state.imageRead?.abort();
@@ -212,7 +210,16 @@
             }),
             saveFile: Pixel.bindRuntime(runtime, async function saveFile(destination) {
                                 if (!this.canvas.width || this.ctx.readonly || this.state.saveBusy) return;
-                                const path = typeof destination === 'string' ? destination : this.filePath;
+                                const explicitDestination = typeof destination === 'string';
+                                const path = explicitDestination ? destination : this.filePath;
+                                if (this.hasUnsupportedProjectContent?.() && (!explicitDestination || /\.ora$/i.test(path))) {
+                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image contains grouped layers or metadata that OpenRaster cannot preserve. Keep Pixel open and export or flatten it explicitly.') });
+                                    return;
+                                }
+                                if (!explicitDestination && path && this.hasLayerStack?.() && !/\.ora$/i.test(path)) {
+                                    await this.saveFileAs({ projectOnly: true });
+                                    return;
+                                }
                                 if (!path || /^(Photos|Music|Videos|AuraGo Documents)\//i.test(path)) { await this.saveFileAs(); return; }
                                 const previousPath = this.filePath;
                                 const historyEntry = this.history[this.historyIdx];
@@ -248,21 +255,40 @@
                                     this.setStatus(failure);
                                 } finally { this.state.saveBusy = false; }
             }),
-            saveFileAs: Pixel.bindRuntime(runtime, async function saveFileAs() {
+            saveFileAs: Pixel.bindRuntime(runtime, async function saveFileAs(options) {
                                 if (!this.canvas.width || this.ctx.readonly || this.state.saveBusy) return;
                                 if (!this.ctx.saveFileDialog) return;
-                                const filters = [
+                                const project = { label: (this.oraText || this.t).call(this, 'desktop.file_dialog_ora', 'OpenRaster project (.ora)'), extensions: ['ora'] };
+                                const projectOnly = !!(options && options.projectOnly);
+                                if (projectOnly && !this.oraDataURL) {
+                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image cannot be saved as a layered OpenRaster project without losing unsupported data. Keep Pixel open and export or flatten it explicitly.') });
+                                    return;
+                                }
+                                const filters = projectOnly ? [project] : [
                                     { label: this.t('desktop.file_dialog_png'), extensions: ['png'] },
                                     { label: this.t('desktop.file_dialog_jpeg'), extensions: ['jpg', 'jpeg'] }
                                 ];
-                                if (this.oraDataURL) {
-                                    const project = { label: (this.oraText || this.t).call(this, 'desktop.file_dialog_ora', 'OpenRaster project (.ora)'), extensions: ['ora'] };
+                                if (!projectOnly && this.oraDataURL) {
                                     // A document with layers or masks offers the project format first, so it is the default type.
                                     if (this.layers.length > 1 || this.layers.some(layer => layer.maskCanvas)) filters.unshift(project); else filters.push(project);
                                 }
                                 // A name typed without an extension gets the extension of the first (default) type.
-                                const result = await this.ctx.saveFileDialog({ initialPath: 'Pictures', defaultExtension: filters[0].extensions[0], filters });
+                                const defaultExtension = filters[0].extensions[0];
+                                const fallbackProjectName = this.t('pixel.new_image', 'New image');
+                                const projectName = String(this.fileName || fallbackProjectName).replace(/\.[^.]+$/, '') || fallbackProjectName;
+                                const result = await this.ctx.saveFileDialog({
+                                    initialPath: 'Pictures',
+                                    defaultName: projectOnly ? projectName + '.ora' : undefined,
+                                    defaultExtension,
+                                    defaultFilterIndex: projectOnly ? 0 : undefined,
+                                    forceExtension: projectOnly,
+                                    filters
+                                });
                                 if (result && !result.canceled && result.path) {
+                                    if (projectOnly && !/\.ora$/i.test(result.path)) {
+                                        this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image cannot be saved as a layered OpenRaster project without losing unsupported data. Keep Pixel open and export or flatten it explicitly.') });
+                                        return;
+                                    }
                                     await this.saveFile(result.path);
                                 }
             }),
@@ -276,15 +302,15 @@
                                 dlg.innerHTML = `<form class="vd-modal" role="dialog">
                                     <div class="vd-modal-title">${this.esc(this.t('pixel.export'))}</div>
                                     <div class="pixel-resize-form">
-                                        <label class="pixel-label">${this.esc(this.t('pixel.export_format'))}</label>
-                                        <select class="pixel-select" data-export-format>
+                                        <label class="pixel-label" for="pixel-export-format-${this.esc(this.windowId)}">${this.esc(this.t('pixel.export_format'))}</label>
+                                        <select class="pixel-select" id="pixel-export-format-${this.esc(this.windowId)}" data-export-format>
                                             <option value="png">${this.esc(this.t('pixel.export_png'))}</option>
                                             <option value="jpeg">${this.esc(this.t('pixel.export_jpeg'))}</option>
                                             <option value="webp">${this.esc(this.t('pixel.export_webp'))}</option>
                                         </select>
-                                        <label class="pixel-label">${this.esc(this.t('pixel.export_quality'))}</label>
-                                        <input class="vd-modal-input" type="range" data-export-quality min="50" max="100" value="92">
-                                        <span data-export-quality-val>92%</span>
+                                        <label class="pixel-label" for="pixel-export-quality-${this.esc(this.windowId)}">${this.esc(this.t('pixel.export_quality'))}</label>
+                                        <input class="vd-modal-input" id="pixel-export-quality-${this.esc(this.windowId)}" type="range" data-export-quality min="50" max="100" value="92" aria-describedby="pixel-export-quality-value-${this.esc(this.windowId)}">
+                                        <span id="pixel-export-quality-value-${this.esc(this.windowId)}" data-export-quality-val aria-live="polite">92%</span>
                                     </div>
                                     <div class="vd-modal-actions">
                                         <button type="button" class="vd-button" data-cancel>${this.esc(this.t('pixel.cancel'))}</button>
@@ -294,11 +320,19 @@
                                 const close = this.openDialog(dlg);
                                 const qSlider = dlg.querySelector('[data-export-quality]');
                                 const qVal = dlg.querySelector('[data-export-quality-val]');
-                                qSlider.addEventListener('input', () => { qVal.textContent = qSlider.value + '%'; });
+                                const format = dlg.querySelector('[data-export-format]');
+                                const updateQuality = () => {
+                                    qSlider.disabled = format.value === 'png';
+                                    qSlider.setAttribute('aria-valuetext', qSlider.value + '%');
+                                    qVal.textContent = qSlider.value + '%';
+                                };
+                                qSlider.addEventListener('input', updateQuality);
+                                format.addEventListener('change', updateQuality);
+                                updateQuality();
                                 dlg.querySelector('form').addEventListener('submit', e => {
                                     e.preventDefault();
-                                    const fmt = dlg.querySelector('[data-export-format]').value;
-                                    const quality = Number(qSlider.value) / 100;
+                                    const fmt = format.value;
+                                    const quality = fmt === 'png' ? undefined : Number(qSlider.value) / 100;
                                     this.exportWithFormat(fmt, quality);
                                     close();
                                 });
@@ -339,12 +373,30 @@
                                 return () => {
                                     const full = first;
                                     first = false;
-                                    return !this.state.disposed && (!full || job.rev === this.state.documentRevision) &&
+                                    return !this.state.disposed && (!job.controller || !job.controller.signal.aborted) &&
+                                        (!full || job.rev === this.state.documentRevision) &&
                                         job.histIdx === this.historyIdx && this.history[this.historyIdx] === job.histEntry;
                                 };
             }),
             aiResultDiscarded: Pixel.bindRuntime(runtime, function aiResultDiscarded() {
                                 if (!this.state.disposed) this.notify({ type: 'info', message: this.t('pixel.ai_result_discarded') });
+            }),
+            replaceAIResult: Pixel.bindRuntime(runtime, async function replaceAIResult(resp, job) {
+                                if (!resp || !resp.url) return undefined;
+                                if (!job) job = { rev: this.state.documentRevision, histIdx: this.historyIdx, histEntry: this.history[this.historyIdx] };
+                                const documentIsCurrent = () => !this.state.disposed &&
+                                    (!job.controller || !job.controller.signal.aborted) &&
+                                    job.rev === this.state.documentRevision &&
+                                    job.histIdx === this.historyIdx && this.history[this.historyIdx] === job.histEntry;
+                                // The document may have become dirty while the request was running. Ask only
+                                // after the job fence passes, then check the full revision again after the prompt.
+                                if (!documentIsCurrent() || !await this.confirmBeforeLeave() || !documentIsCurrent()) return false;
+                                // loadImageToCanvas needs its own one-shot fence because it changes the document revision.
+                                const current = this.aiJobGuard(job);
+                                if (!await this.loadImageToCanvas(resp.url, current)) return false;
+                                this.filePath = resp.path || '';
+                                this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
+                                return true;
             }),
             endAIJob: Pixel.bindRuntime(runtime, function endAIJob(job) {
                                 if (this.abortCtrl === job.controller) this.abortCtrl = null;
@@ -353,7 +405,6 @@
             applyAIResult: Pixel.bindRuntime(runtime, async function applyAIResult(resp, job) {
                                 if (!resp || !resp.url) return undefined;
                                 if (!job) job = { rev: this.state.documentRevision, histIdx: this.historyIdx, histEntry: this.history[this.historyIdx] };
-                                const current = this.aiJobGuard(job);
                                 const mode = (this.host.querySelector('[data-ai-result-mode]') || {}).value || 'layer';
                                 if (mode === 'layer') {
                                     // "In new layer" never replaces the document. With a full layer stack the result is
@@ -386,10 +437,7 @@
                                     return true;
                                 }
                                 // "Replace canvas": the result becomes the whole document, on purpose.
-                                if (!await this.loadImageToCanvas(resp.url, current)) return false;
-                                this.filePath = resp.path || '';
-                                this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                return true;
+                                return this.replaceAIResult(resp, job);
             }),
             aiGenerate: Pixel.bindRuntime(runtime, async function aiGenerate() {
                                 const prompt = (this.host.querySelector('[data-ai-prompt]') || {}).value || '';
@@ -410,13 +458,8 @@
                                     });
                                     let applied = true;
                                     if (resp && resp.url) {
-                                        const current = this.aiJobGuard(job);
-                                        applied = await this.loadImageToCanvas(resp.url, current);
+                                        applied = await this.replaceAIResult(resp, job);
                                         if (!applied) this.aiResultDiscarded();
-                                        if (applied) {
-                                            this.filePath = resp.path || '';
-                                            this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                        }
                                     }
                                     if (statusEl) statusEl.textContent = '';
                                     if (applied) this.notify({ type: 'success', message: this.t('pixel.generated') });
@@ -442,13 +485,8 @@
                                     });
                                     let applied = true;
                                     if (resp && resp.url) {
-                                        const current = this.aiJobGuard(job);
-                                        applied = await this.loadImageToCanvas(resp.url, current);
+                                        applied = await this.replaceAIResult(resp, job);
                                         if (!applied) this.aiResultDiscarded();
-                                        if (applied) {
-                                            this.filePath = resp.path || '';
-                                            this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
-                                        }
                                     }
                                     if (statusEl) statusEl.textContent = '';
                                     if (applied) this.notify({ type: 'success', message: this.t('pixel.enhanced') });

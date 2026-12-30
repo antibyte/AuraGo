@@ -567,10 +567,10 @@ function injectRadialMenu() {
 
     anchor.innerHTML = `
     <nav class="radial-menu" id="radialMenu">
-        <button class="radial-trigger" id="radialTrigger" aria-label="${t('common.nav_aria_label')}">
+        <button class="radial-trigger" id="radialTrigger" type="button" aria-expanded="false" aria-controls="radialItems" aria-label="${t('common.nav_aria_label')}">
             <div class="radial-icon"><span></span><span></span><span></span></div>
         </button>
-        <div class="radial-items">
+        <div class="radial-items" id="radialItems" inert>
             ${items}
             <button id="radialLogout" type="button" class="radial-item radial-item-button is-hidden" data-logout-action="true" style="--radial-index:${logoutIndex};--radial-open-delay:${logoutOpenDelay}s;--radial-close-delay:${logoutCloseDelay}s"><span class="radial-item-label" data-i18n="common.nav_logout">${t('common.nav_logout')}</span><span class="radial-item-icon">🔓</span></button>
         </div>
@@ -614,13 +614,27 @@ function initRadialMenu() {
     }
     trigger.dataset.initialized = 'true';
 
+    // Desktop also closes the menu directly when another surface takes over.
+    const items = menu.querySelector('.radial-items');
+    const syncNavigation = () => {
+        const open = menu.classList.contains('open');
+        trigger.setAttribute('aria-expanded', String(open));
+        if (!items) return;
+        if (!open && items.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        items.inert = !open;
+    };
+    syncNavigation();
+    new MutationObserver(syncNavigation).observe(menu, { attributes: true, attributeFilter: ['class'] });
+
     function openMenu() {
         menu.classList.add('open');
+        syncNavigation();
         if (backdrop) backdrop.classList.add('open');
     }
 
     function closeMenu() {
         menu.classList.remove('open');
+        syncNavigation();
         if (backdrop) backdrop.classList.remove('open');
     }
 
@@ -2422,6 +2436,7 @@ function initTablistKeyboard() {
     function bind(tablist) {
         if (tablist._tablistKbdBound) return;
         tablist._tablistKbdBound = true;
+        let pendingSelection;
 
         tablist.addEventListener('keydown', (e) => {
             const tabs = tabsOf(tablist);
@@ -2461,7 +2476,8 @@ function initTablistKeyboard() {
             const tab = e.target.closest('[role="tab"]');
             if (!tab || !tablist.contains(tab)) return;
             // Defer so any onclick="switchTab(...)" handlers run first.
-            setTimeout(() => selectTab(tablist, tab, false), 0);
+            clearTimeout(pendingSelection);
+            pendingSelection = setTimeout(() => selectTab(tablist, tab, false), 0);
         });
 
         // Initial sync: respect whichever tab is marked aria-selected="true",

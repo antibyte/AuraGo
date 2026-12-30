@@ -14,12 +14,78 @@ import (
 	"aurago/internal/office"
 	"aurago/internal/qrcode"
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestDesktopSheetsAppBrowser(t *testing.T) {
 	testSheetsAppBrowser(t, testSheetsAppWorkflows)
+}
+
+func TestDesktopSheetsAddressNavigationBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustSetViewport(390, 844, 1, false)
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test');
+  await app.state.load('Documents/AddressNavigation.xlsx','blank');
+  if(!app.book)throw Error(document.querySelector('[data-notice-text]').textContent);
+  const address=document.querySelector('[data-address]');address.value='B4';address.focus();
+ }`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test'),selection=app.state.selection(),mount=document.querySelector('[data-engine]');
+  const grid=mount.querySelector('[id^="univer-sheet-main-canvas"]');
+  return selection.startRow===3&&selection.startColumn===1&&mount.contains(document.activeElement)&&grid&&
+    (!grid.dataset.uUnitId||grid.dataset.uUnitId===app.book.getId())&&document.querySelector('[data-notice]').hidden;
+ }`)
+		page.Keyboard.MustType(input.ArrowRight)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===3&&range.startColumn===2;}`)
+		page.Keyboard.MustType(input.ArrowDown)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===4&&range.startColumn===2;}`)
+		page.MustSetViewport(1280, 720, 1, false)
+		page.MustEval(`()=>{const address=document.querySelector('[data-address]');address.value='A1';address.focus();}`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===0&&range.startColumn===0&&document.querySelector('[data-engine]').contains(document.activeElement);}`)
+		page.Keyboard.MustType(input.ArrowRight)
+		page.MustWait(`()=>{const range=SheetsApp.instances.get('test').state.selection();return range.startRow===0&&range.startColumn===1;}`)
+	})
+}
+
+func TestDesktopSheetsAddressNavigationDoesNotStealFocusBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test');
+  await app.state.load('Documents/AddressNavigation.xlsx','blank');
+  if(!app.book)throw Error(document.querySelector('[data-notice-text]').textContent);
+  const address=document.querySelector('[data-address]');address.value='B4';address.focus();
+ }`)
+		page.Keyboard.MustType(input.Enter)
+		page.MustEval(`()=>document.querySelector('[data-formula]').focus()`)
+		page.MustWait(`()=>!!document.querySelector('[data-engine] [id^="univer-sheet-main-canvas"]')`)
+		if got := page.MustEval(`()=>document.activeElement===document.querySelector('[data-formula]')`).Bool(); !got {
+			t.Fatal("address navigation stole focus after the user moved to the formula field")
+		}
+	})
+}
+
+func TestDesktopSheetsBlankStartupDoesNotAutoSaveBrowser(t *testing.T) {
+	testSheetsAppBrowser(t, func(t *testing.T, page *rod.Page) {
+		page.MustWait(`()=>{
+  const app=SheetsApp.instances.get('test');
+  return !!app?.book&&document.querySelector('[data-loading]').hidden;
+ }`)
+		page.MustEval(`async()=>{
+  const app=SheetsApp.instances.get('test'),url='/api/desktop/office/workbook?path='+encodeURIComponent(app.path);
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  if(app.session.dirty)throw Error('A new blank workbook became dirty during startup');
+  const before=await fetch(url);if(before.status!==404)throw Error('A blank workbook was written without user input: '+before.status);
+  await app.act('save');
+  const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank workbook: '+after.status);
+  app.book.getActiveSheet().getRange('A1').setValue('User data');await app.session.save();
+  if(app.session.dirty)throw Error('The edited workbook stayed dirty after Save');
+ }`)
+	})
 }
 
 // Preserved charts and unsupported conditional rules cannot follow structural edits. The editor
@@ -444,7 +510,9 @@ func testSheetsAppChrome(t *testing.T, page *rod.Page) {
 func testSheetsLoadRecovery(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{
-  const app=SheetsApp.instances.get('test');await app.state.save();window.savedSheetPath=app.path;
+  const app=SheetsApp.instances.get('test');app.book.getActiveSheet().getRange('A1').setValue('Existing saved workbook');await app.state.save();
+  if(app.session.dirty||(await fetch('/api/desktop/office/workbook?path='+encodeURIComponent(app.path))).status!==200)throw Error('Recovery fixture failed to explicitly save its existing workbook');
+  window.savedSheetPath=app.path;
   SheetsApp.dispose('test');window.restoredSheetContext={path:'Documents/deleted.xlsx'};
   SheetsApp.render(document.getElementById('host'),'test',{...sheetsContext,...restoredSheetContext,
     updateWindowContext:(id,patch)=>Object.assign(restoredSheetContext,patch),
@@ -483,14 +551,24 @@ func testSheetsLoadRecovery(t *testing.T, page *rod.Page) {
 	page.MustWait(`()=>!!SheetsApp.instances.get('test')?.session&&document.querySelector('[data-loading]').hidden`)
 	page.MustEval(`async()=>{
   const app=SheetsApp.instances.get('test'),check=(yes,message)=>{if(!yes)throw Error(message)};
-  check(app.path!=='Documents/deleted.xlsx'&&restoredSheetContext.path===app.path,'New workbook reused deleted path');
-  app.book.getActiveSheet().getRange('A1').setValue('Recovered');await app.state.save();
-  check(!app.session.dirty,'New workbook could not be saved');
-  check((await fetch('/api/desktop/office/workbook?path=Documents/deleted.xlsx')).status===404,'Deleted file was recreated');
-  await app.state.load('Documents/deleted.xlsx');
+  const deletedPath='Documents/deleted.xlsx',newPath=app.path;
+  check(newPath!==deletedPath,'New workbook reused deleted path');
+  check(restoredSheetContext.path==='','New workbook registered its path before explicit save');
+  check((await fetch('/api/desktop/office/workbook?path='+encodeURIComponent(newPath))).status===404,'Blank workbook was written before explicit save');
+  app.book.getActiveSheet().getRange('A1').setValue('Recovered');
+  check(restoredSheetContext.path==='','New workbook changed its registered path before explicit save');
+  await app.state.save();
+  check(!app.session.dirty&&restoredSheetContext.path===newPath,'Explicit save did not register the new workbook path');
+  check((await fetch('/api/desktop/office/workbook?path='+encodeURIComponent(deletedPath))).status===404,'Deleted file was recreated');
+  check((await fetch('/api/desktop/office/workbook?path='+encodeURIComponent(newPath))).status===200,'Explicit save did not create the new workbook');
+  await app.state.load(deletedPath);
  }`)
 	page.MustElement(`[data-load-actions] [data-action="open"]`).MustClick()
-	page.MustWait(`()=>SheetsApp.instances.get('test')?.path===savedSheetPath&&!!SheetsApp.instances.get('test')?.session`)
+	page.MustEval(`async()=>{
+  const end=Date.now()+10000;
+  while(Date.now()<end){const app=SheetsApp.instances.get('test');if(app?.path===savedSheetPath&&app.session)return;await new Promise(resolve=>setTimeout(resolve,25));}
+  const app=SheetsApp.instances.get('test');throw Error('Open after New did not restore the prior workbook: '+JSON.stringify({path:app?.path,savedSheetPath,session:!!app?.session,loading:document.querySelector('[data-loading]')?.dataset.state,notice:document.querySelector('[data-notice-text]')?.textContent,contextPath:restoredSheetContext.path,errors:sheetErrors}));
+ }`)
 	page.MustEval(`async()=>{
   const app=SheetsApp.instances.get('test'),nativeFetch=window.fetch;
   window.fetch=async(input,options)=>String(input).includes('representation=editor-v2')&&options?.method!=='PATCH'
@@ -625,7 +703,7 @@ func testSheetsClipboardAIPrint(t *testing.T, page *rod.Page) {
   s.getRange('A25').setValue('move me');s.getRange('A25').activate();await a.act('cut');s.getRange('D25').activate();await a.act('paste');check(s.getRange('D25').getRawValue()==='move me'&&!s.getRange('A25').getRawValue(),'Cut paste');await a.api.undo();check(s.getRange('A25').getRawValue()==='move me','Cut undo');
   s.getRange('B5').activate();const before=s.getRange('B5').getRawValue();await a.act('assist');root.querySelector('[data-panel-action="askAI"]').click();for(let i=0;i<30&&!root.querySelector('[data-panel-action="applyAI"]');i++)await wait();
   const apply=root.querySelector('[data-panel-action="applyAI"]');check(apply&&!apply.disabled,'AI preview');apply.click();await a.state.prepareOutput();check(s.getRange('B5').getRawValue()===5,'AI apply');await a.api.undo();check(s.getRange('B5').getRawValue()===before,'AI one-step undo');
-  root.querySelector('[data-panel-action="askAI"]').click();for(let i=0;i<30&&!root.querySelector('[data-panel-action="applyAI"]');i++)await wait();s.getRange('A30').setValue('changed');await wait();check(root.querySelector('[data-panel-action="applyAI"]').disabled,'AI stale proposal');
+  root.querySelector('[data-panel-action="askAI"]').click();for(let i=0;i<30&&!root.querySelector('[data-panel-action="applyAI"]');i++)await wait();const staleApply=root.querySelector('[data-panel-action="applyAI"]');check(staleApply&&!staleApply.disabled,'Second AI proposal was not active before the cell edit');const sourceRevision=a.state.revision;s.getRange('A30').setValue('changed');const staleDeadline=performance.now()+5000;while((a.state.revision===sourceRevision||!staleApply.disabled)&&performance.now()<staleDeadline)await new Promise(resolve=>setTimeout(resolve,25));check(s.getRange('A30').getRawValue()==='changed'&&a.state.revision!==sourceRevision&&staleApply.disabled,'AI proposal stayed live after a cell edit');
   await a.act('print');root.querySelector('[data-field="printArea"]').value='A1:J12';root.querySelector('[data-field="repeatRows"]').value='1';
   window.printProbe=null;const observer=new MutationObserver(records=>{for(const record of records)for(const frame of record.addedNodes)if(frame.matches?.('.sheets-print-frame')){const hook=()=>{frame.contentWindow.print=()=>{window.printProbe={text:frame.contentDocument.body.textContent,rows:frame.contentDocument.querySelectorAll('tr').length,headers:frame.contentDocument.querySelectorAll('thead tr').length,charts:frame.contentDocument.querySelectorAll('figure img').length};};};hook();frame.addEventListener('load',hook);}});observer.observe(document.body,{childList:true});
   root.querySelector('[data-panel-action="printNow"]').click();for(let i=0;i<30&&!window.printProbe;i++)await wait();observer.disconnect();check(window.printProbe?.rows===12&&window.printProbe.headers===1,'Print rows and headers: '+JSON.stringify(window.printProbe));check(window.printProbe.charts===1,'Print chart');check(window.printProbe.text.includes('Monthly budget'),'Print current document');document.querySelector('.sheets-print-frame')?.remove();

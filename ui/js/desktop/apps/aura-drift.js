@@ -822,7 +822,7 @@
                 const car = race.cars[0], v = car.v;
                 v.x = p.x; v.y = p.y; v.psi = Math.atan2(p.ty, p.tx);
                 v.vy = 0; v.r = 0; v.z = 0; v.vz = 0; v.airborne = false;
-                car.lastS = s; car.progress = car.lap * track.length + s;
+                car.lastS = s; car.progress = (car.started ? car.lap : -1) * track.length + s;
                 camera.snap();
             },
             /* Landmark placements plus the renderer's load state (null in 2D). */

@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "无法连接打印机。请检查电源、网络和打印机地址。",
+  "config.three_d_printers.probe_access": "Moonraker 拒绝访问。请检查 API 密钥和权限。",
+  "config.three_d_printers.probe_response": "请检查查询打印机状态所用的协议、地址和端口。",
   "config.three_d_printers.add_button": "添加打印机",
   "config.three_d_printers.default_printer_label": "默认打印机",
   "config.three_d_printers.elegoo_enabled_label": "启用 Elegoo Centauri Carbon",

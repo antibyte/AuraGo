@@ -209,6 +209,7 @@
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.saved') });
             await refreshDesktopAfterFileChange();
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             showDesktopNotification({ title: t('desktop.notification'), message: err.message || String(err) });
         }
     }
@@ -219,7 +220,7 @@
         if (!extractHere) {
             const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
             if (!choice || choice.canceled || typeof choice.path !== 'string') return;
-            dest = choice.path;
+            dest = choice.path || '.';
         }
         try {
             await api('/api/desktop/extract', {
@@ -386,7 +387,8 @@
 
     function showContextMenu(x, y, items, options) {
         const focusing = options?.focusMenu !== false;
-        const focused = document.activeElement;
+        const opener = focusing && options?.opener?.isConnected ? options.opener : null;
+        const focused = opener || document.activeElement;
         const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
             && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
         closeContextMenu(true);
@@ -474,6 +476,10 @@
         reportShellMenus();
         state.contextMenuTrigger = focusing ? trigger : null;
         state.contextMenuPointerOutside = false;
+        if (opener) {
+            state.contextMenuOpener = opener;
+            opener.setAttribute('aria-expanded', 'true');
+        }
         if (focusing) {
             // The keyboard must keep working when the focus leaves the menu (a click on a separator or a disabled
             // entry moves it to the body), so the handler listens on the document in the capture phase, before the
@@ -622,7 +628,8 @@
         if (!isBuiltinApp(appId)) {
             items.push({ separator: true }, { label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', danger: true, action: () => deleteDesktopApp(appId) });
         }
-        showContextMenu(event.clientX, event.clientY, items);
+        const pin = overviewOpener?.closest('#vd-taskbar-overflow [data-pin-app-id]');
+        showContextMenu(event.clientX, event.clientY, items, { opener: pin });
     }
 
     function showWidgetContextMenu(event, widget) {
@@ -775,8 +782,8 @@
     }
 
     // submitLabel names what the button does ("Delete"); without it the button says OK.
-    async function confirmDialog(title, message, submitLabel) {
-        return modalDialog({ title, message, confirmOnly: true, submitLabel });
+    async function confirmDialog(title, message, submitLabel, dialogOptions) {
+        return modalDialog(Object.assign({}, dialogOptions || {}, { title, message, confirmOnly: true, submitLabel }));
     }
 
     function desktopFileDialogContext(appId) {
@@ -838,7 +845,9 @@
         const form = overlay.querySelector('form');
         const input = overlay.querySelector('input,select');
         const primaryBtn = overlay.querySelector('[type="submit"]') || overlay.querySelector('[data-cancel]');
-        if (input) {
+        if (options.focusCancel) {
+            overlay.querySelector('[data-cancel]')?.focus();
+        } else if (input) {
             input.focus();
             input.select?.();
         } else if (primaryBtn) {
@@ -1048,15 +1057,16 @@
         return workspaceJoinPath(dir, baseName + ' ' + Date.now());
     }
 
-    async function restorePathsFromTrash(paths) {
+    async function restorePathsFromTrash(paths, destination) {
         if (desktopReadonly()) return [];
         const unique = [...new Set((paths || []).map(normalizeDesktopPath).filter(isInsideTrashPath))];
         if (!unique.length) return [];
+        const resolutions = destination ? Object.fromEntries(unique.map(path => [path, { destination: String(destination) }])) : undefined;
         let moves = [];
         try {
             const result = await api('/api/desktop/trash', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paths: unique, restore: true })
+                body: JSON.stringify({ paths: unique, restore: true, ...(resolutions ? { resolutions } : {}) })
             });
             moves = result.moves || [];
         } catch (err) {
@@ -1497,7 +1507,7 @@
         const win = state.windows.get(windowId);
         state.windowMenus.delete(windowId);
         if (!win || !win.element) return;
-        win.element.classList.remove('has-window-menu');
+        win.element.classList.remove('has-window-menu', 'has-window-menu-compact');
         const bar = windowMenuBar(windowId);
         if (bar) bar.remove();
         if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) state.openWindowMenu = null;
@@ -1513,9 +1523,20 @@
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
+        const compactMenuID = '__vd_compact_menus';
+        const compactMenus = menus.length > 5 ? [{
+            id: compactMenuID,
+            labelKey: 'desktop.menu_all',
+            label: desktopText('desktop.menu_all', 'All menus'),
+            items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
+        }] : [];
+        win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
+        const focusedMenu = bar?.contains(document.activeElement)
+            ? document.activeElement.closest('.vd-window-menu')?.dataset.menuId : '';
+        if (state.openWindowMenu?.windowId === windowId) state.openWindowMenu = null;
         if (!menus.length) {
             if (bar) bar.remove();
             syncDesktopMenuBar();
@@ -1526,8 +1547,8 @@
             bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
-        bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
-            <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
+        bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
+            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
         positionDesktopSubmenus(bar);
@@ -1535,7 +1556,7 @@
             const open = event => toggleWindowMenu(event, windowId, button.dataset.windowMenu);
             button.addEventListener('click', open);
             button.addEventListener('mouseenter', event => {
-                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) open(event);
+                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId && state.openWindowMenu.menuId !== button.dataset.windowMenu) open(event);
             });
         });
         bar.querySelectorAll('[data-menu-action]').forEach(button => {
@@ -1547,6 +1568,9 @@
             });
         });
         syncDesktopMenuBar();
+        if (focusedMenu && document.activeElement === document.body) {
+            bar.querySelector(`[data-window-menu="${cssSel(focusedMenu)}"]`)?.focus({ preventScroll: true });
+        }
     }
 
     function toggleWindowMenu(event, windowId, menuId) {
@@ -1560,6 +1584,7 @@
         closeWindowMenu();
         if (isOpen) return;
         menu.classList.add('open');
+        menu.querySelector(':scope > .vd-window-menu-button').setAttribute('aria-expanded', 'true');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
         reportShellMenus();
@@ -1670,12 +1695,12 @@
         if (appId === 'editor') return renderEditor(id, context.path || 'Documents/untitled.txt', context.path ? context.content : '');
         if (appId === 'writer' && window.WriterApp && typeof window.WriterApp.render === 'function') {
             // Writer lists its recent documents itself and records files it opens or saves from inside the window.
-            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
+            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), afterFileChange: path => window.FileManager?.refreshLocalFileMetadata ? window.FileManager.refreshLocalFileMetadata(path) : refreshDesktopAfterFileChange(), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
         }
         if (appId === 'layerling') {
             return window.LayerlingApp.render(contentEl(id), id, Object.assign(officeAppContext(context), {
                 windowId: id, sessionKey: state.windows.get(id)?.sessionKey || id, modalDialog,
-                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true }),
+                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true, allowPopups: true }),
             }));
         }
         if (appId === 'synth-studio') {
@@ -1771,7 +1796,8 @@
         }
         if (appId === 'docker-manager' && window.DockerManagerApp) {
             return window.DockerManagerApp.render(contentEl(id), id, Object.assign({}, context || {}, {
-                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly()
+                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly(),
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; }
             }));
         }
         if (appId === 'homedash' && window.HomeDashApp) {
@@ -2084,7 +2110,12 @@ if (appId === 'pixel') {
                 clearWindowMenus,
                 wireContextMenuBoundary,
                 promptDialog,
+                modalDialog,
                 openApp,
+                registerSessionAction: registerWindowSessionAction,
+                decideSessionAction: decideDesktopSessionAction,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); },
                 fileOps: window.AuraDesktopFileOps
             }));
         }

@@ -362,6 +362,18 @@ body.pw-page::after {
     color: var(--pw-muted);
     font-size: var(--pw-meta-size);
     line-height: 1.45;
+    text-align: left;
+}
+
+.pw-page .pw-action-reason[role="link"] {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.pw-page .pw-action-reason[role="link"]:focus-visible {
+    outline: 2px solid var(--pw-focus, currentColor);
+    outline-offset: 3px;
 }
 
 .pw-page .pw-field-error {

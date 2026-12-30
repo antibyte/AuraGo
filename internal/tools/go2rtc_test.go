@@ -68,6 +68,26 @@ func TestValidateGo2RTCStreamIDRequiresStableLowercaseID(t *testing.T) {
 	}
 }
 
+func TestGo2RTCLastAPICheckBelongsToCurrentTarget(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Go2RTC.Enabled = true
+	cfg.Go2RTC.URL = "http://127.0.0.1:1984"
+	cfg.Directories.DataDir = t.TempDir()
+	m := NewGo2RTCManager(cfg, nil, nil, nil)
+	if usable, checked := m.LastAPICheck(); usable || checked != "" {
+		t.Fatal("configured but untested service appeared checked")
+	}
+	m.setAPIStatus(true, "sample", "")
+	if usable, checked := m.LastAPICheck(); !usable || checked == "" {
+		t.Fatal("snapshot lost the last probe")
+	}
+	cfg.Go2RTC.URL = "http://127.0.0.1:1985"
+	m.Configure(cfg)
+	if usable, checked := m.LastAPICheck(); usable || checked != "" {
+		t.Fatal("new target inherited the old probe")
+	}
+}
+
 func TestGo2RTCBackgroundRespectsAdministratorStop(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Go2RTC = config.Go2RTCConfig{

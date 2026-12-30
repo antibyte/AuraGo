@@ -62,8 +62,11 @@
   "config.devices.delete_confirm_title": "デバイスを削除しますか？",
   "config.devices.protocol_label": "プロトコル",
   "config.devices.protocol_none": "リモートアクセスなし",
+  "config.devices.protocol_saved_empty": "プロトコルなしで保存",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "このデバイスに保存されたファイルアクセス規則がある場合、RDP 以外に切り替えると削除されます。続行しますか？",
   "config.devices.credential_label": "認証情報",
   "config.devices.credential_none": "リンク済み認証情報なし",
   "config.devices.credential_unavailable": "認証情報リストを利用できません"

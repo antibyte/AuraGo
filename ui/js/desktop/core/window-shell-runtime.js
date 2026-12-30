@@ -649,6 +649,7 @@
         }
         handle.addEventListener('pointerdown', event => {
             if (desktopReadonly()) return;
+            if (window.getComputedStyle(card).position !== 'absolute') return;
             if (widgetIsPinned(card._widgetData || widget)) return;
             if (event.button !== 0 || isWidgetInteractiveTarget(event.target)) return;
             const touchDrag = isTouchLikePointer(event);
@@ -940,7 +941,7 @@
             if (index === firstCategory) html += '<span class="vd-start-rail-separator" aria-hidden="true"></span>';
             const label = startCategoryLabel(entry.id);
             const selected = entry.id === active;
-            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
+            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-label="${esc(label)}" title="${esc(label)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
                 ${iconMarkup(startCategoryIcon(entry.id), label.slice(0, 1), 'vd-start-category-icon', 20)}
                 <span class="vd-start-category-label">${esc(label)}</span>
                 ${entry.count ? `<span class="vd-start-category-count">${entry.count}</span>` : ''}
@@ -1478,7 +1479,7 @@
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
         if (appId === 'bookshelf') return { width: 620, height: 460 };
-        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 700, height: 500 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 }, 'aura-saga': { width: 720, height: 520 }, beyond: { width: 900, height: 620 } };
+        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 360, height: 420 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 }, 'aura-saga': { width: 720, height: 520 }, beyond: { width: 900, height: 620 } };
         return mins[appId] || { width: WINDOW_MIN_W, height: WINDOW_MIN_H };
     }
 
@@ -1509,13 +1510,27 @@
         return { width: steps * aspect.width, height: steps * aspect.height };
     }
 
-    // The room a window may use: the workspace without its margin and the taskbar.
+    function windowTaskbarReserve(workspaceRect) {
+        const taskbar = document.querySelector('.vd-taskbar');
+        if (!taskbar) return 0;
+        if (shellLayout() === 'taskbar') return taskbar.offsetHeight;
+        if (!isCompactViewport() && !(workspaceRect && workspaceRect.height <= 500)) return 0;
+        const taskbarRect = taskbar.getBoundingClientRect();
+        const dock = taskbar.querySelector('.vd-taskbar-apps');
+        const dockRect = dock && dock.getBoundingClientRect();
+        const bottom = Number.isFinite(workspaceRect && workspaceRect.bottom)
+            ? workspaceRect.bottom
+            : window.innerHeight;
+        const occlusionTop = dockRect && dockRect.height > 0 ? Math.min(taskbarRect.top, dockRect.top) : taskbarRect.top;
+        return Math.max(taskbar.offsetHeight, Math.ceil(bottom - occlusionTop));
+    }
+
+    // The room a window may use: the workspace without its margin and the taskbar/dock.
     function windowWorkspaceSize() {
         const workspace = $('vd-workspace') || document.body;
         const workspaceRect = workspace.getBoundingClientRect();
         const margin = 16;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         return {
             width: Math.max(1, workspaceRect.width - margin * 2),
             height: Math.max(1, workspaceRect.height - taskbarReserve - margin * 2)
@@ -1537,8 +1552,7 @@
         const topStart = 72;
         const stepX = 28;
         const stepY = 24;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         const maxLeft = Math.max(margin, workspaceRect.width - size.width - margin);
         const maxTop = Math.max(margin, workspaceRect.height - taskbarReserve - size.height - margin);
         const slotsX = Math.max(1, Math.floor((maxLeft - margin) / stepX) + 1);
@@ -1890,6 +1904,12 @@
             });
         }
         const isResizable = appId !== 'calculator';
+        const viewportRestoreSize = !isResizable && (!sessionRestore || (!sessionRestore.maximized && !sessionRestore.snapped))
+            ? {
+                width: sessionRestore?.viewportRestoreSize?.width || requestedSize.width,
+                height: sessionRestore?.viewportRestoreSize?.height || requestedSize.height
+            }
+            : null;
 
         win.style.minWidth = Math.min(WINDOW_MIN_W, size.width) + 'px';
         win.style.minHeight = Math.min(WINDOW_MIN_H, size.height) + 'px';
@@ -1897,8 +1917,9 @@
         win.style.minHeight = Math.min(minSize.height, size.height) + 'px';
 
         if (!isResizable) {
-            win.style.maxWidth = size.width + 'px';
-            win.style.maxHeight = size.height + 'px';
+            const maxSize = viewportRestoreSize || size;
+            win.style.maxWidth = maxSize.width + 'px';
+            win.style.maxHeight = maxSize.height + 'px';
         }
         if (!isResizable || (isMobileMode && forceMaximized)) {
             win.style.resize = 'none';
@@ -1927,7 +1948,7 @@
         delete windowContext.importToken;
         if (windowContext.sessionRestore) delete windowContext.sessionRestore;
         if (windowContext.path != null) windowContext.path = normalizeDesktopPath(windowContext.path);
-        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
+        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, viewportRestoreSize, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));

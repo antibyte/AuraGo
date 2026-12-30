@@ -17,7 +17,7 @@ let audioItems = [];
 let audioOffset = 0;
 let audioTotal = 0;
 let currentAudioModalId = null;
-let isLoadingAudio = false;
+let pendingAudio = null;
 const MEDIA_LIMIT = 30;
 
 function mediaStatusNode(icon, message, title, action) {
@@ -141,7 +141,7 @@ function lastMediaOffset(total) {
 let videoItems = [];
 let videoOffset = 0;
 let videoTotal = 0;
-let isLoadingVideos = false;
+let pendingVideos = null;
 // Ids whose player is already open, so a re-render keeps the player.
 const activatedVideoCards = new Set();
 
@@ -150,7 +150,7 @@ let docItems = [];
 let docOffset = 0;
 let docTotal = 0;
 let currentDocModalId = null;
-let isLoadingDocs = false;
+let pendingDocs = null;
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 /** Fills static [data-pw-icon] placeholders with the shared inline icons. */
@@ -274,9 +274,17 @@ function bindMediaChrome() {
     });
 
     document.querySelectorAll('[data-media-page]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
             const handler = MEDIA_PAGE_ACTIONS[btn.dataset.mediaPage];
-            if (typeof handler === 'function') handler();
+            if (typeof handler !== 'function') return;
+            const tab = currentTab;
+            if (!await handler() || currentTab !== tab) return;
+            if (document.activeElement !== btn && document.activeElement !== document.body) return;
+            const panel = btn.closest('.media-panel');
+            if (panel) {
+                panel.focus({ preventScroll: true });
+                panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
         });
     });
 }
@@ -285,6 +293,7 @@ function bindMediaChrome() {
 const MEDIA_TABS_ORDER = ['images', 'audio', 'videos', 'documents'];
 
 document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;
     // Only handle arrow keys when no modal is open and no input focused
     const audioModal = document.getElementById('audio-modal');
     if (audioModal && audioModal.classList.contains('active')) return;
@@ -364,29 +373,33 @@ function getSearchQuery() {
 }
 
 // ── Audio tab ─────────────────────────────────────────────────────────────────
-async function loadAudio() {
-    if (isLoadingAudio) return;
-    isLoadingAudio = true;
+async function loadAudio(offset = audioOffset) {
+    pendingAudio?.abort();
+    const request = pendingAudio = new AbortController();
     const grid = document.getElementById('audio-grid');
-    grid.replaceChildren(mediaSkeletonGrid(6, 'card'));
+    const placeholder = mediaSkeletonGrid(6, 'card');
+    grid.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'audio',
         limit: MEDIA_LIMIT,
-        offset: audioOffset,
+        offset,
     });
     const q = getSearchQuery();
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
-        if (data.status !== 'ok') {
+        if (!resp.ok || data.status !== 'ok') {
             grid.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
             return;
         }
 
+        if (offset !== audioOffset) clearCurrentMediaSelection(false, 'audio');
+        audioOffset = offset;
         audioItems = data.items || [];
         audioTotal = data.total || 0;
 
@@ -395,15 +408,18 @@ async function loadAudio() {
                 ? mediaNoResultsNode('music')
                 : mediaStatusNode('music', t('media.empty_audio'), t('media.empty_audio_title')));
             document.getElementById('audio-pagination').classList.add('is-hidden');
-            return;
+            return true;
         }
 
         renderAudioGrid(audioItems);
         updateAudioPagination();
+        return true;
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingAudio = false;
+        placeholder.remove();
+        if (pendingAudio === request) pendingAudio = null;
     }
 }
 
@@ -539,10 +555,10 @@ function updateAudioPagination() {
     document.getElementById('audio-page-info').textContent = mediaPageInfo(page, pages, audioTotal);
 }
 
-function audioFirst() { clearCurrentMediaSelection(false); audioOffset = 0; loadAudio(); }
-function audioPrev() { clearCurrentMediaSelection(false); audioOffset = Math.max(0, audioOffset - MEDIA_LIMIT); loadAudio(); }
-function audioNext() { clearCurrentMediaSelection(false); audioOffset += MEDIA_LIMIT; loadAudio(); }
-function audioLast() { clearCurrentMediaSelection(false); audioOffset = lastMediaOffset(audioTotal); loadAudio(); }
+function audioFirst() { return loadAudio(0); }
+function audioPrev() { return loadAudio(Math.max(0, audioOffset - MEDIA_LIMIT)); }
+function audioNext() { return loadAudio(audioOffset + MEDIA_LIMIT); }
+function audioLast() { return loadAudio(lastMediaOffset(audioTotal)); }
 
 async function deleteAudioItem(id) {
     const confirmed = await showConfirm(t('common.confirm_title'), t('gallery.confirm_delete'));
@@ -710,8 +726,9 @@ function toggleMediaSelectionMode() {
     rerenderCurrentMediaTab();
 }
 
-function clearCurrentMediaSelection(rerender = true) {
-    currentMediaSelection().clear();
+function clearCurrentMediaSelection(rerender = true, tab = currentTab) {
+    mediaSelections[tab]?.clear();
+    if (tab !== currentTab) return;
     updateMediaBulkToolbar();
     if (rerender) rerenderCurrentMediaTab();
 }
@@ -761,26 +778,26 @@ function selectVisibleMediaItems() {
     rerenderCurrentMediaTab();
 }
 
-async function reloadCurrentMediaTabAfterDelete() {
-    if (currentTab === 'images') {
+async function reloadCurrentMediaTabAfterDelete(tab = currentTab) {
+    if (tab === 'images') {
         await loadGallery();
         if ((galleryImages || []).length === 0 && galleryOffset > 0) {
             galleryOffset = Math.max(0, galleryOffset - GALLERY_LIMIT);
             await loadGallery();
         }
-    } else if (currentTab === 'audio') {
+    } else if (tab === 'audio') {
         await loadAudio();
         if ((audioItems || []).length === 0 && audioOffset > 0) {
             audioOffset = Math.max(0, audioOffset - MEDIA_LIMIT);
             await loadAudio();
         }
-    } else if (currentTab === 'videos') {
+    } else if (tab === 'videos') {
         await loadVideos();
         if ((videoItems || []).length === 0 && videoOffset > 0) {
             videoOffset = Math.max(0, videoOffset - MEDIA_LIMIT);
             await loadVideos();
         }
-    } else if (currentTab === 'documents') {
+    } else if (tab === 'documents') {
         await loadDocuments();
         if ((docItems || []).length === 0 && docOffset > 0) {
             docOffset = Math.max(0, docOffset - MEDIA_LIMIT);
@@ -790,16 +807,18 @@ async function reloadCurrentMediaTabAfterDelete() {
 }
 
 async function deleteSelectedMediaItems() {
-    const selection = Array.from(currentMediaSelection().values());
+    const tab = currentTab;
+    const entries = new Map(currentMediaSelection());
+    const selection = Array.from(entries.values());
     const count = selection.length;
     if (count === 0) return;
 
     const confirmed = await showConfirm(t('common.confirm_title'), mediaTranslateCount('media.bulk_confirm_delete', count));
-    if (!confirmed) return;
+    if (!confirmed || currentTab !== tab) return;
 
     try {
         let resp;
-        if (currentTab === 'images') {
+        if (tab === 'images') {
             resp = await fetch('/api/image-gallery/bulk-delete', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -820,13 +839,16 @@ async function deleteSelectedMediaItems() {
 
         const deleted = Number(data.deleted || 0);
         const failed = Array.isArray(data.failed) ? data.failed.length : 0;
-        clearCurrentMediaSelection(false);
+        const selected = mediaSelections[tab];
+        for (const [key, value] of entries) {
+            if (selected.get(key) === value) selected.delete(key);
+        }
         if (data.status === 'partial') {
             showToast(mediaTranslateCount('media.bulk_partial_deleted', deleted).replace('{failed}', String(failed)), 'warning');
         } else {
             showToast(mediaTranslateCount('media.bulk_deleted', deleted), 'success');
         }
-        await reloadCurrentMediaTabAfterDelete();
+        await reloadCurrentMediaTabAfterDelete(tab);
         updateMediaBulkToolbar();
     } catch (e) {
         await showAlert(t('common.error'), e.message || t('common.error'));
@@ -880,31 +902,35 @@ function handleMediaGalleryCardClick(event, id, source) {
 }
 
 // ── Videos tab ────────────────────────────────────────────────────────────────
-async function loadVideos() {
-    if (isLoadingVideos) return;
-    isLoadingVideos = true;
+async function loadVideos(offset = videoOffset) {
+    pendingVideos?.abort();
+    const request = pendingVideos = new AbortController();
     // A fresh page of videos starts with fresh posters.
     activatedVideoCards.clear();
     const grid = document.getElementById('video-grid');
-    grid.replaceChildren(mediaSkeletonGrid(6, 'card'));
+    const placeholder = mediaSkeletonGrid(6, 'card');
+    grid.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'video',
         limit: MEDIA_LIMIT,
-        offset: videoOffset,
+        offset,
     });
     const q = getSearchQuery();
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
-        if (data.status !== 'ok') {
+        if (!resp.ok || data.status !== 'ok') {
             grid.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
             return;
         }
 
+        if (offset !== videoOffset) clearCurrentMediaSelection(false, 'videos');
+        videoOffset = offset;
         videoItems = data.items || [];
         videoTotal = data.total || 0;
 
@@ -913,15 +939,18 @@ async function loadVideos() {
                 ? mediaNoResultsNode('video')
                 : mediaStatusNode('video', t('media.empty_videos'), t('media.empty_videos_title')));
             document.getElementById('video-pagination').classList.add('is-hidden');
-            return;
+            return true;
         }
 
         renderVideoGrid(videoItems);
         updateVideoPagination();
+        return true;
     } catch (e) {
+        if (request.signal.aborted) return;
         grid.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingVideos = false;
+        placeholder.remove();
+        if (pendingVideos === request) pendingVideos = null;
     }
 }
 
@@ -1090,10 +1119,10 @@ function updateVideoPagination() {
     document.getElementById('video-page-info').textContent = mediaPageInfo(page, pages, videoTotal);
 }
 
-function videoFirst() { clearCurrentMediaSelection(false); videoOffset = 0; loadVideos(); }
-function videoPrev() { clearCurrentMediaSelection(false); videoOffset = Math.max(0, videoOffset - MEDIA_LIMIT); loadVideos(); }
-function videoNext() { clearCurrentMediaSelection(false); videoOffset += MEDIA_LIMIT; loadVideos(); }
-function videoLast() { clearCurrentMediaSelection(false); videoOffset = lastMediaOffset(videoTotal); loadVideos(); }
+function videoFirst() { return loadVideos(0); }
+function videoPrev() { return loadVideos(Math.max(0, videoOffset - MEDIA_LIMIT)); }
+function videoNext() { return loadVideos(videoOffset + MEDIA_LIMIT); }
+function videoLast() { return loadVideos(lastMediaOffset(videoTotal)); }
 
 async function deleteVideoItem(id) {
     const confirmed = await showConfirm(t('common.confirm_title'), t('gallery.confirm_delete'));
@@ -1138,29 +1167,33 @@ function formatVideoDuration(ms) {
 }
 
 // ── Documents tab ─────────────────────────────────────────────────────────────
-async function loadDocuments() {
-    if (isLoadingDocs) return;
-    isLoadingDocs = true;
+async function loadDocuments(offset = docOffset) {
+    pendingDocs?.abort();
+    const request = pendingDocs = new AbortController();
     const list = document.getElementById('doc-list');
-    list.replaceChildren(mediaSkeletonGrid(6, 'list'));
+    const placeholder = mediaSkeletonGrid(6, 'list');
+    list.replaceChildren(placeholder);
 
     const params = new URLSearchParams({
         type: 'document',
         limit: MEDIA_LIMIT,
-        offset: docOffset,
+        offset,
     });
     const q = getSearchQuery();
     if (q) params.set('q', q);
 
     try {
-        const resp = await fetch('/api/media?' + params.toString());
+        const resp = await fetch('/api/media?' + params.toString(), { signal: request.signal });
         const data = await resp.json();
+        if (request.signal.aborted) return;
 
-        if (data.status !== 'ok') {
+        if (!resp.ok || data.status !== 'ok') {
             list.replaceChildren(mediaStatusNode('alert', data.message || t('common.error')));
             return;
         }
 
+        if (offset !== docOffset) clearCurrentMediaSelection(false, 'documents');
+        docOffset = offset;
         docItems = data.items || [];
         docTotal = data.total || 0;
 
@@ -1169,15 +1202,18 @@ async function loadDocuments() {
                 ? mediaNoResultsNode('doc')
                 : mediaStatusNode('doc', t('media.empty_documents'), t('media.empty_documents_title')));
             document.getElementById('doc-pagination').classList.add('is-hidden');
-            return;
+            return true;
         }
 
         renderDocList(docItems);
         updateDocPagination();
+        return true;
     } catch (e) {
+        if (request.signal.aborted) return;
         list.replaceChildren(mediaStatusNode('alert', e.message || t('common.error')));
     } finally {
-        isLoadingDocs = false;
+        placeholder.remove();
+        if (pendingDocs === request) pendingDocs = null;
     }
 }
 
@@ -1271,10 +1307,10 @@ function updateDocPagination() {
     document.getElementById('doc-page-info').textContent = mediaPageInfo(page, pages, docTotal);
 }
 
-function docFirst() { clearCurrentMediaSelection(false); docOffset = 0; loadDocuments(); }
-function docPrev() { clearCurrentMediaSelection(false); docOffset = Math.max(0, docOffset - MEDIA_LIMIT); loadDocuments(); }
-function docNext() { clearCurrentMediaSelection(false); docOffset += MEDIA_LIMIT; loadDocuments(); }
-function docLast() { clearCurrentMediaSelection(false); docOffset = lastMediaOffset(docTotal); loadDocuments(); }
+function docFirst() { return loadDocuments(0); }
+function docPrev() { return loadDocuments(Math.max(0, docOffset - MEDIA_LIMIT)); }
+function docNext() { return loadDocuments(docOffset + MEDIA_LIMIT); }
+function docLast() { return loadDocuments(lastMediaOffset(docTotal)); }
 
 async function docDelete(id) {
     const confirmed = await showConfirm(t('common.confirm_title'), t('gallery.confirm_delete'));

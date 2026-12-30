@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -171,18 +172,24 @@ func handleKnowledgeGraphQuality(s *Server) http.HandlerFunc {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		offset, err := parseKnowledgeGraphOffset(r)
+		if err != nil {
+			http.Error(w, "Invalid offset", http.StatusBadRequest)
+			return
+		}
 		if s.KG == nil {
 			writeJSON(w, &memory.KnowledgeGraphQualityReport{
-				IsolatedSample:      []memory.Node{},
-				UntypedSample:       []memory.Node{},
-				GenericSample:       []memory.Node{},
-				EdgeBySource:        map[string]int{},
-				DuplicateCandidates: []memory.KnowledgeGraphDuplicateCandidate{},
+				IsolatedSample:        []memory.Node{},
+				UntypedSample:         []memory.Node{},
+				GenericSample:         []memory.Node{},
+				EdgeBySource:          map[string]int{},
+				DuplicateCandidates:   []memory.KnowledgeGraphDuplicateCandidate{},
+				IDDuplicateCandidates: []memory.KnowledgeGraphDuplicateCandidate{},
 			})
 			return
 		}
 
-		report, err := s.KG.QualityReport(parseKnowledgeGraphLimit(r, 5))
+		report, err := s.KG.QualityReportPage(parseKnowledgeGraphLimit(r, 5), offset)
 		if err != nil {
 			http.Error(w, "Failed to build knowledge graph quality report", http.StatusInternalServerError)
 			return
@@ -562,6 +569,30 @@ func parseKnowledgeGraphLimit(r *http.Request, defaultLimit int) int {
 		return 1000
 	}
 	return limit
+}
+
+func parseKnowledgeGraphOffset(r *http.Request) (int, error) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		return 0, errors.New("invalid offset")
+	}
+	values, present := query["offset"]
+	if !present {
+		return 0, nil
+	}
+	if len(values) != 1 || values[0] == "" {
+		return 0, errors.New("invalid offset")
+	}
+	for _, digit := range values[0] {
+		if digit < '0' || digit > '9' {
+			return 0, errors.New("invalid offset")
+		}
+	}
+	offset, err := strconv.ParseInt(values[0], 10, strconv.IntSize)
+	if err != nil {
+		return 0, errors.New("invalid offset")
+	}
+	return int(offset), nil
 }
 
 func parseKnowledgeGraphBool(r *http.Request, key string) bool {

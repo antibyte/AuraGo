@@ -9,6 +9,27 @@
 .pw-page[data-workspace-page="config"] .field-grid.two-cols { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .pw-page[data-workspace-page="config"] .field-grid.two-cols > .cfg-toggle-row-compact { min-width:0; }
 .pw-page[data-workspace-page="config"] .cfg-actions-row { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; }
+.pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions,
+.pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) { min-width:0; }
+@media (max-width: 520px) {
+    .pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions,
+    .pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) {
+        display:grid;
+        grid-template-columns:minmax(0, 1fr);
+        align-items:stretch;
+    }
+    .pw-page[data-workspace-page="config"] .cfg-actions-row.router-preview-actions > button,
+    .pw-page[data-workspace-page="config"] .cfg-actions-row:has(> #dograh-test-btn) > button {
+        box-sizing:border-box;
+        width:100%;
+        min-width:0;
+        max-width:100%;
+        flex:none;
+        white-space:normal;
+        overflow-wrap:anywhere;
+        text-align:center;
+    }
+}
 /* Rows that hold more than one button: every button keeps its own width. The
    narrow-viewport .btn-save rule (flex: 1) would otherwise stretch a primary
    button across the whole row. */
@@ -2524,6 +2545,7 @@ transform:none; filter:none;
 }
 
 .pw-page[data-workspace-page="config"] .devices-table-wrap {
+    container: devices / inline-size;
     overflow-x: auto;
     width: 100%;
     max-width: 100%;
@@ -2586,14 +2608,14 @@ transform:none; filter:none;
     font-size: 0.82rem;
 }
 
-.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(1) { width: 22%; }
+.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(1) { width: 19%; }
 .pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(2) { width: 11%; }
 .pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(3) { width: 13%; }
 .pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(4) { width: 7%; }
 .pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(5) { width: 11%; }
 .pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(6) { width: 13%; }
-.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(7) { width: 16%; }
-.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(8) { width: 7%; }
+.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(7) { width: 14%; }
+.pw-page[data-workspace-page="config"] .devices-table-head-row th:nth-child(8) { width: 12%; }
 
 .pw-page[data-workspace-page="config"] .devices-table-head-row {
     border-bottom: 2px solid var(--border-subtle);
@@ -2643,6 +2665,63 @@ transform:none; filter:none;
     font-size: 0.72rem;
     margin-right: 0.25rem;
     backdrop-filter: none;
+}
+
+.pw-page[data-workspace-page="config"] .devices-cell :is(.pw-badge, .devices-tag) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@container devices (max-width: 60rem) {
+    .pw-page[data-workspace-page="config"] .devices-table,
+    .pw-page[data-workspace-page="config"] .devices-table tbody {
+        display: block;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-block: 0.6rem;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-cell-name,
+    .pw-page[data-workspace-page="config"] .devices-cell-actions {
+        grid-column: 1 / -1;
+        white-space: normal;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-cell-name {
+        font-weight: 650;
+        font-size: 1rem;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-cell:not(.devices-cell-name, .devices-cell-actions)::before {
+        display: block;
+        content: attr(data-label);
+        margin-bottom: 0.2rem;
+        color: var(--text-secondary);
+        font: 500 0.76rem/1.3 var(--font-sans, system-ui);
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-cell-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.6rem;
+    }
+
+    .pw-page[data-workspace-page="config"] .devices-cell-actions button {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 
 .pw-page[data-workspace-page="config"] .devices-grid {
@@ -3629,12 +3708,21 @@ transform:none; filter:none;
 .pw-page[data-workspace-page="config"] .tts-voice-row .field-input { flex: 1; }
 .pw-page[data-workspace-page="config"] .tts-voice-list { padding: 0.5rem; }
 .pw-page[data-workspace-page="config"] .tts-voice-item {
+    display: block;
+    width: 100%;
     padding: 0.6rem 0.8rem;
+    border: 0;
     border-bottom: 1px solid var(--border-subtle);
-    cursor: pointer;
     border-radius: 6px;
+    appearance: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 .pw-page[data-workspace-page="config"] .tts-voice-item:hover { background: var(--pw-mat-hover); }
+.pw-page[data-workspace-page="config"] .tts-voice-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--pw-mat-hover); }
 .pw-page[data-workspace-page="config"] .tts-voice-item-name { font-weight: 600; font-size: 0.9rem; }
 .pw-page[data-workspace-page="config"] .tts-voice-item-desc { font-size: 0.8rem; color: var(--text-secondary); }
 .pw-page[data-workspace-page="config"] .tts-voice-item-lang { font-size: 0.78rem; color: var(--text-tertiary); }
@@ -5572,8 +5660,9 @@ transform:none; filter:none;
 .pw-page[data-workspace-page="config"] .ca-cheatsheet-name { font-size: 0.83rem; color: var(--text-primary); font-weight: 500; flex: 1; }
 .pw-page[data-workspace-page="config"] .ca-cheatsheet-none { font-size: 0.78rem; color: var(--text-tertiary); flex: 1; }
 .pw-page[data-workspace-page="config"] .ca-cs-list { max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.pw-page[data-workspace-page="config"] .ca-cs-item { padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s; display: flex; flex-direction: column; gap: 2px; }
-.pw-page[data-workspace-page="config"] .ca-cs-item:hover { background: var(--bg-glass); }
+.pw-page[data-workspace-page="config"] .ca-cs-item { width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; display: flex; flex-direction: column; gap: 2px; }
+.pw-page[data-workspace-page="config"] .ca-cs-item:hover, .pw-page[data-workspace-page="config"] .ca-cs-item:focus-visible { background: var(--bg-glass); }
+.pw-page[data-workspace-page="config"] .ca-cs-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pw-page[data-workspace-page="config"] .ca-cs-item-name { font-size: 0.88rem; font-weight: 500; }
 .pw-page[data-workspace-page="config"] .ca-cs-item-preview { font-size: 0.75rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -6211,7 +6300,7 @@ transform:none; filter:none;
 }
 
 .pw-page[data-workspace-page="config"] .rules-grid-meta {
-    grid-template-columns: minmax(150px, 0.8fr) minmax(220px, 1.4fr) minmax(110px, 0.5fr) minmax(140px, 0.55fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
 .pw-page[data-workspace-page="config"] .rules-grid-targeting {
@@ -6274,10 +6363,11 @@ transform:none; filter:none;
     font-weight: 820;
 }
 
-.pw-page[data-workspace-page="config"] .rules-toggle-field {
+.pw-page[data-workspace-page="config"] .rules-grid-meta .field-group.rules-toggle-field {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: stretch;
 }
 
 .pw-page[data-workspace-page="config"] .rules-textarea {

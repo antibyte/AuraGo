@@ -2,6 +2,7 @@
 import { readFile, writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { adaptRegulatorA11y } from './adapt-regulator-a11y.mjs';
 const source = path.resolve(process.argv[2] || '.');
 const adapter = path.dirname(fileURLToPath(import.meta.url));
 async function change(file, replacements) {
@@ -13,6 +14,10 @@ async function change(file, replacements) {
     await writeFile(path.join(source, file), text);
 }
 await copyFile(path.join(adapter, 'aurago_bridge.ts'), path.join(source, 'designer/src/aurago_bridge.ts'));
+await change('designer/src/mobile/DesktopGate.tsx', [
+    ["import { useDesktopGate }", "import { auraGoEmbedded } from '../aurago_bridge.js';\nimport { useDesktopGate }"],
+    ['if (gated) return <GateCard />;', 'if (gated && !auraGoEmbedded) return <GateCard />;'],
+]);
 await change('designer/src/App.tsx', [
     ["import { OUTPUT_DOWNLOADER }", "import { flushSync } from 'react-dom';\nimport { installAuraGoBridge, auraGoProjectId, auraGoChanged, auraGoSave, auraGoEmbedded } from './aurago_bridge.js';\nimport { OUTPUT_DOWNLOADER }"],
     [': { name: f.name, text: dec.decode(f.bytes) };', ': { name: f.name, text: dec.decode(f.bytes), bytes: f.bytes };'],
@@ -71,6 +76,32 @@ await change('designer/src/App.tsx', [
 ]);
 await change('designer/src/editors/footprint/footprint_edit_frame_app.tsx', [
     ['export function FootprintEditor(props: {', 'export function FootprintEditor(props: {\n  registerAutosaveFlush?: ((fn: (() => void) | null) => void) | undefined;'],
+]);
+const regulatorPath = path.join(source, 'designer/src/editors/calculator/panels/panel_regulator.tsx');
+await writeFile(regulatorPath, adaptRegulatorA11y(await readFile(regulatorPath, 'utf8')));
+const regLabel = '.reg-label {\n  text-align: left;\n  white-space: nowrap;\n}';
+await change('designer/src/editors/calculator/calculator.css', [
+    [regLabel, `${regLabel}
+
+@media (max-width: 767px) {
+  .calc-body { flex-direction: column; }
+  .calc-tree {
+    width: auto;
+    max-height: min(20vh, 132px);
+    border-right: 0;
+    border-bottom: 1px solid var(--ctl-border);
+  }
+  .calc-panel { min-height: 0; }
+  /* The pinned regulator panel sets pixel widths on both columns inline. */
+  .calc-row:has(.reg-grid) > .calc-col { min-width: 0 !important; max-width: 100%; }
+  .calc-col:has(> .reg-grid) .calc-field { flex-wrap: wrap; }
+  .reg-grid {
+    grid-template-columns: 20px 48px repeat(3, minmax(0, 1fr)) 26px;
+    column-gap: 4px;
+  }
+  .reg-grid .reg-label { white-space: normal; overflow-wrap: anywhere; }
+  .reg-grid .calc-unit { min-width: 0; }
+}`],
 ]);
 await change('external/wx/filefn.ts', [
     ['export function wxFileExists(aPath: string): boolean {', `export function wxFileExists(aPath: string): boolean {

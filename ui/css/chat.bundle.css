@@ -15232,6 +15232,10 @@ pre,
 }
 
 @media (max-width: 1100px) {
+    body:has(#radialLogout:not(.is-hidden)) .app-header .header-actions #logout-btn {
+        display: none !important;
+    }
+
     .app-header .header-actions :where(.chat-theme-dropdown),
 .app-header .header-actions :where(.personality-dropdown),
 .app-header .header-actions :where(.mood-panel) {

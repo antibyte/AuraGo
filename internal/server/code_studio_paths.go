@@ -203,13 +203,23 @@ def search_file(fd, path, options, remaining):
                 line = process.stdout.readline(1024 * 1024 + 1)
                 if not line:
                     break
-                if len(line) > 1024 * 1024:
-                    raise ValueError('search result line exceeds 1 MiB')
-                remaining[1] -= len(line) + len(os.fsencode(path)) + 1
-                if remaining[1] < 0:
-                    raise ValueError('search output exceeds 16 MiB')
-                sys.stdout.buffer.write(os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n')
                 remaining[0] -= 1
+                if len(line) > 1024 * 1024:
+                    if not options.get('allowPartial'):
+                        raise ValueError('search result line exceeds 1 MiB')
+                    # Discard the whole match, including any suffix resembling a new grep record.
+                    options['oversized'] = True
+                    while line and not line.endswith(b'\n'):
+                        line = process.stdout.readline(65536)
+                    continue
+                record = os.fsencode(path) + b'\0' + line.rstrip(b'\n') + b'\n'
+                if len(record) > remaining[1]:
+                    if not options.get('allowPartial'):
+                        raise ValueError('search output exceeds 16 MiB')
+                    options['oversized'] = True
+                    continue
+                remaining[1] -= len(record)
+                options['records'].extend(record)
             error = process.stderr.read(65536)
             if process.wait() not in (0, 1):
                 raise ValueError(error.decode('utf-8', 'replace'))
@@ -235,8 +245,10 @@ def search(fd, path, options, remaining):
                 elif stat.S_ISREG(mode):
                     search_file(child, logical, options, remaining)
             except OSError as error:
-                # Entries may disappear or become symlinks while scanning.
-                if error.errno not in (errno.ENOENT, errno.ELOOP, errno.ENOTDIR):
+                # Never turn an unreadable root or a grep execution failure into a successful search.
+                if child is None and error.errno in (errno.EACCES, errno.EPERM) and options.get('allowPartial'):
+                    options['skippedUnreadable'] = True
+                elif error.errno not in (errno.ENOENT, errno.ELOOP, errno.ENOTDIR):
                     raise
             finally:
                 if child is not None:
@@ -287,6 +299,8 @@ try:
             fd = os.open(names[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent) if names else os.dup(parent)
             try:
                 mode = os.fstat(fd).st_mode
+                # Docker combines stdout and stderr. Keep bounded match text out of diagnostics on failure.
+                options['records'] = bytearray()
                 remaining = [options['limit'], 16 * 1024 * 1024]
                 if stat.S_ISDIR(mode):
                     search(fd, target, options, remaining)
@@ -294,6 +308,11 @@ try:
                     search_file(fd, target, options, remaining)
                 else:
                     raise ValueError('not a regular file or directory')
+                sys.stdout.buffer.write(options['records'])
+                if options.get('oversized'):
+                    sys.exit(5 if options.get('skippedUnreadable') else 4)
+                if options.get('skippedUnreadable'):
+                    sys.exit(3)
             finally:
                 os.close(fd)
         finally:

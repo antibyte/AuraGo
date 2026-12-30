@@ -68,7 +68,9 @@
         openApp('files', { path });
         const id = state.activeWindowId;
         const end = Date.now() + 5000;
-        while (!window.FileManager?.storageReady(id)) {
+        const target = { path };
+        while (!window.FileManager?.storageReady(id, target)) {
+            if (target.cancelled) return false;
             if (!state.windows.has(id) || Date.now() > end) throw new Error(t('desktop.load_failed'));
             await new Promise(resolve => setTimeout(resolve, 50));
         }
@@ -188,20 +190,26 @@
         const basePos = clampDesktopIconPosition(clientX - 40, clientY - 44);
         let usedCells = desktopIconGridEnabled() ? desktopIconGridUsedCells() : null;
         let offset = 0;
-        for (const file of hostFiles) {
-            const form = new FormData();
-            form.append('path', 'Desktop');
-            form.append('unique', '1');
-            form.append('file', file);
-            const body = await api('/api/desktop/upload', { method: 'POST', body: form });
-            const uploadedPath = normalizeDesktopPath(body.path);
-            if (!uploadedPath) continue;
-            const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
-            saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
-            offset += 18;
+        try {
+            for (const file of hostFiles) {
+                const form = new FormData();
+                form.append('path', 'Desktop');
+                form.append('unique', '1');
+                form.append('file', file);
+                const body = await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } });
+                const uploadedPath = normalizeDesktopPath(body.path);
+                if (!uploadedPath) continue;
+                const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
+                saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
+                offset += 18;
+            }
+            desktopSound('file.drop');
+        } finally {
+            if (offset) {
+                try { await refreshAfterDesktopFileDrop(); }
+                catch (err) { showDesktopNotification({ title: t('desktop.notification'), message: err.message }); }
+            }
         }
-        desktopSound('file.drop');
-        await refreshAfterDesktopFileDrop();
     }
 
     async function pasteDesktopFileClipboard(destBase, options) {
@@ -232,13 +240,13 @@
                 if (clipboard.mode === 'copy') {
                     await api('/api/desktop/copy', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ source_path: src, dest_path: newPath })
                     });
                 } else {
                     const result = await api('/api/desktop/file', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ old_path: src, new_path: newPath })
                     });
                     moves.push(result);

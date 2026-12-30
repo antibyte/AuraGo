@@ -42,6 +42,8 @@ assert.equal(model.problemOf(container('a', { state: 'restarting' })), 'restarti
 assert.equal(model.problemOf(container('a', { state: 'exited', status: 'Exited (1) 2 minutes ago' })), 'exited');
 assert.equal(model.statusOf(container('a', { state: 'exited', status: 'Exited (137) 2 minutes ago' })).code, 137);
 assert.equal(model.statusOf(container('a', { state: 'exited', status: 'Exited (137) 2 minutes ago' })).tone, 'bad');
+const requestedExit = model.statusOf(container('a', { state: 'exited', status: 'Exited (137) 2 minutes ago', manager_stop_requested_until: 2000 }), 1000);
+eq(requestedExit, { id: 'exited', tone: 'bad', code: 137, problem: 'exited', requestedStop: true }, 'a requested stop keeps its non-clean exit warning and code');
 assert.equal(model.problemOf(container('a', { state: 'exited', status: 'Exited (0) 2 minutes ago' })), '', 'a clean exit is no problem');
 assert.equal(model.statusOf(container('a', { state: 'exited', status: 'Exited (0) 2 minutes ago' })).tone, 'idle');
 assert.equal(model.problemOf(container('a', { state: 'dead' })), 'dead');
@@ -354,6 +356,148 @@ const B = '/api/docker-manager';
     await old.loadHosts();
     assert.equal(old.state.dockerReadonly, true, 'an answer without the field leaves what a 403 taught');
     old.dispose();
+    store.dispose();
+}
+
+{
+    // A successful explicit stop may label only the same host + full container after a fresh non-clean exit; the warning stays.
+    let now = Date.now(), local = container('requested'), localId = model.containerId(local), localForced = container('requested137'), localForcedId = model.containerId(localForced);
+    const exited = (value, code) => ({ ...value, state: 'exited', status: `Exited (${code}) 1 second ago` });
+    const defs = {
+        ['GET ' + B + '/hosts']: { hosts: [hostA, hostB] },
+        ['GET ' + B + '/hosts/local/containers']: () => ({ containers: [local, localForced] }),
+        ['GET ' + B + '/hosts/h_nas/containers']: { containers: [exited(container('requested'), 143), exited(container('requested137'), 137), exited(container('external255'), 255)] },
+        ['POST ' + B + '/hosts/local/containers/' + encodeURIComponent(localId) + '/stop']: () => { local = exited(local, 143); return {}; },
+        ['POST ' + B + '/hosts/local/containers/' + encodeURIComponent(localForcedId) + '/stop']: () => { localForced = exited(localForced, 137); return {}; }
+    };
+    const store = Store.create({ api: fakeApi(defs), now: () => now, section: 'containers' });
+    await store.loadHosts();
+    await store.loadContainers('local');
+    assert.equal((await store.act('local', localId, 'stop')).ok, true);
+    const requested = store.state.byHost.local.containers[0];
+    assert.ok(requested.manager_stop_requested_until > now);
+    eq(model.statusOf(requested, now), { id: 'exited', tone: 'bad', code: 143, problem: 'exited', requestedStop: true }, '143 after a confirmed stop is described without clearing the warning');
+    assert.equal((await store.act('local', localForcedId, 'stop')).ok, true);
+    const forced = store.state.byHost.local.containers.find(item => model.containerId(item) === localForcedId);
+    eq([forced.manager_stop_requested_until > now, model.statusOf(forced, now).tone, model.statusOf(forced, now).code, model.statusOf(forced, now).requestedStop], [true, 'bad', 137, true], '137 after a confirmed stop stays a non-clean exit warning');
+    await store.loadContainers('h_nas');
+    const external = store.state.byHost.h_nas.containers;
+    assert.equal(external[0].manager_stop_requested_until, undefined, 'the same full container ID on another host does not inherit the intent');
+    for (const code of [143, 137, 255]) {
+        const c = external.find(item => model.exitCode(item) === code);
+        assert.ok(c, `external exit code ${code} is present`);
+        assert.equal(model.statusOf(c).tone, 'bad', `external ${code} remains a warning`);
+        assert.equal(model.statusOf(c).requestedStop, undefined, `external ${code} has no stop attribution`);
+    }
+    now += 30001;
+    assert.equal(model.statusOf(requested, now).requestedStop, undefined, 'a retained in-memory marker stops being attributed when its deadline passes');
+    await store.loadContainers('local');
+    const stale = store.state.byHost.local.containers[0];
+    assert.equal(stale.manager_stop_requested_until, undefined, 'the transient attribution expires; the old exit remains unattributed');
+    eq([model.statusOf(stale).tone, model.statusOf(stale).code], ['bad', 143], 'expiration preserves the original exit warning and code');
+    const attention = window.DockerManagerInsight.attention({ hosts: [hostA], scopeHosts: [hostA], rows: [{ hostId: 'local', key: 'local/' + localId, c: requested }], state: { byHost: {}, stacks: {}, ops: [] } });
+    eq([attention[0].kind, attention[0].tone, attention[0].code, attention[0].requestedStop], ['crashed', 'bad', 143, true], 'the attention card can identify a requested exit without clearing its warning');
+    store.dispose();
+}
+
+{
+    // A stop request that fails is not evidence that the Manager requested the observed exit.
+    let current = container('failed-stop');
+    const id = model.containerId(current), defs = {
+        ['GET ' + B + '/hosts']: { hosts: [hostA] },
+        ['GET ' + B + '/hosts/local/containers']: () => ({ containers: [current] }),
+        ['POST ' + B + '/hosts/local/containers/' + encodeURIComponent(id) + '/stop']: () => { current = { ...current, state: 'exited', status: 'Exited (143) 1 second ago' }; throw httpError(500, { code: 'docker_error', message: 'stop failed' }); }
+    };
+    const store = Store.create({ api: fakeApi(defs), section: 'containers' });
+    await store.loadHosts();
+    await store.loadContainers('local');
+    const result = await store.act('local', id, 'stop');
+    await tick();
+    const c = store.state.byHost.local.containers[0];
+    eq([result.ok, result.error.code, c.manager_stop_requested_until, model.statusOf(c).tone, model.statusOf(c).code], [false, 'docker_error', undefined, 'bad', 143], 'failed requests do not relabel or hide an exit');
+    store.dispose();
+}
+
+{
+    // A changed Docker connection clears transient attribution, while labels and effective-port spelling do not change identity.
+    let hosts = [hostA, { ...hostB, port: 0, ssh_user: 'operator' }], now = Date.now();
+    const stopped = { ...container('same-engine-id'), state: 'exited', status: 'Exited (143) 1 second ago', manager_stop_requested_until: now + 30000 };
+    const store = Store.create({ api: fakeApi({ ['GET ' + B + '/hosts']: () => ({ hosts }) }), now: () => now });
+    await store.loadHosts();
+    store.state.byHost.h_nas = { containers: [stopped], loaded: true, error: null, at: now };
+    hosts = [hostA, { ...hosts[1], name: 'Renamed NAS', color: 'pink', port: 22 }];
+    await store.loadHosts();
+    assert.equal(store.state.byHost.h_nas.containers[0].manager_stop_requested_until, stopped.manager_stop_requested_until, 'non-connection edits and an equivalent default port preserve the marker');
+    hosts = [hostA, { ...hosts[1], address: '192.0.2.21' }];
+    await store.loadHosts();
+    const changed = store.state.byHost.h_nas.containers[0];
+    assert.equal(changed.manager_stop_requested_until, undefined, 'a new endpoint under the same host ID invalidates the marker');
+    eq([model.statusOf(changed, now).tone, model.statusOf(changed, now).code, model.statusOf(changed, now).requestedStop], ['bad', 143, undefined], 'endpoint changes keep the exit warning and remove only its attribution');
+    assert.equal(model.hostConnectionChanged({ kind: 'ssh', address: '[2001:DB8::1]', port: 0, ssh_user: 'operator' }, { kind: 'ssh', address: '2001:db8::1', port: 22, ssh_user: 'operator' }), false, 'equivalent SSH endpoint spellings share a connection identity');
+    assert.equal(model.hostConnectionChanged(hostB, { ...hostB, ssh_user: 'another-user' }), true, 'SSH user is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ ...hostB, port: 22 }, { ...hostB, port: 2222 }), true, 'the effective port is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ ...hostB, kind: 'tcp' }, { ...hostB, kind: 'tls' }), true, 'the Docker transport is part of connection identity');
+    assert.equal(model.hostConnectionChanged({ kind: 'local', address: 'unix:///run/Docker.sock' }, { kind: 'local', address: 'unix:///run/docker.sock' }), true, 'local socket paths remain case-sensitive');
+    store.dispose();
+}
+
+{
+    // A successful stop on the old endpoint cannot explain the same container ID from a replacement host connection.
+    let hosts = [hostA], now = Date.now(), current = container('stop-endpoint-race'), releaseStop, stopStarted = false;
+    const stopGate = new Promise(resolve => { releaseStop = resolve; });
+    const id = model.containerId(current), exited = { ...current, state: 'exited', status: 'Exited (143) 1 second ago' };
+    const api = fakeApi({
+        ['GET ' + B + '/hosts']: () => ({ hosts }),
+        ['GET ' + B + '/hosts/local/containers']: () => ({ containers: [current] }),
+        ['POST ' + B + '/hosts/local/containers/' + encodeURIComponent(id) + '/stop']: async () => {
+            stopStarted = true;
+            await stopGate;
+            current = exited;
+            return {};
+        }
+    });
+    const store = Store.create({ api, now: () => now, section: 'containers' });
+    await store.loadHosts();
+    await store.loadContainers('local');
+    const action = store.act('local', id, 'stop');
+    await tick();
+    assert.equal(stopStarted, true, 'the stop request is held before changing the endpoint');
+    hosts = [{ ...hostA, address: 'unix:///var/run/replacement-docker.sock' }];
+    await store.loadHosts();
+    releaseStop();
+    assert.equal((await action).ok, true, 'the stop request and fresh list complete');
+    const fresh = store.state.byHost.local.containers[0];
+    eq([fresh.state, model.exitCode(fresh), fresh.manager_stop_requested_until, model.statusOf(fresh, now).tone, model.statusOf(fresh, now).requestedStop], ['exited', 143, undefined, 'bad', undefined], 'a fresh list from a new endpoint keeps the warning and receives no stop attribution');
+    store.dispose();
+}
+
+{
+    // A 3,306-container refresh indexes only active full-ID markers and samples one clock value per list.
+    let now = Date.now(), clockReads = 0;
+    const previous = Array.from({ length: 3306 }, (_, index) => ({
+        ...container(`shared-${String(index).padStart(4, '0')}`, { names: ['same label'], state: 'exited', status: 'Exited (143) 1 second ago' }),
+        manager_stop_requested_until: index % 2 === 0 ? now + 5000 : now - 1
+    }));
+    const current = previous.slice().reverse().map(({ manager_stop_requested_until, ...item }) => item);
+    const store = Store.create({
+        api: fakeApi({ ['GET ' + B + '/hosts']: { hosts: [hostA] }, ['GET ' + B + '/hosts/local/containers']: { containers: current } }),
+        now: () => { clockReads += 1; return now; }
+    });
+    await store.loadHosts();
+    store.state.byHost.local = { containers: previous, loaded: true, error: null, at: now };
+    clockReads = 0;
+    await store.loadContainers('local');
+    assert.equal(clockReads, 1, 'a refresh uses one timestamp for the full listing');
+    const loaded = store.state.byHost.local.containers;
+    assert.equal(loaded.length, 3306);
+    assert.equal(loaded.filter(item => Number(item.manager_stop_requested_until) > now).length, 1653, 'only unexpired markers carry across reordered rows with duplicate labels');
+    assert.ok(loaded.find(item => model.containerId(item) === model.containerId(previous[0])).manager_stop_requested_until > now, 'the full ID finds its active marker');
+    assert.equal(loaded.find(item => model.containerId(item) === model.containerId(previous[1])).manager_stop_requested_until, undefined, 'expired attribution is dropped');
+    now += 5001;
+    clockReads = 0;
+    await store.loadContainers('local');
+    assert.equal(clockReads, 1, 'expiry checks also use one timestamp');
+    assert.equal(store.state.byHost.local.containers.some(item => item.manager_stop_requested_until), false, 'markers expire on the next large-list refresh');
     store.dispose();
 }
 
@@ -2302,7 +2446,7 @@ const full = {};
     assert.ok(!/<td[^>]*class="dm-cell-(cpu|mem)"[^>]*data-load[^>]*>[^<]+</.test(body), 'the markup of the table never holds numbers: they are patched in place');
 
     // the drawer: top and body apart; the follow tabs have no body
-    const drawerSnap = tab => Object.assign({}, snapBase, { state: Object.assign({}, snapBase.state, { detail: { key: rows[0].key, hostId: 'local', id: web.full_id, tab, inspect: { status: 'idle', data: null, error: null } } }) });
+    const drawerSnap = (tab, inspect = { status: 'idle', data: null, error: null }) => Object.assign({}, snapBase, { state: Object.assign({}, snapBase.state, { detail: { key: rows[0].key, hostId: 'local', id: web.full_id, tab, inspect } }) });
     const row0 = rows[0];
     const overviewParts = views.drawer(drawerSnap('overview'), row0);
     assert.ok(overviewParts.top.includes('data-tab="terminal"') && overviewParts.top.includes('aria-controls="x-tabpanel-terminal"') && overviewParts.body.includes('id="x-tabpanel-overview"') && overviewParts.live === '', 'four tabs, the Overview body');
@@ -2312,6 +2456,41 @@ const full = {};
     const hostile = views.drawer(drawerSnap('"><img src=x onerror=alert(1)>'), row0);
     assert.ok(!hostile.body.includes('<img') && hostile.body.includes('data-tab-body="&quot;&gt;&lt;img'), 'the tab name never reaches an attribute unescaped');
     assert.ok(hostile.body.includes('id="x-tabpanel-overview"'), 'an unknown tab shows the overview');
+    const zeroEngineDate = '0001-01-01T00:00:00Z';
+    const engineStarted = '2026-03-01T10:00:00.000Z', engineFinished = '2026-03-01T10:06:00.000Z', latestSuccess = '2026-03-01T10:05:00.000Z';
+    const inspectionBody = state => views.drawer(drawerSnap('inspect', { status: 'ok', data: { state }, error: null }), row0).body;
+    const summaryOf = body => {
+        const start = body.indexOf('<section class="dm-dsec dm-inspect-summary"');
+        const end = body.indexOf('</section>', start);
+        return start < 0 || end < 0 ? '' : body.slice(start, end + '</section>'.length);
+    };
+    const stoppedSummary = summaryOf(inspectionBody({
+        Status: 'exited', StartedAt: engineStarted, FinishedAt: engineFinished,
+        Health: { Status: 'unhealthy', Log: [
+            { ExitCode: 0, End: latestSuccess, Output: 'PRIVATE_HEALTH_SUCCESS_OUTPUT' },
+            { ExitCode: 1, End: '2026-03-01T10:06:00.000Z', Output: 'PRIVATE_HEALTH_FAILURE_OUTPUT' }
+        ] }
+    }));
+    assert.ok(stoppedSummary.includes('inspect_engine_summary'), 'the summary has a localized heading');
+    assert.ok(stoppedSummary.includes('inspect_engine_started') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(engineStarted))), 'a stopped container shows only its valid Engine start time');
+    assert.ok(stoppedSummary.includes('inspect_engine_finished') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(engineFinished))), 'a stopped container shows its valid Engine finish time');
+    assert.ok(stoppedSummary.includes('inspect_health_status') && stoppedSummary.includes('svc_health_unhealthy'), 'the last Engine health status remains visible after exit');
+    assert.ok(stoppedSummary.includes('inspect_health_last_success') && stoppedSummary.includes(new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(latestSuccess))), 'the last success comes from an actual successful Engine health record');
+    assert.ok(!stoppedSummary.includes('PRIVATE_HEALTH_'), 'the summary does not copy raw Health.Log output');
+    const runningSummary = summaryOf(inspectionBody({ Status: 'running', StartedAt: engineStarted, FinishedAt: zeroEngineDate, Health: { Status: 'healthy', Log: [{ ExitCode: 0, End: zeroEngineDate, Output: 'PRIVATE_HEALTH_ZERO_DATE' }] } }));
+    assert.ok(runningSummary.includes('inspect_engine_started') && !runningSummary.includes('inspect_engine_finished'), 'a running container omits the Engine zero finish time');
+    const restarted = summaryOf(inspectionBody({ Status: 'running', Running: true, StartedAt: engineFinished, FinishedAt: engineStarted }));
+    assert.ok(restarted.includes('inspect_previous_run_finished') && !restarted.includes('inspect_engine_finished'), 'a finish before the current start belongs to the previous run');
+    const reversed = summaryOf(inspectionBody({ Status: 'exited', Running: false, StartedAt: engineFinished, FinishedAt: engineStarted }));
+    assert.ok(reversed.includes('inspect_engine_finished') && !reversed.includes('inspect_previous_run_finished'), 'an exited container can have inconsistent timestamps after a clock adjustment');
+    assert.ok(!stoppedSummary.includes('inspect_previous_run_finished') && !runningSummary.includes('inspect_previous_run_finished'), 'neither a current exit nor an unset time signals a previous run');
+    assert.ok(runningSummary.includes('svc_health_healthy') && runningSummary.includes('inspect_health_success_time_missing'), 'a successful short-run record with a zero date is reported without inventing a time');
+    assert.ok(!runningSummary.includes('PRIVATE_HEALTH_ZERO_DATE') && !runningSummary.includes(zeroEngineDate), 'zero dates and raw Health.Log output are absent from the summary');
+    const emptySummary = summaryOf(inspectionBody({ Status: 'created', StartedAt: zeroEngineDate, FinishedAt: zeroEngineDate }));
+    assert.ok(emptySummary.includes('svc_health_none') && emptySummary.includes('inspect_health_no_results'), 'a container with no Health data reports that absence');
+    assert.ok(!emptySummary.includes('inspect_engine_started') && !emptySummary.includes('inspect_engine_finished') && !emptySummary.includes(zeroEngineDate), 'missing lifecycle timestamps remain omitted');
+    const failedSummary = summaryOf(inspectionBody({ Status: 'exited', Health: { Status: 'unhealthy', Log: [{ ExitCode: 1, End: 'not-an-engine-time', Output: 'PRIVATE_FAILED_OUTPUT' }] } }));
+    assert.ok(failedSummary.includes('inspect_health_no_success') && !failedSummary.includes('PRIVATE_FAILED_OUTPUT'), 'failed or malformed Health history cannot become a successful check or raw output');
     assert.deepStrictEqual([...full.DockerManagerViews.TABS], ['overview', 'logs', 'terminal', 'inspect']);
     assert.equal(views.errorText({ code: 'too_many_streams' }), 'error_too_many_streams{"version":"","command":""}', 'the new codes have their own sentences');
     assert.ok(views.errorText({ code: 'helper_container' }).startsWith('error_helper_container') && views.errorText({ code: 'project_not_found' }).startsWith('error_project_not_found'));
@@ -2628,8 +2807,12 @@ const full = {};
     edit('a: 2');
     assert.equal(bench.anyDirty(), true, 'an edited draft is dirty');
     const own = bench.save(['compose'], true);
+    assert.equal(await bench.save(['compose'], true), false, 'a pending save cannot be submitted twice');
+    eq([store.saves.length, deployed.length, toasts], [1, 0, ['info']], 'a repeated command reports the pending save without writing or deploying');
+    assert.equal(bench.isSaving(), true, 'the stack header can tell that the file is in flight');
     store.saves[0].resolve({ compose: 'r-a2' });
     assert.equal(await own, true, 'a save of the open stack succeeds');
+    assert.equal(bench.isSaving(), false, 'the acknowledgement releases the stack action');
     eq(deployed, ['local/a'], 'a save with deploy hands the key of the stack it saved to onDeploy');
     eq([store.saves[0].name, store.saves[0].payload.compose.revision], ['a', 'r-a'], 'the save went to stack a with the revision its draft was based on');
 
@@ -2647,7 +2830,41 @@ const full = {};
     store.saves[2].resolve({ compose: 'r-b2' });
     assert.equal(await second, true, 'the workbench saves for the new stack once the stale save is over');
     eq([store.saves[2].name, store.saves[2].payload.compose.revision], ['b', 'r-b'], 'the next save goes to stack b');
+    edit('b: 3');
+    const changed = bench.save(['compose'], true);
+    edit('b: 4');
+    store.saves[3].resolve({ compose: 'r-b3' });
+    assert.equal(await changed, false, 'a save no longer covers the edited draft');
+    assert.equal(bench.anyDirty(), true, 'the later edit remains unsaved');
+    eq(deployed, ['local/a'], 'the earlier revision does not trigger a deploy over a newer edit');
+    eq([store.saves.length, toasts.at(-1)], [4, 'info'], 'no replay and visible feedback when the draft changed');
     bench.close();
+
+    let attempts = 0;
+    store.saveFiles = async () => {
+        attempts++;
+        throw { dm: { code: 'revision_conflict', data: { file: 'compose', current: { content: 'c: 0', revision: 'r' + attempts } } } };
+    };
+    let questions = 0;
+    const dialogs = { confirmConflict: async () => {
+        questions++;
+        assert.equal(await conflicts.save(['compose'], true), false, 'a command during conflict resolution must not submit another request');
+        return 'mine';
+    } };
+    const conflicts = factory.createWorkbench({ store, dialogs, toast: (message, tone) => toasts.push([message, tone]), announce() {}, canMutate: () => true, onChange() {}, onDeploy: key => deployed.push(key) });
+    store.state.stack = stackOf('c', 'c: 1');
+    conflicts.open(pane, store.state.stack);
+    conflicts.showTab('compose');
+    edit('c: 2');
+    assert.equal(await conflicts.save(['compose'], true), false);
+    eq([attempts, conflicts.anyDirty(), conflicts.isSaving(), toasts.at(-1), deployed], [4, true, false, ['error_revision_conflict', 'error'], ['local/a']], 'exhausted conflict retries keep the draft, report the error and do not deploy');
+    assert.equal(questions, 3, 'do not offer another overwrite when the retry limit has been reached');
+    attempts = questions = 0;
+    const retry = conflicts.save(['compose'], true);
+    edit('c: 3');
+    assert.equal(await retry, false);
+    eq([attempts, questions, conflicts.anyDirty(), toasts.at(-1), deployed], [1, 0, true, ['editor_unsaved', 'info'], ['local/a']], 'a newer edit cannot be replayed as a conflict retry');
+    conflicts.close();
 }
 
 // ---- the progress drawer: a status line, entries with bars, output without colour codes, everything escaped --------------------

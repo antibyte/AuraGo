@@ -1,5 +1,107 @@
     // Advanced File Operations & Favorites for File Manager
 
+    function propertiesViewSnapshot(instance) {
+        const pane = instance.splitViewEnabled ? instance[instance.activePane + 'Pane'] : null;
+        return {
+            pane,
+            path: normalizeFmPath(pane ? pane.currentPath : instance.currentPath),
+            generation: pane ? pane.navigationGeneration : instance.navigationGeneration
+        };
+    }
+
+    function propertiesViewStillMatches(instance, view) {
+        if (!view) return false;
+        if (view.pane) {
+            return instance.splitViewEnabled &&
+                (instance.leftPane === view.pane || instance.rightPane === view.pane) &&
+                normalizeFmPath(view.pane.currentPath) === view.path &&
+                view.pane.navigationGeneration === view.generation;
+        }
+        return !instance.splitViewEnabled && normalizeFmPath(instance.currentPath) === view.path &&
+            instance.navigationGeneration === view.generation;
+    }
+
+    function refreshOpenPropertiesForFile(instance, directory, files) {
+        const dialogs = instance && instance.propertiesDialogs;
+        if (!(dialogs instanceof Set)) return;
+        const directoryKey = normalizeFmPath(directory);
+        const byPath = new Map((Array.isArray(files) ? files : []).map(file => [normalizeFmPath(file.path), file]));
+        for (const record of dialogs) {
+            if (!record.dialog.isConnected) {
+                dialogs.delete(record);
+                continue;
+            }
+            if (isRemote(record.view.pane || instance) || record.directory !== directoryKey || !propertiesViewStillMatches(instance, record.view)) continue;
+            const file = byPath.get(record.path);
+            if (!file) continue;
+            const size = record.dialog.querySelector('[data-fm-prop="size"]');
+            const modified = record.dialog.querySelector('[data-fm-prop="modified"]');
+            if (size && file.type !== 'directory') size.textContent = fmtBytes(file.size);
+            if (modified) modified.textContent = formatDate(file.modified);
+        }
+    }
+
+    // Properties dialog
+    async function showProperties(file) {
+        const instance = fm;
+        if (!file) return;
+        const view = propertiesViewSnapshot(instance);
+        const path = normalizeFmPath(file.path);
+        const directory = normalizeFmPath(parentPath(file.path));
+        const opener = document.activeElement;
+        const isDir = file.type === 'directory';
+        let itemCount = '';
+        if (isDir) {
+            try {
+                const result = isRemote(instance) ? await storageJSON(storageURL('files', storageLocation(file.path, instance))) : await api('/api/desktop/files?path=' + encodeURIComponent(file.path));
+                if (!isLiveInstance(instance) || !propertiesViewStillMatches(instance, view)) return;
+                const count = Array.isArray(result.files) ? result.files.length : 0;
+                itemCount = `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_items'))}</span><span class="fm-prop-value">${esc(count)}</span></div>`;
+            } catch (_) {}
+        }
+        const mimeRow = file.mime_type ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_mime'))}</span><span class="fm-prop-value">${esc(file.mime_type)}</span></div>` : '';
+        const modeRow = file.mode ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_permissions'))}</span><span class="fm-prop-value">${esc(file.mode)}</span></div>` : '';
+        const createdRow = file.created ? `<div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_created'))}</span><span class="fm-prop-value">${esc(formatDate(file.created))}</span></div>` : '';
+
+        const overlay = document.createElement('dialog');
+        overlay.className = 'fm-modal-overlay';
+        overlay.setAttribute('aria-modal', 'true');
+        const typeLabel = isDir ? t('desktop.fm.prop_folder') : t('desktop.fm.prop_file');
+        const titleId = 'fm-properties-title-' + Math.random().toString(36).slice(2);
+        overlay.setAttribute('aria-labelledby', titleId);
+        overlay.innerHTML = `<div class="fm-modal fm-properties">
+            <div class="fm-modal-title" id="${titleId}">${esc(t('desktop.fm.properties_title'))}</div>
+            <div class="fm-prop-body">
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_name'))}</span><span class="fm-prop-value">${esc(file.name)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_type'))}</span><span class="fm-prop-value">${esc(typeLabel)}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_size'))}</span><span class="fm-prop-value" data-fm-prop="size">${esc(isDir ? '\u2014' : fmtBytes(file.size))}</span></div>
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_location'))}</span><span class="fm-prop-value">${esc(parentPath(file.path) || '/')}</span></div>
+                ${mimeRow}
+                ${modeRow}
+                <div class="fm-prop-row"><span class="fm-prop-label">${esc(t('desktop.fm.prop_modified'))}</span><span class="fm-prop-value" data-fm-prop="modified">${esc(formatDate(file.modified))}</span></div>
+                ${createdRow}
+                ${itemCount}
+            </div>
+            <div class="fm-modal-actions">
+                <button type="button" class="fm-btn primary" data-close>${esc(t('desktop.ok'))}</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const record = { dialog: overlay, path, directory, view };
+        (instance.propertiesDialogs ||= new Set()).add(record);
+        overlay.addEventListener('close', () => {
+            instance.propertiesDialogs?.delete(record);
+            overlay.remove();
+            if (!isLiveInstance(instance)) return;
+            if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+            else focusFileItem(file.path);
+        }, { once: true });
+        overlay.querySelector('[data-close]').addEventListener('click', () => overlay.close());
+        overlay.addEventListener('click', e => { if (e.target === overlay) overlay.close(); });
+        overlay.showModal();
+        overlay.querySelector('[data-close]').focus();
+    }
+
     function toggleFavorite(path) {
         const loc = storageLocation(path);
         if (!fm.favorites) fm.favorites = [];
@@ -70,7 +172,7 @@
     }
 
     async function compressSelectionToZip() {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const selected = getSelectedFiles().map(file => ({ path: file.path, name: file.name }));
         if (selected.length === 0) return;
@@ -83,36 +185,37 @@
         }
         
         const zipName = await promptDialog(t('desktop.fm.compress_zip'), defaultName);
-        if (!zipName || !isLiveInstance(instance)) return;
+        if (!zipName || unavailableLocalDestination(instance, currentPath)) return;
         
         const destPath = joinPath(currentPath, zipName);
         
         try {
             withInstance(instance, () => showNotification({ type: 'info', message: t('desktop.fm.copy_progress') }));
-            await api('/api/desktop/archive', {
+            const saved = await api('/api/desktop/archive', {
                 method: 'POST',
                 body: JSON.stringify({
                     paths: selected.map(f => f.path),
                     dest: destPath
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_created') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_created') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalFileMetadata(saved?.path || destPath).catch(() => {});
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
     }
 
     async function extractZip(file, extractHere = true) {
-        if (isRemote()) return;
+        if (isRemote() || isReadonly()) return;
         const instance = fm;
         const zipPath = file && file.path;
         const currentPath = instance.currentPath;
         if (!zipPath) return;
-        let dest = currentPath;
+        let dest = currentPath || '.';
         if (!extractHere) {
             const dialogs = window.AuraDesktopFileDialogs;
             let chosen = '';
@@ -122,10 +225,10 @@
             } else {
                 chosen = await promptDialog(t('desktop.fm.extract_zip_to'), currentPath);
             }
-            if (!chosen || !isLiveInstance(instance)) return;
+            if (!chosen) return;
             dest = chosen;
         }
-        if (!isLiveInstance(instance)) return;
+        if (unavailableLocalDestination(instance, currentPath) || unavailableLocalDestination(instance, dest)) return;
         
         try {
             await api('/api/desktop/extract', {
@@ -135,11 +238,11 @@
                     dest: dest
                 })
             });
-            if (!isLiveInstance(instance)) return;
-            withInstance(instance, () => {
-                showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') });
-                refresh();
-            });
+            if (isLiveInstance(instance)) {
+                withInstance(instance, () => showNotification({ type: 'success', message: t('desktop.fm.zip_extracted') }));
+                instance.callbacks.refreshDesktop?.();
+            }
+            await refreshLocalDirectory(dest).catch(() => {});
         } catch (err) {
             if (isLiveInstance(instance)) withInstance(instance, () => showNotification({ type: 'error', message: err.message || String(err) }));
         }
@@ -365,8 +468,9 @@
         if (isRemote()) return;
         const instance = fm;
         if (isReadonly()) return;
+        const directory = instance.currentPath;
         const payload = await withInstance(instance, () => showBatchRenameDialog());
-        if (!payload || !payload.length || !isLiveInstance(instance)) return;
+        if (!payload || !payload.length || unavailableLocalDestination(instance, directory)) return;
         
         try {
             await api('/api/desktop/batch-rename', {

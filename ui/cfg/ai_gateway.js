@@ -22,6 +22,7 @@ function aiGatewayInvalidate() {
     _aiGatewayController?.abort();
     _aiGatewayController = null;
     cfgActionResult.show('ai-gw-test-result', '', '');
+    aiGatewaySetDiagnosticAction('', '');
 }
 
 function renderAIGatewaySection(section) {
@@ -58,16 +59,26 @@ function renderAIGatewaySection(section) {
     html += '</select></div><div class="cfg-actions-row">';
     html += '<button type="button" class="btn-save cfg-test-btn" id="ai-gw-test-btn" data-config-action-draft="true" onclick="aiGatewayTestConnection()">' + t('config.ai_gateway.test_btn') + '</button>';
     html += '<button type="button" class="btn-save btn-secondary" id="ai-gw-model-test-btn" data-config-action-draft="true" onclick="aiGatewayTestConnection(\'generation\')">' + t('config.ai_gateway.model_test') + '</button>';
-    html += cfgActionResult.html('ai-gw-test-result') + '</div></div>';
+    html += cfgActionResult.html('ai-gw-test-result');
+    html += '<button type="button" class="btn-save btn-secondary is-hidden" id="ai-gw-review-settings" hidden></button></div></div>';
     const content = document.getElementById('content');
     content.innerHTML = html;
     attachChangeListeners();
+    document.getElementById('ai-gw-review-settings').addEventListener('click', event => {
+        const target = event.currentTarget.dataset.focusTarget || '';
+        const control = target.startsWith('ai_gateway.')
+            ? content.querySelector('[data-path="' + target + '"]')
+            : document.getElementById(target);
+        if (!control) return;
+        control.focus();
+        control.scrollIntoView({ block: 'center' });
+    });
     const select = document.getElementById('ai-gw-provider');
     select.addEventListener('change', () => { _aiGatewayProviderID = select.value; aiGatewayCheckStatus(); });
     // The tests send the draft, so an edit only makes the last test result outdated.
     const invalidateDraft = event => {
         if (!event.target.closest('[data-path],.ai-gateway-metadata-row,.toggle')) return;
-        cfgActionResult.show('ai-gw-test-result', '', '');
+        aiGatewayInvalidate();
     };
     // Section replacement disposes these listeners without accumulating root handlers.
     content.firstElementChild.addEventListener('input', invalidateDraft);
@@ -143,23 +154,49 @@ function aiGatewaySetButtons(disabled) {
     for (const id of ['ai-gw-test-btn', 'ai-gw-model-test-btn']) { const button = document.getElementById(id); if (button) button.disabled = disabled; }
 }
 
+function aiGatewaySetDiagnosticAction(key, focusTarget) {
+    const button = document.getElementById('ai-gw-review-settings');
+    if (!button) return;
+    button.hidden = !key || !focusTarget;
+    button.classList.toggle('is-hidden', button.hidden);
+    button.dataset.focusTarget = button.hidden ? '' : focusTarget;
+    button.textContent = button.hidden ? '' : t(key);
+}
+
 // Maps a probe answer to a banner state and the visible message.
-function aiGatewayView(response, res, kind) {
+function aiGatewayView(response, res, kind, routeLabel = '') {
     const successful = response.ok && res.live_status === 'ok';
     let key = 'config.ai_gateway.route_skipped';
     let state = 'degraded';
+    let actionKey = '';
+    let focusTarget = '';
+    const route = routeLabel || res.provider || '';
+    const status = Number(res.http_status) || response.status || 0;
     if (successful) { key = kind === 'generation' ? 'config.ai_gateway.model_test_success' : 'config.ai_gateway.connection_metadata'; state = 'connected'; }
+    else if (res.code === 'gateway_auth_failed') {
+        key = 'config.ai_gateway.test_auth_rejected'; state = 'error';
+        actionKey = 'config.ai_gateway.review_gateway_token'; focusTarget = 'ai_gateway.token';
+    } else if (res.code === 'gateway_route_unavailable') {
+        key = status === 404 ? 'config.ai_gateway.test_route_missing' : 'config.ai_gateway.test_route_unavailable'; state = 'error';
+        actionKey = 'config.ai_gateway.review_gateway_route'; focusTarget = 'ai_gateway.gateway_id';
+    } else if (res.code === 'gateway_rate_limited') {
+        key = 'config.ai_gateway.test_rate_limited'; state = 'error';
+    } else if (res.code === 'metadata_probe_unavailable') key = 'config.ai_gateway.skipped';
     else if (res.status === 'configured') key = res.live_status === 'skipped' ? 'config.ai_gateway.skipped' : 'config.ai_gateway.untested';
     else if (res.status === 'disabled') { key = 'config.ai_gateway.status_disabled'; state = 'off'; }
     else if (res.status === 'setup_required') key = 'config.ai_gateway.setup_required';
     else if (res.status === 'no_credentials') { key = 'config.ai_gateway.status_no_credentials'; state = 'unconfigured'; }
+    else if (res.status === 'unsupported_provider') {
+        key = 'config.ai_gateway.status_unsupported'; state = 'degraded';
+        actionKey = 'config.ai_gateway.review_gateway_route'; focusTarget = 'ai-gw-provider';
+    }
+    else if (res.status === 'custom_endpoint' || res.status === 'local_provider') key = 'config.ai_gateway.route_skipped';
     else if (res.status === 'invalid_config' || !response.ok || res.status === 'error') { key = 'config.ai_gateway.connection_failed'; state = 'error'; }
-    let message = t(key);
+    let message = t(key, { route, status });
     // A rejected draft (HTTP 400) names its reason, for example a changed target.
     if (state === 'error' && !response.ok && !res.code && res.status === 'error' && typeof res.message === 'string' && res.message.trim()) message = res.message.trim();
-    if (res.code && !successful) message += ' (' + res.code + ')';
     if (res.request_timeout_ms > 0) message += ' · ' + res.request_timeout_effective_ms + ' ms';
-    return { state, message, successful };
+    return { state, message, successful, actionKey, focusTarget };
 }
 
 async function aiGatewayRequest(test, kind = 'metadata') {
@@ -173,9 +210,11 @@ async function aiGatewayRequest(test, kind = 'metadata') {
     const controller = new AbortController(); _aiGatewayController = controller;
     const current = () => epoch === _aiGatewayEpoch && document.getElementById('ai-gw-provider') === select && select.value === _aiGatewayProviderID;
     const applyView = (response, res) => {
-        const view = aiGatewayView(response, res, kind);
+        const routeLabel = select.selectedOptions?.[0]?.textContent?.trim() || select.value;
+        const view = aiGatewayView(response, res, kind, routeLabel);
         aiGatewaySetBanner(view.state, view.message);
         aiGatewaySetButtons(!res.route_supported);
+        aiGatewaySetDiagnosticAction(view.actionKey, view.focusTarget);
         return view;
     };
     if (test) {

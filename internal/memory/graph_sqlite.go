@@ -46,11 +46,12 @@ type Edge struct {
 }
 
 type KnowledgeGraphDuplicateCandidate struct {
-	Label               string   `json:"label"`
-	NormalizedLabel     string   `json:"normalized_label"`
-	Count               int      `json:"count"`
-	IDs                 []string `json:"ids"`
-	RecommendedTargetID string   `json:"recommended_target_id,omitempty"`
+	Label                 string   `json:"label"`
+	NormalizedLabel       string   `json:"normalized_label"`
+	Count                 int      `json:"count"`
+	IDs                   []string `json:"ids"`
+	RecommendedTargetID   string   `json:"recommended_target_id,omitempty"`
+	ConflictingProperties int      `json:"conflicting_properties,omitempty"`
 }
 
 type KnowledgeGraphQualityReport struct {

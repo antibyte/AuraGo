@@ -159,6 +159,8 @@ Memory retrieval, hygiene, indexing, and maintenance.
 
 - Automatic conflict confirmation preserves unrelated archival and replacement state. Graph cleanup aborts the complete SQL transaction after any delete failure, then updates semantic indexes only for committed deletes and reports index errors.
 - Node merges retain both claim histories and prefer accepted active edges over retracted collisions. Canonical repair preserves the analysis envelope and provenance independently of graph identity. Batch large identifier lists; propagate identity-query failures before destructive writes.
+- Quality reports count conflicting nonblank properties once per field across each label or ID group. Report only the count. Candidate groups are hints, not permission to merge. Verify `TestKGQualityReportCountsOnlyConflictingPopulatedProperties`.
+- `QualityReport(limit)` remains the first-page API. `QualityReportPage(limit, offset)` applies one zero-based offset to isolated, untyped, generic, duplicate-label and duplicate-ID samples; report totals stay complete. Keep each sample's order stable and return empty nonnil slices past the end. Verify `TestKGQualityReportPageOffsetsEverySampleAndPreservesTotals`.
 - OptimizeGraph keeps its explicit low-confidence/degree/protection policy; no implicit age threshold. Pending-write dedupe retains exhausted state and retry scheduling; enqueue does not reactivate work.
 - Verify `TestGraphCleanupRollsBackEarlierDeletesOnSQLFailure`, `TestGraphMergeKeepsAcceptedSourceAndBothClaimHistories`, `TestCanonicalRepairPreservesAnalysisEnvelope`, conflict and pending-write tests. Existing production data needs separately reviewed offline repair.
 

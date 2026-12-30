@@ -62,8 +62,11 @@
   "config.devices.delete_confirm_title": "Excluir dispositivo?",
   "config.devices.protocol_label": "Protocolo",
   "config.devices.protocol_none": "Sem acesso remoto",
+  "config.devices.protocol_saved_empty": "Guardado sem protocolo",
   "config.devices.protocol_ssh": "SSH",
   "config.devices.protocol_vnc": "VNC",
+  "config.devices.protocol_rdp": "RDP",
+  "config.devices.protocol_change_confirm": "Se este dispositivo tiver uma regra de acesso a ficheiros guardada, ao sair do RDP ela será eliminada. Continuar?",
   "config.devices.credential_label": "Credencial",
   "config.devices.credential_none": "Nenhuma credencial vinculada",
   "config.devices.credential_unavailable": "Lista de credenciais indisponível"

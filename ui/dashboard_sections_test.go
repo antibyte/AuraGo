@@ -188,6 +188,7 @@ func TestDashboardCardsFollowSectionPlacementAndAnatomy(t *testing.T) {
 	t.Parallel()
 
 	cardOpen := regexp.MustCompile(`<div class="dash-card((?: [a-z0-9-]+)*)" id="(card-[a-z0-9-]+)">`)
+	cardTitle := regexp.MustCompile(`<h3 (?:id="[^"]+" )?class="dash-card-title" data-i18n="[^"]+"`)
 	if m := cardOpen.FindString(readDashboardShell(t)); m != "" {
 		t.Fatalf("dashboard.html must not hold cards; found %s", m)
 	}
@@ -223,9 +224,11 @@ func TestDashboardCardsFollowSectionPlacementAndAnatomy(t *testing.T) {
 				t.Fatalf("%s header is not closed", card)
 			}
 			header := markup[headerAt:headerEnd]
+			if !cardTitle.MatchString(header) {
+				t.Errorf("%s header misses a translated h3.dash-card-title", card)
+			}
 			for _, marker := range []string{
 				`<svg class="dash-ic card-icon"`,
-				`<h3 class="dash-card-title" data-i18n="`,
 				`<button type="button" class="collapse-toggle" data-card="` + card + `" data-i18n-title="dashboard.activity_collapse" title="" aria-expanded="true">`,
 			} {
 				if !strings.Contains(header, marker) {

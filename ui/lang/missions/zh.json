@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion 已停用。请在设置中启用它，或选择其他任务执行方式。",
+  "missions.invasion_unavailable": "无法加载 Invasion 目标。请在保存前检查连接和所选目标。",
   "missions.card_blocked": "已阻止",
   "missions.action_rule_required": "缺少匹配的操作规则。请在配置 → 危险区域中添加规则，然后手动重新启动。系统不会自动重试。",
   "missions.action_rules": "检查操作规则",

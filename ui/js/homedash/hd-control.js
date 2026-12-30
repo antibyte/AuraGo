@@ -35,7 +35,7 @@
         case 'invalid_args': case 'unsupported_command': case 'bad_request': return t('homedash.cue.invalid'); case 'entity_not_found': return t('homedash.cue.not_found');
         default: return t('homedash.cue.generic', { code: (err && err.code) || '?' }); } }
     const enabled = (api, e, caps) => !!e && e.available !== false && !e.readonly && [].concat(caps).some(c => api.can('primary', c));
-    function announceBlocked(api, e, name) { if (!e) return; api.announce(e.available === false ? api.t('homedash.state.unavailable') : reasonText(api.t, reasonKey(e, name), true)); }
+    function announceBlocked(api, e, name) { if (!e) return; api.announce(e.status === 'unknown' ? api.t('homedash.state.unknown') : e.available === false ? api.t('homedash.state.unavailable') : reasonText(api.t, reasonKey(e, name), true)); }
     function onOffCommand(api, e) { const on = F.isOn(e); if (on === true && api.can('primary', 'turn_off')) return 'turn_off'; if (on === false && api.can('primary', 'turn_on')) return 'turn_on'; return api.can('primary', 'toggle') ? 'toggle' : null; }
     function activateOnOff(api, e) { if (!e || e.available === false) return false; if (e.readonly) { announceBlocked(api, e, 'toggle'); return false; } const c = onOffCommand(api, e); if (!c) return false; api.command('primary', c, {}); return true; }
     function actions(widget) { const a = (widget && widget.actions) || {}, tap = a.tap && a.tap.do, hold = a.hold && a.hold.do;

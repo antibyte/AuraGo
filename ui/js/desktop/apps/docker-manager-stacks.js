@@ -306,10 +306,11 @@
             const status = sm.stackStatusId(summary), actions = sm.stackActions(summary), tone = sm.STACK_TONE[status];
             const host = snap.hosts.find(item => item.id === stack.hostId) || { id: stack.hostId, name: stack.hostId };
             const op = snap.stackOps[stack.key] || null, busy = !!op;
+            const primaryBusy = busy || snap.saving;
             const can = snap.canMutate && !!detail;
             const attrs = ' data-stack-key="' + esc(stack.key) + '"';
             // The primary action comes first and is the only filled button; restart and stop are icons beside it, the rest sits in "more".
-            const buttons = can ? button('stack-op', t('action_' + actions.primary), { primary: true, glyph: actions.primary === 'update' ? 'refresh' : 'deploy', attrs: attrs + ' data-op="' + actions.primary + '"', focus: 'sd:primary', disabled: busy, busy })
+            const buttons = can ? button('stack-op', snap.saving ? t('editor_saving') : t('action_' + actions.primary), { primary: true, glyph: actions.primary === 'update' ? 'refresh' : 'deploy', attrs: attrs + ' data-op="' + actions.primary + '"', focus: 'sd:primary', disabled: primaryBusy, busy: primaryBusy })
                 + adaptiveButton('stack-op', t('action_restart') + ': ' + stack.name, t('action_restart'), 'restart', attrs + ' data-op="restart"', { focus: 'sd:restart', disabled: busy || !actions.restart })
                 + adaptiveButton('stack-op', t('action_stop') + ': ' + stack.name, t('action_stop'), 'stop', attrs + ' data-op="stop"', { focus: 'sd:stop', disabled: busy || !actions.stop })
                 + iconButton('stack-more', t('action_more'), 'more', attrs, { focus: 'sd:more' }) : '';

@@ -31,6 +31,12 @@
 
     function api(url, options) {
         if (isRemote() && url.startsWith('/api/desktop/') && !url.startsWith('/api/desktop/storage/')) return Promise.reject(new Error(t('desktop.fm.storage_preview')));
+        if (typeof options?.body === 'string' && ['POST', 'PUT', 'PATCH'].includes(options.method)) {
+            const headers = new Headers(options.headers);
+            if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+            headers.set('X-AuraGo-Require-Directory', '1');
+            options = { ...options, headers };
+        }
         if (fm.callbacks && typeof fm.callbacks.api === 'function') {
             return fm.callbacks.api(url, options);
         }
@@ -46,8 +52,8 @@
         });
     }
 
-    function isReadonly() {
-        return !!(fm.callbacks && fm.callbacks.readonly) || storageReadonly();
+    function isReadonly(instance = fm) {
+        return instance.loading || instance.loadFailed || !!instance.callbacks?.readonly || storageReadonly(instance);
     }
 
     function normalizeFmPath(path) {
@@ -67,6 +73,17 @@
     function isTrashLocation(path) {
         const clean = normalizeFmPath(path == null ? fm.currentPath : path);
         return isTrashFolderPath(clean) || isTrashItemPath(clean);
+    }
+
+    function activeFileArea(instance = fm) {
+        return instance.host?.querySelector(instance.splitViewEnabled
+            ? `.fm-pane[data-pane="${instance.activePane}"] [data-fm-main]`
+            : '[data-fm-main]');
+    }
+
+    function deleteActionKey() {
+        if (isRemote()) return 'desktop.fm.delete';
+        return isTrashLocation() ? 'desktop.fm.delete_permanently' : 'desktop.fm.move_to_trash';
     }
 
     function hasRestorableTrashSelection() {
@@ -199,9 +216,26 @@
         return PREVIEW_IMAGE_EXTS.has(fileExt(file.name));
     }
 
+    function isAudioPreview(file) {
+        const mime = String(file.mime_type || file.mime || '').toLowerCase();
+        if (mime.startsWith('video/')) return false;
+        return mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(fileExt(file.name));
+    }
+
     function previewURL(file) {
         if (file.storage || isRemote()) return storageURL('content', { ...(file.storage || storageLocation()), path: file.path || '' });
-        return '/api/desktop/preview?path=' + encodeURIComponent(file.path || '');
+        const path = encodeURIComponent(file.path || '');
+        return isPreviewableImage(file) ? '/api/desktop/preview?path=' + path : '/api/desktop/download?inline=1&path=' + path;
+    }
+
+    async function fetchTextPreview(file, signal) {
+        // Match the storage service's 64 KiB text limit without requiring its admin scope locally.
+        const remote = file.storage || isRemote();
+        const url = remote ? previewURL(file) + '&preview=text' : '/api/desktop/download?path=' + encodeURIComponent(file.path);
+        const headers = remote ? {} : { Range: 'bytes=0-65535' };
+        const res = await fetch(url, { signal, headers, cache: 'no-store', redirect: 'error' });
+        if (!res.ok) throw new Error();
+        return res.text();
     }
 
     function thumbnailMarkup(file, iconKey, fallback, mode) {
@@ -375,9 +409,9 @@
         });
     }
 
-    function confirmDialog(title, message) {
+    function confirmDialog(title, message, submitLabel, dialogOptions) {
         if (fm.callbacks && typeof fm.callbacks.confirmDialog === 'function') {
-            return fm.callbacks.confirmDialog(title, message);
+            return fm.callbacks.confirmDialog(title, message, submitLabel, dialogOptions);
         }
         return new Promise(resolve => {
             const overlay = document.createElement('div');
@@ -387,7 +421,7 @@
                 <p class="fm-modal-message">${esc(message)}</p>
                 <div class="fm-modal-actions">
                     <button type="button" class="fm-btn" data-cancel>${esc(t('desktop.cancel'))}</button>
-                    <button type="button" class="fm-btn danger" data-confirm>${esc(t('desktop.delete'))}</button>
+                    <button type="button" class="fm-btn danger" data-confirm>${esc(submitLabel || t('desktop.delete'))}</button>
                 </div>
             </div>`;
             document.body.appendChild(overlay);
@@ -395,7 +429,7 @@
             overlay.querySelector('[data-confirm]').addEventListener('click', () => cleanup(true));
             overlay.querySelector('[data-cancel]').addEventListener('click', () => cleanup(false));
             overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(false); });
-            overlay.querySelector('[data-confirm]').focus();
+            (dialogOptions?.focusCancel ? overlay.querySelector('[data-cancel]') : overlay.querySelector('[data-confirm]')).focus();
         });
     }
 

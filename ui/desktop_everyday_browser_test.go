@@ -201,6 +201,9 @@ func TestDesktopEverydayStartSpotlightSettingsFocusAndPagingBrowser(t *testing.T
         document.getElementById('vd-start-button').click();
         const input=document.getElementById('vd-start-search');input.value='needle';input.dispatchEvent(new Event('input',{bubbles:true}));
     }`)
+	if !page.MustEval(`()=>{const name=window.t('desktop.category_comms');const button=document.querySelector('#vd-start-rail [data-category="comms"]');return button&&button.title===name&&button.getAttribute('aria-label')===name;}`).Bool() {
+		t.Fatal("communication category must expose its complete localized name")
+	}
 	page.MustWait(`()=>document.querySelector('#vd-start-apps [data-start-result]')&&searchRequests.some(item=>item.query==='needle'&&item.offset===0)`)
 	page.MustWait(`()=>!!document.querySelector('#vd-start-apps [data-search-more]')`)
 	page.MustEval(`()=>document.querySelector('#vd-start-apps [data-search-more]').click()`)
@@ -210,9 +213,37 @@ func TestDesktopEverydayStartSpotlightSettingsFocusAndPagingBrowser(t *testing.T
         const input=document.getElementById('vd-start-search');input.value=window.t('desktop.settings_text_size');input.dispatchEvent(new Event('input',{bubbles:true}));
     }`)
 	page.MustWait(`()=>[...document.querySelectorAll('#vd-start-apps [data-start-result]')].some(button=>button.textContent.includes(window.t('desktop.settings_text_size')))`)
+	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.classList.contains('vd-start-item-default')&&button.getAttribute('aria-current')==='true'&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
 	page.MustEval(`()=>{
-        const button=[...document.querySelectorAll('#vd-start-apps [data-start-result]')].find(node=>node.textContent.includes(window.t('desktop.settings_text_size')));
-        if(!button)throw new Error('Start search settings result missing');button.click();
+        const input=document.getElementById('vd-start-search');
+        input.value='unmatched-new-query';input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    }`)
+	if page.MustEval(`()=>!!document.querySelector('.vd-window[data-app-id="settings"]')`).Bool() {
+		t.Fatal("Enter launched the stale unique result before the changed search rendered")
+	}
+	page.MustWait(`()=>!document.querySelector('#vd-start-apps [data-start-default="true"]')`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');input.value=window.t('desktop.settings_text_size');input.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');
+        input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    }`)
+	if page.MustEval(`()=>!!document.querySelector('.vd-window[data-app-id="settings"]')`).Bool() {
+		t.Fatal("clearing Start search left a stale Enter target active")
+	}
+	page.MustWait(`()=>!document.querySelector('#vd-start-apps [data-start-default="true"]')`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');input.value=window.t('desktop.settings_text_size');input.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	page.MustWait(`()=>{const button=document.querySelector('#vd-start-apps [data-start-default="true"]');return button&&button.getAttribute('aria-current')==='true'&&button.textContent.includes(window.t('desktop.settings_text_size'));}`)
+	page.MustEval(`()=>{
+        const input=document.getElementById('vd-start-search');
+        if(document.activeElement!==input)throw new Error('Start search must retain focus for Enter');
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
     }`)
 	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="settings"] [data-setting-key="accessibility.text_size"]')&&document.activeElement.dataset.settingKey==='accessibility.text_size'`)
 

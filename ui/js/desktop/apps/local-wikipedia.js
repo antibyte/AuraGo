@@ -347,9 +347,22 @@
             st.index = st.history.length - 1;
         }
 
-        function readTitle(doc, path) {
+        function localizeArticleTitle(doc, path) {
             const heading = doc.querySelector('h1');
             const text = String(doc.title || '').trim() || String((heading && heading.textContent) || '').trim();
+            const normalize = value => String(value || '').trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+            const landing = 'user:the other kiwix guy/landing';
+            if (normalize(text) === landing || normalize(path) === landing) {
+                const title = t('desktop.local_wikipedia_home_title');
+                doc.title = title;
+                if (heading && normalize(heading.textContent) === landing) heading.textContent = title;
+                // The ZIM landing page can also show a non-navigable parent-page label.
+                const parent = doc.querySelector('#contentSub .subpages');
+                if (parent && !parent.querySelector('a[href]') && normalize(parent.textContent) === '< user:the other kiwix guy') {
+                    parent.hidden = true;
+                }
+                return title;
+            }
             return text || path.replace(/_/g, ' ');
         }
 
@@ -395,7 +408,7 @@
                 updateNav();
                 return;
             }
-            setTitle(readTitle(doc, path));
+            setTitle(localizeArticleTitle(doc, path));
             updateNav();
             if (focusFrame) frame.focus();
         }

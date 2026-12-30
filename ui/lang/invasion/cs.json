@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Správa Invasion je v nastavení vypnutá. Seznamy ani úpravy nejsou dostupné.",
+  "invasion.load_failed": "Seznamy se nepodařilo načíst. Úpravy nejsou dostupné.",
+  "invasion.retry": "Načíst znovu",
   "invasion.allow_unsandboxed": "Povolit shell bez izolace (vyžaduje také výběr shellu)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Lokální",

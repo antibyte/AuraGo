@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Siatka przezroczystości",
   "svg_magic.background_light": "Jasne",
   "svg_magic.background_dark": "Ciemne",
+  "svg_magic.conversion_notice": "Model ponownie rysuje obraz i może zmienić kształty, proporcje, szczegóły oraz kolory. Przezroczyste piksele są nakładane na biel; ustawienia tła zmieniają tylko podgląd.",
   "svg_magic.tools": "Narzędzia wyniku",
   "svg_magic.compare": "Porównaj",
   "svg_magic.compare_position": "Pozycja porównania",

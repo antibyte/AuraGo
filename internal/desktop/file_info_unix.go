@@ -7,6 +7,6 @@ import (
 	"time"
 )
 
-func getCreationTime(info os.FileInfo) time.Time {
-	return info.ModTime()
+func getCreationTime(os.FileInfo) time.Time {
+	return time.Time{}
 }

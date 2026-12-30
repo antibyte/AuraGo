@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -51,6 +52,9 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 				name := fmt.Sprintf("writer-%s-%s-%dx%d", theme, density, size[0], size[1])
 				page.MustScreenshot(filepath.Join(dir, name+".png"))
 			}
+		}
+		if size[0] == 390 {
+			verifyWriterCompactMenus(t, page)
 		}
 	}
 	page.MustSetViewport(1366, 768, 1, false)
@@ -102,6 +106,85 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 	if failures := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); failures != "[]" {
 		t.Fatal(failures)
 	}
+}
+
+func verifyWriterCompactMenus(t *testing.T, page *rod.Page) {
+	t.Helper()
+	page.MustSetViewport(390, 844, 1, true)
+	checkPointer := func() {
+		t.Helper()
+		const menu = ".vd-window[data-app-id=writer] .vd-window-menu-compact"
+		page.Timeout(5 * time.Second).MustElement(menu + " > .vd-window-menu-button").MustClick()
+		group := page.Timeout(5 * time.Second).MustElement(menu + " > .vd-window-menu-popover > .vd-window-menu-submenu:last-child > .vd-window-menu-item")
+		group.MustHover()
+		if !group.MustEval(`async function() {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const b=this.getBoundingClientRect();
+			return this.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
+				getComputedStyle(this.nextElementSibling).pointerEvents==='none';
+		}`).Bool() {
+			t.Fatal("Hovering Window exposed commands over the group button")
+		}
+		group.MustClick()
+		page.Keyboard.MustType(input.Tab)
+		if !group.MustEval(`function() {
+			const command=this.nextElementSibling.querySelector('[data-menu-action]:enabled');
+			const b=command.getBoundingClientRect();
+			return this.getAttribute('aria-expanded')==='true' && document.activeElement===command &&
+				command.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+		}`).Bool() {
+			t.Fatal("First Window command is not reachable after explicit expansion")
+		}
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(3 * time.Second).MustWait(`()=>document.activeElement.matches('.vd-window-menu-compact:not(.open) > [aria-expanded=false]')`)
+		if group.MustEval(`function(){return getComputedStyle(this).visibility==='visible'}`).Bool() {
+			t.Fatal("Closed menu still exposes its commands")
+		}
+		page.Keyboard.MustType(input.Enter, input.Tab, input.Enter, input.Tab)
+		if !page.MustEval(`()=>document.activeElement.matches('.vd-window-menu-compact .vd-window-menu-submenu:first-child [data-menu-action]')`).Bool() {
+			t.Fatal("Keyboard activation did not reach a File command")
+		}
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(3 * time.Second).MustWait(`()=>document.activeElement.matches('.vd-window-menu-compact:not(.open) > [aria-expanded=false]')`)
+	}
+	checkCompactMenus := `async()=>{
+        const bar=writerWindow.element.querySelector('.vd-window-menubar'),compact=bar?.querySelector(':scope > .vd-window-menu-compact');
+        if(!compact||getComputedStyle(compact).display==='none')throw Error('All menus entry is missing at 390px');
+        const original=[...bar.children].filter(menu=>!menu.classList.contains('vd-window-menu-compact'));
+        if(original.length!==9||original.some(menu=>getComputedStyle(menu).display!=='none'))throw Error('The narrow titlebar should replace nine clipped labels with one menu entry: '+original.length);
+        const compactButton=compact.querySelector('.vd-window-menu-button');
+        if(compactButton.scrollWidth>compactButton.clientWidth+1)throw Error('All menus label is clipped');
+        compactButton.click();
+        const groups=[...compact.querySelectorAll(':scope > .vd-window-menu-popover > .vd-window-menu-submenu > .vd-window-menu-item')];
+        const labels=groups.map(button=>button.querySelector(':scope > span:nth-child(2)')?.textContent.trim());
+        const originals=original.map(menu=>menu.querySelector('.vd-window-menu-button').textContent.trim());
+        if(groups.length!==9||JSON.stringify(labels)!==JSON.stringify(originals))throw Error('Compact menu lost full labels: '+JSON.stringify({labels,originals}));
+        if(compact.querySelector(':scope > .vd-window-menu-popover').getBoundingClientRect().height<100)throw Error('Compact menu did not open');
+        compactButton.focus();compactButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+        if(compact.classList.contains('open'))throw Error('Escape did not close the compact menu');
+        compactButton.click();
+        const fileGroup=groups[0].closest('.vd-window-menu-submenu');groups[0].focus();groups[0].click();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const filePopover=fileGroup.querySelector(':scope > .vd-window-menu-popover');
+        if(!filePopover||getComputedStyle(filePopover).pointerEvents!=='auto'||filePopover.getBoundingClientRect().width<100)throw Error('File submenu did not open');
+        const pageSetup=[...filePopover.querySelectorAll('[data-menu-action]')].find(button=>button.dataset.menuAction.endsWith('/pageSetup'));
+        if(!pageSetup)throw Error('File submenu has no routed Page setup action');
+        pageSetup.click();
+    }`
+	checkPointer()
+	page.MustEval(checkCompactMenus)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.vd-form-dialog')?.open`)
+	page.MustElement(".vd-form-dialog [data-form-cancel]").MustClick()
+	page.MustWait(`()=>!document.querySelector('.vd-form-dialog')`)
+	page.MustEval(`async()=>{
+        const win=writerWindow,wasMaximized=win.element.classList.contains('maximized');
+        if(wasMaximized)aurora.toggleMaximizeWindow(win.id);
+        Object.assign(win.element.style,{left:'10px',top:'20px',width:'360px',height:'600px'});
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }`)
+	checkPointer()
+	page.MustEval(checkCompactMenus)
+	page.MustEval(`()=>{if(!writerWindow.element.classList.contains('maximized'))aurora.toggleMaximizeWindow(writerWindow.id);}`)
 }
 
 // verifyWriterToolbarOverflow narrows the standalone Writer fixture and checks that
@@ -183,8 +266,8 @@ func verifyWriterTableDialog(t *testing.T, page *rod.Page) {
 }
 
 // verifyWriterUndoStart checks that the document a user sees after New, after a template and
-// after an import is the start of the undo history: Undo is unavailable until the user edits,
-// and no Undo can change the paper size or remove template content.
+// after an import is the start of the undo history: blank documents stay clean until the user
+// edits, Undo is unavailable before that, and no Undo can change the paper size or template.
 func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{
@@ -198,7 +281,7 @@ func verifyWriterUndoStart(t *testing.T, page *rod.Page) {
         await app.act('blank');await wait(200);
         let editor=WriterApp.instances.get('test').editor;
         check('blank',editor);
-        if(app.session.dirty!==true)throw Error('blank: a new document must stay marked unsaved');
+        if(app.session.dirty!==false)throw Error('blank: an untouched new document must stay clean');
         const undo=document.querySelector('[data-tool="undo"]');
         if(!undo || undo.disabled!==true)throw Error('blank: the undo control must be disabled: '+(undo?undo.outerHTML.slice(0,200):'missing'));
         await app.act('report');await wait(200);

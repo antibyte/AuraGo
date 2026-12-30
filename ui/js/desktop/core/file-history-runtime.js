@@ -136,8 +136,20 @@
         };
     }
 
+    function invalidateRedo() {
+        if (!sessionActive()) return;
+        if (state.busy) {
+            // A write without a receipt still stops the batch after its in-flight step.
+            if (!state.pendingRecords.length) state.pendingRecords.push({ moves: [] });
+        } else if (state.redoStack.length) {
+            clearRedo();
+            publish();
+        }
+    }
+
     function applyRecord(pending) {
         clearRedo();
+        if (!pending.moves.length) return;
         state.undoStack.push({
             id: newActionId(),
             label: pending.label,
@@ -352,6 +364,7 @@
     window.AuraDesktopFileHistory = {
         configure,
         record,
+        invalidateRedo,
         undo: () => run('undo'),
         redo: () => run('redo'),
         snapshot,

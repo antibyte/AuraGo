@@ -90,6 +90,7 @@ A save asks at most once:
 4. The write that follows gets a 412 conflict. `resolveDesktopFileConflict` (`file-conflict-runtime.js`) consumes the confirmation once and retries as replace with the server's current version. Without a confirmation it asks replace or save as a copy.
 
 A caller that asks the question itself passes `confirmOverwrite: false`. The picker then neither asks nor remembers. GOG import, Layerling save and Ziro Designer do this.
+Zipper also defers the decision to the archive write. It always starts create-only and uses the returned conflict version for an explicit replacement. A path remembered by another window cannot confirm an archive replacement.
 
 ## Preferences, favourites and recent folders
 

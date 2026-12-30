@@ -10,6 +10,31 @@ import (
 
 var nasscadExternalScriptTagPattern = regexp.MustCompile(`(?is)<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*</script>`)
 
+func TestDesktopNasscadWorkspaceEntryBrowser(t *testing.T) {
+	page := desktopAuditBrowserWithAPI(t, nil)
+	if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/nasscad.js")); err != nil {
+		t.Fatal(err)
+	}
+	evalFailures(t, page, `async () => {
+		const failures = [], host = document.createElement('div');
+		const base = 'Apps/nasscad/4.7.0-github.c1f3c69f';
+		for (const suffix of ['', '-r2', '-r3', '-r4', '-r5', '-r4/..', '-r4/other']) {
+			const workspaceEntry = base + suffix + '/index.html';
+			const expected = ['', '-r2', '-r3', '-r4'].includes(suffix) ? workspaceEntry : 'Apps/nasscad/index.html';
+			let opened, framed;
+			window.NasscadApp.render(host, 'test', {
+				workspaceEntry,
+				desktopEmbedURL: async path => { opened = path; return 'local-test-frame'; },
+				makeSandboxedFrame: src => { framed = src; return document.createElement('iframe'); }
+			});
+			await Promise.resolve();
+			if (opened !== expected || framed !== 'local-test-frame' || !host.querySelector('iframe')) failures.push(workspaceEntry);
+			window.NasscadApp.dispose('test');
+		}
+		return JSON.stringify(failures);
+	}`)
+}
+
 func TestNasscadDesktopAppAssets(t *testing.T) {
 	t.Parallel()
 
@@ -24,7 +49,7 @@ func TestNasscadDesktopAppAssets(t *testing.T) {
 
 	source := readDesktopAssetText(t, "js/desktop/apps/nasscad.js")
 	for _, want := range []string{
-		"Apps/nasscad/index.html", "ctx.workspaceEntry",
+		"Apps/nasscad/index.html", "ctx.workspaceEntry", `(?:-r[234])?`,
 		"window.NasscadApp = { render, dispose }",
 		"vd-nasscad-frame vd-generated-frame",
 		"desktopEmbedURL",

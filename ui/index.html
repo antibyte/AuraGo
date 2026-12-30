@@ -151,7 +151,7 @@
 
             <span id="budgetPill" class="pill pill-budget">$0.00</span>
             <span id="creditsPill" class="pill pill-budget is-hidden credits-pill-action"><span class="chat-ui-icon" data-chat-icon="credit-card"></span> $0.00</span>
-            <button type="button" id="personality-mobile-btn" class="personality-mobile-btn" title="Personality" aria-label="Select personality">
+            <button type="button" id="personality-mobile-btn" class="personality-mobile-btn" data-i18n-title="chat.personality_select_title" data-i18n-aria-label="chat.personality_select_title">
                 <span class="chat-ui-icon" data-chat-icon="bot"></span>
             </button>
             <div class="personality-select-wrapper">
@@ -205,7 +205,7 @@
         <span class="chat-ui-icon" data-chat-icon="conversation"></span>
     </button>
     <div id="session-backdrop" class="session-backdrop"></div>
-    <aside id="session-drawer" class="session-drawer">
+    <aside id="session-drawer" class="session-drawer" inert data-i18n-aria-label="chat.sessions_title">
         <div class="session-drawer-header">
             <span class="session-drawer-title" data-i18n="chat.sessions_title"></span>
             <button type="button" id="session-drawer-close" class="session-drawer-close" data-i18n-aria-label="common.close">
@@ -229,7 +229,7 @@
         <span class="chat-ui-icon" data-chat-icon="web"></span>
     </button>
     <div id="integrations-backdrop" class="integrations-backdrop"></div>
-    <aside id="integrations-drawer" class="integrations-drawer">
+    <aside id="integrations-drawer" class="integrations-drawer" inert data-i18n-aria-label="chat.integrations_title">
         <div class="integrations-drawer-header">
             <button type="button" id="integrations-drawer-close" class="integrations-drawer-close" data-i18n-aria-label="common.close">
                 <span class="chat-ui-icon" data-chat-icon="close"></span>
@@ -350,10 +350,10 @@
     </div>
 
     <!-- ── Warnings Modal ── -->
-    <div id="warnings-overlay" class="modal-overlay">
+    <div id="warnings-overlay" class="modal-overlay" aria-labelledby="warnings-title">
         <div class="modal-card warnings-modal-card">
             <div class="modal-title warnings-modal-title">
-                <span><span class="chat-ui-icon" data-chat-icon="warning"></span> <span data-i18n="chat.warnings_title"></span></span>
+                <span><span class="chat-ui-icon" data-chat-icon="warning"></span> <span id="warnings-title" data-i18n="chat.warnings_title"></span></span>
                 <button id="warnings-ack-all" class="btn-small" data-i18n="chat.warnings_ack_all"></button>
             </div>
             <div id="warnings-list" class="warnings-list">

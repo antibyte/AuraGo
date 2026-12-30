@@ -204,7 +204,10 @@
                 || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
         }
 
-        async function scan() {
+        async function scan({ afterImport = false } = {}) {
+            // A listing already in flight can predate the files that just arrived.
+            if (afterImport && state.scanning) await state.scanning;
+            if (state.closed) return;
             if (state.scanning) return state.scanning;
             state.scanning = (async () => {
                 let files = [];

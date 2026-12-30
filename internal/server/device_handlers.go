@@ -173,17 +173,6 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
-		if req.Type == "" {
-			req.Type = "generic"
-		}
-		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
-		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
-			return
-		}
-		if req.Tags == nil {
-			req.Tags = []string{}
-		}
 		existing, err := inventory.GetDeviceByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
@@ -193,6 +182,20 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			}
 			return
 		}
+		req = mergeDeviceUpdate(existing, req, body.hasField)
+		existingProtocol := normalizeDeviceProtocolForAPI(existing.Protocol)
+		protocol := existingProtocol
+		if strings.TrimSpace(req.Protocol) != "" {
+			protocol = normalizeDeviceProtocolForAPI(req.Protocol)
+			req.Protocol = protocol
+		}
+		if !isAllowedDeviceProtocol(protocol) && protocol != existingProtocol {
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			return
+		}
+		if req.Tags == nil {
+			req.Tags = []string{}
+		}
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
 			if _, err := credentials.GetByID(s.InventoryDB, req.CredentialID); err != nil {
@@ -201,23 +204,30 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			}
 			req.Username = ""
 			req.VaultSecretID = ""
-		} else if existing.CredentialID != "" && strings.TrimSpace(req.Username) == "" && strings.TrimSpace(req.VaultSecretID) == "" {
-			req.CredentialID = existing.CredentialID
-			req.Username = ""
-			req.VaultSecretID = ""
-		} else if existing.CredentialID == "" {
-			// Preserve legacy inline access data for older device entries until they
-			// are explicitly migrated to a credential reference.
-			req.Username = existing.Username
-			req.VaultSecretID = existing.VaultSecretID
 		}
 
 		fileAccess, ok := validateDeviceFileAccess(s, w, body.FileAccess)
 		if !ok {
 			return
 		}
+		if protocol != inventory.ProtocolRDP && fileAccess != nil {
+			jsonCodedError(w, "file_access_invalid", "file access settings require rdp protocol", http.StatusBadRequest)
+			return
+		}
 
-		if err := inventory.UpdateDevice(s.InventoryDB, req); err != nil {
+		var updateErr error
+		if existingProtocol == inventory.ProtocolRDP && protocol != inventory.ProtocolRDP {
+			updateErr = inventory.UpdateDeviceAndDeleteFileAccess(s.InventoryDB, req)
+		} else if protocol == inventory.ProtocolRDP && fileAccess != nil {
+			if strings.TrimSpace(req.Protocol) == "" {
+				req.Protocol = existing.Protocol
+			}
+			updateErr = inventory.UpdateDeviceAndSetFileAccess(s.InventoryDB, req, *fileAccess)
+		} else {
+			updateErr = inventory.UpdateDevice(s.InventoryDB, req)
+		}
+		if updateErr != nil {
+			err := updateErr
 			if strings.Contains(err.Error(), "not found") {
 				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
@@ -225,18 +235,40 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 			}
 			return
 		}
-		if req.Protocol != inventory.ProtocolRDP {
-			_ = inventory.DeleteDeviceFileAccess(s.InventoryDB, id)
-		} else if fileAccess != nil {
-			if err := inventory.SetDeviceFileAccess(s.InventoryDB, id, *fileAccess); err != nil {
-				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to store file access", "Failed to store file access", err, "device_id", id)
-				return
-			}
-		}
-
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	}
+}
+
+func mergeDeviceUpdate(existing, request inventory.DeviceRecord, fieldPresent func(string) bool) inventory.DeviceRecord {
+	if request.Type == "" {
+		request.Type = existing.Type
+	}
+	if !fieldPresent("ip_address") {
+		request.IPAddress = existing.IPAddress
+	}
+	if !fieldPresent("port") {
+		request.Port = existing.Port
+	}
+	if !fieldPresent("username") {
+		request.Username = existing.Username
+	}
+	if !fieldPresent("vault_secret_id") {
+		request.VaultSecretID = existing.VaultSecretID
+	}
+	if !fieldPresent("credential_id") {
+		request.CredentialID = existing.CredentialID
+	}
+	if !fieldPresent("description") {
+		request.Description = existing.Description
+	}
+	if !fieldPresent("tags") {
+		request.Tags = existing.Tags
+	}
+	if !fieldPresent("mac_address") {
+		request.MACAddress = existing.MACAddress
+	}
+	return request
 }
 
 // handleDeleteDevice deletes a device (DELETE /api/devices/{id}). With
@@ -368,6 +400,34 @@ func isAllowedDeviceProtocol(protocol string) bool {
 type deviceWriteRequest struct {
 	inventory.DeviceRecord
 	FileAccess *inventory.FileAccess `json:"file_access"`
+	present    map[string]struct{}
+}
+
+func (request *deviceWriteRequest) UnmarshalJSON(data []byte) error {
+	type deviceWriteRequestJSON struct {
+		inventory.DeviceRecord
+		FileAccess *inventory.FileAccess `json:"file_access"`
+	}
+	var decoded deviceWriteRequestJSON
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	request.DeviceRecord = decoded.DeviceRecord
+	request.FileAccess = decoded.FileAccess
+	request.present = make(map[string]struct{}, len(fields))
+	for name := range fields {
+		request.present[strings.ToLower(name)] = struct{}{}
+	}
+	return nil
+}
+
+func (request deviceWriteRequest) hasField(name string) bool {
+	_, ok := request.present[strings.ToLower(name)]
+	return ok
 }
 
 // validateDeviceFileAccess normalises the optional file access setting and

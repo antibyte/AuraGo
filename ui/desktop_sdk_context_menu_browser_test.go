@@ -26,6 +26,7 @@ const items=Array.from({length:12},(_,i)=>({id:'item'+i,label:'Probe entry '+i,a
 AuraDesktop.contextMenu.set(items);
 addEventListener('message',event=>{if(event.data&&event.data.show)AuraDesktop.contextMenu.show(items,event.data.show);});
 document.addEventListener('keydown',event=>report({kind:'key',key:event.key}),true);
+document.addEventListener('keyup',event=>{if(event.key==='Enter'||event.key===' ')report({kind:'key',key:event.key+' release'})},true);
 document.addEventListener('pointerdown',event=>{event.stopImmediatePropagation();report({kind:'press'});},true);
 // The SDK's own contextmenu handler calls show through the same object.
 const show=AuraDesktop.contextMenu.show;
@@ -92,12 +93,18 @@ func openFrameProbeDesktop(t *testing.T, apps []desktop.AppManifest, widgets []d
 // collects what the probe frames report in probeReady, probeActions and probe.
 func openSDKContextMenuDesktop(t *testing.T) *rod.Page {
 	t.Helper()
-	// The frame gets the same channel bootstrap that the server injects into generated apps.
-	html := fmt.Sprintf(sdkContextMenuProbeHTML, serverScript(t, "desktop_sdk_channel.go", "desktopSDKChannelBootstrapScript"))
+	bootstrap := serverScript(t, "desktop_sdk_channel.go", "desktopSDKChannelBootstrapScript")
+	widget := fmt.Sprintf(sdkContextMenuProbeHTML, bootstrap)
+	app := fmt.Sprintf(sdkContextMenuProbeHTML, bootstrap+serverScript(t, "server_routes_ui.go", "desktopAppKeyBridgeScript"))
 	page := openFrameProbeDesktop(t,
 		[]desktop.AppManifest{{ID: "ctxprobe", Name: "Context probe", Entry: "index.html"}},
 		[]desktop.Widget{{ID: "ctxwidget", AppID: "ctxprobe", Title: "Probe widget", Entry: "widget.html", X: 3, Y: 1, W: 3, H: 2, Visible: true}},
-		func(*http.Request) string { return html })
+		func(r *http.Request) string {
+			if r.URL.Query().Get("widget_id") != "" {
+				return widget
+			}
+			return app
+		})
 	page.MustEval(`()=>{window.probeReady=new Set();window.probeActions=[];window.probe={keys:[],presses:0,shown:0,sync:0};addEventListener('message',e=>{
 		const d=e.data;if(!d||!d.probe)return;
 		if(d.kind==='action')probeActions.push(d.id);

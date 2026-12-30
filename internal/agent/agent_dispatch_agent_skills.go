@@ -10,7 +10,7 @@ import (
 	"aurago/internal/tools"
 )
 
-func dispatchListAgentSkills(tc ToolCall, dc *DispatchContext) string {
+func dispatchListAgentSkills(ctx context.Context, tc ToolCall, dc *DispatchContext) string {
 	mgr := tools.DefaultAgentSkillManager()
 	if mgr == nil {
 		return "Tool Output: ERROR Agent Skill Manager is not available."
@@ -46,12 +46,14 @@ func dispatchListAgentSkills(tc ToolCall, dc *DispatchContext) string {
 		})
 	}
 	if len(out) == 0 {
+		setToolOutcome(ctx, ToolResultSuccess)
 		return "Tool Output: No enabled Agent Skills found."
 	}
 	data, err := marshalAgentSkillDispatchJSON(out)
 	if err != nil {
 		return fmt.Sprintf("Tool Output: ERROR serializing Agent Skills: %v", err)
 	}
+	setToolOutcome(ctx, ToolResultSuccess)
 	return "Tool Output: Enabled Agent Skills. Use activate_agent_skill before following detailed instructions:\n" + string(data)
 }
 

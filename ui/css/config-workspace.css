@@ -542,6 +542,16 @@
     letter-spacing: 0.08em;
     margin: 10px 0 6px;
 }
+.pw-page[data-workspace-page="config"] #cyd-device-url {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
 .pw-page[data-workspace-page="config"] .cyd-token-prefix {
     color: var(--text-muted);
     margin-right: 0.4em;
@@ -1190,6 +1200,13 @@
 .pw-page[data-workspace-page="config"] .pw-field-focus {
     border-color: var(--pw-accent) !important;
     box-shadow: none;
+}
+
+.pw-page[data-workspace-page="config"] .vd-disk-management-toggle.pw-field-focus,
+.pw-page[data-workspace-page="config"] .vd-disk-service-setup.pw-field-focus {
+    outline: 2px solid var(--pw-accent);
+    outline-offset: 3px;
+    border-radius: 0.6rem;
 }
 
 .pw-page[data-workspace-page="config"] .pw-overview {

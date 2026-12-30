@@ -88,10 +88,12 @@
             else if (status.id === 'unhealthy') kind = 'unhealthy';
             if (!kind) continue;
             const ageInfo = statusAge(c.status);
-            items.push(Object.assign({
+            const item = {
                 id: 'c:' + row.key, kind, tone, key: row.key, name: m.containerName(c), stack: text(c.compose_project), code: status.id === 'exited' ? status.code : (ageInfo ? ageInfo.code : null),
                 age: ageInfo ? { phase: ageInfo.phase, n: ageInfo.n, unit: ageInfo.unit, less: ageInfo.less } : null, reason: '', message: '', opId: '', actions
-            }, hostInfo(row.hostId)));
+            };
+            if (status.requestedStop) item.requestedStop = true;
+            items.push(Object.assign(item, hostInfo(row.hostId)));
         }
         const seen = new Set();
         for (const entry of array(state.ops)) {

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestProviderUsageRoundTripKeepsGeneralDraftBrowser(t *testing.T) {
@@ -97,23 +99,34 @@ func TestProviderUsageRoundTripKeepsGeneralDraftBrowser(t *testing.T) {
 		document.getElementById('prov-oauth-auth-url').value = 'https://new-login.example.invalid/authorize';
 		document.getElementById('prov-oauth-token-url').value = 'https://new-login.example.invalid/token';
 		document.getElementById('prov-oauth-client-id').value = 'new-fixture-client';
-		document.getElementById('prov-oauth-client-secret').value = 'test-secret-marker-not-for-storage';
 		document.getElementById('prov-oauth-scopes').value = 'openid profile';
+		document.getElementById('prov-oauth-client-secret').value = 'simulated-password-manager-value';
 		change('prov-usage', 'decisions');
 		change('prov-usage', 'general');
 		document.getElementById('prov-save-btn').click();
 	}`)
 	waitForJSBool(t, page, `() => window.savedProviderPayloads.length === 2`)
+	waitForJSBool(t, page, `() => !document.querySelector('#provider-dialog')`)
+	if !page.MustEval(`() => window.savedProviderPayloads[1].find(p => p.id === 'fixture-new-oauth-profile')?.oauth_client_secret === ''`).Bool() {
+		t.Fatal("an autofilled provider OAuth secret reached the saved provider payload")
+	}
+	page.MustEval(`() => providerEdit(providersCache.findIndex(provider => provider.id === 'fixture-new-oauth-profile'))`)
+	waitForJSBool(t, page, `() => !!document.querySelector('#provider-dialog')`)
+	page.MustElement(`[data-prov-tab="auth"]`).MustClick()
+	page.MustElement("#prov-oauth-client-secret").MustFocus()
+	page.Keyboard.MustType(input.KeyF, input.KeyI, input.KeyX, input.KeyT, input.KeyU, input.KeyR, input.KeyE, input.Minus, input.KeyS, input.KeyE, input.KeyC, input.KeyR, input.KeyE, input.KeyT)
+	page.MustElement("#prov-save-btn").MustClick()
+	waitForJSBool(t, page, `() => window.savedProviderPayloads.length === 3`)
 	if !page.MustEval(`() => {
-		const payload = window.savedProviderPayloads[1];
+		const payload = window.savedProviderPayloads[2];
 		const provider = payload.find(p => p.id === 'fixture-new-oauth-profile');
 		return !!provider && provider.type === 'google' && provider.usage === 'general' &&
 			provider.base_url === 'https://new-custom.example.invalid/v1' && provider.model === 'gemini/custom-model' &&
 			provider.oauth_auth_url === 'https://new-login.example.invalid/authorize' &&
 			provider.oauth_token_url === 'https://new-login.example.invalid/token' &&
 			provider.oauth_client_id === 'new-fixture-client' && provider.oauth_scopes === 'openid profile' &&
-			provider.oauth_client_secret === 'test-secret-marker-not-for-storage' &&
-			!Object.keys(localStorage).some(key => localStorage.getItem(key)?.includes('test-secret-marker-not-for-storage'));
+			provider.oauth_client_secret === 'fixture-secret' &&
+			!Object.keys(localStorage).some(key => localStorage.getItem(key)?.includes('fixture-secret'));
 	}`).Bool() {
 		t.Fatal("new provider save did not retain its general/OAuth draft or copied the secret into browser storage")
 	}

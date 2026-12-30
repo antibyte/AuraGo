@@ -85,14 +85,12 @@ check('rules: hot potato pool and drift attack toggles',
 {
     const race = make('elimination');
     let steps = 0;
-    /* The idle player keeps its grid progress and only drops to last once the field has gone round (about 110 s
-       on the longer circuits), so the real path gets the same 200 s as the AI-only run above. */
-    while (race.state !== 'finished' && steps++ < 200 * 120) AD.stepRace(race, DT);
+    while (race.state !== 'finished' && steps++ < 50 * 120) AD.stepRace(race, DT);
     const res = race.result;
     check('elimination: player out ends the race with a result', race.state === 'finished' && !!res);
     const slot = res ? Math.round((res.eliminatedAt - 45) / 30) : -1;
-    check('elimination result: out on schedule, position counts down from 6, field 6',
-        res && slot >= 0 && Math.abs(res.eliminatedAt - (45 + 30 * slot)) < 0.1 && res.position === 6 - slot &&
+    check('elimination result: out on schedule, idle player eliminated first, field 6',
+        res && slot === 0 && Math.abs(res.eliminatedAt - (45 + 30 * slot)) < 0.1 && res.position === 6 - slot &&
         res.field === 6 && res.won === false,
         res && JSON.stringify([res.position, res.eliminatedAt, res.field]));
     check('elimination result keeps the contract fields',

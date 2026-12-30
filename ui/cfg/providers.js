@@ -845,7 +845,8 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 </div>
                 <div id="providers-list"></div>
                 <div id="providers-filter-empty" class="prov-empty-state is-hidden">
-                    ${t('config.providers.filter_no_results')}
+                    <p id="providers-filter-empty-message" role="status"></p>
+                    <button type="button" class="btn-save prov-btn-muted prov-btn-sm" id="providers-filter-clear">${escapeHtml(t('config.providers.filter_clear'))}</button>
                 </div>
                 <div id="providers-empty" class="prov-empty-state is-hidden">
                     ${t('config.providers.empty')}
@@ -938,9 +939,14 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
 
         function providerRoleLabel(role) {
             if (role === 'llm_router') return t('common.llm_router.title');
-            const key = 'config.providers.role_' + String(role || '').trim();
+            const normalizedRole = String(role || '').trim();
+            const sectionRole = normalizedRole === 'summary' ? 'info_tools' : normalizedRole;
+            const sectionKey = 'config.section.' + sectionRole + '.label';
+            const sectionLabel = t(sectionKey);
+            if (sectionLabel && sectionLabel !== sectionKey) return sectionLabel;
+            const key = 'config.providers.role_' + normalizedRole;
             const label = t(key);
-            return (label && label !== key) ? label : String(role || '').trim();
+            return (label && label !== key) ? label : normalizedRole;
         }
 
         function providerCardRoles(p) {
@@ -1001,8 +1007,10 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             const searchEl = document.getElementById('prov-list-search');
             const typeEl = document.getElementById('prov-list-type');
             const roleEl = document.getElementById('prov-list-role');
+            const query = searchEl ? String(searchEl.value || '').trim() : '';
             return {
-                q: searchEl ? String(searchEl.value || '').trim().toLowerCase() : '',
+                q: query.toLowerCase(),
+                query,
                 type: typeEl ? String(typeEl.value || '') : '',
                 role: roleEl ? String(roleEl.value || '') : ''
             };
@@ -1060,7 +1068,26 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             const emptyFilter = document.getElementById('providers-filter-empty');
             if (emptyFilter) {
                 setHidden(emptyFilter, visible > 0 || cards.length === 0);
+                if (visible === 0 && cards.length > 0) {
+                    const active = [];
+                    if (filter.query) active.push(t('config.providers.filter_active_search', { value: filter.query }));
+                    if (filter.type) active.push(t('config.providers.filter_active_type', { value: providerTypeLabel(filter.type) }));
+                    if (filter.role) active.push(t('config.providers.filter_active_role', { value: providerRoleLabel(filter.role) }));
+                    const message = document.getElementById('providers-filter-empty-message');
+                    if (message) message.textContent = t('config.providers.filter_no_results', { filters: active.join(' · ') });
+                }
             }
+        }
+
+        function providerClearListFilters() {
+            const searchEl = document.getElementById('prov-list-search');
+            const typeEl = document.getElementById('prov-list-type');
+            const roleEl = document.getElementById('prov-list-role');
+            if (searchEl) searchEl.value = '';
+            if (typeEl) typeEl.value = '';
+            if (roleEl) roleEl.value = '';
+            providerApplyListFilter();
+            if (searchEl) searchEl.focus();
         }
 
         function providerBindListFilters() {
@@ -1071,6 +1098,11 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 el.addEventListener('input', providerApplyListFilter);
                 el.addEventListener('change', providerApplyListFilter);
             });
+            const clear = document.getElementById('providers-filter-clear');
+            if (clear && clear.dataset.bound !== '1') {
+                clear.dataset.bound = '1';
+                clear.addEventListener('click', providerClearListFilters);
+            }
         }
 
         function providerRenderCards() {
@@ -1342,7 +1374,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 auth_url: providerOAuthPresetFieldValue(type, 'auth_url', document.getElementById('prov-oauth-auth-url')?.value || ''),
                 token_url: providerOAuthPresetFieldValue(type, 'token_url', document.getElementById('prov-oauth-token-url')?.value || ''),
                 client_id: providerOAuthPresetFieldValue(type, 'client_id', document.getElementById('prov-oauth-client-id')?.value || ''),
-                client_secret: (document.getElementById('prov-oauth-client-secret')?.value || '').trim(),
+                client_secret: (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-oauth-client-secret')) || '').trim(),
                 scopes: providerOAuthPresetFieldValue(type, 'scopes', document.getElementById('prov-oauth-scopes')?.value || '')
             };
         }
@@ -1856,6 +1888,8 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             let modalSaving = false;
             let apiKeyCleared = false;
             let oauthSecretCleared = false;
+            let budgetStateChangeHandler = null;
+            let providerDraftVersion = 0;
             const modalRevision = providersRevision;
             const requests = new AbortController();
             let initialModalSnapshot = '';
@@ -1870,7 +1904,12 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 const fields = {};
                 ids.forEach(id => {
                     const el = document.getElementById(id);
-                    if (el) fields[id] = el.value || '';
+                    if (!el) return;
+                    if (id === 'prov-key' || id === 'prov-oauth-client-secret') {
+                        fields[id] = window.AuraConfigState?.getUserEnteredSecret(el) || '';
+                    } else {
+                        fields[id] = el.value || '';
+                    }
                 });
                 return JSON.stringify({
                     fields, apiKeyCleared, oauthSecretCleared,
@@ -1884,6 +1923,10 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
             // Everything the dialog owns is released once the shared modal controller has closed it.
             function releaseProviderModal() {
                 requests.abort();
+                if (budgetStateChangeHandler) {
+                    document.removeEventListener('cfg:statechange', budgetStateChangeHandler);
+                    budgetStateChangeHandler = null;
+                }
                 const picker = document.getElementById('pricing-picker-overlay');
                 if (picker && picker._providerOwner === overlay) { closeModal('pricing-picker-overlay'); picker.remove(); }
                 if (copilotPollInterval) {
@@ -2268,7 +2311,9 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                         <button type="button" class="btn-save prov-btn-muted" id="prov-test-metadata" data-config-action-draft="true">${escapeHtml(t('config.providers.metadata_test'))}</button>
                         <button type="button" class="btn-save prov-btn-muted" id="prov-test-generation" data-config-action-draft="true">${escapeHtml(t('config.providers.generation_test'))}</button>
                     </div>
+                    <p id="prov-generation-budget-hint" class="prov-field-hint is-hidden" role="status" aria-live="polite">${escapeHtml(t('config.providers.test_generation_budget_disabled'))} <a id="prov-generation-budget-link" href="${escapeAttr(location.pathname + '#budget')}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('config.providers.budget_settings'))}</a></p>
                     ${cfgActionResult.html('prov-test-result')}
+                    <button type="button" class="btn-save prov-btn-muted prov-btn-xs is-hidden" id="prov-diagnostics-help"></button>
                 </section>`;
             const dialogActions = [
                 `<button type="button" id="provider-dialog-cancel-btn" class="btn-save prov-btn-muted prov-btn-md">${t('config.providers.cancel')}</button>`,
@@ -2305,6 +2350,20 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                 return !providersConflict && !providersSaving && modalRevision === providersRevision
                     && !apiKeyCleared && !oauthSecretCleared && !document.getElementById('prov-copy-key-from')?.value;
             }
+            function budgetTrackingEnabled() {
+                const state = window.AuraConfigState;
+                return state && typeof state.get === 'function'
+                    ? state.get('budget.enabled') === true
+                    : configData?.budget?.enabled === true;
+            }
+            function providerTestFailureText(outcome, profileName) {
+                const provider = profileName || t('config.providers.unnamed_profile');
+                const code = outcome?.body?.code;
+                if (code === 'gateway_auth_failed') return t('config.providers.test_gateway_auth_failed', { provider });
+                if (code === 'gateway_route_unavailable') return t('config.providers.test_gateway_route_unavailable', { provider });
+                if (code === 'gateway_rate_limited') return t('config.providers.test_gateway_rate_limited', { provider });
+                return t('config.providers.test_failed', { provider });
+            }
             function providerTestDraft() {
                 const usageDecisions = document.getElementById('prov-usage').value === 'decisions';
                 const type = document.getElementById('prov-type').value;
@@ -2326,24 +2385,61 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                         oauth_client_secret: oauth.client_secret || (data.oauth_client_secret === mask ? mask : ''), oauth_scopes: oauth.scopes
                     });
                 } else {
-                    draft.api_key = document.getElementById('prov-key').value.trim() || (data.api_key === mask ? mask : '');
+                    draft.api_key = (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-key')) || '').trim() || (data.api_key === mask ? mask : '');
                 }
                 return draft;
             }
             function updateTestControls() {
+                const budgetBlocked = !budgetTrackingEnabled();
                 ['prov-test-metadata', 'prov-test-generation'].forEach(id => {
                     const button = document.getElementById(id);
-                    if (button && button.dataset.configActionBusy !== 'true') button.disabled = !testsUseDraft();
+                    if (button && button.dataset.configActionBusy !== 'true') {
+                        button.disabled = !testsUseDraft() || (id === 'prov-test-generation' && budgetBlocked);
+                    }
                 });
+                const budgetHint = document.getElementById('prov-generation-budget-hint');
+                const generation = document.getElementById('prov-test-generation');
+                if (!budgetHint || !generation) return;
+                setHidden(budgetHint, !budgetBlocked);
+                const descriptions = new Set((generation.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+                if (budgetBlocked) descriptions.add(budgetHint.id);
+                else descriptions.delete(budgetHint.id);
+                if (descriptions.size) generation.setAttribute('aria-describedby', [...descriptions].join(' '));
+                else generation.removeAttribute('aria-describedby');
             }
-            overlay.addEventListener('input', updateTestControls);
-            overlay.addEventListener('change', updateTestControls);
+            function handleProviderDraftChange() {
+                providerDraftVersion++;
+                const help = document.getElementById('prov-diagnostics-help');
+                if (help) setHidden(help, true);
+                cfgActionResult.show('prov-test-result', '', '');
+                updateTestControls();
+            }
+            overlay.addEventListener('input', handleProviderDraftChange);
+            overlay.addEventListener('change', handleProviderDraftChange);
+            budgetStateChangeHandler = () => { if (overlay.isConnected) updateTestControls(); };
+            document.addEventListener('cfg:statechange', budgetStateChangeHandler);
             async function runDraftTest(kind) {
                 if (!testsUseDraft()) return;
+                if (kind === 'generation' && !budgetTrackingEnabled()) {
+                    cfgActionResult.show('prov-test-result', 'warning', t('config.providers.test_generation_budget_disabled'));
+                    return;
+                }
                 if (kind === 'generation' && !(await showConfirm(t('config.providers.generation_test'), t('config.providers.generation_confirm')))) return;
                 if (!overlay.isConnected || !testsUseDraft()) return;
+                if (kind === 'generation' && !budgetTrackingEnabled()) {
+                    cfgActionResult.show('prov-test-result', 'warning', t('config.providers.test_generation_budget_disabled'));
+                    return;
+                }
                 const other = document.getElementById(kind === 'generation' ? 'prov-test-metadata' : 'prov-test-generation');
-                await cfgActionResult(document.getElementById('prov-test-' + kind), async () => {
+                const profileName = providerTestDraft().name || t('config.providers.unnamed_profile');
+                const testedType = document.getElementById('prov-type')?.value || '';
+                const testedDraftVersion = providerDraftVersion;
+                const help = document.getElementById('prov-diagnostics-help');
+                if (help) {
+                    setHidden(help, true);
+                    help.onclick = null;
+                }
+                const outcome = await cfgActionResult(document.getElementById('prov-test-' + kind), async () => {
                     try {
                         return await fetch('/api/providers/test', {
                             method: 'POST', signal: requests.signal,
@@ -2359,16 +2455,52 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                     lock: other,
                     pending: t('config.providers.loading'),
                     success: t('config.providers.test_' + kind + '_ok'),
-                    failure: outcome => t('config.providers.test_failed', { code: (outcome.body && outcome.body.code) || outcome.httpStatus }),
+                    failure: result => providerTestFailureText(result, profileName),
                     // The probe answers with its own codes; the text above already names the reason.
                     interpret: outcome => {
                         const result = outcome.body || {};
+                        if (providerDraftVersion !== testedDraftVersion) return { state: 'warning', reason: t('config.providers.test_stale') };
                         if (result.current === false || (result.revision !== undefined && result.revision !== modalRevision)) return { state: 'warning', reason: t('config.providers.test_stale') };
                         if (result.code === 'metadata_probe_unavailable') return { state: 'warning', reason: t('config.providers.test_unsupported') };
+                        if (kind === 'generation' && (result.code === 'budget_unavailable' || result.code === 'budget_blocked')) return { state: 'warning', reason: t('config.providers.test_generation_not_tested') };
                         return { state: outcome.httpStatus < 400 && result.live_status === 'ok' ? 'success' : 'error', reason: '' };
                     }
                 });
-                if (overlay.isConnected) updateTestControls();
+                if (overlay.isConnected && overlay === document.getElementById('provider-dialog')) {
+                    const help = document.getElementById('prov-diagnostics-help');
+                    const code = outcome?.body?.code;
+                    const sameRevision = outcome?.body?.revision === undefined || outcome.body.revision === modalRevision;
+                    const isCurrent = outcome?.body?.current !== false && sameRevision && providerDraftVersion === testedDraftVersion;
+                    let helpTarget = null;
+                    if (outcome?.state === 'error' && isCurrent && code === 'gateway_auth_failed') {
+                        helpTarget = { label: 'config.providers.test_help_auth', field: document.getElementById(document.getElementById('prov-auth-type')?.value === 'oauth2' ? 'prov-oauth-client-secret' : 'prov-key') };
+                    } else if (outcome?.state === 'error' && isCurrent && code === 'gateway_route_unavailable') {
+                        helpTarget = testedType === 'manifest'
+                            ? { label: 'config.providers.test_help_manifest', section: 'manifest' }
+                            : { label: 'config.providers.test_help_route', field: document.getElementById('prov-url') };
+                    }
+                    if (help && helpTarget) {
+                        help.textContent = t(helpTarget.label);
+                        setHidden(help, false);
+                        help.onclick = () => {
+                            if (!overlay.isConnected || overlay !== document.getElementById('provider-dialog')) return;
+                            if (helpTarget.section) {
+                                window.open(new URL('/config#' + helpTarget.section, location.origin).href, '_blank', 'noopener');
+                                return;
+                            }
+                            const field = helpTarget.field;
+                            const panel = field?.closest('[data-prov-panel]');
+                            if (panel) overlay.querySelector('[data-prov-tab="' + panel.dataset.provPanel + '"]')?.click();
+                            if (field) requestAnimationFrame(() => {
+                                if (overlay.isConnected && overlay === document.getElementById('provider-dialog') && !field.disabled) field.focus();
+                            });
+                        };
+                    } else if (help) {
+                        setHidden(help, true);
+                        help.onclick = null;
+                    }
+                    updateTestControls();
+                }
             }
             document.getElementById('prov-test-metadata').onclick = () => runDraftTest('metadata');
             document.getElementById('prov-test-generation').onclick = () => runDraftTest('generation');
@@ -2847,7 +2979,7 @@ const PROVIDER_LIMIT_REFRESH_DELAY_MS = 750;
                     if (copyFromId) {
                         api_key = '__copy_from__' + copyFromId;
                     } else {
-                        api_key = document.getElementById('prov-key').value.trim();
+                        api_key = (window.AuraConfigState?.getUserEnteredSecret(document.getElementById('prov-key')) || '').trim();
                         if (!api_key && data.api_key === '••••••••' && !apiKeyCleared) api_key = '••••••••';
                     }
 

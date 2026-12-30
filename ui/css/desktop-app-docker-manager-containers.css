@@ -6,6 +6,10 @@
 /* Toolbar extras: the grouping switch, the Cards / List switch and the selection bar */
 .dm-toolbar-extra { display: inline-flex; align-items: center; }
 .dm-toolbar-extra:empty { display: none; }
+.dm-filters .dm-sort-order { flex: 0 0 7rem; width: 7rem; height: 32px; }
+@container dm (min-width: 1480px) {
+    .dm-main:not(:has(.dm-drawer:not([hidden]))) .dm-filters .dm-sort-order { display: none; }
+}
 .dm-selbar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
 .dm-selbar-count { padding-right: var(--ds-space-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dm-selbar-progress { display: inline-flex; align-items: center; gap: var(--ds-space-2); color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -31,7 +35,7 @@
 .dm-status-sub { font-variant-numeric: tabular-nums; }
 .dm-cell-name .dm-name-line { gap: 6px; }
 .dm-cell-name .dm-sub { font-variant-numeric: tabular-nums; }
-.dm-ports { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.dm-ports { display: var(--dm-ports-display, flex); flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
 .dm-ports .dm-port { flex: 0 1 auto; min-width: 0; margin: 0; }
 .dm-ports .dm-port.is-more { flex: 0 0 auto; }
 .dm-port { line-height: 1.5; }
@@ -40,6 +44,8 @@
 .dm-cell-cpu, .dm-cell-mem { --dm-spark: var(--dm-s-cpu); overflow: hidden; white-space: nowrap; }
 .dm-cell-mem { --dm-spark: var(--dm-s-mem); }
 .dm-cell-cpu .dm-load-line, .dm-cell-mem .dm-load-line { gap: 8px; }
+.dm-cell-mem .dm-load-line { display: var(--dm-mem-display, flex); }
+.dm-cell-cpu .dm-load-line { display: var(--dm-cpu-display, flex); }
 .dm-cell-cpu .dm-load-val, .dm-cell-mem .dm-load-val { flex: 0 0 52px; min-width: 52px; color: var(--vd-text); font-size: 13px; text-align: right; }
 .dm-meter-tip { display: block; flex: 0 0 44px; width: 44px; }
 .dm-cell-mem .dm-meter { width: 100%; }
@@ -250,8 +256,5 @@
 .dm-svc-load .dm-meter-bar { height: 4px; }
 .dm-svc-load .dm-load-line:nth-child(2) { --dm-spark: var(--dm-s-mem); }
 
-/* A hidden select column (narrow or read-only table): the sticky head keeps its background across the full width and leaves no gutter. */
-@container dmt (max-width: 560px) {
-    .dm-table thead th.dm-col-select { width: 0; padding: 0; border-width: 0; }
-}
+/* A read-only table leaves no selection gutter. */
 .dm-app[data-readonly="true"] .dm-table thead th.dm-col-select { width: 0; padding: 0; border-width: 0; }

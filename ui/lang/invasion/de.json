@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Invasion ist in der Konfiguration ausgeschaltet. Listen und Bearbeitung sind nicht verfügbar.",
+  "invasion.load_failed": "Die Listen konnten nicht geladen werden. Die Bearbeitung ist gesperrt.",
+  "invasion.retry": "Neu laden",
   "invasion.allow_unsandboxed": "Shell ohne Isolation erlauben (erfordert auch die Shell-Auswahl)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "Lokal",

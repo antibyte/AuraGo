@@ -73,7 +73,7 @@
             }
             case 'slider': {
                 const step = item.step || 1;
-                const next = Math.max(item.min, Math.min(item.max, s[item.key] + (dir < 0 ? -step : step)));
+                const next = Math.max(item.min, Math.min(item.max, s[item.key] + dir * step));
                 if (next !== s[item.key]) {
                     s[item.key] = next;
                     if (item.key === 'vol' && ctx.G) {
@@ -113,6 +113,8 @@
             '<div class="galaxa-overlay" data-go></div></div>';
 
         const canvas = host.querySelector('[data-gc]');
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', t('galaxa.title'));
         const overlayEl = host.querySelector('[data-go]');
         const wrapEl = host.querySelector('.galaxa-canvas-wrap');
         const c = canvas.getContext('2d');
@@ -157,7 +159,7 @@
 
         const gameCtx = Object.create(GC);
         Object.assign(gameCtx, {
-            esc, t, api, state, canvas, overlayEl, wrapEl, c, settings, isActive,
+            esc, t, api, state, hostEl: host, canvas, overlayEl, wrapEl, c, settings, isActive,
             scale, tick: 0, rafId: 0, clockT: 0, resizeRaf: 0, _frameBudgetSkip: 0,
             actx: null, masterCompressor: null, reverbNode: null, reverbGain: null,
             frameDelta, saveSettings, saveAchievements, unlockAchievement,
@@ -273,7 +275,9 @@
             if (!isActive()) { suspendLoop(); return; }
             if (loopReady && !gameCtx.rafId) { clockT = 0; gameCtx.rafId = requestAnimationFrame(gameCtx.loop); }
         };
-        const activate = () => host.focus({ preventScroll: true });
+        const activate = event => {
+            if (!event?.target?.closest('button, input')) host.focus({ preventScroll: true });
+        };
         window.addEventListener('blur', suspendLoop);
         window.addEventListener('focus', syncLoop);
         document.addEventListener('visibilitychange', syncLoop);
@@ -288,6 +292,7 @@
 
         document.addEventListener('keydown', gameCtx.onKey);
         document.addEventListener('keyup', gameCtx.onKeyUp);
+        host.addEventListener('keydown', gameCtx.onPauseKey, true);
         const ro = new ResizeObserver(() => {
             if (state.disposed) return;
             cancelAnimationFrame(gameCtx.resizeRaf);
@@ -320,6 +325,7 @@
             state.disposed = true; cancelAnimationFrame(gameCtx.rafId); gameCtx.MusicEngine.stop(); if (gameCtx.GalagaMusic) gameCtx.GalagaMusic.stop(); gameCtx.G.pendingBooms = []; gameCtx.G.levelSkipTimer = 0;
             gameCtx.G.demoMode = false; if (gameCtx.G.ai) { Object.keys(gameCtx.G.ai).forEach(function(k) { gameCtx.G.ai[k] = false; }); }
             document.removeEventListener('keydown', gameCtx.onKey); document.removeEventListener('keyup', gameCtx.onKeyUp);
+            host.removeEventListener('keydown', gameCtx.onPauseKey, true);
             window.removeEventListener('blur', suspendLoop); window.removeEventListener('focus', syncLoop);
             document.removeEventListener('visibilitychange', syncLoop); document.removeEventListener('focusin', syncLoop); visibilityObserver.disconnect();
             host.removeEventListener('pointerdown', activate); cancelAnimationFrame(gameCtx.resizeRaf);

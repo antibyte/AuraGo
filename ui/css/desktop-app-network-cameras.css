@@ -268,6 +268,21 @@
     top: 7px;
     z-index: 3;
 }
+.nc-offline-hint {
+    align-items: center;
+    background: var(--nc-panel);
+    color: var(--vd-text, #fff);
+    display: flex;
+    font-size: 12px;
+    inset: 0;
+    justify-content: center;
+    overflow: auto;
+    padding: 8px;
+    position: absolute;
+    text-align: center;
+    z-index: 1;
+}
+.nc-offline-hint:empty,
 .nc-live-badge:empty { display: none; }
 
 .nc-card-copy { gap: 8px; justify-content: space-between; padding: 9px 10px 5px; }

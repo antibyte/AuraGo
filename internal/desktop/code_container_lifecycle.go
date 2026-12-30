@@ -3,8 +3,27 @@ package desktop
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 )
+
+// Docker's compact list returns 12 characters. Inspect and Create can return the full ID.
+func sameCodeContainerID(a, b string) bool {
+	return a == b || len(a) == 12 && strings.HasPrefix(b, a) || len(b) == 12 && strings.HasPrefix(a, b)
+}
+
+func (s *CodeContainerService) containerGone(ctx context.Context, id string) bool {
+	containers, err := s.docker.ListContainers(ctx, true)
+	if err != nil {
+		return false
+	}
+	for _, container := range containers {
+		if sameCodeContainerID(container.ID, id) {
+			return false
+		}
+	}
+	return true
+}
 
 func (s *CodeContainerService) runningContainerLocked(ctx context.Context) (string, error) {
 	s.mu.RLock()
@@ -15,20 +34,9 @@ func (s *CodeContainerService) runningContainerLocked(ctx context.Context) (stri
 	}
 	inspect, err := s.docker.InspectContainer(ctx, id)
 	if err != nil {
-		// Only a successful discovery can distinguish removal from an outage.
-		containers, listErr := s.docker.ListContainers(ctx, true)
-		if listErr == nil {
-			found := false
-			for _, container := range containers {
-				if container.ID == id {
-					found = true
-					break
-				}
-			}
-			if !found {
-				s.setState(StateStopped)
-				return "", nil
-			}
+		if s.containerGone(ctx, id) {
+			s.setState(StateStopped)
+			return "", nil
 		}
 		s.setState(StateError)
 		return "", fmt.Errorf("inspect code studio container: %w", err)
@@ -85,9 +93,9 @@ func (s *CodeContainerService) HoldTerminal(ctx context.Context, id string) (fun
 
 // generation == 0 is an explicit stop. Idle callbacks must still own the timer. After an
 // error nobody knows whether the container runs, so Docker has to say it.
-func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generation uint64) error {
+func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generation uint64) (err error) {
 	s.mu.Lock()
-	if generation != 0 && (generation != s.timerGeneration || s.activeSessions > 0) {
+	if generation != 0 && (generation != s.timerGeneration || s.activeSessions > 0 || s.state != StateRunning || s.containerID == "") {
 		s.mu.Unlock()
 		return nil
 	}
@@ -101,7 +109,31 @@ func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generati
 	if state == StateStopped {
 		return nil
 	}
-	if id == "" {
+	if generation != 0 {
+		defer func() {
+			if err != nil {
+				s.mu.Lock()
+				s.resetAutoStopTimerLocked()
+				s.mu.Unlock()
+			}
+		}()
+		before, inspectErr := s.docker.InspectContainer(ctx, id)
+		if inspectErr != nil {
+			if !s.containerGone(ctx, id) {
+				return fmt.Errorf("inspect before code studio idle stop: %w", inspectErr)
+			}
+			s.setState(StateStopped)
+			return nil
+		}
+		if !sameCodeContainerID(before.ID, id) {
+			return fmt.Errorf("unexpected container before code studio idle stop")
+		}
+		if !before.State.Running {
+			s.setState(StateStopped)
+			return nil
+		}
+		id = before.ID
+	} else if id == "" {
 		found, container, err := s.findContainerLocked(ctx)
 		if err != nil {
 			return err
@@ -113,6 +145,23 @@ func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generati
 	}
 	if err := s.docker.ContainerAction(ctx, id, "stop"); err != nil {
 		return fmt.Errorf("stop code studio container: %w", err)
+	}
+	if generation != 0 {
+		after, err := s.docker.InspectContainer(ctx, id)
+		if err != nil {
+			if !s.containerGone(ctx, id) {
+				return fmt.Errorf("inspect after code studio idle stop: %w", err)
+			}
+		} else if after.ID != id || after.State.Running {
+			return fmt.Errorf("code studio idle stop not confirmed")
+		} else {
+			s.logger.Info("Code Studio idle-timeout stop request completed",
+				"reason", "idle_timeout",
+				"container_ref", id[:min(12, len(id))],
+				"request_result", "ok",
+				"inspected_running_before", true,
+				"inspected_running_after", false)
+		}
 	}
 	s.setState(StateStopped)
 	return nil

@@ -13,25 +13,40 @@
 
     const groupOf = info => (String(info.category).startsWith('tool:') ? 'tool' : info.category);
 
-    function search(list, query) {
+    function search(list, query, t) {
         const q = String(query || '').trim().toLowerCase();
         if (!q) return list.slice();
         const normalize = value => String(value || '').toLowerCase().replace(/[_-]+/g, ' ');
         const term = normalize(q);
+        const translatedAliases = key => {
+            if (!t || !key) return [];
+            const translated = t(key);
+            return translated && translated !== key ? translated.split('|').map(value => value.trim()).filter(Boolean) : [];
+        };
+        const scoreText = values => values.reduce((best, value) => {
+            const text = normalize(value);
+            return Math.max(best, text === term ? 5 : text.startsWith(term) ? 4 : text.includes(term) ? 3 : 0);
+        }, 0);
         return list.flatMap(info => {
-            const label = String(info.label || '').toLowerCase();
-            const desc = String(info.description || '').toLowerCase();
-            let score = 0;
-            if (label.startsWith(q)) score = 3;
-            else if (label.includes(q)) score = 2;
-            else if (desc.includes(q) || info.type.includes(q)) score = 1;
+            const type = String(info.type || '').replace(/^tool[.:]/, '');
+            const aliases = translatedAliases('easydrag.search_alias.' + type);
+            if (type.startsWith('virtual_desktop_')) aliases.push(...translatedAliases('easydrag.search_alias.virtual_desktop'));
+            let score = Math.max(
+                scoreText([info.label]),
+                scoreText([type]),
+                scoreText([info.description]) ? 1 : 0,
+                scoreText(aliases)
+            );
             const params = info.params || [];
             const selector = params.find(p => p.name === 'operation') || params.find(p => p.name === 'action' || p.name === 'event');
             const choices = selector && selector.options || [];
-            const hits = choices.filter(o => [o.value, o.label].some(v => normalize(v).includes(term)));
+            const hits = choices.map(option => ({
+                option,
+                score: Math.max(scoreText([option.value, option.label]), scoreText(translatedAliases('easydrag.search_alias.' + type + '.' + option.value)))
+            })).filter(hit => hit.score > 0);
             if (hits.length) return hits.map(o => ({
-                info: Object.assign({}, info, { label: info.label + ' · ' + (o.label || o.value), selectedParam: selector.name, selectedValue: o.value }),
-                score: normalize(o.value) === term || normalize(o.label) === term ? 5 : score || 2
+                info: Object.assign({}, info, { label: info.label + ' · ' + (o.option.label || o.option.value), selectedParam: selector.name, selectedValue: o.option.value }),
+                score: o.score
             }));
             if (!score && params.some(p => [p.name, p.label, ...(p.options || []).flatMap(o => [o.value, o.label])].some(v => normalize(v).includes(term)))) score = 1;
             return [{ info, score }];
@@ -234,7 +249,7 @@
             const query = input.value;
             const all = groups();
             if (activeCat && !all.some(g => g.id === activeCat)) activeCat = '';
-            const found = query.trim() ? search(ed.catalog.list, query) : null;
+            const found = query.trim() ? search(ed.catalog.list, query, t) : null;
             renderChips(all, found);
             if (found) {
                 const hits = activeCat ? found.filter(i => groupOf(i) === activeCat) : found;
@@ -537,7 +552,7 @@
         bag.listen(input, 'keydown', event => {
             if (event.key !== 'Enter' || !scope || event.isComposing || !input.value.trim()) return;
             // The match is computed now, from the steps that may follow the source, not read from the debounced list.
-            const first = search(ed.catalog.list.filter(i => fits(i, scope) && (!activeCat || groupOf(i) === activeCat)), input.value)[0];
+            const first = search(ed.catalog.list.filter(i => fits(i, scope) && (!activeCat || groupOf(i) === activeCat)), input.value, t)[0];
             if (first) { event.preventDefault(); addByClick(first.type, first); }
         });
 
@@ -630,7 +645,7 @@
 
         function render() {
             const q = input.value;
-            if (q.trim()) items = search(candidates, q);
+            if (q.trim()) items = search(candidates, q, t);
             else {
                 const rest = candidates.filter(i => !suggested.includes(i) && !recent.includes(i));
                 items = suggested.concat(recent, rest);

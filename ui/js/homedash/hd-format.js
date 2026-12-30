@@ -51,10 +51,12 @@
         return s && ON.has(s) ? true : s && OFF.has(s) ? false : null;
     }
     function stateWord(view) {
-        if (!view || view.available === false || view.status === 'unavailable') return 'unavailable';
-        if (view.status === 'unknown') return 'unknown'; if (view.status === 'error') return 'error'; if (view.pending) return 'pending';
+        if (!view) return 'none';
+        if (view.status === 'unknown') return 'unknown';
+        if (view.available === false || view.status === 'unavailable') return 'unavailable';
+        if (view.status === 'error') return 'error'; if (view.pending) return 'pending';
         const on = isOn(view); return on === true ? 'on' : on === false ? 'off' : 'value';
     }
-    const stateText = (view, t) => { const w = stateWord(view); return w === 'value' ? '' : t(STATE_PREFIX + w); };
+    const stateText = (view, t) => { const w = stateWord(view); return w === 'none' || w === 'value' ? '' : t(STATE_PREFIX + w); };
     E.format = Object.freeze({ DASH, NBSP, STATE_PREFIX, number, split, valueText, percent, relTime, duration, isOn, stateWord, stateText });
 })();

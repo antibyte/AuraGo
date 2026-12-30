@@ -3,6 +3,7 @@
 
     let host, ctx;
     let settingsListener;
+    let sidebarReturnFocus = null;
 
 
     // The active theme descriptor from the registry; null when the host context predates it.
@@ -150,6 +151,11 @@
         stopAudition();
         if (settingsListener) window.removeEventListener('aurago:desktop-settings', settingsListener);
         settingsListener = null;
+        sidebarReturnFocus = null;
+        if (typeof host?._settingsSidebarMediaCleanup === 'function') {
+            host._settingsSidebarMediaCleanup();
+            host._settingsSidebarMediaCleanup = null;
+        }
         if (host) host.innerHTML = '';
         host = null;
         ctx = null;
@@ -163,6 +169,10 @@
         const paneScroll = pane ? pane.scrollTop : 0;
         const sidebarEl = host.querySelector('.vd-settings-sidebar');
         const sidebarScroll = sidebarEl ? sidebarEl.scrollTop : 0;
+        if (typeof host._settingsSidebarMediaCleanup === 'function') {
+            host._settingsSidebarMediaCleanup();
+            host._settingsSidebarMediaCleanup = null;
+        }
         const searchEl = host.querySelector('.vd-settings-search-input');
         const searchValue = searchEl ? searchEl.value : '';
         const sidebarWasOpen = sidebarEl && sidebarEl.classList.contains('open');
@@ -170,7 +180,7 @@
         const active = sections.find(section => section.id === host.dataset.activeSettings) || sections[0];
         const { esc, t, iconMarkup } = ctx;
         host.innerHTML = `<div class="vd-settings-app">
-            <button type="button" class="vd-settings-hamburger" data-toggle-sidebar aria-label="${esc(t('desktop.app_settings'))}">
+            <button type="button" class="vd-settings-hamburger" data-toggle-sidebar aria-label="${esc(t('desktop.app_settings'))}" aria-expanded="false">
                 ${iconMarkup('menu-symbolic', 'M', 'vd-settings-hamburger-icon', 20)}
             </button>
             <aside class="vd-settings-sidebar" aria-label="${esc(t('desktop.app_settings'))}">
@@ -179,6 +189,14 @@
                 </div>
                 <div class="vd-settings-search">
                     <input type="search" class="vd-settings-search-input" placeholder="${esc(t('desktop.settings_search_placeholder'))}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search" autocapitalize="off">
+                    <div class="vd-settings-search-meta">
+                        <div class="vd-settings-search-scope"><span>${esc(t('desktop.settings_search_scope'))}:</span> <strong data-settings-search-section>${esc(t(active.title))}</strong></div>
+                        <div class="vd-settings-search-results" data-settings-search-results role="status" aria-live="polite" hidden>
+                            <span data-settings-search-count></span>
+                            <span data-settings-search-no-results hidden>${esc(t('desktop.settings_search_no_results'))}</span>
+                            <button type="button" class="vd-button vd-settings-search-reset" data-settings-search-reset hidden>${esc(t('desktop.settings_search_reset'))}</button>
+                        </div>
+                    </div>
                 </div>
                 <nav class="vd-settings-nav-list">
                     ${sections.map(section => `<button type="button" class="vd-settings-nav ${section.id === active.id ? 'active' : ''}" data-section="${esc(section.id)}">
@@ -203,9 +221,13 @@
             </section>
         </div>`;
         if (closed) host.querySelector('details[data-gallery="' + closed + '"]')?.removeAttribute('open');
+        if (sidebarWasOpen) {
+            host.querySelector('.vd-settings-sidebar')?.classList.add('open');
+            host.querySelector('.vd-settings-backdrop')?.classList.add('visible');
+        }
         wireNav(sections);
         wireSettings();
-        wireSearch(sections);
+        wireSearch();
         wireSidebarToggle();
         if (ctx.desktopReadonly()) {
             host.querySelectorAll('[data-setting-key], [data-settings-action]:not([data-settings-action="workspaces"]), [data-default-extension], [data-default-reset], [data-default-add], [data-default-new], [data-default-choice], [data-sound-theme], [data-desktop-theme], [data-screensaver-theme]').forEach(control => {
@@ -219,12 +241,6 @@
         if (nextPane) nextPane.scrollTop = paneScroll;
         const nextSidebar = host.querySelector('.vd-settings-sidebar');
         if (nextSidebar) nextSidebar.scrollTop = sidebarScroll;
-        if (sidebarWasOpen) {
-            const sidebar = host.querySelector('.vd-settings-sidebar');
-            const backdrop = host.querySelector('.vd-settings-backdrop');
-            if (sidebar) sidebar.classList.add('open');
-            if (backdrop) backdrop.classList.add('visible');
-        }
         if (searchValue) {
             const nextSearch = host.querySelector('.vd-settings-search-input');
             if (nextSearch) {
@@ -237,10 +253,16 @@
     function wireNav(sections) {
         host.querySelectorAll('[data-section]').forEach(btn => {
             btn.addEventListener('click', () => {
+                const sidebarWasOpen = host.querySelector('.vd-settings-sidebar')?.classList.contains('open');
+                const sectionId = btn.dataset.section;
                 host.dataset.activeSettings = btn.dataset.section;
                 host.querySelector('.vd-settings-pane').scrollTop = 0;
-                closeSidebar();
+                closeSidebar(false);
                 renderSettingsShell();
+                const focusTarget = sidebarWasOpen
+                    ? host.querySelector('.vd-settings-hamburger')
+                    : Array.from(host.querySelectorAll('[data-section]')).find(item => item.dataset.section === sectionId);
+                focusTarget?.focus({ preventScroll: true });
             });
         });
     }
@@ -459,9 +481,14 @@
         if (card) card.focus({ preventScroll: true });
     }
 
-    function wireSearch(sections) {
+    function wireSearch() {
         const searchInput = host.querySelector('.vd-settings-search-input');
         if (!searchInput) return;
+        const { t } = ctx;
+        const searchResults = host.querySelector('[data-settings-search-results]');
+        const searchCount = host.querySelector('[data-settings-search-count]');
+        const noResults = host.querySelector('[data-settings-search-no-results]');
+        const resetSearch = host.querySelector('[data-settings-search-reset]');
         searchInput.addEventListener('input', () => {
             const query = searchInput.value.trim().toLowerCase();
             const allItems = host.querySelectorAll('.vd-setting-row');
@@ -481,23 +508,16 @@
                     if (gallery.contains(auditionButton) && auditionButton.closest('[hidden]')) stopAudition();
                 } else row.hidden = !matches;
             });
-            const navButtons = host.querySelectorAll('.vd-settings-nav');
-            const allSectionsHidden = {};
-            sections.forEach(section => { allSectionsHidden[section.id] = true; });
-            allItems.forEach(row => {
-                if (!row.hidden) {
-                    const activeId = host.dataset.activeSettings;
-                    allSectionsHidden[activeId] = false;
-                }
-            });
-            navButtons.forEach(btn => {
-                if (query && allSectionsHidden[btn.dataset.section]) btn.hidden = true;
-                else btn.hidden = false;
-            });
-            if (!query) {
-                allItems.forEach(row => row.hidden = false);
-                navButtons.forEach(btn => btn.hidden = false);
-            }
+            const matched = Array.from(allItems).filter(row => !row.hidden).length;
+            searchCount.textContent = matched + ' ' + t('desktop.settings_search_count');
+            noResults.hidden = !query || matched > 0;
+            resetSearch.hidden = !query;
+            searchResults.hidden = !query;
+        });
+        resetSearch.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            searchInput.focus({ preventScroll: true });
         });
     }
 
@@ -505,24 +525,65 @@
         const sidebar = host.querySelector('.vd-settings-sidebar');
         const backdrop = host.querySelector('.vd-settings-backdrop');
         if (!sidebar) return;
-        host.querySelectorAll('[data-toggle-sidebar]').forEach(el => {
-            el.addEventListener('click', () => {
-                sidebar.classList.toggle('open');
-                if (backdrop) backdrop.classList.toggle('visible');
+        const toggle = host.querySelector('.vd-settings-hamburger');
+        const app = host.querySelector('.vd-settings-app');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+            toggle.addEventListener('click', () => {
+                if (sidebar.classList.contains('open')) {
+                    closeSidebar(false);
+                    return;
+                }
+                sidebarReturnFocus = toggle;
+                sidebar.classList.add('open');
+                if (backdrop) backdrop.classList.add('visible');
+                toggle.setAttribute('aria-expanded', 'true');
+                const firstVisibleSection = Array.from(sidebar.querySelectorAll('[data-section]')).find(section => {
+                    const style = window.getComputedStyle(section);
+                    return !section.disabled && !section.closest('[hidden], [inert], [aria-hidden="true"]')
+                        && section.tabIndex >= 0 && style.display !== 'none' && style.visibility === 'visible'
+                        && section.getClientRects().length > 0;
+                });
+                firstVisibleSection?.focus({ preventScroll: true });
             });
-        });
+        }
         if (backdrop) {
             backdrop.addEventListener('click', e => {
                 if (e.target === backdrop) closeSidebar();
             });
         }
+        app?.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !sidebar.classList.contains('open')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeSidebar();
+        });
+        const mobileSidebar = window.matchMedia('(max-width: 767px)');
+        const syncSidebarViewport = () => {
+            if (mobileSidebar.matches) {
+                if (!sidebar.classList.contains('open') && sidebar.contains(document.activeElement)) toggle?.focus({ preventScroll: true });
+                return;
+            }
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                backdrop?.classList.remove('visible');
+                toggle?.setAttribute('aria-expanded', 'false');
+            }
+        };
+        mobileSidebar.addEventListener('change', syncSidebarViewport);
+        host._settingsSidebarMediaCleanup = () => mobileSidebar.removeEventListener('change', syncSidebarViewport);
     }
 
-    function closeSidebar() {
+    function closeSidebar(restoreFocus = true) {
         const sidebar = host.querySelector('.vd-settings-sidebar');
         const backdrop = host.querySelector('.vd-settings-backdrop');
         if (sidebar) sidebar.classList.remove('open');
         if (backdrop) backdrop.classList.remove('visible');
+        const toggle = host.querySelector('.vd-settings-hamburger');
+        toggle?.setAttribute('aria-expanded', 'false');
+        const target = sidebarReturnFocus?.isConnected && host.contains(sidebarReturnFocus) ? sidebarReturnFocus : toggle;
+        sidebarReturnFocus = null;
+        if (restoreFocus) target?.focus({ preventScroll: true });
     }
 
     function renderSettingItem(item) {

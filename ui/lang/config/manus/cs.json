@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus odmítl přístup. Zkontroluj klíč API a jeho oprávnění.",
   "config.manus.allow_create_tasks": "Povolit vytváření úloh",
   "config.manus.allow_file_downloads": "Povolit stahování příloh",
   "config.manus.allow_file_uploads": "Povolit nahrávání souborů",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Stav Manus není dostupný",
   "config.manus.status_loading": "Načítání stavu Manus...",
   "config.manus.status_missing_key": "Chybí klíč API Manus",
-  "config.manus.status_ready": "Manus je připraven",
+  "config.manus.status_ready": "Klíč je uložený; připojení nebylo ověřeno",
+  "config.manus.status_draft_changed": "Neuložené změny; připojení není ověřeno",
   "config.manus.test_connection": "Otestovat připojení",
   "config.manus.test_failed": "Test připojení Manus selhal",
   "config.manus.test_ok": "API Manus je dostupné",

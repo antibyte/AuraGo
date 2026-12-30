@@ -46,6 +46,14 @@
 - `wasbas/wasbas.js` supplies the microphone button. `wasbas/wasbas-run.js` shows it only for a running build importing `wb_snd.mic_level`. Require a trusted click per run and keep the pending, active and denied states localized in `ui/lang/wasbas/`.
 - Send four quantized level readings at most every 40 ms. Keep tracks and raw samples in the desktop. Stop on toggle, hidden document, page exit, track end, run stop, replacement or disposal. Stop late grants immediately. Verify with `node scripts/wasbas/test-runner-unit.mjs` and the WasBas browser tests.
 
+## Layerling
+
+- The editor's second view is a separate named browser window. Grant popup
+  permission only to Layerling's generated iframe through its explicit
+  `allowPopups` option; generic generated apps and Store frames remain
+  popup-blocked. Keep the second-view route and visible canvas covered by
+  `TestLayerlingDesktopBrowser`.
+
 ## Forma Studio
 
 - Open the selected saved revision in a fresh writable Layerling window
@@ -165,8 +173,8 @@
 
 ## Disk Management
 
-- `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link to Virtual Desktop Config for actionable states. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity.
-- Filter disks and volumes locally, including paths and assignment names. On compact windows switch between the drive list and the selected volume. Estimate used space only from a valid reported free value. Mounted File Manager access reflects `writable`, not just the saved write preference. Preserve failed edits, confirm discards, unmounts and assignment removal, and block changes on a stale inventory until refresh succeeds.
+- `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link actionable states directly to their config target. The `disk_disabled` link focuses the enable toggle. Unavailable or pairing states focus a labeled setup region. Keep both targets visibly highlighted and keyboard reachable. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity plus `TestDesktopDiskManagementSetupNavigationBrowser` at desktop and mobile widths, including keyboard activation and navigation without config writes.
+- Filter disks and volumes locally, including paths and assignment names. On compact windows switch between the drive list and the selected volume. Estimate used space only from a valid reported free value. Mounted File Manager access reflects the effective `writable` flag. Preserve failed edits, confirm discards, unmounts and assignment removal, and block changes on a stale inventory until refresh succeeds.
 
 ## Beyond
 
@@ -219,9 +227,15 @@
 
 ## EasyDrag editor and run stream
 
-- Palette and quick-add search match literal operation IDs and translated choices. Preserve the selected
-  operation in a single undoable insertion by click, keyboard, drag and wire split. Use conditional
-  inputs from the catalog. Generic tools are fixture-only in simulation.
+- Palette and quick-add search normalize internal step/operation IDs and match translated choices,
+  visible node names, localized tool aliases, virtual-desktop tool-family aliases and operation-level
+  aliases from all sixteen EasyDrag locales. Keep virtual-computer aliases separate from desktop
+  aliases. An operation search result retains its exact selector name and value through click,
+  keyboard, drag and wire split. Exact names rank ahead of description matches. Use conditional
+  inputs from the catalog. Generic tools are fixture-only in simulation. Verify the real-schema
+  German palette journey with `TestDesktopEasyDragLocalizedDynamicSearchBrowser` and the dynamic
+  operation inventory with `node scripts/test-easydrag-coverage.mjs`; keep alias keys translated in
+  every locale with `TestEasyDragSearchAliasesAreTranslatedInAllLocales`.
 - Run results offer explicit app navigation for live app events. Only pass known identifiers to fixed
   local apps, never an event URL. Check `node scripts/test-easydrag.mjs` and the quick-add smoke test.
 
@@ -271,6 +285,7 @@
 ## HomeDash
 
 - Files: `homedash.js` (`window.HomeDashApp = {render, dispose, visibilitySignal}`, the host: window chrome, banners, menus and the mount of the engine), `homedash-home.js` (`window.HomeDashHome`, the dashboard list and the first-run empty state) and `css/desktop-app-homedash.css` (host chrome). The engine files, the bundle `css/homedash.bundle.css` and their contracts are in `ui/js/homedash/AGENTS.md`. The module-loader entry `homedash` loads the engine files first, then `homedash-home.js` and `homedash.js`; the entry order is pinned by `TestHomeDashWiring`.
+- Use the same target name for duplicate board cards, pinning, deletion, the switcher and the open title. Include the theme and update time when available, plus the position among equal names for ties. Never rename a saved board or identify it by its label instead of its ID.
 - Registration: `BuiltinApps` row in `internal/desktop/types.go` (capability `homedash`, category `comms`, `Requires: ["homedash"]`). The icon `ui/img/desktop-icons/homedash.svg` is app-owned and reached through `logo_path` without a themed manifest entry (the ECalc precedent).
 - Visibility rule (F11): the host's `visibilitySignal` reports visible while the document is shown, the `.vd-window` is not hidden, minimised, on another space (`vd-space-hidden`) and the app root intersects the viewport. The engine keeps entity subscriptions only while the signal is visible.
 - Desktop policy: the `aurago:desktop-policy` event counts only the read-only flag, read from `readonly` or from the `read_only` alias (the alias mirrors `docker-manager-store`). On a read-only desktop the create menu items are disabled, the home view shows no create or delete buttons and its read-only note, and the dashboard view shows the read-only banner.
@@ -279,6 +294,10 @@
 - Banners: the host draws `E.view.banners` in its own chrome (`.hdx-banners`). The retry action is `data-action="reconnect"`; the click handler ignores clicks inside the home view and the sheet layer.
 - Delete: the confirmation is an `E.sheet` confirm with tone `danger`, mounted inside `.hdx-app` (the engine's sheet layer), starting on Cancel.
 - Focus: `.hdx-app` sets `--accent` and `--accent-dim` to transparent, so the page-wide focus halo is gone and the theme focus outline (`--ds-focus-ring-width`, `--ds-color-border-focus`) is the only ring on the bar, banners, home and state buttons.
+- The dashboard switcher owns its opening click. A cached list can resolve
+  before the event reaches the document. Pass the switch button as the
+  context-menu opener. Verify real mouse, Escape, Enter and arrow selection
+  with `TestDesktopHomeDashSwitcherBrowser` and `npm run test:homedash`.
 - Theme and scheme: the scheme comes from `document.body.dataset.scheme`. A MutationObserver on the body (`data-theme`, `data-scheme`, `data-fruity-mode`, `data-accent`, `data-animations`, `style`, `class`) calls `refreshLook` once per animation frame.
 - Materials: chrome paints from `--vd-mat-*` tokens (buttons, bar, cards, canvas, headings) with `--vd-theme-*` and `--ds-*` fallbacks. `TestDesktopAppMaterialsAdoptedByApps` checks the adoption.
 - HomeDash M3 host: the visibility signal treats an IntersectionObserver that has not reported yet as visible (`inView = null`); Home offers a third choice `create-ha` and a header button only when `state.templates` includes `home_assistant` and the desktop is not read-only (`onHa` -> `createHomeAssistant`); notices `template_empty` and `source_unavailable` (source named through the host's `sourceName`); banners `source_catalog_failed` and `template_omitted`; the window menu gains `homedash.menu.new_ha` under the same condition.
@@ -332,7 +351,7 @@
 - The core must give the results of Go. `scripts/test-ecalc-core.mjs` (`npm run test:ecalc`) runs `internal/ecalc/testdata/vectors/**` and `testdata/catalog.en.json` against it: change an expression rule, a unit or the solver in Go, in JavaScript and in the vectors together. Inputs persist as raw texts under `aurago.ecalc.v1`; a stored state with a text that no longer parses (under the unit stored for its field) is not used, the page opens with its defaults; a computed value that becomes an input keeps 12 significant digits, except that absolute temperatures retain a decimal that recovers the original SI value. Unit changes commit the new unit and its input together. Verify the Fahrenheit–Kelvin round trip with `TestDesktopECalcTemperatureUnitSwitchBrowser`. Lists keep the decimal point in every language because the comma separates their items.
 - Tables and codes in the core: `ecalc-tables.js` (`window.ECalcCore.tables`, loaded after `ecalc-solve.js`; `register(items)` after the catalog loads); `ECalcCore.expr.evaluate(node, env, refs)` takes the table aliases of the selected choice options (`ECalcCore.solve.choiceRefs`); `ecalc-codes.js` (`window.ECalcCore.codes = {decode(item, code, units), encode(item, req, units)}`, DOM-free, loaded after `ecalc-eseries.js`, results `{kind, code, bands, value, dim, fields, warnings}` with `value` null for NaN, errors are `Error`s with `code` `invalid_code` | `invalid_value` | `unsupported`). The parity script also runs `table_functions`, `table_function_errors`, `table_solve` and `tables/*.json`; `scripts/test-ecalc-codes.mjs` runs `internal/ecalc/testdata/vectors/codes.json` against it and `npm run test:ecalc` runs four scripts: the core, codes and pinouts parity scripts and `scripts/test-ecalc-materials.mjs` (the inks' contrast on their faces, the fills, the defs and the ids of `ecalc-materials.js`).
 - The page never observes itself (its layout changes its own height and would loop the ResizeObserver); the shell observes the page host and the root. Field chips sit at the anchors of the schematic only when the page is as wide as the drawing plus the stage padding, otherwise they are listed under it; below 720 px the shell is one stack with a back button. Ctrl/Cmd+K focuses the search and stops propagation so the desktop Spotlight stays closed.
-- Page extensions, all driven by the catalog JSON: the `units` list of a variable narrows its unit dropdown (`""` admits the automatic prefix and the fixed prefixes, every other entry is an explicit unit); the `ignore` list of the selected choice option dims those fields (title `desktop.ecalc_unused_field`) and keeps them out of the copied results, the E-series suggestions and the computed/error tints; `finder: combine` adds the standard-value combiner under the fields (`ECalcCore.eseries.combine`, five series and five parallel pairs); `chart {x, y, to, samples}` adds the chart under the formula (y over x from 0 to `to`, every other value held at the page's value; it is hidden while y needs a value that is unknown or `to` is not above zero); radix fields (`integer` dimension, `hex`/`bin`/`oct`/`dec`) use the text keyboard.
+- Page extensions, all driven by the catalog JSON: the `units` list of a variable narrows its unit dropdown (`""` admits the automatic prefix and the fixed prefixes, every other entry is an explicit unit); the `ignore` list of the selected choice option dims those fields (title `desktop.ecalc_unused_field`) and keeps them out of the copied results, the E-series suggestions and the computed/error tints; `finder: combine` adds the standard-value combiner under the fields (`ECalcCore.eseries.combine`, five series and five parallel pairs); `chart {x, y, to, samples}` adds the chart under the formula (y over x from 0 to `to`, every other value held at the page's value; it is hidden while y needs a value that is unknown or `to` is not above zero); radix fields (`integer` dimension, `hex`/`bin`/`oct`/`dec`) use the text keyboard, show examples from the selected base, distinguish invalid digits from values above 2^53-1, and mark prior results stale while an invalid draft remains.
 - Pre-fill bridge: `ECalcApp.render(host, id, ctx)` reads `ctx.launch` and `ECalcApp.launch(windowId, payload)` applies `{page, values: {var: raw text}, choices: {choice: option}}` to an open window (a payload that arrives while the catalog loads waits for it). `ECalcCalcPage.launchState` builds the state: the defaults, then each given value entered as if typed (recency in the given order, no locks); unknown ids, vars, choices, options and unreadable texts are skipped; a bare launched number is read in the catalog unit of its variable (like `Catalog.Check` in Go), never in the display unit the user picked last, and the shell resets the stored display unit of every launched variable (`state.launched`) to the catalog default so the field shows what the agent meant; a page id alone just opens the page and keeps what it holds. The desktop core (not this app) fills `ctx.launch` and calls `launch`.
 - The agent tool `ecalc` opens ECalc pre-filled through an `open_app` desktop event whose payload carries `ecalc: {page, values, choices}` (values in the order typed). `sdk-events-bootstrap.js` rebuilds it with `sanitizeECalcLaunch` (page `^[a-z][a-z0-9_]{0,63}$`; at most 32 values of at most 256 characters and 32 choices with ids of at most 32; names start with a letter) and passes it as `launch.launch` to `openApp`; a new window gets it as `ctx.launch` in `render`, a window that is already open as `ECalcApp.launch(windowId, payload)` (`window-shell-runtime.js`, ECalc is single-instance). The launch is one-shot and not part of `SESSION_CONTEXT_KEYS`. Verify `TestECalcLaunchBridgeSourceMarkers`, `TestECalcLaunchSanitizerRejectsWhatItDoesNotKnow` and `TestDesktopECalcLaunchBrowser`.
 - A schematic is a grid spec (20 px units) keyed by the calculator id and kept in the file of its calculator's category. Symbols: `switch` (pins a, b) and `pot` (four units wide: a (0,0), b (4,0), wiper w (2,-2)); content parts may not add symbols. Keep a drawing at most 32 units wide: at the default 1100 px window the field chips stay anchored on the drawing up to 32 units (at 33 they no longer fit and are listed under it), and keep every chip clear of the wires. `TestECalcSchematicsMatchTheCatalog` reads all twelve files and checks ids (duplicates fail), the category of the file, anchors and symbols against the catalog; `TestDesktopECalcBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`) checks that the chips of every schematic stay apart (and those of the divider in every desktop skin), plus live solving, locks, the star-delta set switch, the compact stack and Ctrl+K.
@@ -397,7 +416,7 @@
 - Verify `go test ./ui -run '(?i)(storymaker|videostudio)' -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`. The track builder runs in Node against the Go validator in `ui/desktop_storymaker_handoff_test.go`, and the launch parameter in `ui/desktop_video_studio_open_project_test.go`.
 ## SVG Magic
 
-- Load `js/shared/svg-magic-status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup, show VRAM recovery as progress and use the shared conversion gate. Refresh status immediately after a memory failure. Accept one PNG or JPEG from the browser or a resolved Desktop path.
+- Load `js/shared/svg-magic-status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup, show VRAM recovery as progress and use the shared conversion gate. Refresh status immediately after a memory failure. Accept one PNG or JPEG from the browser or a resolved Desktop path. Keep the pre-run `conversion_notice` visible: the model redraws the image, can change its appearance, and current preprocessing composites transparency onto white; preview background controls do not change output. Do not promise faithful or alpha-preserving conversion without a verified backend mode. Keep the notice in all sixteen `svg_magic` locales and verify it before generation in `TestDesktopSVGMagicBrowser`.
 - Replace the right-hand progress display with the first `preview` and update its image object URL on each subsequent draft. Keep the latest preview on failure and show the reason above it. Only a final `result` enables copy, download, comparison and the Desktop save dialog. Revoke superseded URLs and discard drafts on cancellation, replacement and disposal. Verify `TestDesktopSVGMagicBrowser` at both widths.
 
 ## Chibi Sensei
@@ -422,7 +441,7 @@
 - Apps supply formats and `createFiles(format, signal): Promise<File[] | false>`, preserving existing validation, loss warnings, editor snapshots, report revisions and source permissions. A false result means cancelled. Bind `key` to the active document/output and pass its lifetime signal. Do not implement sending in apps.
 - The shared action checks fresh Mailer activation, Desktop readonly and send-capable accounts before export and before handoff. It opens a separate composer with empty recipients/body, consumes transient `exportFiles` exactly once, and uses the existing private draft upload queue. Send remains explicit; failed uploads keep Send blocked. Session snapshots must never contain export bytes.
 - `AuraDesktopEmail.file/files` reads only existing same-origin authorized file endpoints with redirect refusal and bounded actual bytes; no server path/URL import API exists. `/api/desktop/mailer/state.attachment_limits` retains the existing per-file budget and 25 MiB outgoing aggregate cap.
-- The Desktop router passes the built-in NASSCAD app's `metadata.workspace_entry` to `nasscad.js`. Accept only the versioned entry under `Apps/nasscad/`, falling back to `Apps/nasscad/index.html`. Both use `desktopEmbedURL` and the standard sandboxed frame.
+- The Desktop router passes the built-in NASSCAD app's `metadata.workspace_entry` to `nasscad.js`. Accept only the 4.7.0 versioned entry (original, `-r2`, `-r3` or `-r4`) under `Apps/nasscad/`, falling back to `Apps/nasscad/index.html`. Both use `desktopEmbedURL` and the standard sandboxed frame. Verify `TestDesktopNasscadWorkspaceEntryBrowser` when revising the bundle.
 - Pixel loads `pixel-email.js` after OpenRaster and binds exports to the history snapshot. NASSCAD's version-bound `nasscad-email-frame.js` is also injected into existing workspace frames, without replacing workspace files. Its native download/picker adapters are scoped to one export and restored on completion.
 - The format/coverage matrix and operator behavior live in `documentation/desktop-email.md`. Verify `node scripts/test-desktop-email.mjs`, `node scripts/test-desktop-email-adapters.mjs`, `node scripts/test-desktop-email-browser.mjs`, `node scripts/test-nasscad-browser.mjs`, `TestDesktopEmail*`, `TestMailerStateAdvertisesExistingAttachmentLimits`, and existing app/export suites. Browser fixtures must never enqueue mail.
 
@@ -510,6 +529,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   onHover, onKey, onActivate, onDeactivate, overlay })`, `Pixel.registerMenuItems(menuId, items, { order })` for the menus
   `file`, `edit`, `image`, `layer`, `select`, `filter`, `generate`, `view` and `ai`, and `Pixel.registerCommand({ id,
   labelKey, fallback, keywords, group, shortcut, run, enabled })`. Re-registering an id replaces the definition.
+  Publish enabled and checked menu states immediately on a new or newly opened document.
+  Cancel queued refreshes at that boundary so the next click keeps its menu and focus.
+  Coalesce ordinary layer, history and selection changes. Verify
+  `TestDesktopPixelClosedMenusDoNotScrollMaximizedBrowser` with the real shell.
 - **Shortcuts.** A shortcut is a property of a menu item (`shortcut` or `shortcuts`), a tool (`shortcut`) or a command.
   Ctrl and Meta are the same modifier, letters are case-folded, and the newest enabled command wins. Shortcuts are ignored
   inside inputs, after `defaultPrevented`, and in windows that are not the active Pixel window.
@@ -521,6 +544,23 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - **OpenRaster.** `Pixel.ora.write(layers, w, h)` and `Pixel.ora.read(buffer, { maxLayers })` in `pixel-ora.js`. The server
   (`internal/server/pixel_ora.go`) validates every archive again. Keep its limits and the client's in step: 32 MiB per file,
   128 entries, 512 MiB uncompressed, and 64 layers when opening.
+- **Unsaved documents.** Pixel registers a window `beforeClose` guard and a desktop-session participant. Close prompts,
+  document replacement, new images, templates and AI results that replace the canvas use the same guard; AI jobs recheck
+  their document/history fence after the asynchronous prompt. Keep the document when Save is cancelled, fails or would discard
+  unsupported ORA groups or metadata. Layer stacks, masks and edited single-layer metadata save through ORA; flattened
+  export stays an explicit choice. Ctrl+S must route supported layers to an ORA-only Save As and block overwriting an ORA
+  project with metadata the writer cannot preserve. The ORA-only picker starts with an `.ora` name and format filter and
+  forces the extension; verify the saved request uses the ORA serializer. OpenRaster imports flag nested groups and unknown metadata that this
+  writer cannot round-trip. Repeated renders during one close prompt keep the latest requested target. Browser teardown
+  retains the native `beforeunload` prompt.
+- **Mobile workspace.** Use the Pixel window width for the 560 and 800 px breakpoints. Keep both 32 px tool
+  columns inside the rail's client area, including with a scrollbar. The
+  inspector panel opens through its labelled toolbar toggle. The app and canvas area must shrink within the shell when a
+  large document is open. Fit mode recalculates in a single animation frame after resize delivery. Cancel that frame on
+  disposal and recheck fit mode before writing so manual zoom takes priority. Verify `TestDesktopPixelFilterStackBrowser`,
+  `TestDesktopPixelMobileControlsBrowser` and `TestDesktopPixelRealWindowMobileBrowser`. Pixel
+  windows have a 360 × 420 px minimum; desktop defaults stay unchanged. Export format and quality labels use
+  explicit control ids, and PNG disables its unused quality control.
 
 ### Server and AI models
 
@@ -552,6 +592,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   all failures at the end. `test-pixel-core.mjs` is a fake-DOM harness that loads every script and runs `render()`, so it
   catches module install errors. Run a single area with `node scripts/test-pixel-<area>.mjs` (areas: `core`, `lib`,
   `tools`, `layers`, `selection`, `fx`, `gen`, `cutout`, `inpaint`, `ora`, `text3d`). Syntax-check edited files with `node --check`.
+- Unsaved-document regressions: `node scripts/test-pixel-unsaved-guard.mjs` and `node scripts/test-pixel-ora.mjs` cover
+  close, replacement, Ctrl+S, save failure/cancel, session guard, latest-target render races and ORA group/metadata
+  reporting. Run `npm run test:pixel` for the complete suite after shared Pixel shell changes.
 - `go test ./ui -run '(TestPixel|TestDesktopPixel)' -count=1` runs the Go source-contract tests in `ui/desktop_pixel_*_test.go`
   (wiring, loader order, registrations, strings, CSS rules) and, with `AURAGO_RUN_BROWSER_SMOKE=1`, browser tests including `TestDesktopPixelText3DBrowser`. Both name prefixes are used.
 - `go test ./internal/server -run TestPixel -count=1` and `go test ./internal/pixelmatte -count=1` cover the server.
@@ -932,6 +975,34 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `owner` (`self`, `docker-endpoint`, `shared-network`, `unverified`, or an AuraGo owner name) to the same translated
   `protected_*` sentence a lock the client already knew about gets (`views.protectedLabelText`), and the request is repeated with
   `?confirm=protected` (plus `&force=1` when forcing).
+- A container exit is labeled as requested only when the exact host and full container ID were listed as running before a successful
+  Manager `stop` request, and the fresh list then reports that container exited with a nonzero code within 30 seconds. This is a
+  transient in-memory association, not a cause diagnosis: keep the exit code and bad problem tone, including 137, and never infer
+  OOM or success from the code. Failed requests, another host, an already-stopped or stale target, and exits outside the short window
+  remain unattributed; older causes without retained evidence stay unknown. A changed host connection identity (kind, address,
+  effective port or SSH user) clears pending attribution before refreshed containers render; network addresses compare without
+  case, local socket paths remain case-sensitive, and non-connection edits do not. A stop action also compares the connection
+  before POST with the one after its fresh list; a replacement endpoint cannot inherit the old endpoint's stop attribution.
+- The on-demand container Inspect tab summarizes only Engine `state.StartedAt`, `state.FinishedAt`, `state.Health.Status`,
+  and the last retained health-log entry with `ExitCode: 0`. Only while Docker reports `Running: true`, label a finish
+  earlier than the current start as the previous run's finish. Omit missing, invalid and Go zero-date timestamps. Label health
+  status as current or last reported and report when no result or successful result exists in the available log. Do not copy
+  health-log output/error text into the summary or add another request. Keep these labels in all sixteen desktop locales and
+  verify the synthetic stopped, running, empty and failed/successful records with `node scripts/test-docker-manager-ui.mjs`.
+- In narrow or short Docker Manager windows, overlay container and stack details on the main panel. Reset their grid
+  placement when positioning them absolutely. Keep 44 px tabs for coarse pointers. In short windows allow scrolling
+  through the details and the Inspect panel down to the JSON view. Verify both panels with
+  `TestDesktopDockerManagerResponsiveControlsBrowser`.
+- Keep a visible stack list below the scrollable navigation, toolbar and warnings. In short windows
+  compact the navigation and let the whole new-stack form scroll when its middle row would collapse.
+  Keep the active editor line visible on Tab, indentation and resize across the two scrolling layouts.
+  Wrap long values visually in new drafts, preserving logical lines in CodeMirror and the textarea fallback.
+  Check both edges of the line in a maximized window without the host warning (`TestDesktopDockerManagerStackEditorLineBrowser`).
+  Keep transient messages clear of the operations bar and expanded output. Keyboard activation
+  opens the selected detail tab. A delayed response may transfer focus from the loading header
+  only while the user is still there. Escape from CodeMirror returns to the visible editor tab.
+  Leaving a pane restores the visible launcher. Verify `TestDesktopDockerManagerDelayedFocusBrowser`
+  and `TestDesktopDockerManagerShortStacksBrowser` with mouse and touch layouts.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
   Node test guards this like the Infra test). A modal `<dialog>` sits in the top layer, so toasts raised while it is open are
@@ -950,7 +1021,16 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   with volumes, delete) and the tabs Overview, Compose and .env. The panels and the editors in them are built once
   per opened stack and only shown or hidden, so a poll never repaints an editor; `docker-manager-editor.js` keeps the drafts.
   Leaving a stack with unsaved edits asks (the stack list, the palette and the host scope all go through `leaveStack`). Deploy
-  and Update save unsaved edits first; Ctrl/Cmd+S saves, Ctrl/Cmd+Enter saves and runs `up`. A save sends the revision the edit
+  and Update save unsaved edits first. Ctrl/Cmd+S saves, Ctrl/Cmd+Enter saves and runs `up`.
+  While the save is pending, the primary action on that stack shows the saving state and stays disabled.
+  Until a save or creation returns, keep the stack and window open. The submitted new-stack form is inert.
+  Disable submission while converting or reading dropped files. Apply supported files together after
+  all reads succeed. A canceled form ignores late reads, including those finishing after it reopens.
+  The window close guard checks both the existing stack and the new-stack draft. A queued close event
+  must preserve a reopened dialog, its confirmation, notifications and focus. Four consecutive revision
+  conflicts leave the draft editable and report the conflict. A repeated command reports a pending save
+  without resubmitting. A later edit to a file being saved stays dirty
+  and prevents the previous revision from being deployed. A save sends the revision the edit
   is based on; 409 `revision_conflict` opens the diff dialog (Overwrite with mine = resend with the host's revision, Take the
   host version, Keep editing). Delete lists the folder and the named volumes (`GET .../volumes`), needs the stack name typed
   and deletes the volumes only when asked; "stop and remove with volumes" lists the volumes and needs no typing.
@@ -1014,6 +1094,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `--dm-term-*` properties of the stylesheet. Every keydown in the terminal stays inside it (Escape and Ctrl+K reach the shell);
   Ctrl+] or the Leave terminal button moves the focus to the toolbar. The old one-shot logs view (`loadLogs`) is gone; the route
   `GET .../logs` without `follow` stays on the server.
+- Docker Manager clears the debounced result announcement when leaving the list and announces the restored total after filters reset. Keep selection boxes visible on narrow writable tables, remove collapsed sort buttons from the tab order and use the same sort state for the compact picker. Verify `TestDesktopDockerManagerResponsiveControlsBrowser`.
 - Keyboard: Ctrl/Cmd+K opens the palette from inside the app and stops the event so Spotlight (a document keydown handler)
   does not open; the palette is a combobox with a listbox and refuses to open over a dialog. Escape closes the innermost of: the
   palette, a dialog, the operations drawer, the new-stack view, the container drawer, the stack pane (never from inside an
@@ -1026,9 +1107,9 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   `TestDockerManagerLocalesAreComplete` and the Node test check this.
 - Verify: `node scripts/test-docker-manager-ui.mjs` (or `npm run test:docker-manager`),
   `go test ./ui -run DockerManager -count=1`, and
-  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopDockerManager -count=1` (four tests: the app, the editor without the CodeMirror bundle,
-  `...LiveBrowser` for the stream, stats, gauges and list updates and `...FollowBrowser` for logs, terminals, project pane and palette; the
-  page has a 30 s budget for the whole run: keep the fake streams short). The fixture routes `/stream`, the follow streams, `/df` and a
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopDockerManager -count=1`.
+  Exercise the fallback editor, the stream, stats, gauges and list updates (`...LiveBrowser`), logs, terminals,
+  project pane and palette (`...FollowBrowser`). Keep the fake streams short. The fixture routes `/stream`, the follow streams, `/df` and a
   gorilla WebSocket terminal in `desktop_docker_manager_live_browser_test.go`; the audit shell replaces `window.WebSocket` with a stub, so
   the live tests take the native one back from a fresh iframe. The CodeMirror bundle is built by `npm run build:codemirror` from
   `scripts/codemirror-entry.js`; phase 2 only added exports (`yaml`, `linter`, `lintGutter`, `setDiagnostics`), so Code Studio,
@@ -1042,6 +1123,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - `audio-player.js` owns the shell: queue, transport, stage, cinema mode, menus, shortcuts, media session and the saved session. `-views.js` draws the library pages, `-panels.js` the four tabs (queue, lyrics, sound, visuals), `-list.js` the virtual song list, `-wave.js` the waveform seek bar. Settings live in `aurago.audio-player.prefs.v1`.
 - `audio-player-library.js` scans `Music` (all subfolders), reads tags in a small worker queue and caches tags, covers, analysis and play counts in IndexedDB `aurago-audio-player`. Playlists are plain `Music/Playlists/*.m3u8` files; `Favorites.m3u8` holds the favorites; lyrics are saved as `.lrc` next to the song. A playlist that could not be read keeps `paths = null` and must never be written back (`readable()`), and entries without a file stay in the list.
 - A song object carries its track number in `track`; queue entries wrap the song as `{ track }`. Test for `path` to tell them apart.
+- After importing one or more files, rescan even when a later file fails. Let a listing started before the import finish first. Verify `TestDesktopAudioPlayerPartialImportBrowser`.
 - `audio-player-engine.js` plays on two `<audio>` decks for gapless joins and crossfades; the audible one carries `data-live`. Graph: deck, loudness, fade, EQ, effects (only while used), analyser, volume. `audio-player-eq.js` owns the 8-band chain, the presets, the response curve and the saved profiles (`aurago.audio-player.eq.v1`, at most 24).
 - `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Chrome ignores `failIfMajorPerformanceCaveat` without a graphics card, so `createKit` reads the renderer name from a spare canvas before the real one gets a context. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
 - Only visible playback with motion enabled drives the frame loop. `data-animations="false"` and `prefers-reduced-motion` show a still picture; for the latter the stage offers a start button (`forceMotion`). Pausing lets the scene come to rest. Hidden and minimized windows stop drawing without stopping audio. `--pl-pulse` is written only on `.vd-player-glow`, and nothing over the canvas may use `backdrop-filter`.
@@ -1247,6 +1329,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 - Hidden native range inputs stay anchored to their labels in
   `css/desktop-app-synth-studio-modern.css`. Keyboard focus must scroll the
   owning workbench, never the outer workspace or its clipping ancestors.
+- The empty Arrange view reserves horizontal content through the loop end plus
+  one bar, even without tracks. Tabbing to either loop handle scrolls its marker
+  into the visible ruler. Keep the end-handle focus test in
+  `TestDesktopSynthStudioBrowser` at 390, 768 and 1280 px.
 - Verify the model/storage checks, `TestDesktopSynthStudioBrowser`,
   `TestDesktopSynthStudioAudioBrowser` and
   `TestSynthStudioMIDIPolicyOnlyAllowsDesktop`. The audio browser test measures
@@ -1802,6 +1888,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   different revision re-fetches `GET /api/bluetooth/status`. Fetches never
   overlap. Server-owned state (scan, visibility, running operations) survives
   closing the window.
+- Device and visibility menus focus their first command, preserve the current
+  item across status refreshes and support arrows, Home, End and Escape.
+  Escape returns to the matching trigger without posting a device action.
 - Device actions post `wait: false`; progress and errors come back as
   `operation`/`error` codes on the device and are shown from
   `bluetooth.error_<CODE>` keys, never from English server text.
@@ -1951,7 +2040,11 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and `attributionsrc` go, external `http(s)` links get `target="_blank"
   rel="noopener noreferrer"`, `mailto:` stays, other schemes and same-origin
   links outside the content route lose their `href`), and applies the active
-  Desktop theme color scheme via `<style id="aurago-lw-theme">`,
+  theme. The known Kiwix internal landing title is replaced by the localized
+  Wikipedia home title in the reader, iframe title, document title and matching heading.
+  Hide only the non-interactive Kiwix parent label. Preserve article headings, links
+  and the source archive. Ordinary articles retain their original title.
+  The Desktop theme color scheme is applied via `<style id="aurago-lw-theme">`,
   `data-lw-scheme`, and `skin-theme-clientpref-day`/`night` (`resolveArticleTheme`
   and `ensureContrast` enforce >= 4.5:1 contrast for text, headings, and links;
   dark mode neutralizes inline light surfaces and inverts math/`.mw-invert`
@@ -2003,7 +2096,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Coarse pointers see the play affordance without hover.
 - Hall DOM (`shell(t)`): `.rg-app[data-view]` carries the view colour and the root
   states `is-loading` and `is-disabled`. `header.rg-sign` holds `.rg-logo`, and
-  `.rg-sign-board` holds `.rg-led.rg-readout` (`hidden` while the index size is 0)
+  `.rg-sign-board` holds `.rg-led.rg-readout` (`hidden` while the index size is 0,
+  single-game labels use the unpadded total for the sign, results and dated index)
   and `button.rg-sfx`. `aside.rg-side` holds `nav.rg-nav` (`.rg-nav-item[data-view]`,
   `aria-current="page"` on the active one), `.rg-chips.rg-platforms` and
   `.rg-chips.rg-systems` (`.rg-chip` with `data-platform` or `data-system`,
@@ -3238,6 +3332,9 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
   partial-save progress; a cancelled recovery must retain the original draft.
   Once bound to a project, New/Open launch a separate Desktop window to isolate
   pending editor callbacks; Save As retains the current editor's file set.
+  Keep the iframe's minimum width at zero so narrow windows size its viewport to
+  the available content area; the editor's own horizontal overflow remains
+  scrollable inside the frame.
   Snapshot every mounted editor before explicit Save/Ctrl+S and before closing.
   Match dirty state to the snapshot generation so an older acknowledgement
   cannot hide later edits. The upstream image adapter owns strict serialization,
@@ -3381,9 +3478,16 @@ buttons and menu popovers remain excluded from those gestures.
 
 - Agent connection dialogs share the Store integration endpoints. Show masked
   credential presence, connection state, explicit per-app grants and manual-binding
-  conflicts. Tests use saved settings only; closing/disposal clears credentials and
+  conflicts. Use `AuraSecretInput` for editable Store passwords and API keys,
+  including Beszel, PrintGuard and God’s Eye. Autofill cannot replace a saved
+  value or mark the form dirty. Tests use saved settings only. Closing clears credentials and
   aborts requests. Preserve focus trapping and all sixteen `desktop.store.ig_*`
-  translations. Verify the Store disposal browser test and connection tests.
+  translations. Distinguish an independently configured target from an explicit
+  probe failure or unreadable status. Keep catalog reload distinct from package
+  updates and include the app name in each update action. Explain the first
+  owner's role for n8n and ByteStash without creating or claiming accounts.
+  Verify `TestDesktopStoreConnectionStatesBrowser`, the Store disposal browser
+  test and connection tests.
 
 - Store Open WebUI connection settings expose the internal relay port and a
   write-only administrator token. Saving adds its provider; testing is read-only.
@@ -3640,6 +3744,20 @@ buttons and menu popovers remain excluded from those gestures.
   banner for failed or unhealthy runs, including after reopening.
   Verify `TestVirtualComputersRunningSetupBannerBrowser` and
   `TestVirtualComputersRepairFailureStaysVisibleBrowser`.
+- Virtual Computers reports a degraded shared status on every tab when workspace
+  assignment or volume retention needs repair. With agent control enabled,
+  explicit `workspace_ready=false` or
+  `workspace_agent_upgrade_required=true` also degrades status and blocks agent
+  jobs. Older status responses without those fields keep their prior behavior.
+  Keep repair operator-initiated; confirm before a repair because it stops
+  running computers. Block agent job starts while setup is running, failed, or
+  required for workspace compatibility. The main toolbar, Workspace request
+  picker and assignment/send execution paths use the shared job guard.
+  A volume-retention-only repair keeps unrelated agent jobs and temporary volume
+  operations available while explaining the unavailable permanent/locked options.
+  Keep the repair guidance in all sixteen Desktop locales. Verify
+  `TestVirtualComputersControlCenterTranslations` and
+  `TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser`.
 - Workspace refreshes retain the agent-request textarea node, focus and selection
   while rebuilding workspace choices, including an unavailable selected workspace.
 - Virtual Computers volume sizes use `desktop.bytes`, `desktop.kib`,
@@ -4016,9 +4134,12 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Gallery contract
 
+- Keep both Gallery tab names visible in tiny windows, including with empty counts.
+  The selected tab is the single Tab stop. Left, Right, Home and End move focus
+  and selection together without scrolling the desktop.
 - The Gallery is a lazy app. `module-loader.js` `DESKTOP_APP_ASSETS.gallery`
   loads `/css/desktop-app-gallery.css` and, in this order,
-  `gallery-library.js` (`window.GalleryLibrary`: item model, prefs
+  `gallery-library.js` (`window.GalleryLibrary`: item model, tab filtering, detail rows, prefs
   `aurago.desktop.gallery.v1`, `TILE_SIZES`, `countLabel`), `gallery-view.js`
   (`window.GalleryView`: shell/card/section/info HTML), `gallery-wallpaper.js`
   (`window.GalleryWallpaper`: "set as desktop background" menu item and
@@ -4101,7 +4222,11 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Video Studio contract
 
-- Generation tasks show confirmed provider failures with the numeric HTTP status when available. The uncertainty warning applies when a provider outcome is still unconfirmed.
+- Distinguish confirmed generation failures (including provider HTTP status when known) from terminal `external_status_unknown` tasks in both the task button and list.
+- The AI tab and clip dialog share a localized warning above the prompt about possible extra charges. Show each unresolved generation's ID, last AuraGo read time and GET-only refresh, including after local Stop tracking hides the task. This refresh reads AuraGo's saved record without contacting the provider or starting a generation.
+- Update both warnings in place. Preserve each draft and return focus within the same form after a row disappears. When removing a focused task-list row, prefer a visible remaining action or the list opener. Background updates must preserve dialog focus.
+- Different job reads may overlap. Only the newest request for each job may update its state or timestamp, including when a full task-list request races an individual refresh. Verify parallel checks, local Stop tracking, both focus paths, correct warning removal and absence of generation POSTs in `TestDesktopVideoStudioBrowser`.
+- Go-to-timecode validation keeps the modal and typed value open on invalid input, marks the field invalid, and shows its correction hint inline. A valid timecode seeks and closes the modal. Verify with `TestDesktopVideoStudioBrowser`.
 
 - Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its
   `-controls`, `-library`, `-stage`, `-inspector`, `-timeline`, `-colour`, `-export`, `-plan`, `-start` and `-phone`
@@ -5013,6 +5138,14 @@ buttons and menu popovers remain excluded from those gestures.
 
 ### Desktop Phase 3 contract
 
+- At 540 px and below, the Standard taskbar keeps the window overview and running
+  app buttons reachable, moves tray controls into its More group, and leaves
+  pinned-only launchers in Start. Its open state participates in frame-reported
+  shell-menu dismissal. Escape closes More, restores focus to its trigger, and
+  consumes the full key sequence through keyup so an active SDK frame receives
+  no unmatched Escape. Verify both themes at 320, 390 and 430 px, then measure
+  the Standard taskbar at 431, 460, 480, 540 and 640 px with
+  `TestDesktopCompactTaskbarBrowser`.
 - Standard-theme taskbar window buttons and Fruity dock app buttons show a
   hover/focus thumbnail preview (`.vd-taskbar-thumbnail`) for windows on the
   active space only. Compact viewport and coarse-pointer layouts disable
@@ -5142,8 +5275,12 @@ buttons and menu popovers remain excluded from those gestures.
   running ghost when one is on track, otherwise the player's fastest completed lap of the race.
   Both traces are lap-relative, sampled once per HUD render and never written back, so the
   delta is presentation only. Each side is measured from its own line crossing (`traceTimeAt`
-  at position 0), which cancels the standing start of lap one; `car.progress` counts whole
-  laps only, so lap one needs the `car.started` offset (`s - L` on the grid, `s` afterwards).
+  at position 0), which cancels the standing start of lap one. The signed distance
+  `car.progress` starts at `s - L` on the grid and counts `car.lap * L + s` after
+  the first crossing. Use it for standings and elimination, never wrap a lead at
+  half a lap. The HUD leaves time gaps open until both cars cross the line and
+  the trailing car moves. Verify `scripts/test-aura-drift-hud.mjs` and
+  `scripts/test-aura-drift-modes.mjs`.
   A lap becomes the reference only when it has samples and beats the stored time, so a starved
   frame cannot replace a good reference. `tally.topSpeed` (m/s, the deterministic maximum of
   `v.vx` in `stepActor`) feeds the `aura_drift.result.top_speed` results row, and the empty
@@ -5543,7 +5680,14 @@ buttons and menu popovers remain excluded from those gestures.
   The technical guide is `documentation/aura-drift.md`.
 - `galaxa-*.js` implements Galaxa Deluxe, a modular Canvas 2D arcade shooter
   with procedural audio, biomed progression, parry/super combat, and persistent
-  meta-progression.
+  meta-progression. The title, settings and pause controls in
+  `galaxa-render-stage.js` retain their canvas panels and expose translated
+  native controls for visible action names. Keep keyboard focus, pointer/touch
+  clicks and gamepad selection aligned with the same game actions; a short
+  Escape must pause or resume without waiting for a simulation frame, and native
+  pause actions must not also enter the game input path. Restore focus to the
+  game or title action after leaving pause. Verify `TestGalaxaMenuKeyboardBrowser`,
+  `TestGalaxaPauseControlsBrowser` and `TestGalaxaArcadeInputBrowser`.
 - `log-viewer*.js` implements Log Viewer, a first-party desktop app for
   browsing and tailing AuraGo log files. Load order is
   `log-viewer-filters.js`, `log-viewer-views.js`, then `log-viewer.js`. Exposes
@@ -5585,7 +5729,7 @@ buttons and menu popovers remain excluded from those gestures.
   (core game loop), `chess-fx.js` (template, effects, audio, chrome helpers via
   `window.ChessChrome`, skin helpers, the promotion dialog, the move list and
   the tab strip), `chess-table.js` (`window.ChessTable`: player plates, clocks,
-  capture trays and rim coordinates), `chess-commentary.js` (situation
+  capture trays, rim coordinates and the accessible 2D board), `chess-commentary.js` (situation
   classifier and TTS client), `chess-engine.js` (Stockfish worker bridge),
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
@@ -5595,6 +5739,16 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
   squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
   `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- Tab from the commentary control enters the current 2D square directly.
+  Skip the SVG group in both directions. Keep the coordinate, occupant, selection
+  and legal destinations on the visible SVG squares when cm-chessboard
+  replaces them. Arrows follow the board orientation. Enter and Space use
+  the normal move validation, Escape cancels the selection. If Undo is activated
+  while its button has focus and then becomes disabled, return focus to the
+  current square only when that 2D square is displayed; otherwise focus the
+  visible New Game action. Do not move focus there when Undo runs from another
+  control or menu. Keep review and watching read-only.
+  Verify with `node scripts/test-chess-browser.mjs`.
 - Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
   `chess-3d-figures.js` hands it each capture as one step of the move queue,
   and it runs the duel clock, slow motion, freezes and events.
@@ -5730,6 +5884,10 @@ buttons and menu popovers remain excluded from those gestures.
   Verify with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
   TestDesktopChessIconsStayVisible`.
 - `writer.js` owns Autor's native DOCX document, file operations and lifecycle;
+  its `translate('editor.documentContent')` callback uses
+  `desktop.writer_content` for the editable `.docx-pages` accessible name.
+  Keep that name through page redraws and resize; localize the key in all
+  sixteen desktop locales and verify it in the Writer browser and locale tests.
   `writer-commands.js` owns the command table every surface reads (menus,
   toolbar, shortcuts, tooltips), the one "blocked while suggesting" rule, the
   `can`/`run` gate and the colour conversion; `writer-toolbar.js` renders the
@@ -5862,6 +6020,9 @@ buttons and menu popovers remain excluded from those gestures.
   `ui/css/desktop-app-calendar.css`, registered for `calendar` in
   `module-loader.js`; `desktop-app-planning.css` owns only Todo and the music
   player and must not regain `.vd-calendar-*` rules.
+- The calendar grid must fit the actual window width including its command bar,
+  all seven weekday columns and the hour gutter. Keep date jump and creation
+  reachable in the normal and maximized mobile window.
 - Calendar contracts: views are `day`, `week`, `month`, `agenda`; view,
   sidebar and completed/cancelled filters persist in localStorage
   `aurago.desktop.calendar.prefs`. Rendering is incremental per session (no
@@ -5905,6 +6066,13 @@ buttons and menu popovers remain excluded from those gestures.
   Univer OSS 1.7.0 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
+  Committing an address-box jump keeps keyboard focus on the Univer grid so
+  arrow keys continue moving the active cell. Verify with
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
+  TestDesktopSheetsAddressNavigationBrowser -count=1`.
+  A blank starter remains clean until an edit or explicit Save; imported and
+  built-in templates still autosave their content. Also verify
+  `TestDesktopSheetsBlankStartupDoesNotAutoSaveBrowser`.
 - `code-studio/*.js` implements Code Studio, the IDE. Its parts and contracts are in `code-studio/AGENTS.md`.
 - `openApp(appId, { reload: true })` draws the open window of an installed app anew, for the program that has just published it;
   without the option, and for built-in apps, the window only comes to the front. `sdk-events-bootstrap.js` passes the desktop event
@@ -5932,8 +6100,15 @@ buttons and menu popovers remain excluded from those gestures.
   from the avatar and never control its mouth from microphone levels.
   OpenAI, xAI, and Gemini stay on their existing streaming adapters. Speech
   Lab is a keyless `local_s2s` profile that transcribes and speaks through
-  the managed or external s2s container. The app shows `/api/speech-lab/status`
-  and may start a managed container through `/api/speech-lab/deployment/start`.
+  the managed or external s2s container. The app shows
+  `/api/desktop/integrations/speech-lab/status` and may start a managed
+  container through `/api/desktop/integrations/speech-lab/deployment/start`.
+  Load the `chat` translation section with `live-speech` for the shared
+  panel and audio controls even when the chat has never opened.
+  Use the shared panel's `speechLabCanStart` for the status response, including
+  models available on demand. Keep a selected starting or unverified profile
+  visible with session start disabled. Always allow stopping an active session.
+  Reject older status responses after decoding their body and on disposal.
   `live-speech-fx.js` loads before `live-speech.js` and renders the
   audio-reactive background canvas (`window.LiveSpeechFX.create`, per-window
   instance with `setEnabled`/`dispose`, FX toggle persisted under
@@ -6018,6 +6193,7 @@ registration lives in `internal/desktop/types.go`.
   and persisted chat history. Runtime routing is owned by `internal/agent`.
 
 - Built-in app load order is defined in `ui/js/desktop/core/module-loader.js`.
+- `ctx.setWindowMenus` owns the native per-window menus. When a narrow titlebar has more than five menus, show the translated `desktop.menu_all` entry with every full menu name in its nested list; keep the original action routing and shortcut registration. Verify the 390 px windowed and maximized Writer path in `TestDesktopAuroraBrowser`.
 - `calendar-views.js`, `calendar-editor.js` and `calendar.js` are the Calendar
   source of truth. `desktopMainParts` in `scripts/build-ui-bundles.js` must
   keep exactly that order, after `core/media-keys-runtime.js` and before
@@ -6216,6 +6392,8 @@ registration lives in `internal/desktop/types.go`.
   moves must call `/api/desktop/chess/agent-move`.
 - Chess visible UI strings use `desktop.*` keys in all
   `ui/lang/desktop/*.json` files.
+- Wrap the library header and its actions independently so opening the command
+  palette and creating a sheet remain reachable on narrow windows.
 - Cheater exposes `window.CheaterApp = { render, dispose, openSheet,
   openCreateModal, formatRelativeShort }`; every desktop window instance owns
   its own save debounce timer, preview debounce timer, polling timer, and
@@ -6284,6 +6462,13 @@ registration lives in `internal/desktop/types.go`.
 - Current engine selection takes priority over a pinned toolbar fallback.
   Await clipboard commands; format disjoint selections as one native command.
   Formula recalculation events must not dirty the workbook.
+- Enter in the address field applies the requested range immediately. Defer
+  scrolling and focus until the workbook canvas mounts. Match its unit ID to
+  the workbook. Compare sheet IDs because the sheet facade can change between
+  calls. Cancel the transfer if the user moves focus or changes sheets or files.
+  Verify
+  `TestDesktopSheetsAddressNavigationBrowser` and
+  `TestDesktopSheetsAddressNavigationDoesNotStealFocusBrowser`.
 - PATCH editor-v2 uses ETag preconditions and an original XLSX source. Keep the
   structure journal until its own save succeeds; stale responses cannot clear
   newer edits. Save As and recovery copies preserve the original source bytes.
@@ -6383,7 +6568,8 @@ registration lives in `internal/desktop/types.go`.
   are not automatically icon names.
 - Writer visible UI strings use `desktop.writer_*` keys in all
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
-  supported languages.
+  supported languages. Word counts and selected-word labels use localized
+  singular and plural forms.
 - Writer search uses the core's semantic matches and escaped context.
   Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.46.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.
@@ -7193,6 +7379,14 @@ Verification (System World):
 - OpenSCAD keeps its vertical, scrolling panel layout below 860px rather than
   using a forced-wide mobile window. Phone header actions wrap with their
   icons and labels intact and keep 44px touch targets.
+- The OpenSCAD file list selects trusted PNG, STL, SVG and PDF outputs by
+  job URL. Keep the PNG-first default for new renders and an explicit choice
+  through save and export merges. The primary download follows that choice.
+  Disambiguate duplicate names by ordinal in previews and the attachment picker.
+  A picker choice attaches only that trusted job file under its original name.
+  Only an STL shows model controls. Wireframe uses a stable name and pressed
+  state. Check narrow widths and duplicate names with
+  `TestDesktopOpenSCADOutputSelectionBrowser`.
 - OpenSCAD viewport controls include zoom in/out, perspective/orthographic
   projection, shaded/wireframe shading, auto-rotate (disabled under
   `prefers-reduced-motion`), dark/light background, grid/axes, fit view,
@@ -7249,6 +7443,8 @@ Verification (System World):
 - Homepage Studio chrome uses the shared `--vd-theme-*` materials and Desktop
   accent in `css/desktop-app-homepage-studio.css`. Keep panels, empty/loading
   previews, controls and history badges legible in Standard and Fruity light/dark;
+  keep the loading label hidden from layout and accessibility until an iframe
+  navigation actually starts, then hide it again on load or preview removal;
   avoid a separate gradient palette. The website iframe retains its own colors.
 - Homepage Studio exposes `window.HomepageStudioApp = { render, dispose }`;
   every window instance owns its AbortControllers, busy/persist timers,
@@ -7470,6 +7666,12 @@ Verification (System World):
   preview iframe always carries a `title`; the panel splitters expose
   `aria-valuenow`/`aria-valuemin`/`aria-valuemax`; the device switcher is a
   `role="radiogroup"`.
+- Homepage Studio uses container queries for its resizable app window. At
+  workbench widths up to 860 px, panels stack and scroll; at preview-zone
+  widths up to 560 px, the preview URL and controls stack and wrap within the
+  zone. Keep device, refresh, external and fullscreen actions reachable. Verify
+  bounds and keyboard focus at 390 px and 430 px in
+  `TestHomepageStudioWorkbenchBrowser`.
 - The shared translator `t(key, params)` treats its **second argument as a
   placeholder map**, so a string fallback never applies. Homepage Studio uses
   the local helper `tr(key, fallback)` (defined in `homepage-studio.js`, handed
@@ -7700,9 +7902,37 @@ Verification (System World):
 
 - `file-manager/` (under `ui/js/desktop/file-manager/`, bundled to
   `file-manager.bundle.js`) - File Manager restore and empty-trash menus follow
-  the Trash restore contract above. New-file templates, new-file default
+  the Trash restore contract above. `advanced-actions.js` owns the properties dialog
+  and its refresh checks for the original directory, pane and navigation.
+  New-file templates, new-file default
   names, and ZIP/rename success toasts follow the i18n keys in Local
-  Contracts. No child DOX file needed.
+  Contracts. Split view measures each window's usable container width and keeps
+  both pane states while showing only the active pane below the two-pane minimum;
+  resizing restores the split when it fits. Resize observation is per instance
+  and ends on disposal. Keep keyboard focus on a visible control or row when the
+  pane layout changes, preserve each pane's scroll position, and keep the same
+  tab focused. Preview entry focuses its back control, and returning to files
+  focuses the toolbar toggle. Render each list or grid batch with its pane's
+  files, selection and provider, even when both panes show the same path.
+  Bind persistent controls once and refresh only replaced navigation controls.
+  Match metadata refreshes by local provider, path and navigation generation
+  for each pane independently, including an inactive local pane beside WebDAV.
+  Restore the list offset after the last batch only when the user has not
+  scrolled again. Resolve keyboard rename focus from the executed transfer,
+  since conflict handling may have changed the destination. After a delayed
+  local rename, refresh that directory in every matching view without resetting
+  another pane or replacing the search field in use. Only return focus to the
+  renamed row if its editor still owns keyboard focus when the listing arrives.
+  Distinguish a failed metadata read after a successful rename from a failed
+  PATCH. Clear the pending editor in its own pane even after a pane switch.
+  Confirm the rename, suggest reloading
+  the directory and keep raw response text out of the notice. Do not retry
+  the rename or take focus from another window.
+  Verify `TestFileManagerWindowAsyncAndRenameBrowser`,
+  `TestFileManagerRenameReportsMetadataRefreshFailureBrowser`,
+  `TestDesktopCloudStorageReviewBrowser`, `TestFileManagerSplitIncrementalRenderingBrowser`,
+  `TestFileManagerResponsiveSplitAndPreviewFocusBrowser`
+  and `TestFileManagerSelectionPreviewTabsAndTrashBrowser`. No child DOX file needed.
 - `galaxa-modes.js` - Game mode contracts (`gauntlet`, `hyperdrive`, `mirror`)
   and hooks (`modesOnRunStart`, `modesOnStageStart`, `modesShouldOpenShop`,
   `modesGetBaseMusicTheme`). Settings mode cycle reads/writes `settings.mode`.
@@ -7731,6 +7961,14 @@ Verification (System World):
   The toolbar maps slots to shared icon keys and draws the few missing glyphs
   itself; the ruler follows the engine's page box, the document menu closes on
   Escape and an outside click, and the outline marks the active section.
+  `writer.js` keeps the full active `.layout-line` inside `.writer-viewport`
+  after text input, keyboard navigation, window resizing and collapsed native
+  pointer clicks. A non-collapsed text selection must remain untouched, and a
+  newer manual scroll takes precedence over a pending reveal.
+  Blank starter page setup must not mark the document dirty or autosave it;
+  explicit Save creates the file, and imports still autosave their content.
+  Verify startup, explicit Save, and the first edit/save/reopen of a saved blank
+  DOCX with `TestDesktopWriterAppBrowser`.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
@@ -7741,6 +7979,10 @@ Verification (System World):
   pre-rendered `preview.webp` once visible (never a live model or the fallback
   sprite), 2D cards play idle and waving rows. One `IntersectionObserver` per
   grid pauses off-screen cards; disconnect it on re-render and cleanup.
+  Pet selection buttons expose the name, variant and pressed state. Distinguish
+  duplicate labels with their position. Translate only `default_description`
+  from the server with `desktop.pet_desc_<id>`. Escape names and custom text.
+  Verify `TestDesktopPetPickerAccessibleChoicesBrowser` and `TestDesktopPetChromeI18n`.
   Scale text uses `desktop.pet_scale_value`. Load,
   activate, settings, and import notifies use
   `desktop.request_failed`. Invalid ZIP names stay on
@@ -7828,6 +8070,15 @@ Verification (System World):
   Cancel/Escape use the existing administrator session stop endpoint; this cleanup
   is the exception to integration proxy routing. Failed stop/answer/clear requests
   remain visible and retryable. Verify `TestDesktopChatFailuresAndQuestionCancellationBrowser`.
+  The collapsed conversation sidebar is inert and `aria-hidden`; its toggle owns
+  `aria-controls` and `aria-expanded`. Opening focuses the search; Escape closes
+  an open narrow sidebar and restores focus to the visible toggle. Keep hidden
+  search and New Chat out of the tab order without disturbing the current chat.
+  Search reports an announced result count, explains no matches, and resets the
+  filter from the empty state while leaving the open conversation visible. Keep
+  these strings in all 16 desktop locales. Verify
+  `TestDesktopAgentChatSidebarFocusBrowser` and
+  `TestDesktopAgentChatSidebarSearchBrowser`.
   Window disposal closes pending question overlays and releases their focus/inert
   state. Terminal stream failures cancel the reader after retaining the draft.
   Verify with `node scripts/test-ui-regressions.mjs`.
@@ -7860,8 +8111,18 @@ Verification (System World):
   (standard, scientific, programmer) with expression tokenizer/parser, context
   menu for clipboard operations, and window cleanup. Loaded lazily by
   `module-loader.js` as a standalone app. Exposes `window.CalculatorApp`.
-  The programmer section starts hidden; mode tabs must fit the content width.
-  Verify all three modes in the default and narrow windows with
+  The programmer section starts hidden; a compact viewport or narrow calculator
+  window uses a native mode selector with complete translated option names.
+  Wider windows keep one-line mode tabs with an explicit active state. Short
+  windows collapse the history and programmer readouts, while the keypad keeps
+  a scrollable area. Keep the history summary at its intrinsic height so flex
+  shrink is absorbed by the keypad instead of clipping the collapsed heading;
+  opening history remains bounded by its own scroll area.
+  Compact and short workspace bounds include the full raised dock area so it
+  cannot cover keys. Viewport clamps may temporarily reduce the registered
+  calculator size, then restore it when the workspace grows; session-restored
+  custom sizes are kept.
+  Verify all three modes and portrait/landscape return in
   `TestDesktopCalculatorLayoutBrowser`.
 - The calculator display is live: the result previews the expression while it is
   typed, an unfinished expression keeps the last result dimmed instead of showing
@@ -7888,10 +8149,21 @@ Verification (System World):
 - Refresh the app picker when the registry changes, keeping a valid target. Load private font samples only for visible rows and the selected preview. Disconnect the observer on redraw and disposal. Verify `TestDesktopAppearance*` with the browser smoke opt-in.
 - Settings icon themes include Tela, Candy, Fluent and Buuf plus installed sets from bootstrap. The font selector uses the same library. Tela and Fluent each persist their own folder color. The picker reads generated manifest palettes, with backend parity enforced by `TestDesktopAdditionalIconAssets`. Serialize settings saves so fast selections keep their order. Failed saves restore the previous state. Theme/color/scheme changes update open decorative icons without replacing controls or focus.
 - `settings.js` implements the Settings app, a virtual desktop configuration
-  panel with sidebar navigation, global search, hamburger menu on mobile,
+  panel with sidebar navigation, search scoped to the active category, hamburger menu on mobile,
   and full desktop shell re-render on changes (icons, widgets, start menu,
   start button). A closed mobile sidebar is hidden from rendering and keyboard
-  focus; translating it beyond the window is insufficient. Loaded lazily by `module-loader.js`. Exposes
+  focus; translating it beyond the window is insufficient. Its open state is
+  announced by the hamburger, and Escape closes the mobile sidebar and restores
+  focus to its toggle. Position the mobile sidebar and backdrop within the app
+  content so the window titlebar cannot cover the first category. Opening the
+  sidebar focuses the first visible and enabled category, skipping hidden catalog
+  entries. Reduced motion must not defer visibility on the navigation list
+  while focus enters the sidebar. On narrowing, preserve focus inside the
+  sidebar until the viewport listener transfers it to the toggle. Verify
+  repeated width changes with `TestDesktopSettingsMobileSidebarBrowser` and the real shell path with
+  `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SETTINGS_SIDEBAR_FOCUS=1 go test -p 2 -count=1 ./ui -run '^TestDesktopAuroraBrowser$'`.
+  Loaded lazily
+  by `module-loader.js`. Exposes
   `window.SettingsApp`. Descriptors come from `core/settings-catalog-runtime.js`, also used by shell
   search. A `{category, settingKey}` launch focuses the exact setting row.
   Writes use the shell's serialized `saveDesktopPreference`; read-only controls
@@ -7899,7 +8171,9 @@ Verification (System World):
   show unavailable stored mappings and support explicit reset. The shared
   calculator parser lives in `shared/calculator-expression.js` and is reused by
   Calculator and shell search; preserve scientific mode semantics when changing it.
-  Info and editable rows share inset spacing; bounded
+  Search shows its current category, live match count and a reset action while
+  leaving category navigation available. Keep search feedback translated in
+  all 16 locales. Info and editable rows share inset spacing; bounded
   control columns must not let long provider/model names squeeze their labels.
   Keep full workspace paths wrappable and Info values at normal text weight.
   The theme picker is a card grid (`renderDesktopThemes`, `data-desktop-theme`)
@@ -7928,6 +8202,9 @@ Verification (System World):
   retaining 44px targets. A session-only recents strip (max 12, data-URL thumbnails)
   re-opens captures. Camera network access is limited to `/api/desktop/upload`
   and `/api/desktop/chat/stream`; preview state does not persist across windows.
+  Disable capture, recording shortcuts and context-menu capture until the live
+  video track has a current frame; keep the error and retry path reachable.
+  Starting video recording always requires an explicit capture action.
   `dispose()` must stop tracks, cancel countdown/record clocks, stop the recorder
   (discarding the clip), revoke the clip object URL and detach `devicechange`.
   Exposes `window.CameraApp { render, dispose }`.
@@ -7961,7 +8238,11 @@ Verification (System World):
   owns shared media settings, role switching, diagnostics, incremental telemetry
   and deliberate push-to-talk. Load it before the app. Visible windows poll state
   every 5 seconds with at most one request; unchanged structures retain iframes,
-  inputs and modal state. Revisions reload only that camera. Hold/release,
+  inputs and modal state. An unavailable API suppresses thumbnails, live frames
+  and talk while preserving management and detection history. After 15 seconds
+  of pending media, show the next status check and mark the stream offline.
+  Resume ready frames in place without restarting capture. Revisions reload
+  only that camera. Hold/release,
   pointer cancellation, blur, hiding and disposal stop microphone tracks, peer,
   heartbeat and the identity-bound server lease. Never start the microphone on a
   status update. Verify `TestDesktopNetworkCamerasMediaBrowser` in Standard/Fruity. An empty visible-ID
@@ -8000,6 +8281,9 @@ Verification (System World):
   the shell's `toast()` helper, which builds the `{ title, message, type,
   appId }` payload `showDesktopNotification` expects. Compact windows (`is-compact`, < 860 px) apply the same narrow
   player, list-row and Now-Playing rules as the 720 px viewport fallback.
+  In grid view keep all available card actions visible and inside each card.
+  Wrap the instrumental tag independently. Verify the card and list layouts
+  with `TestDesktopNoisemakerAuditBrowser`.
   Volume `change` events still save prefs; the menubar rebuilds only when
   shuffle, repeat, visualizer or muted change. Visible UI strings use
   `desktop.noisemaker_*` keys plus `desktop.app_noisemaker` in all
@@ -8055,6 +8339,15 @@ Verification (System World):
   restored/opened files keep load intent through both shell entry points.
   Clear their persisted path only on confirmed 404s, retaining temporary failures
   for Retry. Verify `TestDesktopFileLoadRecoveryBrowser`.
+  The native text editor keeps its active path visible and uses the translated
+  app name plus path as the textarea's accessible name. New and Save As stay
+  available in the file menu and toolbar after loading; Save As honors the picker
+  overwrite decision and writes with the target file's version or create-only
+  precondition. New, Open and close must preserve the dirty guard and refuse a
+  replacement while a save or Save As picker is in flight. Verify the same browser
+  test for source preservation, conflict rejection, cancel/save choices, late
+  save completion and returning focus to the Save As button after cancellation.
+  Keep focus if it moved elsewhere while the picker was open.
 - `planning-gallery-music.js` - Planner/todo, gallery and Webamp music.
   Bundled in the main shell. The date field shows the civil day and omits
   an unchanged `due_date`. Loads keep a generation and refresh every 60
@@ -8068,9 +8361,18 @@ Verification (System World):
   load failures. Webamp starts in its built-in double-size mode when
   `webampHasRoomForDoubleSize()` finds at least 640x640 px in
   `vd-window-layer`; cramped desktops keep the classic 275 px size, and
-  Webamp's own menu can still toggle the mode. Leave the Webamp skin
-  unchanged. Verify `TestDesktopMusicPlayerUsesLocalWebamp`. No child DOX
-  file needed.
+  Webamp's own menu can still toggle the mode. `openApp('music-player')`
+  loads the player styles through the app loader before starting the standalone
+  player. `webamp-keyboard.js` binds names, focus and keyboard actions to
+  the portal's controls, including all three main sliders. Dispose the player
+  after its own close event so a second start has one portal and fresh bindings.
+  Mirror expansion of its separate menu portal for clicks and keyboard
+  navigation. Escape must return focus to the menu button.
+  Keep the Webamp skin and vendored library unchanged. The separate
+  launcher retains direct playback controls and help, with folder actions
+  in the window menu. Verify `TestDesktopAuroraBrowser`,
+  `TestDesktopMusicPlayerUsesLocalWebamp` and
+  `TestDesktopMusicPlayerAccessibleControlsBrowser`. No child DOX file needed.
 - The todo window stays readable while it refreshes: a reload restores the
   focused field, the caret inside it and the checklist item the user was
   typing in. The detail form marks itself as changed
@@ -8091,6 +8393,7 @@ Verification (System World):
   stay readable on the light and on the dark surface of every theme. Keep all
   `desktop.todo_*` keys in every `ui/lang/desktop/*.json`. Verify
   `go test ./ui -run TestDesktopTodo -count=1`.
+- Give the quick-add title its own row at Todo pane widths up to 460 px.
 - The todo window reads calm: every filter carries a glyph, every chip and the
   priority carry a dot, the priority sits with the other facts of the task
   instead of in the corner, the progress is a thin measure beside its number
@@ -8109,7 +8412,15 @@ Verification (System World):
   failures use `desktop.store_terminal_load_failed`. Generated-app
   host empty-state, store container-app frame errors, start toasts,
   and external-open notifications use `desktop.load_failed`. Bundled
-  in the main shell. No child DOX file needed.
+  in the main shell. Launchpad loads the full link list and applies category
+  and text filters together; distinguish a truly empty collection from no
+  matches, and let the reset control clear both filters and return focus to
+  search. Keep both states and reset text translated in all 16 locales. Verify
+  `TestDesktopLaunchpadEmptyStateBrowser` and
+  `TestDesktopLaunchpadEmptyStateLocaleCoverage`. No child DOX file needed.
+  Keep Node-RED's fixed-width header reachable by scrolling its existing
+  sandboxed frame in the host, with keyboard buttons below 600 px. Verify
+  `TestDesktopNodeREDNarrowWindowBrowser` after rebuilding the main bundle.
 - `store-terminal-preview.js` - CommandCode console-plus-preview
   host. CommandCode stays visible above an initially hidden shell drawer.
   Terminal toggles reuse its live sessions; Plus adds a shell in the same
@@ -8258,10 +8569,23 @@ Verification (System World):
   closed. Symlinks in filesystem images stay in the list
   (`zipper.skipped_links`) and are not extracted. Visible strings use
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
-  uses `desktop.file_dialog_zip`. `desktopIsArchiveFile`,
+  uses `desktop.file_dialog_zip`. Only show direct children in the current
+  directory. Preserve empty folders during ZIP and TAR creation, listing and extraction.
+  Count files and folders across the archive, including implicit parent folders.
+  Use `desktop.fm.items_one` for one item. Only files contribute to byte totals.
+  Use `desktop.fm.empty_folder` inside empty directories and
+  `zipper.empty_archive` for an empty archive root. With no archive open, explain the empty
+  state once beside the open action. Reserve the toolbar for the path and
+  the footer for progress or results. Both extraction commands open the picker and
+  continue the requested extraction after its listing loads successfully.
+  Cancelling or failing to load leaves the workspace unchanged; stale list
+  responses cannot replace a newer archive. `desktopIsArchiveFile`,
   `fileManagerIsArchive` and `isOpenableArchive` share one extension pattern;
   bookshelf formats still win. `ui/img/zipper-logo.webp` is a transparent
-  ImageGen logo loaded through the versioned asset helper. `ui/css/zipper.css`
+  ImageGen logo loaded through the versioned asset helper. Ask about archive replacements
+  through the versioned write conflict only. Open the returned copy path and refresh matching
+  local File Manager views after packing or extraction. Cancellation keeps the previous status.
+  Verify `TestDesktopZipperExtractWithoutArchiveBrowser`. `ui/css/zipper.css`
   centers it behind the independently scrolling archive list, below the header
   and empty message. It dims when entries are visible. Keep the image
   decorative and pointer-transparent.
@@ -8792,9 +9116,12 @@ Verification (System World):
   `openApp` calls `window.DetectiveApp.open(existing.id, context)` (window-shell-runtime.js,
   main bundle) and `selectCase` loads that case, resets the archive and opens the report
   tab; a fresh window takes `ctx.context.case_id`/`ctx.launch.case_id`. Test:
-  `TestDesktopDetectiveOpensTheNotifiedCase`.- Accessibility: the case title is the view's `h1`, the report title `h2` and report
+  `TestDesktopDetectiveOpensTheNotifiedCase`.
+- Accessibility: the case title is the view's `h1`, the report title `h2` and report
   blocks `h3`. Tabs are a real `role="tablist"` with `role="tab"`, `aria-selected` and
-  `aria-controls="dt-panel"`; the content area is the single `role="tabpanel"`. Only the
+  `aria-controls="dt-panel"`; only the selected tab has `tabindex="0"`. Arrow keys, Home
+  and End move/activate tabs and restore focus after the view redraw; Enter and Space use
+  native button activation. The content area is the single `role="tabpanel"`. Only the
   status/phase line (`<div aria-live="polite">`) is a live region, not the whole status
   section. Deletion requires `ctx.confirmDialog`; there is no `window.confirm` fallback.
   The built-in icon stays `search`: it already denotes research, and a distinct glyph
@@ -8803,6 +9130,11 @@ Verification (System World):
 
 ## Native workspace controls
 
+- Shared window placement and resize reserve the taskbar or the dock's raised
+  footprint in compact/short workspaces. A non-resizable window returns to its
+  registered or saved size when space returns; saved custom dimensions stay
+  authoritative. `TestDesktopCalculatorLayoutBrowser` covers rotation and dock
+  clearance.
 - Virtual Computers adds native application control only to desktop Agent Workspaces. Reuse Observe, Take control and activity UI; the check button reads the authenticated desktop status endpoint without launching apps. Keep per-workspace asynchronous diagnostics isolated and discard results after disposal. All labels/help use the 16 desktop/config locales. Domain ownership: `internal/virtualcomputers/AGENTS.md`.
 
 ## Store connections
@@ -8820,6 +9152,10 @@ Verification (System World):
 - Before the iframe the window checks JSPI (`WebAssembly.Suspending`, `WebAssembly.promising`) and shows a hint instead; a held disk lock (`navigator.locks.query()`) adds a hint above the frame.
 - The URLs are now `/unkernel/?worker=1` (window) and `/unkernel/` (tab). `pageUrl` adds `net=0` when `/api/unkernel/status` answers no network.
 - The note shows `desktop.unkernel_window_note`, `desktop.unkernel_network_off` or `desktop.unkernel_network_login`.
+- Keep the tab action outside the guest scroll area. Below the 716 px guest
+  minimum, the two scroll buttons move just that area without replacing the
+  iframe. Verify mobile layout and the compact app controls above with
+  `TestDesktopCompactControlsBrowser`.
 - A Reboot inside a page started with `net=0` saves `wisp=0` in `kw.settings` (the page reloads its bare URL). A start without the network sets `aurago.unkernel.net_off_v1`; the next start with the network runs `dropSavedNoNetwork`, which removes a saved `wisp=0` and that marker. It also runs once for Stage 1 leftovers (marker `aurago.unkernel.wisp_reset_v1`).
 - The tab button waits for the initial network check and stays disabled during a handoff. Verify both gate transitions, blocked popups and the shared data disk with `TestDesktopUnkernelTabHandoffBrowser`.
 - Gated by the desktop capability `unkernel`, skipped by session restore (`SESSION_SKIP_APP_IDS`), singleton window. Closing the window stops the Linux at once; users run `sync` first (`documentation/unkernel.md`).

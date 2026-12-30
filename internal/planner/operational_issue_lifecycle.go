@@ -14,6 +14,7 @@ const (
 	OperationalIssueKindToolFailure    = "tool_failure"
 	OperationalIssueKindReviewRequired = "review_required"
 
+	operationalIssueRecentSeconds    = int64(24 * time.Hour / time.Second)
 	operationalIssueSingleWarningAge = 7 * 24 * time.Hour
 	operationalIssueRecurringAge     = 30 * 24 * time.Hour
 )
@@ -285,24 +286,24 @@ func ListOperationalIssues(db *sql.DB, filter OperationalIssueListFilter) (Opera
 	if filter.Offset < 0 || filter.Offset > 100000 {
 		filter.Offset = 0
 	}
-	records, err := listOperationalIssueRecords(db, operationalIssueRecordQuery{
+	query := operationalIssueRecordQuery{
+		asOf:     time.Now().Unix(),
 		status:   filter.Status,
 		kind:     filter.Kind,
 		source:   filter.Source,
 		severity: filter.Severity,
 		limit:    filter.Limit,
 		offset:   filter.Offset,
-	})
+	}
+	records, err := listOperationalIssueRecords(db, query)
 	if err != nil {
 		return OperationalIssueListPage{}, err
 	}
-	total, err := countOperationalIssueRecords(db, operationalIssueRecordQuery{
-		status: filter.Status, kind: filter.Kind, source: filter.Source, severity: filter.Severity,
-	})
+	total, err := countOperationalIssueRecords(db, query)
 	if err != nil {
 		return OperationalIssueListPage{}, err
 	}
-	counts, err := countOperationalIssueStatuses(db)
+	counts, err := countOperationalIssueStatuses(db, query.asOf)
 	if err != nil {
 		return OperationalIssueListPage{}, err
 	}
@@ -316,6 +317,7 @@ func ListOperationalIssues(db *sql.DB, filter OperationalIssueListFilter) (Opera
 }
 
 type operationalIssueRecordQuery struct {
+	asOf     int64
 	status   string
 	kind     string
 	source   string
@@ -370,23 +372,26 @@ func countOperationalIssueRecords(db *sql.DB, query operationalIssueRecordQuery)
 	return total, nil
 }
 
-func countOperationalIssueStatuses(db *sql.DB) (map[string]int, error) {
-	rows, err := db.Query(`SELECT status, COUNT(*) FROM operational_issues GROUP BY status`)
+func countOperationalIssueStatuses(db *sql.DB, asOf int64) (map[string]int, error) {
+	rows, err := db.Query(`SELECT status, COUNT(*),
+		COUNT(*) FILTER (WHERE unixepoch(last_seen) BETWEEN ? AND ?)
+		FROM operational_issues GROUP BY status`, asOf-operationalIssueRecentSeconds, asOf)
 	if err != nil {
 		return nil, fmt.Errorf("count operational issue statuses: %w", err)
 	}
 	defer rows.Close()
-	counts := map[string]int{"active": 0, "open": 0, "in_progress": 0, "done": 0, "archived": 0}
+	counts := map[string]int{"active": 0, "recent": 0, "open": 0, "in_progress": 0, "done": 0, "archived": 0}
 	for rows.Next() {
 		var status string
-		var count int
-		if err := rows.Scan(&status, &count); err != nil {
+		var count, recent int
+		if err := rows.Scan(&status, &count, &recent); err != nil {
 			return nil, fmt.Errorf("scan operational issue status count: %w", err)
 		}
 		status = strings.ToLower(strings.TrimSpace(status))
 		counts[status] = count
 		if status == "open" || status == "in_progress" {
 			counts["active"] += count
+			counts["recent"] += recent
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -399,8 +404,15 @@ func operationalIssueWhere(query operationalIssueRecordQuery) (string, []any) {
 	var clauses []string
 	var args []any
 	switch query.status {
-	case "active":
+	case "active", "recent", "older":
 		clauses = append(clauses, "status IN ('open', 'in_progress')")
+		if query.status == "recent" {
+			clauses = append(clauses, "unixepoch(last_seen) BETWEEN ? AND ?")
+			args = append(args, query.asOf-operationalIssueRecentSeconds, query.asOf)
+		} else if query.status == "older" {
+			clauses = append(clauses, "unixepoch(last_seen) < ?")
+			args = append(args, query.asOf-operationalIssueRecentSeconds)
+		}
 	case "open", "in_progress", "done", "archived":
 		clauses = append(clauses, "status=?")
 		args = append(args, query.status)
@@ -433,7 +445,7 @@ func normalizeOperationalIssueStatusFilter(value string) string {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "", "active":
 		return "active"
-	case "all", "open", "in_progress", "done", "archived":
+	case "all", "recent", "older", "open", "in_progress", "done", "archived":
 		return strings.ToLower(strings.TrimSpace(value))
 	default:
 		return "active"

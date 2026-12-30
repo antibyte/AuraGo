@@ -41,3 +41,33 @@
 @media(max-width:700px),(max-height:620px){.pb-dmd{top:6px;padding:4px}.pb-plunger{width:9px}.pb-hud>.pb-scoreboard{margin-top:50px}.pb-lobby>h1{font-size:26px}}
 @media(max-width:860px) and (min-height:621px){.pb-tables{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.pb-app .pb-dmd canvas{filter:none}.pb-table:hover{transform:none}}
+/* Size the score and the controls against the game window, including a narrow desktop window. */
+.pb-app:not(:where(.sw-arcade *)) {
+    container: pb-window / size;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    --pb-dock-w: min(100cqi - 22px, 60cqb, clamp(320px, 52cqi, 720px));
+}
+.pb-panel, .pb-table { box-sizing: border-box; min-width: 0; }
+.pb-toolbar [hidden] { display: none; }
+@container pb-window (width > 0) {
+    .pb-app[data-panel=lobby] .pb-overlay { top: calc(var(--pb-dock-w) / 4 + 16px); }
+    .pb-toolbar-right { max-width: calc((100cqi - var(--pb-dock-w)) / 2 - 26px); flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .pb-toolbar-right > * { min-width: 0; max-width: 100%; }
+}
+@container pb-window (max-width: 900px) {
+    .pb-toolbar { position: relative; grid-area: 1 / 1; padding: 6px; }
+    .pb-toolbar-left { display: none; }
+    .pb-toolbar-right { flex: 1; max-width: none; flex-direction: row; justify-content: center; gap: 4px; }
+    .pb-toolbar-right > * { padding: 6px 8px; min-height: 40px; font-size: 12px; }
+    .pb-toolbar-right select { flex: 1 1 90px; max-width: 170px; }
+    .pb-hud, .pb-status, .pb-app[data-panel=lobby] .pb-overlay { grid-area: 2 / 1; }
+    .pb-dmd { top: 6px; padding: 4px; }
+    .pb-overlay { padding: 12px; }
+    .pb-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .pb-table img { height: min(100px, 13cqb); }
+    .pb-panel { padding: 14px; max-height: 100%; }
+    .pb-panel > h1 { font-size: clamp(18px, 6cqi, 28px); }
+    .pb-field { gap: 6px; }
+    .pb-field input[type=range], .pb-field select { min-width: 0; max-width: 50%; }
+}

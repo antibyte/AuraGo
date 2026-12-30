@@ -72,13 +72,15 @@
         }
 
         const panel = host.querySelector('[data-live-speech-panel]');
+        const speechLabReadiness = { state: 'checking' };
         const unmount = window.AuraRealtimeSpeechUI.mount(panel, {
             surface: 'desktop',
             compact: true,
             audioControls: host.querySelector('[data-live-speech-audio-controls]'),
-            chatSessionId: 'virtual-desktop'
+            chatSessionId: 'virtual-desktop',
+            speechLabReadiness
         });
-        const stopLab = bindSpeechLabStatus(host);
+        const stopLab = bindSpeechLabStatus(host, speechLabReadiness);
         instances.set(String(windowId), { host, unmount, stopLab, fx });
     }
 
@@ -87,7 +89,7 @@
         return value && value !== key ? value : (fallback || key);
     }
 
-    function bindSpeechLabStatus(host) {
+    function bindSpeechLabStatus(host, readiness) {
         const box = host.querySelector('[data-live-speech-lab]');
         const status = host.querySelector('[data-live-speech-lab-status]');
         const start = host.querySelector('[data-live-speech-lab-start]');
@@ -100,13 +102,24 @@
         let timer = 0;
         let starting = false;
         let activating = false;
+        let refreshRevision = 0;
+        let disposed = false;
+
+        function setReadiness(state) {
+            if (readiness) readiness.state = state;
+            if (window.AuraRealtimeSpeechUI && typeof window.AuraRealtimeSpeechUI.refresh === 'function') {
+                window.AuraRealtimeSpeechUI.refresh();
+            }
+        }
 
         async function refresh() {
+            const revision = ++refreshRevision;
             try {
                 const [statusResult, realtimeResult] = await Promise.allSettled([
                     fetch('/api/desktop/integrations/speech-lab/status', { credentials: 'same-origin', cache: 'no-store' }),
                     window.AuraRealtimeSpeech.initialize()
                 ]);
+                if (disposed || revision !== refreshRevision) return;
                 if (statusResult.status !== 'fulfilled') throw statusResult.reason;
                 const response = statusResult.value;
                 if (!response.ok) {
@@ -114,6 +127,7 @@
                     throw new Error(body.message || body.error || ('HTTP ' + response.status));
                 }
                 const data = await response.json();
+                if (disposed || revision !== refreshRevision) return;
                 box.hidden = false;
                 const managed = !!(data.deployment && data.deployment.managed);
                 const deployState = String((data.deployment && data.deployment.state) || '');
@@ -126,12 +140,14 @@
                 const selectable = !!(realtimeConfig && realtimeConfig.enabled &&
                     (realtimeConfig.profiles || []).some(profile => profile.enabled && profile.provider === 'speech_lab'));
                 if (!data.enabled) {
+                    setReadiness('disabled');
                     status.textContent = text('desktop.live_speech_lab_disabled', 'Speech Lab is disabled. Enable it under Speech & telephony → Speech Lab.') + configurationNotice;
                     if (start) start.hidden = true;
                     if (activate) activate.hidden = true;
                     return;
                 }
-                if (data.ready && data.asr_ok && data.tts_ok) {
+                if (window.AuraRealtimeSpeechUI.speechLabCanStart(data)) {
+                    setReadiness(configurationUnavailable ? 'unavailable' : 'ready');
                     const voice = data.voice ? ' · ' + data.voice : '';
                     status.textContent = text('desktop.live_speech_lab_ready', 'Speech Lab container is ready') + voice + configurationNotice;
                     if (start) start.hidden = true;
@@ -141,12 +157,15 @@
                     }
                     return;
                 }
+                setReadiness(configurationUnavailable ? 'unavailable' : (starting || deployState === 'running' || deployState === 'starting' ? 'starting' : 'not_ready'));
                 status.textContent = starting
                     ? text('desktop.live_speech_lab_starting', 'Starting the Speech Lab container…')
                     : text('desktop.live_speech_lab_not_ready', 'Speech Lab is not ready. Start the container or check Speech & telephony → Speech Lab.') + configurationNotice;
                 if (start) start.hidden = !(managed && !starting && deployState !== 'running' && deployState !== 'starting');
                 if (activate) activate.hidden = true;
             } catch (_) {
+                if (disposed || revision !== refreshRevision) return;
+                setReadiness('unavailable');
                 box.hidden = false;
                 status.textContent = text('desktop.live_speech_lab_not_ready', 'Speech Lab is not ready. Start the container or check Speech & telephony → Speech Lab.');
                 if (activate) activate.hidden = true;
@@ -156,6 +175,8 @@
         if (start) {
             start.addEventListener('click', async () => {
                 starting = true;
+                refreshRevision++;
+                setReadiness('starting');
                 start.hidden = true;
                 status.textContent = text('desktop.live_speech_lab_starting', 'Starting the Speech Lab container…');
                 try {
@@ -210,6 +231,8 @@
         void refresh();
         timer = window.setInterval(() => void refresh(), 8000);
         return function () {
+            disposed = true;
+            refreshRevision++;
             window.clearInterval(timer);
         };
     }

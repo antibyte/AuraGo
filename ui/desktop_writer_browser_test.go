@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -85,7 +86,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 <style>html,body{margin:0;height:100%;font-family:system-ui}body{--vd-text:#e4e8f0;--vd-theme-app-bg:#141922;--vd-theme-panel-bg:#1b202a;--vd-theme-chrome-bg:#1d2430;--vd-theme-control-bg:#252d3a;--vd-theme-border:#ffffff1a;--vd-theme-muted:#a7b1c3;--vd-accent:#9abfff}body[data-fruity-mode=light]{--vd-text:#212b3c;--vd-theme-app-bg:#e2e7ee;--vd-theme-panel-bg:#e5e9ef;--vd-theme-chrome-bg:#d7dfe9;--vd-theme-control-bg:#f8fafc;--vd-theme-border:#65748c40;--vd-theme-muted:#536279;--vd-accent:#2169bd}#host{height:100%}</style></head><body class="desktop-body" data-theme="default"><div id="host"></div>
 <script src="/js/vendor/purify.min.js"></script><script src="/js/vendor/marked.min.js"></script><script src="/js/desktop/apps/writer-session.js"></script><script src="/js/desktop/apps/writer-layout.js"></script><script src="/js/desktop/apps/writer-templates.js"></script><script src="/js/desktop/apps/writer-pdf.js"></script><script src="/js/desktop/apps/writer-objects.js"></script><script src="/js/desktop/apps/writer-commands.js"></script><script src="/js/desktop/shared/form-dialog.js"></script><script src="/js/desktop/apps/writer-toolbar.js"></script><script src="/js/desktop/apps/writer-dialogs.js"></script><script src="/js/desktop/apps/writer-menus.js"></script><script src="/js/desktop/apps/writer-context.js"></script><script src="/js/desktop/apps/writer-panels.js"></script><script src="/js/desktop/apps/writer.js"></script>
 <script src="/js/desktop/core/print-runtime.js"></script>
-<script>window.ready=(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>true,setWindowBeforeClose:(id,fn)=>window.closeGuard=fn,setWindowMenus:(id,menus)=>window.menus=menus,showContextMenu:(x,y,items)=>{window.contextMenu={x,y,items};},saveFileDialog:async()=>({path:'Documents/copy.docx'}),openFileDialog:async()=>({path:WriterApp.instances.get('test').path})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
+<script>window.ready=(async()=>{const language=new URL(location.href).searchParams.get('lang')||'en';document.documentElement.lang=language;const labels=await(await fetch('/lang/desktop/'+language+'.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>true,setWindowBeforeClose:(id,fn)=>window.closeGuard=fn,setWindowMenus:(id,menus)=>window.menus=menus,showContextMenu:(x,y,items)=>{window.contextMenu={x,y,items};},saveFileDialog:async()=>({path:'Documents/copy.docx'}),openFileDialog:async()=>({path:WriterApp.instances.get('test').path})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -99,6 +100,26 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	page.MustWaitLoad()
 	page.Timeout(90 * time.Second).MustWait(`()=>WriterApp.instances.get('test')?.editor && !document.querySelector('[data-loading]').offsetHeight`)
 	verifyWriterDocumentStart(t, page, "test")
+	verifyWriterClickRevealsClippedCaret(t, page, "test")
+	page.MustEval(`async()=>{
+  const app=WriterApp.instances.get('test'),url='/api/desktop/office/document?representation=docx&path='+encodeURIComponent(app.path);
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  if(app.session.dirty)throw Error('A new blank document became dirty during startup');
+  const before=await fetch(url);if(before.status!==404)throw Error('A blank document was written without user input: '+before.status);
+  await app.act('save');
+  const after=await fetch(url);if(!after.ok)throw Error('Explicit Save did not create the blank document: '+after.status);
+  const blankPath=app.path,blankEditor=app.editor;
+  await app.act('open');
+  if(app.path!==blankPath||app.editor===blankEditor||app.session.dirty||app.editor.surface.session.bodyText().trim())throw Error('A saved blank document did not reopen cleanly');
+  const firstEdit=app.editor.exec({type:'paste',text:'First edit in a loaded blank document'});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(!firstEdit.ok||!app.session.dirty)throw Error('The first edit in a loaded blank document was not marked dirty');
+  await app.act('save');
+  if(app.session.dirty)throw Error('Saving the first edit did not clear the dirty state');
+  const editedEditor=app.editor;
+  await app.act('open');
+  if(app.editor===editedEditor||app.session.dirty||!app.editor.surface.session.bodyText().includes('First edit in a loaded blank document'))throw Error('Saving the first edit did not persist it through reopen');
+ }`)
 	verifyWriterUndoStart(t, page)
 	page.MustEval(`async()=>await WriterApp.instances.get('test').act('report')`)
 	verifyWriterDocumentStart(t, page, "test")
@@ -148,6 +169,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
     }`).JSON("", "")
 	t.Log(result)
 	verifyWriterPointerFocus(t, page, "test", "Every")
+	verifyWriterCaretVisibleAfterResize(t, page, "test")
 	// Keyboard caret reveal must still reach the end after pointer focus.
 	for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
 		if err := (proto.InputDispatchKeyEvent{Type: kind, Key: "End", Code: "End", Modifiers: 2, WindowsVirtualKeyCode: 35}).Call(page); err != nil {
@@ -314,6 +336,20 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	if portrait != 2 || landscape != 1 {
 		t.Fatalf("Printed PDF has %d portrait and %d landscape pages instead of 2 and 1", portrait, landscape)
 	}
+	// After the full English workflow, reload the same fixture in German and verify the live accessible name.
+	page.MustNavigate(srv.URL + "/writer-app-fixture?lang=de")
+	page.MustWaitLoad()
+	page.Timeout(90 * time.Second).MustWait(`()=>WriterApp.instances.get('test')?.editor && !document.querySelector('[data-loading]').offsetHeight`)
+	verifyWriterDocumentStart(t, page, "test")
+	page.MustEval(`async()=>{
+        const app=WriterApp.instances.get('test'),result=app.editor.exec({type:'paste',text:'Text for the accessible label regression'});
+        if(!result.ok)throw Error('Could not edit the German Writer document');
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }`)
+	verifyWriterContentName(t, page, "test")
+	page.MustSetViewport(820, 620, 1, false)
+	page.MustEval(`async()=>await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
+	verifyWriterContentName(t, page, "test")
 }
 
 func writerLongDocument(t *testing.T) []byte {
@@ -476,8 +512,64 @@ func verifyWriterDocumentStart(t *testing.T, page *rod.Page, instanceID string) 
         await new Promise(resolve=>setTimeout(resolve,150));
         const editor=WriterApp.instances.get(id).editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]');
         const selection=editor.surface.state().selection,first=editor.surface.session.paragraphIds()[0];
-        if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !root.querySelector('[data-editor]').contains(document.activeElement))
+        const mount=root.querySelector('[data-editor]');
+        if(scroll.scrollTop>1 || selection.anchor.paragraphId!==first || selection.anchor.offset!==0 || selection.head.paragraphId!==first || selection.head.offset!==0 || !mount.contains(document.activeElement))
             throw Error('Writer did not open ready to type at the start: '+JSON.stringify({scrollTop:scroll.scrollTop,selection,first,active:document.activeElement.outerHTML.slice(0,200)}));
+    }`, instanceID)
+	verifyWriterContentName(t, page, instanceID)
+}
+
+func verifyWriterClickRevealsClippedCaret(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustSetViewport(1280, 720, 1, false)
+	setup := page.MustEval(`async id=>{
+        const editor=WriterApp.instances.get(id).editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]');
+        const first=editor.surface.session.paragraphIds()[0],start={paragraphId:first,offset:0},selected=editor.exec({type:'setSelection',range:{anchor:start,head:start}});
+        if(!selected.ok)throw Error(JSON.stringify(selected));editor.focus();
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));await nextFrame();await nextFrame();
+        const line=mount.querySelector('.layout-line'),page=root.querySelector('.docx-page');
+        if(!line||!page)throw Error('the blank DOCX has no layout line or page');
+        const viewport=scroll.getBoundingClientRect(),initial=line.getBoundingClientRect();
+        scroll.scrollTop+=initial.top-(viewport.top+scroll.clientTop-32);
+        await nextFrame();await nextFrame();
+        const clipped=line.getBoundingClientRect(),bounds=scroll.getBoundingClientRect();
+        if(clipped.bottom>=bounds.top+scroll.clientTop)throw Error('the first line did not scroll above the viewport: '+JSON.stringify({clippedTop:clipped.top,clippedBottom:clipped.bottom,viewportTop:bounds.top+scroll.clientTop,scrollTop:scroll.scrollTop}));
+        const x=635,y=413,hit=document.elementFromPoint(x,y);
+        if(!hit||!page.contains(hit))throw Error('the native pointer target is outside the visible document page: '+JSON.stringify({x,y,hit:hit?.outerHTML?.slice(0,120),scroll:scroll.getBoundingClientRect().toJSON()}));
+        return {x,y,scrollTop:scroll.scrollTop,lineTop:clipped.top,lineBottom:clipped.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom};
+    }`, instanceID)
+	if setup.Get("scrollTop").Num() <= 0 {
+		t.Fatalf("Writer fixture did not scroll the first line above its viewport: %s", setup.JSON("", ""))
+	}
+	page.Mouse.MustMoveTo(setup.Get("x").Num(), setup.Get("y").Num()).MustClick(proto.InputMouseButtonLeft)
+	result := page.Timeout(5*time.Second).MustEval(`async id=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve)),root=document.querySelector('[data-writer="'+id+'"]'),editor=WriterApp.instances.get(id).editor,scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]');
+        const point=()=>{const active=window.getSelection(),node=active?.focusNode?.nodeType===Node.ELEMENT_NODE?active.focusNode:active?.focusNode?.parentElement,line=node?.closest?.('.layout-line'),bounds=scroll.getBoundingClientRect(),rect=line?.getBoundingClientRect();return {caret:!!active?.focusNode&&mount.contains(active.focusNode),collapsed:!!active?.isCollapsed,top:rect?.top??null,bottom:rect?.bottom??null,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,first:editor.surface.session.paragraphIds()[0],selection:editor.surface.state().selection};};
+        let previous=null,stable=0,after=null;
+        for(let frame=0;frame<120;frame++){await nextFrame();after=point();if(previous&&['top','bottom','viewportTop','viewportBottom','scrollTop'].every(key=>Math.abs(after[key]-previous[key])<=0.25))stable++;else stable=0;if(stable>=2)break;previous=after;}
+        const selection=after.selection,atStart=selection.anchor.paragraphId===after.first&&selection.anchor.offset===0&&selection.head.paragraphId===after.first&&selection.head.offset===0;
+        return {...after,stable:stable>=2,atStart};
+    }`, instanceID)
+	if !result.Get("caret").Bool() || !result.Get("collapsed").Bool() || !result.Get("atStart").Bool() || !result.Get("stable").Bool() || result.Get("top").Num() < result.Get("viewportTop").Num()+2 || result.Get("bottom").Num() > result.Get("viewportBottom").Num()-2 {
+		t.Fatalf("Writer caret remained clipped after a native pointer click: before=%s after=%s", setup.JSON("", ""), result.JSON("", ""))
+	}
+	page.MustSetViewport(1366, 768, 1, false)
+	page.MustEval(`id=>{const root=document.querySelector('[data-writer="'+id+'"]'),editor=WriterApp.instances.get(id).editor;root.querySelector('[data-scroll]').scrollTop=0;editor.focus();}`, instanceID)
+}
+
+func verifyWriterContentName(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustEval(`id=>{
+        const root=document.querySelector('[data-writer="'+id+'"]'),mount=root?.querySelector('[data-editor]');
+        const textbox=mount?.querySelector('.docx-pages[role="textbox"][contenteditable="true"]');
+        const mountLabel=mount?.getAttribute('aria-label'),textboxLabel=textbox?.getAttribute('aria-label');
+        const expected=window.I18N?.['desktop.writer_content']
+            ?? window.fixtureWords?.['desktop.writer_content']
+            ?? window.i18n?.t?.('desktop.writer_content')
+            ?? window.t?.('desktop.writer_content')
+            ?? window.writerContext?.t?.('desktop.writer_content');
+        if(!expected||mountLabel!==expected||textboxLabel!==expected)
+            throw Error('Writer content accessible names did not match the current locale: '+JSON.stringify({mountLabel,textboxLabel,expected}));
     }`, instanceID)
 }
 
@@ -509,6 +601,102 @@ func verifyWriterPointerFocus(t *testing.T, page *rod.Page, instanceID, needle s
 			t.Fatalf("Pointer focus moved text or lost the caret (near edge %v): %s", nearEdge, result.JSON("", ""))
 		}
 	}
+}
+
+func verifyWriterCaretVisibleAfterResize(t *testing.T, page *rod.Page, instanceID string) {
+	t.Helper()
+	page.MustEval(`async id=>{
+        const app=WriterApp.instances.get(id),editor=app.editor,root=document.querySelector('[data-writer="'+id+'"]'),scroll=root.querySelector('[data-scroll]');
+        const first=editor.surface.session.paragraphIds()[0],start={paragraphId:first,offset:0};
+        const selected=editor.exec({type:'setSelection',range:{anchor:start,head:start}});if(!selected.ok)throw Error(JSON.stringify(selected));
+        editor.focus();
+        window.writerCaretVisibilityProbe={id,scrollTop:scroll.scrollTop,root,scroll,editor};
+    }`, instanceID)
+	pressKey := func(key, code string, virtualKey, modifiers int) {
+		t.Helper()
+		for _, kind := range []proto.InputDispatchKeyEventType{"keyDown", "keyUp"} {
+			if err := (proto.InputDispatchKeyEvent{Type: kind, Key: key, Code: code, Modifiers: modifiers, WindowsVirtualKeyCode: virtualKey}).Call(page); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	pressKey("Home", "Home", 36, 2)
+	settleWriterCaret := `async trigger=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,root=document.querySelector('[data-writer="'+probe.id+'"]'),scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]'),first=editor.surface.session.paragraphIds()[0];
+        const point=()=>{
+            const active=window.getSelection();if(!active?.focusNode||!mount.contains(active.focusNode))throw Error('the document caret is not in the editor');
+            const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node?.closest?.('.layout-line');
+            if(!line)throw Error('the active line has no layout box');
+            const bounds=scroll.getBoundingClientRect(),lineBounds=line.getBoundingClientRect();
+            return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,zoom:editor.getZoom(),devicePixelRatio};
+        };
+        await nextFrame();await nextFrame();
+        const trace=[];let previous=null,stable=0,after=null;
+        for(let frame=0;frame<120;frame++){
+            after=point();trace.push(after);
+            const same=previous&&['top','bottom','viewportTop','viewportBottom','scrollTop','zoom','devicePixelRatio'].every(key=>Math.abs(after[key]-previous[key])<=0.25);
+            stable=same?stable+1:0;
+            if(stable>=2)break;
+            previous=after;await nextFrame();
+        }
+        const selection=editor.surface.state().selection;
+        const result={after,trace:trace.slice(-8),frames:trace.length,stable:stable>=2,atDocumentStart:selection.anchor.paragraphId===first&&selection.anchor.offset===0&&selection.head.paragraphId===first&&selection.head.offset===0,width:innerWidth,height:innerHeight};
+        if(!result.stable||!result.atDocumentStart||after.top<after.viewportTop+2||after.bottom>after.viewportBottom-2)throw Error('caret visibility failed after '+trigger+': '+JSON.stringify(result));
+        return result;
+    }`
+	for _, size := range []struct{ width, height int }{{1280, 720}, {1280, 600}, {1366, 768}} {
+		clipped := page.MustEval(`async()=>{
+            const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,root=document.querySelector('[data-writer="'+probe.id+'"]');
+            const scroll=root.querySelector('[data-scroll]'),mount=root.querySelector('[data-editor]'),first=editor.surface.session.paragraphIds()[0],selection=editor.surface.state().selection;
+            if(selection.anchor.paragraphId!==first||selection.anchor.offset!==0||selection.head.paragraphId!==first||selection.head.offset!==0)throw Error('Ctrl+Home did not select the start of the first paragraph');
+            editor.focus();
+            const point=()=>{
+                const active=window.getSelection();if(!active?.focusNode||!mount.contains(active.focusNode))throw Error('the document caret is not in the editor');
+                const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node?.closest?.('.layout-line');
+                if(!line)throw Error('the active line has no layout box');
+                const bounds=scroll.getBoundingClientRect(),lineBounds=line.getBoundingClientRect();
+                return {top:lineBounds.top,bottom:lineBounds.bottom,viewportTop:bounds.top+scroll.clientTop,viewportBottom:bounds.bottom,scrollTop:scroll.scrollTop,zoom:editor.getZoom(),devicePixelRatio};
+            };
+            const before=point();
+            scroll.scrollTop+=before.top-(before.viewportTop-10);
+			return {before,clipped:point(),height:innerHeight,width:innerWidth};
+		}`)
+		if clipped.Get("clipped").Get("top").Num() >= clipped.Get("clipped").Get("viewportTop").Num() {
+			t.Fatalf("Writer fixture did not put the first line above its viewport before resize to %dx%d: %s", size.width, size.height, clipped.JSON("", ""))
+		}
+		page.MustSetViewport(size.width, size.height, 1, false)
+		resize := page.MustEval(settleWriterCaret, "real viewport resize")
+		if resize.Get("width").Int() != size.width || resize.Get("height").Int() != size.height {
+			t.Fatalf("Writer viewport did not reach %dx%d: %s", size.width, size.height, resize.JSON("", ""))
+		}
+		keyboardClip := page.MustEval(`()=>{
+            const probe=window.writerCaretVisibilityProbe,editor=probe.editor,scroll=probe.root.querySelector('[data-scroll]'),mount=probe.root.querySelector('[data-editor]'),active=window.getSelection();
+            const node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node.closest('.layout-line'),bounds=scroll.getBoundingClientRect(),rect=line.getBoundingClientRect();
+            const before={top:rect.top,viewportTop:bounds.top+scroll.clientTop};scroll.scrollTop+=before.top-(before.viewportTop-10);
+            return {before,clippedTop:line.getBoundingClientRect().top,viewportTop:bounds.top+scroll.clientTop};
+        }`)
+		if keyboardClip.Get("clippedTop").Num() >= keyboardClip.Get("viewportTop").Num() {
+			t.Fatalf("Writer fixture did not clip the caret before the real key probe at %dx%d: %s", size.width, size.height, keyboardClip.JSON("", ""))
+		}
+		pressKey("Home", "Home", 36, 0)
+		_ = page.MustEval(settleWriterCaret, "real Home key")
+	}
+	guard := page.MustEval(`async()=>{
+        const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve)),probe=window.writerCaretVisibilityProbe,root=document.querySelector('[data-writer="'+probe.id+'"]'),scroll=root.querySelector('[data-scroll]');
+        const active=window.getSelection(),node=active.focusNode.nodeType===Node.ELEMENT_NODE?active.focusNode:active.focusNode.parentElement,line=node.closest('.layout-line'),bounds=scroll.getBoundingClientRect();
+        const before=scroll.scrollTop,delta=Math.max(8,line.getBoundingClientRect().top-(bounds.top+scroll.clientTop)+12);root.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));scroll.scrollTop=before+delta;const expected=scroll.scrollTop;
+        await nextFrame();await nextFrame();await nextFrame();
+        return {before,delta,expected,actual:scroll.scrollTop,lineTop:line.getBoundingClientRect().top,viewportTop:bounds.top+scroll.clientTop};
+    }`)
+	if math.Abs(guard.Get("expected").Num()-guard.Get("actual").Num()) > 0.75 {
+		t.Fatalf("Writer caret reveal overrode a newer manual scroll: %s", guard.JSON("", ""))
+	}
+	page.MustSetViewport(1366, 768, 1, false)
+	page.MustEval(`async()=>{
+        const probe=window.writerCaretVisibilityProbe,editor=WriterApp.instances.get(probe.id).editor,scroll=document.querySelector('[data-writer="'+probe.id+'"] [data-scroll]');
+        scroll.scrollTop=probe.scrollTop;editor.focus();delete window.writerCaretVisibilityProbe;
+    }`)
 }
 
 func TestDesktopWriterAppBrowserFileOps(t *testing.T) {
@@ -713,7 +901,7 @@ func TestDesktopWriterAppBrowserFileOps(t *testing.T) {
 <style>html,body{margin:0;height:100%;font-family:system-ui}#host{height:100%}</style></head><body class="desktop-body"><div id="host"></div>
 <script src="/js/vendor/purify.min.js"></script><script src="/js/vendor/marked.min.js"></script><script src="/js/desktop/apps/writer-session.js"></script><script src="/js/desktop/apps/writer-layout.js"></script><script src="/js/desktop/apps/writer-templates.js"></script><script src="/js/desktop/apps/writer-pdf.js"></script><script src="/js/desktop/apps/writer-objects.js"></script><script src="/js/desktop/apps/writer-commands.js"></script><script src="/js/desktop/shared/form-dialog.js"></script><script src="/js/desktop/apps/writer-toolbar.js"></script><script src="/js/desktop/apps/writer-dialogs.js"></script><script src="/js/desktop/apps/writer-menus.js"></script><script src="/js/desktop/apps/writer-context.js"></script><script src="/js/desktop/apps/writer-panels.js"></script><script src="/js/desktop/apps/writer.js"></script>
 <script src="/js/desktop/core/print-runtime.js"></script>
-<script>window.ready=(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>window.confirmAnswer!==false,setWindowBeforeClose:()=>{},setWindowMenus:(id,menus)=>window.menus=menus,recentFiles:()=>window.recent||[],recordRecentFile:(path,appId)=>{window.recent=[{path,appId},...(window.recent||[]).filter(entry=>entry.path!==path)];},forgetRecentFile:path=>{window.recent=(window.recent||[]).filter(entry=>entry.path!==path);},saveFileDialog:async()=>({path:window.saveTarget}),openFileDialog:async()=>({path:'Documents/other.docx'})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
+<script>window.afterFileChanges=[];window.ready=(async()=>{const labels=await(await fetch('/lang/desktop/en.json')).json();window.writerContext={t:(key,params)=>String(labels[key]||key).replace(/\{\{(\w+)\}\}/g,(_,x)=>params?.[x]??''),promptDialog:async(title,value)=>window.promptAnswer??value,confirmDialog:async()=>window.confirmAnswer!==false,setWindowBeforeClose:()=>{},setWindowMenus:(id,menus)=>window.menus=menus,recentFiles:()=>window.recent||[],recordRecentFile:(path,appId)=>{window.recent=[{path,appId},...(window.recent||[]).filter(entry=>entry.path!==path)];},forgetRecentFile:path=>{window.recent=(window.recent||[]).filter(entry=>entry.path!==path);},saveFileDialog:async()=>({path:window.saveTarget}),afterFileChange:async path=>window.afterFileChanges.push(path),openFileDialog:async()=>({path:'Documents/other.docx'})};WriterApp.render(document.getElementById('host'),'test',writerContext);})();</script></body></html>`)
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -743,6 +931,7 @@ func TestDesktopWriterAppBrowserFileOps(t *testing.T) {
         if(!adopted?.etag)throw Error('rename did not read the new ETag '+JSON.stringify(log.slice(-8)));
         run({type:'paste',text:' renamed'});
         await app.session.save();
+        if(window.afterFileChanges.at(-1)!=='Documents/renamed.docx')throw Error('successful save did not refresh file metadata: '+JSON.stringify(window.afterFileChanges));
         log=await traces();
         const saved=log.filter(item=>item.method==='PUT' && item.url.includes('renamed.docx') && item.status===200).pop();
         if(!saved || saved.ifMatch!==adopted.etag)throw Error('saved ETag was invented '+JSON.stringify({saved,adopted}));

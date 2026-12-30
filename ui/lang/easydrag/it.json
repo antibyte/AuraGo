@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "Esporta",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "Scorte sotto il minimo",
-  "easydrag.template.infra_alert.text_1": "Dispositivo offline"
+  "easydrag.template.infra_alert.text_1": "Dispositivo offline",
+  "easydrag.search_alias.virtual_computers": "Computer virtuali|Macchine virtuali",
+  "easydrag.search_alias.package_manager": "Gestore pacchetti|Gestione pacchetti",
+  "easydrag.search_alias.three_d_printer": "Stampante 3D|Stampanti",
+  "easydrag.search_alias.virtual_desktop": "Desktop virtuale|Ambiente desktop virtuale",
+  "easydrag.search_alias.virtual_desktop_app_install": "Installa app sul desktop virtuale|Installazione app per desktop virtuale",
+  "easydrag.search_alias.virtual_desktop_apps": "App del desktop virtuale|App sul desktop",
+  "easydrag.search_alias.virtual_desktop_files": "File del desktop virtuale|File sul desktop",
+  "easydrag.search_alias.virtual_desktop_widgets": "Widget del desktop virtuale|Widget sul desktop",
+  "easydrag.search_alias.three_d_printer.list_printers": "Elenca stampanti|Elenca stampanti 3D"
 }

@@ -15,6 +15,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func TestConfigPrecisionWorkspaceIsOptIn(t *testing.T) {
@@ -167,6 +171,82 @@ func TestConfigMainUsesPrecisionStateForSaveAndDiscard(t *testing.T) {
 	}
 }
 
+func TestConfigSecretDialogSubmissionsUseExplicitInput(t *testing.T) {
+	t.Parallel()
+
+	for file, marker := range map[string]string{
+		"cfg/sql_connections.js": `getUserEnteredSecret(document.getElementById('sqlconn-field-password'))`,
+		"cfg/secrets.js":         `secretsUserEnteredValue(secretValueInput)`,
+		"cfg/meshcore.js":        `getUserEnteredSecret(pin)`,
+	} {
+		if !strings.Contains(normalizeAssetText(mustReadUIFile(t, file)), marker) {
+			t.Errorf("%s must reject an unedited browser-filled secret", file)
+		}
+	}
+	secrets := normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))
+	for _, marker := range []string{`for="secret-key"`, `for="secret-value"`, `aria-describedby="secret-value-help"`, `aria-controls="secret-value"`, `aria-pressed="false"`, `secretsTogglePassword(this)`, `window.AuraSecretInput.bind(secretValueInput)`, `secretsUserEnteredValue(secretValueInput)`} {
+		if !strings.Contains(secrets, marker) {
+			t.Errorf("Secrets dialog missing accessible control contract %q", marker)
+		}
+	}
+	guard := normalizeAssetText(mustReadUIFile(t, "js/shared/explicit-secret-input.js"))
+	for _, marker := range []string{"mobileInput(event)", "insertFromComposition", "event.inputType?.startsWith('delete')"} {
+		if !strings.Contains(guard, marker) {
+			t.Errorf("Standalone Secrets input guard missing %q", marker)
+		}
+	}
+	providers := normalizeAssetText(mustReadUIFile(t, "cfg/providers.js"))
+	for _, marker := range []string{"providerModalSnapshot", "providerOAuthConfigFromInputs", "getUserEnteredSecret(el)", "getUserEnteredSecret(document.getElementById('prov-key'))", "getUserEnteredSecret(document.getElementById('prov-oauth-client-secret'))"} {
+		if !strings.Contains(providers, marker) {
+			t.Errorf("Provider secret flow missing explicit-input contract %q", marker)
+		}
+	}
+
+	state := normalizeAssetText(mustReadUIFile(t, "js/config/state.js"))
+	for _, marker := range []string{"insertReplacementText", "insertFromComposition", "isMobileTextInputEvent(event)", "navigator.userAgentData?.mobile === true", "event.inputType?.startsWith('delete')", "resetSecretInputState()", "getUserEnteredSecret: userEnteredSecretValue", "keyup", "Date.now() - gestureAt <= 1500", "pendingSecretInputEdits.set(element, pendingMarker)", "pendingSecretInputEdits.get(element) === pendingMarker", "if (!hasUserEnteredSecretValue(element))"} {
+		if !strings.Contains(state, marker) {
+			t.Errorf("Config secret input guard missing %q", marker)
+		}
+	}
+	mainJS := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
+	for _, marker := range []string{"configChangedFieldLabel", "config.precision.changed_field"} {
+		if !strings.Contains(mainJS, marker) {
+			t.Errorf("Config change summary missing %q", marker)
+		}
+	}
+
+	locales := []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+	var english map[string]string
+	for _, locale := range locales {
+		var values map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/config/secrets/"+locale+".json"), &values); err != nil {
+			t.Fatalf("parse %s Secrets translations: %v", locale, err)
+		}
+		for _, key := range []string{"config.secrets.show_value", "config.secrets.hide_value"} {
+			if strings.TrimSpace(values[key]) == "" {
+				t.Errorf("%s is missing non-empty translation %q", locale, key)
+			}
+		}
+		if locale == "en" {
+			english = values
+		}
+	}
+	for _, locale := range locales {
+		if locale == "en" {
+			continue
+		}
+		var values map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/config/secrets/"+locale+".json"), &values); err != nil {
+			t.Fatalf("parse %s Secrets translations: %v", locale, err)
+		}
+		for _, key := range []string{"config.secrets.show_value", "config.secrets.hide_value"} {
+			if values[key] == english[key] {
+				t.Errorf("%s %q must be translated, not copied from English", locale, key)
+			}
+		}
+	}
+}
+
 func TestConfigStateBrowserSmoke(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the headless browser smoke test")
@@ -178,6 +258,8 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	defer page.MustClose()
 	page.MustSetDocumentContent(`
 		<input id="port" data-path="server.port" type="number" value="8080">
+		<input id="api-key" data-path="provider.api_key" type="password">
+		<input id="secret-dialog" type="password">
 		<select id="context" data-path="local_llm.context_size" data-type="number">
 			<option value="2048">2K</option>
 			<option value="8192" selected>8K</option>
@@ -188,7 +270,7 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	}
 
 	page.MustEval(`() => {
-		window.AuraConfigState.init({server: {port: 8080}, local_llm: {context_size: 2048}});
+		window.AuraConfigState.init({server: {port: 8080}, local_llm: {context_size: 2048}, provider: {api_key: '••••••••'}});
 		window.AuraConfigState.bind(document);
 		window.AuraConfigState.setRules({
 			'server.port': {type: 'number', min: 1, max: 65535, required: true},
@@ -214,6 +296,82 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	if got := page.MustEval(`() => window.AuraConfigState.get('local_llm.context_size')`).Int(); got != 8192 {
 		t.Fatalf("draft Local LLM context size = %d, want numeric 8192", got)
 	}
+	page.MustEval(`() => window.AuraConfigState.discard()`)
+	page.MustEval(`() => {
+		for (const input of [document.getElementById('api-key'), document.getElementById('secret-dialog')]) {
+			input.value = 'simulated-password-manager-value';
+			input.dispatchEvent(new Event('input', {bubbles: true}));
+			input.dispatchEvent(new Event('change', {bubbles: true}));
+		}
+		window.AuraConfigState.syncFromDOM();
+	}`)
+	if page.MustEval(`() => window.AuraConfigState.isDirty()`).Bool() {
+		t.Fatal("simulated autofill must not create a config draft")
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.get('provider.api_key', {saved: true})`).String(); got != "••••••••" {
+		t.Fatal("autofill must not replace the saved provider key")
+	}
+	if got := page.MustEval(`() => JSON.stringify(window.AuraConfigState.buildPatch())`).String(); strings.Contains(got, "simulated-password-manager-value") {
+		t.Fatal("autofilled value must not appear in the config patch")
+	}
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyT, input.KeyE, input.KeyS, input.KeyT, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	page.MustElement("#secret-dialog").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyD, input.KeyI, input.KeyA, input.KeyL, input.KeyO, input.KeyG, input.Minus, input.KeyV, input.KeyA, input.KeyL, input.KeyU, input.KeyE)
+	if got := page.MustEval(`() => window.AuraConfigState.buildPatch().provider.api_key`).String(); got != "intentional-test-key" {
+		t.Fatalf("intentional provider replacement = %q, want typed test value", got)
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.getUserEnteredSecret(document.getElementById('secret-dialog'))`).String(); got != "intentional-dialog-value" {
+		t.Fatalf("intentional dialog value = %q, want typed test value", got)
+	}
+	page.MustEval(`() => { document.getElementById('api-key').value = 'simulated-autofill-after-typing'; }`)
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.KeyX)
+	if got := page.MustEval(`() => window.AuraConfigState.buildPatch().provider.api_key`).String(); got != "x" {
+		t.Fatalf("typing after an eventless autofill must discard its stale prefix, got a %d-byte value", len(got))
+	}
+	page.MustEval(`() => window.AuraConfigState.discard()`)
+	page.MustEval(`() => {
+		const input = document.getElementById('api-key');
+		input.value = 'late-autofill-after-discard';
+		input.dispatchEvent(new Event('input', {bubbles: true}));
+		input.dispatchEvent(new Event('change', {bubbles: true}));
+	}`)
+	if page.MustEval(`() => window.AuraConfigState.isDirty()`).Bool() {
+		t.Fatal("late autofill after discard must not restore the dirty state")
+	}
+	if got := page.MustEval(`() => window.AuraConfigState.get('provider.api_key')`).String(); got != "••••••••" {
+		t.Fatal("discard must restore the saved provider key")
+	}
+	page.MustEval(`() => { document.getElementById('api-key').value = ''; }`)
+	page.MustElement("#api-key").MustFocus()
+	page.Keyboard.MustType(input.Backspace)
+	if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+		t.Fatal(err)
+	}
+	page.Keyboard.MustType(input.KeyA, input.KeyC)
+	if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`() => document.getElementById('api-key').addEventListener('beforeinput', event => { if (event.data === 'z') event.preventDefault(); }, {once:true})`)
+	page.Keyboard.MustType(input.KeyZ)
+	page.MustEval(`async () => {
+		await new Promise(resolve => setTimeout(resolve, 10));
+		const input = document.getElementById('api-key');
+		input.value = 'simulated-autofill-after-cancelled-beforeinput';
+		input.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if got := page.MustEval(`() => ({dirty: window.AuraConfigState.isDirty(), value: document.getElementById('api-key').value, secret: window.AuraConfigState.getUserEnteredSecret(document.getElementById('api-key'))})`).Map(); got["dirty"].Bool() || got["value"].Str() != "" || got["secret"].Str() != "" {
+		t.Fatalf("cancelled beforeinput or command keys authorized a later autofill: dirty=%v valueBytes=%d secretBytes=%d", got["dirty"].Bool(), len(got["value"].Str()), len(got["secret"].Str()))
+	}
+	page.MustEval(`() => {
+		Object.defineProperty(navigator, 'userAgentData', {configurable:true, value:{mobile:true}});
+		document.getElementById('api-key').value = 'mobile-autofill-prefix';
+	}`)
+	page.MustInsertText("q")
+	if got := page.MustEval(`() => ({value: document.getElementById('api-key').value, secret: window.AuraConfigState.getUserEnteredSecret(document.getElementById('api-key'))})`).Map(); got["value"].Str() != "q" || got["secret"].Str() != "q" {
+		t.Fatalf("mobile text input retained an autofilled prefix: valueBytes=%d secretBytes=%d", len(got["value"].Str()), len(got["secret"].Str()))
+	}
 
 	page.MustEval(`() => {
 		const input = document.getElementById('port');
@@ -227,6 +385,339 @@ func TestConfigStateBrowserSmoke(t *testing.T) {
 	page.MustEval(`() => window.AuraConfigState.discard()`)
 	if got := page.MustElement("#port").MustProperty("value").String(); got != "8080" {
 		t.Fatalf("discarded DOM value = %q, want 8080", got)
+	}
+}
+
+func TestConfigHeartbeatTimeWindowsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "de", true) + "/config#heartbeat").Timeout(45 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.hb-night-card select')`)
+	if err := (proto.AccessibilityEnable{}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	for _, window := range []struct{ key, name, help string }{
+		{"day", "Tag-Zeitfenster", "Tageszeitfenster"},
+		{"night", "Nacht-Zeitfenster", "Nachtzeitfenster"},
+	} {
+		for _, field := range []struct{ key, name string }{{"start", "Beginn"}, {"end", "Ende"}, {"interval", "Intervall"}} {
+			path := "heartbeat." + window.key + "_time_window." + field.key
+			control := page.MustElement(`[data-path="` + path + `"]`)
+			control.MustFocus()
+			if !control.MustEval(`function(){ return this === document.activeElement && !this.disabled && this.getClientRects().length > 0 }`).Bool() {
+				t.Fatalf("%s cannot receive focus", path)
+			}
+			desc, err := control.Describe(0, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree, err := proto.AccessibilityGetPartialAXTree{BackendNodeID: desc.BackendNodeID}.Call(page)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var name, help string
+			for _, node := range tree.Nodes {
+				if node.BackendDOMNodeID == desc.BackendNodeID && !node.Ignored && node.Name != nil && node.Description != nil {
+					name, help = node.Name.Value.Str(), node.Description.Value.Str()
+				}
+			}
+			if strings.Join(strings.Fields(name), " ") != window.name+" "+field.name || !strings.Contains(help, window.help) {
+				t.Errorf("%s accessibility name %q, help %q", path, name, help)
+			}
+		}
+	}
+}
+
+func TestConfigUnknownLearningModeRoundTripsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	unknownMode := `legacy" data-mode-probe="injected <legacy>`
+	unknownImportanceMode := "legacy_importance_mode"
+	origin := configRefreshFixtureOriginWith(t, "en", false, func(configuration map[string]any) {
+		agent := configuration["agent"].(map[string]any)
+		agent["auto_learning"] = map[string]any{"enabled": true, "mode": unknownMode}
+		agent["importance_scoring"] = map[string]any{"enabled": true, "mode": unknownImportanceMode}
+	})
+	page := newSmokeBrowser(t).MustPage(origin + "/config#agent")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('[data-path="agent.auto_learning.mode"]')`)
+
+	if got := page.MustEval(`unknown => {
+		const select = document.querySelector('[data-path="agent.auto_learning.mode"]');
+		const option = [...select.options].find(item => item.value === unknown);
+		return {value: select.value, text: option?.textContent || '', hasInjectedNode: !!document.querySelector('[data-mode-probe="injected"]')};
+	}`, unknownMode).Map(); got["value"].Str() != unknownMode || got["text"].Str() != unknownMode || got["hasInjectedNode"].Bool() {
+		t.Fatalf("unknown learning mode was not safely preserved in the select: valueBytes=%d textBytes=%d injectedNode=%v", len(got["value"].Str()), len(got["text"].Str()), got["hasInjectedNode"].Bool())
+	}
+
+	page.MustEval(`() => {
+		window.configPatches = [];
+		const originalFetch = window.fetch.bind(window);
+		window.fetch = (url, options = {}) => {
+			if (String(url) === '/api/config' && options.method === 'PUT') window.configPatches.push(JSON.parse(options.body));
+			return originalFetch(url, options);
+		};
+	}`)
+	page.MustEval(`() => document.querySelector('[data-path="agent.debug_mode"]').click()`)
+	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.debug_mode')`).Bool() {
+		t.Fatal("unrelated agent setting did not enter the config draft")
+	}
+	if !page.MustEval(`async () => await saveConfig()`).Bool() {
+		t.Fatal("unrelated config save failed")
+	}
+	if !page.MustEval(`expected => configPatches.length === 1 && !Object.prototype.hasOwnProperty.call(configPatches[0].agent || {}, 'auto_learning') && !Object.prototype.hasOwnProperty.call(configPatches[0].agent || {}, 'importance_scoring') && configData.agent.auto_learning.mode === expected.auto && configData.agent.importance_scoring.mode === expected.importance && document.querySelector('[data-path="agent.auto_learning.mode"]').value === expected.auto && document.querySelector('[data-path="agent.importance_scoring.mode"]').value === expected.importance`, map[string]string{"auto": unknownMode, "importance": unknownImportanceMode}).Bool() {
+		t.Fatal("unrelated save sent an implicit learning-mode replacement")
+	}
+
+	mode := page.MustElement(`[data-path="agent.auto_learning.mode"]`)
+	mode.MustSelect(mode.MustElement(`option[value="log_only"]`).MustText())
+	if !page.MustEval(`() => AuraConfigState.dirtyPaths().includes('agent.auto_learning.mode')`).Bool() {
+		t.Fatal("deliberate supported mode selection did not enter the config draft")
+	}
+	if !page.MustEval(`async () => await saveConfig()`).Bool() {
+		t.Fatal("explicit learning-mode save failed")
+	}
+	if !page.MustEval(`expected => configPatches.length === 2 && configPatches[1].agent?.auto_learning?.mode === 'log_only' && !Object.prototype.hasOwnProperty.call(configPatches[1].agent || {}, 'importance_scoring') && configData.agent.auto_learning.mode === 'log_only' && configData.agent.importance_scoring.mode === expected && document.querySelector('[data-path="agent.auto_learning.mode"]').value === 'log_only'`, unknownImportanceMode).Bool() {
+		t.Fatal("deliberate supported mode selection was not sent in the config patch")
+	}
+}
+
+func TestSecretsStandaloneExplicitInputBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage("about:blank")
+	defer page.MustClose()
+	page.MustSetDocumentContent(`<input id="secret" type="password" autocomplete="off">`)
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "js/shared/explicit-secret-input.js"))); err != nil {
+		t.Fatalf("load explicit input guard: %v", err)
+	}
+	if err := page.AddScriptTag("", normalizeAssetText(mustReadUIFile(t, "cfg/secrets.js"))); err != nil {
+		t.Fatalf("load standalone Secrets module: %v", err)
+	}
+	page.MustEval(`() => window.AuraSecretInput.bind(document.getElementById('secret'))`)
+	page.MustEval(`() => { document.getElementById('secret').value = 'simulated-password-manager-value'; }`)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "" {
+		t.Fatalf("standalone Secrets guard accepted an autofilled value (%d bytes)", len(got))
+	}
+	page.MustElement("#secret").MustFocus()
+	page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "typed" {
+		t.Fatalf("standalone Secrets guard rejected intentional entry (%d bytes)", len(got))
+	}
+	page.MustEval(`() => { document.getElementById('secret').value = 'changed-without-an-input-event'; }`)
+	page.Keyboard.MustType(input.KeyX)
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "x" {
+		t.Fatalf("standalone Secrets guard retained an eventless autofill prefix (%d bytes)", len(got))
+	}
+	page.MustEval(`() => {
+		Object.defineProperty(navigator, 'userAgentData', {configurable:true, value:{mobile:true}});
+		document.getElementById('secret').value = 'mobile-autofill-prefix';
+	}`)
+	page.MustInsertText("m")
+	if got := page.MustEval(`() => secretsUserEnteredValue(document.getElementById('secret'))`).String(); got != "m" {
+		t.Fatalf("standalone Secrets guard rejected mobile text entry or retained its autofill prefix (%d bytes)", len(got))
+	}
+}
+
+func TestConfigAutofillAndLateEventsDoNotDirtyTailscaleBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := browser.MustPage(configRefreshFixtureOrigin(t, "de", false) + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`async () => { await selectSection('tailscale', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
+	page.MustEval(`() => {
+		const field = document.getElementById('ts-api-key-input');
+		field.value = 'simulated-password-manager-value';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	autofillState := page.MustEval(`() => ({dirty: AuraConfigState.isDirty(), paths: AuraConfigState.dirtyPaths(), count: document.getElementById('saveChangeCount').textContent, visible: document.getElementById('saveChangeCount').classList.contains('visible'), saveDisabled: document.getElementById('btnSave').disabled})`).Map()
+	if autofillState["dirty"].Bool() || autofillState["visible"].Bool() || !autofillState["saveDisabled"].Bool() {
+		t.Fatalf("an autofilled Tailscale key must not show a save draft: %v", autofillState)
+	}
+	page.MustElement("#ts-api-key-input").MustFocus()
+	page.Keyboard.MustType(input.KeyI, input.KeyN, input.KeyT, input.KeyE, input.KeyN, input.KeyT, input.KeyI, input.KeyO, input.KeyN, input.KeyA, input.KeyL, input.Minus, input.KeyT, input.KeyE, input.KeyS, input.KeyT, input.Minus, input.KeyK, input.KeyE, input.KeyY)
+	state := page.MustEval(`() => ({dirty: AuraConfigState.isDirty(), text: document.getElementById('saveChangeCount').textContent, label: document.querySelector('#ts-api-key-input').closest('.field-group').querySelector('.field-label').textContent.trim()})`).Map()
+	if !state["dirty"].Bool() || !strings.Contains(state["text"].Str(), "1 geändertes Feld") || !strings.Contains(state["text"].Str(), state["label"].Str()) {
+		t.Fatalf("intentional Tailscale replacement should name one changed field: %v", state)
+	}
+	page.MustEval(`() => {
+		AuraConfigState.discard();
+		const field = document.getElementById('ts-api-key-input');
+		field.value = 'late-autofill-after-discard';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if page.MustEval(`() => AuraConfigState.isDirty() || document.getElementById('saveChangeCount').classList.contains('visible') || !document.getElementById('btnSave').disabled || document.getElementById('ts-api-key-input').value !== ''`).Bool() {
+		t.Fatal("late Tailscale autofill after discard must be removed without restoring the warning")
+	}
+}
+
+func TestConfigAutofillLateChangeDoesNotDirtyLDAPBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "de", false) + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`async () => { await selectSection('ldap', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
+	if !page.MustEval(`() => {
+		const field = document.getElementById('ldap-password');
+		return !!field && field.type === 'password' && !AuraConfigState.isDirty() && document.getElementById('btnSave').disabled;
+	}`).Bool() {
+		t.Fatal("LDAP password fixture should be clean before the delayed autofill")
+	}
+	page.MustEval(`async () => {
+		const field = document.getElementById('ldap-password');
+		field.focus();
+		await new Promise(resolve => setTimeout(resolve, 25));
+		field.value = 'synthetic-late-autofill';
+		await new Promise(resolve => setTimeout(resolve, 25));
+		field.dispatchEvent(new Event('change', {bubbles:true}));
+	}`)
+	if !page.MustEval(`() => {
+		const field = document.getElementById('ldap-password');
+		return !AuraConfigState.isDirty() && !AuraConfigState.dirtyPaths().some(path => path === 'ldap.bind_password') &&
+			field.value === '' && document.getElementById('saveChangeCount').classList.contains('visible') === false &&
+			document.getElementById('btnSave').disabled;
+	}`).Bool() {
+		t.Fatal("a delayed password-field change must be discarded without exposing or saving its value")
+	}
+}
+
+func TestConfigDeviceToLDAPLateChangesPreserveIntentionalEditsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	fixture := configRefreshFixtureOriginWith(t, "de", false, func(configuration map[string]any) {
+		ldap := configuration["ldap"].(map[string]any)
+		ldap["bind_dn"] = "uid=fixture-admin,ou=system,dc=fixture"
+		ldap["user_search_base"] = "ou=users,dc=fixture"
+	})
+	page := newSmokeBrowser(t).MustPage(fixture + "/config#overview")
+	page = page.Timeout(30 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
+	page.MustEval(`() => {
+		const realFetch = window.fetch.bind(window);
+		window.fetch = (input, options) => String(input).split('?')[0] === '/api/devices'
+			? Promise.resolve(new Response('[]', {status:200, headers:{'Content-Type':'application/json'}}))
+			: realFetch(input, options);
+		window.__configRenderedSection = '';
+		document.addEventListener('cfg:section-rendered', event => { window.__configRenderedSection = event.detail.key; });
+	}`)
+
+	for _, layout := range []struct {
+		name   string
+		width  int
+		mobile bool
+	}{
+		{name: "desktop", width: 1280},
+		{name: "mobile", width: 390, mobile: true},
+	} {
+		page.MustSetViewport(layout.width, 844, 1, layout.mobile)
+		if got := page.MustEval(`() => ({width:window.innerWidth, drawer:window.matchMedia('(max-width: 899px)').matches})`).Map(); got["width"].Int() != layout.width || got["drawer"].Bool() != layout.mobile {
+			t.Fatalf("%s viewport did not use the requested layout: %v", layout.name, got)
+		}
+		openSection := func(testT *testing.T, section string) {
+			testT.Helper()
+			if layout.mobile {
+				page.MustElement("#cfg-hamburger").MustClick()
+				waitForJSBool(testT, page, `() => document.getElementById('cfg-hamburger').getAttribute('aria-expanded') === 'true'`)
+			}
+			page.MustEval(`key => {
+				const item = document.querySelector('#sidebar .sidebar-item[data-section="' + key + '"]');
+				if (!item) throw new Error('section navigation item is missing');
+				const group = item.closest('.sidebar-group');
+				if (group?.classList.contains('collapsed')) group.querySelector('.sidebar-group-header')?.click();
+				window.__configRenderedSection = '';
+				item.click();
+			}`, section)
+			deadline := time.Now().Add(5 * time.Second)
+			var active, debugState string
+			for time.Now().Before(deadline) {
+				debugState = page.MustEval(`() => JSON.stringify({
+					active: document.querySelector('#sidebar .sidebar-item.active')?.dataset.section || '',
+					rendered: window.__configRenderedSection || '',
+					dirty: AuraConfigState.isDirty(),
+					dialog: !!document.querySelector('.pw-unsaved-overlay'),
+					hash: location.hash,
+				})`).Str()
+				active = page.MustEval(`() => document.querySelector('#sidebar .sidebar-item.active')?.dataset.section || ''`).Str()
+				rendered := page.MustEval(`() => window.__configRenderedSection || ''`).Str()
+				if active == section && rendered == section {
+					return
+				}
+				time.Sleep(25 * time.Millisecond)
+			}
+			testT.Fatalf("%s navigation stalled for %q: active=%q state=%s", layout.name, section, active, debugState)
+		}
+
+		t.Run(layout.name, func(t *testing.T) {
+			openSection(t, "devices")
+			waitForJSBool(t, page, `() => !!document.querySelector('.devices-list-card')`)
+			openSection(t, "ldap")
+			waitForJSBool(t, page, `() => !!document.getElementById('ldap-password') && !!document.querySelector('[data-path="ldap.bind_dn"]')`)
+			page.MustEval(`() => { AuraConfigState.discard(); resetDirtySnapshot(); }`)
+
+			// Simulate a password manager changing the newly displayed field well after render.
+			page.MustEval(`async () => {
+				const field = document.getElementById('ldap-password');
+				field.focus();
+				await new Promise(resolve => setTimeout(resolve, 1750));
+				field.value = 'synthetic-late-autofill';
+				field.dispatchEvent(new Event('change', {bubbles:true}));
+			}`)
+			if !page.MustEval(`() => {
+				const field = document.getElementById('ldap-password');
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return field.value === '' && !AuraConfigState.isDirty() && AuraConfigState.dirtyPaths().length === 0 &&
+					!Object.prototype.hasOwnProperty.call(patch, 'bind_password') && document.getElementById('btnSave').disabled;
+			}`).Bool() {
+				t.Fatalf("%s delayed password autofill must not create a draft", layout.name)
+			}
+
+			bindDN := page.MustElement(`[data-path="ldap.bind_dn"]`)
+			bindDN.MustFocus()
+			if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.KeyA)
+			if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.MustInsertText("uid=synthetic-late-user,ou=people,dc=fixture")
+			if !page.MustEval(`() => {
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return AuraConfigState.isDirty() && JSON.stringify(AuraConfigState.dirtyPaths()) === '["ldap.bind_dn"]' &&
+					patch.bind_dn === 'uid=synthetic-late-user,ou=people,dc=fixture' && !Object.prototype.hasOwnProperty.call(patch, 'bind_password');
+			}`).Bool() {
+				t.Fatalf("%s late intentional Bind-DN entry should be the only LDAP draft", layout.name)
+			}
+
+			if err := page.Keyboard.Press(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.KeyA)
+			if err := page.Keyboard.Release(input.ControlLeft); err != nil {
+				t.Fatal(err)
+			}
+			page.Keyboard.MustType(input.Backspace)
+			if !page.MustEval(`() => {
+				const field = document.querySelector('[data-path="ldap.bind_dn"]');
+				const patch = cfgDraftPatch(['ldap']).ldap || {};
+				return field.value === '' && AuraConfigState.isDirty() && JSON.stringify(AuraConfigState.dirtyPaths()) === '["ldap.bind_dn"]' &&
+					Object.prototype.hasOwnProperty.call(patch, 'bind_dn') && patch.bind_dn === '' && !Object.prototype.hasOwnProperty.call(patch, 'bind_password');
+			}`).Bool() {
+				t.Fatalf("%s clearing Bind-DN must persist the intentional empty value", layout.name)
+			}
+			page.MustEval(`() => AuraConfigState.discard()`)
+			if !page.MustEval(`() => {
+				return !AuraConfigState.isDirty() && document.getElementById('btnSave').disabled &&
+					document.querySelector('[data-path="ldap.bind_dn"]').value === 'uid=fixture-admin,ou=system,dc=fixture' &&
+					document.getElementById('ldap-password').value === '';
+			}`).Bool() {
+				t.Fatalf("%s discarding the synthetic LDAP draft should restore the saved fixture cleanly", layout.name)
+			}
+		})
 	}
 }
 
@@ -855,6 +1346,7 @@ func TestConfigPrecisionTranslationsAreComplete(t *testing.T) {
 		"config.precision.groups_title",
 		"config.precision.restart_save_first",
 		"config.precision.changed_fields",
+		"config.precision.changed_field",
 		"config.precision.validation_ready",
 		"config.precision.validation_valid",
 		"config.precision.validation_invalid",

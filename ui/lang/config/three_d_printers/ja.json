@@ -1,4 +1,7 @@
 {
+  "config.three_d_printers.probe_unreachable": "プリンターに接続できません。電源、ネットワーク、プリンターのアドレスを確認してください。",
+  "config.three_d_printers.probe_access": "Moonraker がアクセスを拒否しました。API キーと権限を確認してください。",
+  "config.three_d_printers.probe_response": "プリンターの状態取得に使うプロトコル、アドレス、ポートを確認してください。",
   "config.three_d_printers.add_button": "プリンターを追加",
   "config.three_d_printers.default_printer_label": "既定のプリンター",
   "config.three_d_printers.elegoo_enabled_label": "Elegoo Centauri Carbon を有効化",

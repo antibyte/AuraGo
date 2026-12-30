@@ -194,6 +194,43 @@ func TestDesktopEverydayMonthCalendarBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopFileHistoryClearsRedoAfterWriteBrowser(t *testing.T) {
+	var undoCalls atomic.Int32
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/desktop/file-undo": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			undoCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]string{"from": "Trash/C", "path": "Documents/C", "undo_receipt": "back-to-trash"})
+		}),
+		"/api/desktop/directory": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var body struct{ Path string }
+			if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&body) != nil || body.Path != "Documents/C/child" {
+				http.Error(w, "unavailable", http.StatusConflict)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		}),
+	})
+	page.MustEval(`async()=>{
+		const history=AuraDesktopFileHistory;
+		history.record({undo_receipt:'earlier'},'Earlier');
+		history.record({from:'Documents/C',path:'Trash/C',undo_receipt:'restore'},'Trash');
+		await history.undo();
+		const create=path=>auditTest.api('/api/desktop/directory',{method:'POST',body:JSON.stringify({path})});
+		await auditTest.api('/api/desktop/files?path=Documents%2FC');
+		await create('Documents/C/refused').then(()=>{throw Error('expected a refusal')},err=>{if(err.status!==409)throw err});
+		if(!history.snapshot().canRedo)throw Error('read or refused change discarded redo');
+		await create('Documents/C/child');
+		const snap=history.snapshot();
+		if(snap.canRedo||snap.redoCount||snap.undoLabel!=='Earlier')throw Error('writing a child left a stale Trash redo or dropped earlier undo');
+		if((await history.redo()).status!=='empty'||fixtureErrors.length)throw Error('stale redo remained callable');
+	}`)
+	if undoCalls.Load() != 1 {
+		t.Fatal("only the original restore may be sent")
+	}
+}
+
 func TestDesktopEverydayFileHistoryBrowser(t *testing.T) {
 	var undoCalls atomic.Int32
 	var trashCalls atomic.Int32

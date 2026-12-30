@@ -236,7 +236,7 @@ func TestFileManagerExportsMultiFileWindowDrop(t *testing.T) {
 	for _, marker := range []string{
 		"async function dropDesktopFiles(windowId, paths, destPath)",
 		"await moveDroppedDesktopFilesToFolder(paths, destPath == null ? fm.currentPath : destPath)",
-		"window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, dispose,",
+		"window.FileManager = { render, navigateTo, dropDesktopFiles, refreshLocalInstances, refreshLocalFileMetadata, refreshLocalDirectory, dispose,",
 	} {
 		if !strings.Contains(source, marker) {
 			t.Fatalf("file manager window drop export missing marker %q", marker)
@@ -319,7 +319,7 @@ func TestDesktopBackgroundAcceptsHostFileDrops(t *testing.T) {
 		"async function uploadHostFilesToDesktop(files, clientX, clientY)",
 		"form.append('path', 'Desktop')",
 		"form.append('unique', '1')",
-		"await api('/api/desktop/upload', { method: 'POST', body: form })",
+		"await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } })",
 		"saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y)",
 		"await refreshAfterDesktopFileDrop()",
 	} {

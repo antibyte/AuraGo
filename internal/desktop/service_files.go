@@ -534,6 +534,7 @@ func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content
 	}
 	entry := s.workspaceFileEntry(path, info)
 	_ = s.Audit(ctx, "write_file", s.relativePath(path), map[string]interface{}{"bytes": len(content)}, source)
+	s.discardTrashRedo("", entry.Path)
 	s.invalidateBootstrapCacheForFileMutation(entry.Path)
 	return entry, nil
 }
@@ -624,6 +625,7 @@ func (s *Service) CreateDirectory(ctx context.Context, rawPath, source string) e
 	}
 	_ = os.Chmod(path, 0o700)
 	_ = s.Audit(ctx, "create_directory", s.relativePath(path), map[string]interface{}{}, source)
+	s.discardTrashRedo("", s.relativePath(path))
 	s.invalidateBootstrapCacheForFileMutation(s.relativePath(path))
 	return nil
 }
@@ -754,10 +756,11 @@ func (s *Service) movePathConditional(ctx context.Context, oldPath, newPath, sou
 		return err
 	}
 	defer observed()
-	if err := moveDesktopPathRoot(ctx, rootAbs, from, to); err != nil {
+	if err := s.moveWorkspaceEntry(ctx, rootAbs, from, to, nil); err != nil {
 		return fmt.Errorf("move desktop path: %w", err)
 	}
 	_ = s.Audit(ctx, "move_path", s.relativePath(from), map[string]interface{}{"new_path": s.relativePath(to)}, source)
+	s.discardTrashRedo(s.relativePath(from), s.relativePath(to))
 	s.invalidateBootstrapCacheForFileMutation(s.relativePath(from), s.relativePath(to))
 	return nil
 }
@@ -850,6 +853,7 @@ func (s *Service) CopyPathConditional(ctx context.Context, srcPath, dstPath, sou
 		return fmt.Errorf("copy desktop path: %w", err)
 	}
 	_ = s.Audit(ctx, "copy_path", s.relativePath(from), map[string]interface{}{"new_path": s.relativePath(to)}, source)
+	s.discardTrashRedo("", s.relativePath(to))
 	s.invalidateBootstrapCacheForFileMutation(s.relativePath(from), s.relativePath(to))
 	return nil
 }
@@ -994,6 +998,7 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 		return fmt.Errorf("delete desktop path: %w", err)
 	}
 	_ = s.Audit(ctx, "delete_path", s.relativePath(path), map[string]interface{}{}, source)
+	s.discardTrashRedo(s.relativePath(path), "")
 	s.invalidateBootstrapCacheForFileMutation(s.relativePath(path))
 	return nil
 }
@@ -1126,6 +1131,7 @@ func (s *Service) CreateSymlink(ctx context.Context, targetPath, linkPath string
 		return fmt.Errorf("create symlink: %w", err)
 	}
 
+	s.discardTrashRedo("", s.relativePath(resolvedLink))
 	s.invalidateBootstrapCacheForFileMutation(s.relativePath(resolvedLink))
 	return nil
 }

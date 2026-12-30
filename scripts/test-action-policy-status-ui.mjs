@@ -35,6 +35,7 @@ function playwright() {
 const server = createServer(async (request, response) => {
     try {
         const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
+        if (pathname === '/config') { response.setHeader('Content-Type','text/html'); response.end('<!doctype html><main id="danger">Configuration</main>'); return; }
         if (pathname === '/') { response.setHeader('Content-Type', 'text/html'); response.end('<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>'); return; }
         const relative = decodeURIComponent(pathname).slice(1);
         if (!relative || relative.includes('\\') || relative.split('/').includes('..')) { response.writeHead(404).end(); return; }
@@ -73,7 +74,7 @@ try {
                     document.body.className='desktop-body';
                     document.body.dataset.theme=theme;
                     document.body.dataset.fruityMode='dark';
-                    document.body.innerHTML='<main style="padding:20px;overflow:auto"><section class="pw-page" data-workspace-page="dashboard"><h2>Background</h2><div id="activity-stats"></div><div id="activity-details"></div></section><section class="vd-mc" style="height:auto"><div id="list"></div><div id="detail"></div></section><section class="pw-page" data-workspace-page="missions"><div id="cards"></div><div id="compact"></div></section><p id="flow"></p></main>';
+                    document.body.innerHTML='<main style="height:100vh;box-sizing:border-box;padding:20px;overflow:auto"><section class="pw-page" data-workspace-page="dashboard"><h2>Background</h2><div id="activity-stats"></div><div id="activity-details"></div></section><section class="vd-mc" style="height:auto"><div id="list"></div><div id="detail"></div></section><section class="pw-page" data-workspace-page="missions"><div id="cards"></div><div id="compact"></div></section><p id="flow"></p></main>';
                     window.t=(key,params={})=>Object.entries(params).reduce((s,[k,v])=>s.replaceAll('{'+k+'}',String(v)),text[key] || key);
                     window.esc=value=>String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
                     window.truncate=(value,n)=>String(value).slice(0,n);
@@ -109,9 +110,13 @@ try {
                 assert.equal(await page.locator('#cards .mc-rule-blocked').isVisible(),true);
                 assert.equal(await page.locator('#detail [data-mc-rule-blocked] a').getAttribute('href'),'/config#danger');
                 // The compact card's delegated edit handler must leave the configuration link alone.
-                const popupPromise=page.waitForEvent('popup');
-                await page.locator('#compact a[href="/config#danger"]').click();
-                const popup=await popupPromise; await popup.close();
+                const [popup] = await Promise.all([
+                    page.context().waitForEvent('page'),
+                    page.locator('#compact a[href="/config#danger"]').click()
+                ]);
+                await popup.waitForURL(origin + '/config#danger');
+                assert.equal(await popup.evaluate(() => window.opener === null), true);
+                await popup.close();
                 await page.evaluate(()=>statusFixture.detail.setTab('history'));
                 assert.equal(await page.locator('#detail .vd-mc-run [data-state="blocked"]').count(),2);
                 await page.locator('#detail [data-mc-run-toggle]').click();

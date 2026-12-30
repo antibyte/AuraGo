@@ -89,3 +89,9 @@ body[data-animations="false"] .vd-leafy-care-fx { display: none; }
 @keyframes leafy-droplet { 0% { opacity: 0; transform: scale(.25); } 22% { opacity: .94; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(1.7); } }
 body[data-animations="false"] .vd-leafy-mist { display: none; }
 @media (prefers-reduced-motion: reduce) { .vd-leafy-mist { display: none; } }
+
+/* Keep desktop shortcuts readable on narrow screens while app windows stay above the plant. */
+@media (max-width: 820px) {
+    .vd-leafy { z-index: calc(var(--vd-z-window) - 2); }
+    .vd-icons { z-index: calc(var(--vd-z-window) - 1); }
+}

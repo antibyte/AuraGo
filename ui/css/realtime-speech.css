@@ -81,8 +81,9 @@
 }
 
 .realtime-speech-status-row [data-realtime-state] {
-    flex: 0 0 auto;
-    white-space: nowrap;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .realtime-speech-panel[data-state="listening"] .realtime-speech-state-dot,

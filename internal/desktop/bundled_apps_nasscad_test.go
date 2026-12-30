@@ -5,6 +5,14 @@ import (
 	"testing"
 )
 
+func TestNasscadMonolithInsertionPointSkipsScriptText(t *testing.T) {
+	html := []byte(`<html><body><script>const fragment = "</body>";</script><p>app</p></body></html>`)
+	at := nasscadMonolithInsertionPoint(html)
+	if got := string(html[at : at+7]); got != "</body>" {
+		t.Fatalf("inline module insertion point %d landed at %q, want the actual body close tag", at, got)
+	}
+}
+
 func TestBuildMonolithicNasscadHTMLInlinesBundledRuntime(t *testing.T) {
 	useFullAssets(t)
 	indexHTML, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/index.html")
@@ -27,11 +35,21 @@ func TestBuildMonolithicNasscadHTMLInlinesBundledRuntime(t *testing.T) {
 	if err != nil {
 		t.Fatalf("buildMonolithicNasscadHTML: %v", err)
 	}
+	manifold, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/nasscad-manifold-wasm.js")
+	if err != nil {
+		t.Fatalf("ReadFile Manifold loader: %v", err)
+	}
+	if !bytes.Contains(monolithic, manifold) || !bytes.Contains(monolithic, []byte("globalThis._NASSCAD_MANIFOLD_WASM = {")) {
+		t.Fatal("monolithic nasscad html must include the pinned Manifold loader before its first boolean operation")
+	}
 	if !bytesContainsNasscadMonolithMarkers(monolithic) {
 		t.Fatal("monolithic nasscad html is missing required runtime markers")
 	}
 	if nasscadExternalScriptPattern.Match(monolithic) {
 		t.Fatal("monolithic nasscad html still contains external script tags")
+	}
+	if !bytes.Contains(monolithic, []byte("idbInit().catch(e=>{_sessionUndoNotice();_initWorker();nasLog('ERROR','IDB init: '+e.message);});")) {
+		t.Fatal("opaque-origin startup must still initialize the native-engine status probe when IndexedDB is unavailable")
 	}
 	if len(monolithic) < len(indexHTML)+4*1024*1024 {
 		t.Fatalf("monolithic nasscad html looks too small: %d bytes", len(monolithic))

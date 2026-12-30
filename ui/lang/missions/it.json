@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion è disattivato. Attivalo nelle impostazioni o scegli un altro modo per eseguire la missione.",
+  "missions.invasion_unavailable": "Impossibile caricare le destinazioni di Invasion. Controlla la connessione e la selezione prima di salvare.",
   "missions.card_blocked": "Bloccato",
   "missions.action_rule_required": "Manca una regola di azione corrispondente. Aggiungi una regola in Configurazione → Zona pericolosa, poi avvia di nuovo manualmente. Nessun nuovo tentativo automatico.",
   "missions.action_rules": "Verifica le regole di azione",

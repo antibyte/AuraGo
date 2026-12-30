@@ -14,13 +14,13 @@
     <div class="dash-card span-12" id="card-audit-log">
       <div class="dash-card-header">
         <svg class="dash-ic card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none"/><path d="M14 2v6h6" stroke-linecap="round"/><path d="M8 13h8M8 17h5" stroke-linecap="round"/></svg>
-        <h3 class="dash-card-title" data-i18n="dashboard.audit_title"></h3>
+        <h3 id="audit-filter-title" class="dash-card-title" data-i18n="dashboard.audit_title"></h3>
         <button type="button" class="collapse-toggle" data-card="card-audit-log" data-i18n-title="dashboard.activity_collapse" title="" aria-expanded="true">▼</button>
       </div>
       <div class="dash-card-body">
         <div class="audit-controls">
-          <input type="search" id="audit-search" class="profile-search pw-search" data-i18n-placeholder="dashboard.audit_search_placeholder" placeholder="">
-          <select id="audit-source-filter" class="audit-select">
+          <input type="search" id="audit-search" class="profile-search pw-search" data-i18n-placeholder="dashboard.audit_search_placeholder" data-i18n-aria-label="dashboard.audit_search_placeholder" placeholder="">
+          <select id="audit-source-filter" class="audit-select" aria-labelledby="audit-filter-title audit-source-filter-label">
             <option value="" data-i18n="dashboard.audit_filter_all_sources"></option>
             <option value="agent_tool" data-i18n="dashboard.audit_source_agent_tool"></option>
             <option value="mission" data-i18n="dashboard.audit_source_mission"></option>
@@ -28,7 +28,7 @@
             <option value="remote" data-i18n="dashboard.audit_source_remote"></option>
             <option value="system" data-i18n="dashboard.audit_source_system"></option>
           </select>
-          <select id="audit-status-filter" class="audit-select">
+          <select id="audit-status-filter" class="audit-select" aria-labelledby="audit-filter-title audit-status-filter-label">
             <option value="" data-i18n="dashboard.audit_filter_all_statuses"></option>
             <option value="running" data-i18n="dashboard.audit_status_running"></option>
             <option value="success" data-i18n="dashboard.audit_status_success"></option>
@@ -37,7 +37,7 @@
             <option value="blocked" data-i18n="dashboard.audit_status_blocked"></option>
             <option value="sanitized" data-i18n="dashboard.audit_status_sanitized"></option>
           </select>
-          <select id="audit-type-filter" class="audit-select">
+          <select id="audit-type-filter" class="audit-select" aria-labelledby="audit-filter-title audit-type-filter-label">
             <option value="" data-i18n="dashboard.audit_filter_all_types"></option>
             <option value="tool_call" data-i18n="dashboard.audit_type_tool_call"></option>
             <option value="agent_action" data-i18n="dashboard.audit_type_agent_action"></option>
@@ -63,20 +63,21 @@
             <option value="flow_library_change" data-i18n="dashboard.audit_type_flow_library_change"></option>
             <option value="flow_version_note" data-i18n="dashboard.audit_type_flow_version_note"></option>
           </select>
-          <input type="datetime-local" id="audit-from-filter" class="audit-date-input" data-i18n-title="dashboard.audit_filter_from" title="">
-          <input type="datetime-local" id="audit-to-filter" class="audit-date-input" data-i18n-title="dashboard.audit_filter_to" title="">
+          <input type="datetime-local" id="audit-from-filter" class="audit-date-input" data-i18n-title="dashboard.audit_filter_from" data-i18n-aria-label="dashboard.audit_filter_from" title="">
+          <input type="datetime-local" id="audit-to-filter" class="audit-date-input" data-i18n-title="dashboard.audit_filter_to" data-i18n-aria-label="dashboard.audit_filter_to" title="">
           <button type="button" id="audit-refresh" class="btn btn-secondary btn-sm log-btn" data-i18n="dashboard.audit_refresh"></button>
-          <button type="button" id="audit-clear-filtered" class="btn btn-danger btn-sm log-btn" data-i18n="dashboard.audit_clear_filtered"></button>
+          <button type="button" id="audit-reset-filters" class="btn btn-secondary btn-sm log-btn" data-i18n="common.clear_filters" hidden></button>
+          <button type="button" id="audit-clear-filtered" class="btn btn-danger btn-sm log-btn" data-i18n="dashboard.audit_clear_all" disabled></button>
         </div>
         <div id="audit-content" class="audit-table-wrap">
           <table class="audit-table">
             <thead>
               <tr>
                 <th data-i18n="dashboard.audit_col_time"></th>
-                <th data-i18n="dashboard.audit_col_source"></th>
-                <th data-i18n="dashboard.audit_col_type"></th>
+                <th id="audit-source-filter-label" data-i18n="dashboard.audit_col_source"></th>
+                <th id="audit-type-filter-label" data-i18n="dashboard.audit_col_type"></th>
                 <th data-i18n="dashboard.audit_col_target"></th>
-                <th data-i18n="dashboard.audit_col_status"></th>
+                <th id="audit-status-filter-label" data-i18n="dashboard.audit_col_status"></th>
                 <th data-i18n="dashboard.audit_col_summary"></th>
                 <th data-i18n="dashboard.audit_col_duration"></th>
                 <th data-i18n="dashboard.audit_col_actions"></th>
@@ -84,7 +85,7 @@
             </thead>
             <tbody id="audit-tbody"></tbody>
           </table>
-          <div id="audit-empty" class="empty-state" data-i18n="dashboard.audit_empty"></div>
+          <div id="audit-empty" class="empty-state" role="status" data-i18n="dashboard.audit_empty"></div>
           <div class="audit-pager">
             <button type="button" id="audit-prev" class="btn btn-secondary btn-sm mh-more-btn" data-i18n="dashboard.audit_prev"></button>
             <span id="audit-page-meta" class="audit-page-meta"></span>

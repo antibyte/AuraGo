@@ -1055,8 +1055,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 .desktop-body[data-global-menus="true"] .vd-taskbar-system .vd-agent-button > span:last-child { display:none; }
 .desktop-body[data-global-menus="true"] .vd-clock { font-size: 12px; color: var(--vd-text); }
-/* Toasts start below the global bar instead of covering the tray. */
-.desktop-body[data-global-menus="true"] .vd-toast-container { top: calc(var(--vd-global-bar-height) + env(safe-area-inset-top, 0px) + 8px); }
+/* Toasts start below the global bar and the active window titlebar. */
+.desktop-body[data-global-menus="true"] .vd-toast-container { top: calc(var(--vd-global-bar-height) + var(--vd-global-menu-titlebar-height, 42px) + env(safe-area-inset-top, 0px) + 8px); }
 .desktop-body[data-global-menus="true"] .vd-space-pager { gap: 2px; }
 .desktop-body[data-global-menus="true"] .vd-space-pager button { min-width:22px; min-height:22px; }
 /* Touch targets: the global bar grows to 44 px and every tray control fills it; the brand and menu buttons reach 40 px.

@@ -138,19 +138,25 @@ func effectsAdd(t *testing.T, page *rod.Page, id string) {
 // GL painter draws the effects. Part 1 (Task 14) is effectsStackBrowserPart, part 2 (Task 15) colorWheelBrowserPart, part 3 (Task 16) videoStudioCropBrowserPart, part 4 (Task 17) videoStudioEffectsLibraryBrowserPart.
 func TestDesktopVideoStudioEffectsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	server := newVideoStudioKeyframesServerWith(t, videoStudioKeyframesProject(), map[string]http.HandlerFunc{"/api/desktop/video-studio/luts/builtin/": videoStudioBuiltinLUTRoute})
-	page := openVideoStudioKeyframes(t, newWebGLSmokeBrowser(t), server)
 	shots := videoStudioKeyframesShotDir(t)
-	effectsStackBrowserPart(t, page, shots)
-	if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {
-		t.Fatalf("script errors after the effect stack: %s", errs)
+	if !t.Run("effect-stack-and-color-wheels", func(t *testing.T) {
+		server := newVideoStudioKeyframesServerWith(t, videoStudioKeyframesProject(), map[string]http.HandlerFunc{"/api/desktop/video-studio/luts/builtin/": videoStudioBuiltinLUTRoute})
+		page := openVideoStudioKeyframes(t, newWebGLSmokeBrowser(t), server)
+		effectsStackBrowserPart(t, page, shots)
+		if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {
+			t.Fatalf("script errors after the effect stack: %s", errs)
+		}
+		colorWheelBrowserPart(t, page, shots)
+		if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {
+			t.Fatalf("script errors after the colour wheels: %s", errs)
+		}
+	}) {
+		return
 	}
-	colorWheelBrowserPart(t, page, shots)
-	if errs := page.MustEval(`() => JSON.stringify(window.kfErrors)`).Str(); errs != "[]" {
-		t.Fatalf("script errors after the colour wheels: %s", errs)
+	if !t.Run("crop", videoStudioCropBrowserPart) {
+		return
 	}
-	videoStudioCropBrowserPart(t)
-	videoStudioEffectsLibraryBrowserPart(t)
+	t.Run("effects-library", videoStudioEffectsLibraryBrowserPart)
 }
 
 // Part 1 of TestDesktopVideoStudioEffectsBrowser (Task 14), with real clicks and keys:

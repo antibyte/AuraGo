@@ -5,9 +5,11 @@ import vm from 'node:vm';
 const requests = [];
 const host = { innerHTML: '', scrollTop: 0, querySelectorAll: () => [], querySelector: () => null };
 const head = { innerHTML: '' };
+const searchBox = new EventTarget();
+const elements = { 'vd-start-apps': host, 'vd-start-pane-head': head, 'vd-start-search': searchBox };
 const context = {
     AbortController, clearTimeout() {}, setTimeout: () => 1,
-    document: { activeElement: null }, $: id => id === 'vd-start-apps' ? host : head,
+    document: { activeElement: null }, $: id => elements[id],
     api() {}, t: key => key, esc: value => String(value), spotlightLocalSources: () => ({}),
     startEmptyMarkup: text => text,
     window: { AuraDesktopSearch: { createProvider: () => ({
@@ -17,6 +19,19 @@ const context = {
 };
 const source = await readFile(new URL('../ui/js/desktop/core/start-search-runtime.js', import.meta.url), 'utf8');
 vm.runInNewContext(source + '\nglobalThis.search = renderStartSearch; globalThis.cancel = cancelStartSearch; globalThis.page = () => loadStartSearchPage(startSearchRequest);', context);
+const enter = options => searchBox.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Enter', ...options }));
+let opened = 0;
+const result = { dataset: { startDefaultQuery: 'first' }, click() { opened++; } };
+host.querySelector = selector => selector === '[data-start-default="true"]' ? result : null;
+searchBox.value = 'newer';
+assert.equal(enter(), true, 'stale results must leave Enter alone');
+searchBox.value = ' FIRST ';
+assert.equal(enter({ repeat: true }), true);
+assert.equal(enter({ isComposing: true }), true);
+assert.equal(opened, 0);
+assert.equal(enter(), false, 'the current unique hit consumes Enter');
+assert.equal(opened, 1);
+host.querySelector = () => null;
 context.search('older');
 assert.match(host.innerHTML, /local:older/, 'local hits render before a network request');
 const older = context.page();

@@ -870,6 +870,14 @@
 
 /* --- Squares, pieces and markers ---------------------------------------- */
 
+.vd-chess-board .cm-chessboard .board .square:focus-visible {
+    outline: none;
+    stroke: #fff;
+    stroke-width: 4px;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 2px #142433);
+}
+
 .vd-chess-board .cm-chessboard .board .square.white {
     fill: var(--chess-sq-light);
     transition: fill 0.2s ease;
@@ -1945,6 +1953,9 @@
     gap: 5px;
     white-space: nowrap;
 }
+
+.vd-chess-keys .vd-chess-square-keys { white-space: normal; }
+.vd-chess.is-3d .vd-chess-square-keys { display: none; }
 
 .vd-chess-keys kbd {
     display: inline-grid;

@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Beschikbaar op aanvraag",
+  "config.music_gen.state_standby": "Stand-by (start wanneer nodig)",
   "config.music_gen.vulkan_help": "Vulkan gebruikt aparte modellen voor bredere GPU-ondersteuning. Vereist een Linux-Docker-host met een werkend Vulkan-stuurprogramma.",
   "config.music_gen.action_start": "Dienst wordt gestart…",
   "config.music_gen.action_stop": "Dienst wordt gestopt…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash vereist Vulkan op Linux en minstens 5 GiB vrij GPU-geheugen boven op de reserve.",
   "config.music_gen.vram_busy": "De GPU is bezet. Probeer het opnieuw zodra de huidige taak klaar is.",
   "config.music_gen.local_provider": "Lokale muziek",
-  "config.music_gen.local_help": "Docker heeft schrijftoegang nodig. Bij het starten of de eerste aanvraag wordt het model ingesteld en getest met een geluidsfragment. De bestanden blijven na het stoppen bewaard.",
+  "config.music_gen.local_help": "Docker heeft schrijfrechten nodig. Starten of de eerste muziekopdracht kan grote runtime- en modelbestanden downloaden en GPU-bronnen gebruiken om het profiel met een kort audiofragment te controleren. Verbinding testen haalt de stand-byservice niet uit stand-by. De bestanden blijven behouden na stoppen.",
   "config.music_gen.state_disabled": "Uitgeschakeld",
   "config.music_gen.state_probing": "Hardware controleren",
   "config.music_gen.state_downloading": "Downloaden",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Kies een lokaal model of een cloudprovider.",
   "config.music_gen.device_help": "Grafische kaart of rekenapparaat waarop het lokale model draait. \"auto\" kiest zelf.",
   "config.music_gen.reserve_help": "Grafisch geheugen in GiB dat het lokale model vrijlaat voor andere programma's (0-256, standaard 1).",
-  "config.music_gen.timeout_help": "Na deze tijd breekt AuraGo een lokale generatie af (30-1800 seconden, standaard 1800)."
+  "config.music_gen.timeout_help": "Na deze tijd breekt AuraGo een lokale generatie af (30-1800 seconden, standaard 1800).",
+  "config.music_gen.test_standby": "De service staat stand-by. Verbinding testen start deze niet. Kies Starten of begin een muziekopdracht.",
+  "config.music_gen.test_starting": "De service start. Wacht op de statuscontrole en probeer het daarna opnieuw.",
+  "config.music_gen.test_busy": "De service is in gebruik. Probeer het opnieuw zodra de opdracht is afgerond.",
+  "config.music_gen.test_local_unavailable": "De lokale service is niet klaar. Controleer de status en fouten onder Lokale muziek."
 }

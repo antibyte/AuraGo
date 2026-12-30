@@ -233,6 +233,9 @@
             const detailScroll = host.querySelector('.dm-detail')?.scrollTop || 0;
             const showSetup = !inventory && !busy && status;
             const canConfigure = ['disk_disabled', 'disk_unavailable', 'disk_pairing', 'disk_pairing_rejected'].includes(setupReason);
+            const setupField = setupReason === 'disk_disabled'
+                ? 'virtual_desktop.disk_management_enabled'
+                : 'virtual_desktop.disk_service_setup';
             host.innerHTML = `<section class="dm-window" aria-busy="${busy}">
                 <header class="dm-toolbar">
                     ${inventory ? `<button type="button" data-action="browse" aria-expanded="${browsing}" ${condition(!busy)}>
@@ -246,7 +249,7 @@
                 </div>
                 ${showSetup ? `<aside class="dm-setup">
                     ${icon('drive')}<p role="status">${esc(status)}</p>
-                    ${canConfigure ? `<a href="/config#virtual_desktop" target="_blank" rel="noopener">${esc(t('desktop.open_config'))}</a>` : ''}
+                    ${canConfigure ? `<a href="/config#virtual_desktop?${setupField}" target="_blank" rel="noopener">${esc(t('desktop.open_config'))}</a>` : ''}
                 </aside>` : ''}
                 ${inventory ? `<div class="dm-layout" data-browsing="${browsing}">
                     <nav class="dm-drives" aria-label="${text('drives')}">

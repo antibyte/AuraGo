@@ -974,4 +974,79 @@ func TestHomepageStudioWorkbenchBrowser(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("mobile preview controls remain reachable at phone widths", func(t *testing.T) {
+		for _, windowWidth := range []int{390, 430} {
+			result := page.MustEval(`async width => {
+				const root = document.getElementById('hp-root-test-window');
+				const host = document.getElementById('hp-host');
+				host.style.width = (width - 30) + 'px';
+				host.style.height = '760px';
+				const labels = {
+					'desktop': 'Desktop',
+					'tablet': 'Tablet',
+					'mobile': 'Mobil'
+				};
+				root.querySelectorAll('[data-hp-device]').forEach(button => {
+					button.textContent = labels[button.getAttribute('data-hp-device')];
+				});
+				await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+				const zone = root.querySelector('.vd-hp-preview-zone');
+				const head = root.querySelector('.vd-hp-viewport-head');
+				const toolbar = root.querySelector('.vd-hp-viewport-toolbar');
+				const panel = root.querySelector('.vd-hp-preview-panel');
+				const device = root.querySelector('[data-hp-device="desktop"]');
+				const controls = [
+					...root.querySelectorAll('[data-hp-device]'),
+					root.querySelector('#hp-refresh-test-window'),
+					root.querySelector('#hp-external-test-window'),
+					root.querySelector('[data-hp-fullscreen]')
+				].filter(Boolean);
+				const zoneBox = zone.getBoundingClientRect();
+				const box = element => {
+					const rect = element.getBoundingClientRect();
+					return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+				};
+				const reachable = controls.map(element => {
+					const rect = element.getBoundingClientRect();
+					const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+					const hitTarget = element.disabled || (!!hit && (element === hit || element.contains(hit)));
+					return rect.width > 0 && rect.height > 0 && rect.left >= zoneBox.left - 1 &&
+						rect.right <= zoneBox.right + 1 && hitTarget;
+				});
+				zone.scrollLeft = 0;
+				device.focus();
+				device.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+				return {
+					zone: box(zone), head: box(head), toolbar: box(toolbar), panel: box(panel),
+					mainDisplay: getComputedStyle(root.querySelector('.vd-hp-main')).display,
+					mainDirection: getComputedStyle(root.querySelector('.vd-hp-main')).flexDirection,
+					headDirection: getComputedStyle(head).flexDirection,
+					zoneOverflow: zone.scrollWidth - zone.clientWidth,
+					toolbarOverflow: toolbar.scrollWidth - toolbar.clientWidth,
+					reachable,
+					focusMoved: document.activeElement === root.querySelector('[data-hp-device="tablet"]'),
+					focusScroll: zone.scrollLeft
+				};
+			}`, windowWidth)
+			if result.Get("zoneOverflow").Num() > 1 || result.Get("toolbarOverflow").Num() > 1 {
+				t.Fatalf("%d px: the mobile preview chrome must not overflow horizontally: %s", windowWidth, result.JSON("", ""))
+			}
+			if result.Get("head.right").Num() > result.Get("zone.right").Num()+1 ||
+				result.Get("head.bottom").Num() > result.Get("panel.top").Num()+1 {
+				t.Fatalf("%d px: preview controls must remain inside the zone and above the page: %s", windowWidth, result.JSON("", ""))
+			}
+			for _, reachable := range result.Get("reachable").Arr() {
+				if !reachable.Bool() {
+					t.Fatalf("%d px: a viewport control is clipped or covered: %s", windowWidth, result.JSON("", ""))
+				}
+			}
+			if result.Get("mainDisplay").Str() != "flex" || result.Get("mainDirection").Str() != "column" || result.Get("headDirection").Str() != "column" {
+				t.Fatalf("%d px: narrow app-window container queries must stack the workbench and preview controls: %s", windowWidth, result.JSON("", ""))
+			}
+			if !result.Get("focusMoved").Bool() || result.Get("focusScroll").Num() > 1 {
+				t.Fatalf("%d px: device keyboard focus must move without scrolling the preview sideways: %s", windowWidth, result.JSON("", ""))
+			}
+		}
+	})
 }

@@ -6,6 +6,13 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Ownership
 
+- Local `/api/music-generation/test` checks ACE-Step readiness without waking
+  a standby worker or generating audio. Preserve stable standby, starting and
+  busy error codes so Config can explain the state; map unknown runtime errors
+  to the generic not-ready code rather than returning host or runtime details.
+  Verify `TestLocalMusicTestErrorCodeKeepsOnlyKnownStates` and
+  `TestLocalMusicConfigBrowser`.
+
 - RTL-SDR configuration uses admin-only `PUT /api/desktop/rtl-sdr/config`.
   Reuse `RTLSDRConfig.Validate` for quota bounds including zero (10 GB default).
   Check enumerated devices and receiver activity before publishing the atomic
@@ -92,7 +99,11 @@ Server-owned HTTP and cross-component integration contracts.
   Visibility changes revoke active storage contexts. Transfer preflight enforces
   file, entry, depth and aggregate-byte budgets; verified copies precede
   conditional source cleanup. Uncertain results retain sources and report
-  partial completion. Revalidate source size and metadata before staging is
+  partial completion. Transfer error events report confirmed local writes or
+  source removals in `local_changed`, independently of `partial`. Local
+  destination progress and `local_changed` invalidate redo even if later
+  verification fails. Remote-only progress leaves local history intact.
+  Revalidate source size and metadata before staging is
   published; incomplete download bodies must abort the HTTP response. Revocation
   must also interrupt a paused upload's blocking request-body read.
   Provider authentication/permission failures and unavailability are distinct
@@ -113,6 +124,7 @@ Server-owned HTTP and cross-component integration contracts.
 
 ## Local Contracts
 
+- `GET /api/knowledge-graph/quality` keeps its existing `limit` behavior and accepts one optional nonnegative decimal `offset`, defaulting to zero. A valid offset pages all five quality sample lists together; report totals remain complete. Reject malformed, repeated, signed, negative or overflowing offsets with 400. Verify `TestHandleKnowledgeGraphQualityOffset` and `TestKGQualityReportPageOffsetsEverySampleAndPreservesTotals`.
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
 - `wasbas_build_cache.go` shares identical validated client builds only after authorization and project checks. Partition by authenticated session or bearer, or by random IDE window ID when login is disabled. Bypass reuse without a partition. Match every file, entry, profile and effective SIMD. Cancel work when the last waiter leaves. Retain only successful JSON responses in memory for up to two minutes, 32 entries and 16 MiB total. Preserve HTTP `no-store`. Verify `TestWasBasBuildCache` and `BenchmarkWasBasBuildHTTP`.
 - `TestWasBasGfxDevicesBrowser` runs compiled sprites in both forced WebGL2 and Canvas2D runners. Check the actual device, live mask, frame selection and mirrored, warped output alongside the original asset sprite.
@@ -176,7 +188,7 @@ Server-owned HTTP and cross-component integration contracts.
   `TestAgentSkillStartupDoesNotWaitForGuardian`; package ownership is in
   `../tools/bundled_agent_skills/AGENTS.md`.
 
-- Desktop PATCH `/api/desktop/file` and POST `/api/desktop/trash` include optional `undo_receipt` only for confirmed reversible moves. POST `/api/desktop/file-undo` accepts `{receipt}` and returns the opposite receipt after rechecking Desktop write authority. Partial Trash failures use HTTP409 `partial_failure` with confirmed `moves`; `uncertain:true` marks an unconfirmed additional mutation and must not enter conflict replay. Typed unavailable/limit/uncertain outcomes use 410/413/502. Broadcast only path invalidations, never receipt tokens. Keep existing body bounds, CSRF and Desktop permission gates.
+- Desktop PATCH `/api/desktop/file` and POST `/api/desktop/trash` include optional `undo_receipt` only for confirmed reversible moves. Trash restore `resolutions` may include an optional workspace-relative `destination` directory for ordinary entries; the service validates it against traversal, symlinks and protected Trash/Notes paths. POST `/api/desktop/file-undo` accepts `{receipt}` and returns the opposite receipt after rechecking Desktop write authority. Partial Trash failures use HTTP409 `partial_failure` with confirmed `moves`; `uncertain:true` marks an unconfirmed additional mutation and must not enter conflict replay. Typed unavailable/limit/uncertain outcomes use 410/413/502. Broadcast only path invalidations, never receipt tokens. Keep existing body bounds, CSRF and Desktop permission gates.
 - Desktop workspace GET requires read scope; POST CRUD requires admin scope. Settings PUT accepts an optional `revision`, required for session/global/by-space-wallpaper writes, and returns the authoritative `workspace` snapshot alongside legacy full settings. Missing/stale revisions are HTTP409 with `state`; readonly writes are423. Generic direct layout writes are rejected. Broadcast invalidations after commit; clients preserve live windows on reconciliation.
 - Invalid workspace/settings input retains its non-secret validation detail in `error` alongside the stable `workspace_invalid` code. Internal failures expose only their stable code. Verify the settings-handler and Retro-Net settings validation tests.
 - `/api/desktop/appearance` is Desktop admin-only, including asset reads. Omit the private library from lower-scope bootstrap projections. GET lists the local catalog or serves one opaque pack/item pair with fixed MIME, no-store, nosniff and isolated image policy. POST accepts one bounded upload, custom PNG or pinned catalog ID, PUT sets or clears an app override, DELETE removes a pack. Require same-origin browser writes, the normal read-only gates and one concurrent import. Broadcast only after commit. Verify `TestDesktopAppearanceHTTP` and `TestDesktopAppearanceBrowserOrigin`.
@@ -318,6 +330,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Runtime/storage/permission contracts: `../rustfs/AGENTS.md`; operator guide: `documentation/rustfs.md`. Verify `TestRustFS*`, `TestManagedS3*`, existing integration probes and config-save tests.
 
 - `/api/self-tests` and its catalog, run, cancel and download subroutes are admin-only and `no-store`; browser mutations require a matching Origin. Runs bind a saved configuration snapshot, stop new cases after configuration replacement and drain before integrations close. Reuse only reviewed read-only saved-config probes. Never expose raw bindings, credentials, model prose or tool payloads through reports. See `../selftest/AGENTS.md` and `documentation/agent-self-tests.md`; verify `TestSelfTest*`.
+- Register configured service connections in `selfTestIntegrations` separately from callable probes. Keep unreviewed connections visible and uncallable. A local app or setting with an `Enabled` field does not imply a separate connection. Verify `TestSelfTestIntegrationInventorySeparatesConnectionsFromLocalFeatures`.
 
 - `/api/tts/phonon/voices` is an admin-only passive catalog/resource read.
   Voice downloads are admin/CSRF-protected POSTs accepting pinned catalog IDs only;
@@ -332,6 +345,10 @@ Server-owned HTTP and cross-component integration contracts.
 
 - Action policy catalog/preview and pending/decision APIs are administrator-only, as are generic config updates and Vault secret mutation. Preview never dispatches or creates approvals. Decisions accept only the server-owned action ID and approve/reject, preserve its originating session and revalidate current gates. Tool Bridge uses expiring originating-run capabilities, current and inherited tool/SQL scopes, loopback transport and bounded calls; a process-wide internal token cannot authenticate bridge execution. Unknown or active workspace `/files/` content is a sandboxed attachment; preserve known audio/image/video playback.
 - `POST /api/media-conversion/test` is administrator-only (`isAdminProtectedPath` plus `requireAdmin`) and executes only an approved converter: the configured value is resolved through `internal/mediabins` exactly like the tool resolves it, so a bare name on PATH is accepted, and the base name of the resolved file must identify ffmpeg, ffprobe or magick (a versioned spelling such as `ffmpeg-7.0` is accepted; the legacy `convert` only outside Windows). A missing or foreign binary is refused before a process starts. `tools.media_conversion` is validated on every configuration save path (`/api/config` and the setup path) against the values the patch itself changes, so a pre-existing out-of-range value in `config.yaml` never blocks an unrelated save; `config.Load` clamps it at startup. Verify `TestValidateMediaConversionBinaryPath*`, `TestHandleMediaConversionTest*`, `TestValidateMediaConversionPatch*` and `TestHandleUpdateConfigValidatesMediaConversionPatch`.
+
+### Device registry updates
+
+- `PUT /api/devices/{id}` preserves omitted fields; explicit empty strings, zero ports, and empty tag arrays clear those values. Blank type and protocol retain their stored values. A stored protocol outside the current allowlist may be retained unchanged; an explicit unsupported change remains invalid. File-access settings can be written only for RDP, and requests that supply them with a non-RDP protocol are rejected. Device and file-access updates commit together; an explicit switch away from RDP atomically removes the saved rule after the client explains and confirms that consequence. Verify `TestUpdateDevicePartialPUTPreservesOmittedFieldsAndHonorsExplicitClears`, `TestUpdateDevicePartialPUTPreservesAndCanClearCredentialReference`, `TestUpdateDeviceFileAccessWriteFailureRollsBackProfile`, `TestUpdateDeviceProtocolSwitchDeleteFailureRollsBack` and `TestConfigDevicesProtectStoredChoicesBrowser`.
 
 ### Quick Connect device eligibility
 
@@ -399,9 +416,12 @@ Server-owned HTTP and cross-component integration contracts.
   `documentation/printguard.md`.
 - The incoming MCP endpoint checks Host against configured names/local addresses independently of Origin. An enabled tsnet node additionally supplies its exact runtime MagicDNS name; no suffix/prefix grant or request-supplied DNS lookup is authority. Configure server.host or server.https.domain for another external name. MCP sessions are random, signed, expire after 24 hours and bind to the authenticated credential; stateless requests get independent sessions. The MCP allowlist is a hard scope for direct, wrapped and ask_aurago calls; enabling the IDE preset must not widen an explicitly selected list. Verify `TestMCPTrustedHostUsesExactRunningTailnetDNS` and MCP security regressions.
 - Incoming MCP calls use `agent.NativeToolCallToToolCall`, including the native decoder for object fields transported as JSON strings. `invoke_tool.arguments` accepts an object or a string containing one complete JSON object; reject missing, malformed and non-object values before dispatch. Preserve the decoded parameters for canonical scope, Guardian and action-policy checks. Verify `TestMCPCallToolInvokeArguments`, `TestMCPCallToolInvokeJSONStringCannotWidenScope` and `TestMCPCallToolRejectsInvalidInvokeArgumentObjects`.
+- Pass the resident workspace index to incoming MCP dispatch only within the effective `workspace_search` grant. Direct and wrapped status requests must report the same service without triggering indexing. Verify `TestMCPCallToolWorkspaceSearchStatus`.
 - Bound MCP `filesystem.write_file`, `file_editor` text edits and `homepage_file` writes/text edits use the shared stored-file review. Complete source scans remain separate from action metadata; only metadata sets the action regex flag. Direct and string/object `invoke_tool` calls scan both the complete inner metadata and outer wrapper metadata. The action reviewer sees bounded, fenced file data and fixed scan findings. Only a completed explicit contextual allow resolves a source finding; incomplete scans and fail-safe allows remain blocked. Without contextual review retain the original input gate. Native scope/path/action policies still apply. Executable and unknown operations retain the original gate. Verify `TestMCPHomepageSourceArgumentReview` and `TestMCPStoredFileEditsReviewDataAndWrapperMetadata`.
 
 - Integration connection tests bind stored credentials to saved targets. A Dograh target override requires an explicit credential. YepAPI tests accept POST only, use the saved base URL and read the free model catalog; they never create a paid search or claim that a public catalog proves key validity.
+- Obsidian status and draft tests use the public Local REST API status endpoint. A valid status identifies the plugin and proves reachability only. Keep the saved key out of changed-target drafts and return safe codes for setup, HTTPS, network and response errors. Verify `TestObsidianProbe*`.
+- Config GET shows native Manifest, OmniRoute and Dograh URLs only when the legacy sidecar alias resolves to the current snapshot target. Never normalize submitted aliases for credential reuse. Verify `TestConfigSidecarTestTargets`.
 - `RegisterLLMSecrets` (`llm_secrets.go`) runs in `cmd/aurago` right after `ApplyOAuthTokens` (before the LLM client exists), at the top of `Start` and in every `replaceConfigSnapshot`; the OAuth authorize path (`applyOAuthTokenToRuntime`) and the refresher publish through `replaceConfigSnapshot`, so new access tokens register too. Static LLM/provider keys and OAuth client secrets go to the permanent `security.RegisterSensitive` registry; OAuth access tokens from every configured provider (read through the Vault, including SIP-only and inactive providers) and resolved LLM slots use scoped registrations released on rotation (bounded registry). Pass the Vault reader at startup and publication; tokens must never enter the permanent registry. Values under 8 bytes are never registered, and placeholder keys are skipped: a key needs a `[A-Za-z0-9]` run of at least 8 characters mixing letters and digits, or 16 letters mixing case, so `lm-studio` or `ollama-does-not-need-a-key` cannot redact words. Verify `TestRegisterLLMSecrets*`, `TestLLMSecret*` and `TestApplyOAuthTokenToRuntime*`.
 
 - Chat ingresses share `SQLiteMemory.BeginSessionTurn` with bots and loopback.
@@ -760,8 +780,16 @@ Server-owned HTTP and cross-component integration contracts.
   regular-file type and the size limit. The response retains the physical path.
   List records end in NUL; search frames filename + NUL + line:preview + LF.
   Preserve colons, newlines and edge spaces in names. Search caps individual
-  output lines at 1 MiB and total output at 16 MiB. Verify
-  `TestCodeStudioRootedPaths`, `TestCodeStudioPathRecordsPreserveNames` and
+  output lines at 1 MiB and total output at 16 MiB. Keep bounded matches out
+  of failure diagnostics. Interactive local searches with `allow_partial=true`
+  may omit children denied at open time (`unreadable`, script exit 3) and whole
+  matches beyond the line or total limit (`oversized` and `truncated`, exit 4).
+  Exit 5 reports both. Denied roots, real execution errors and incomplete
+  searches without opt-in still fail. SSH grep errors after matches must return `truncated`
+  without guessing their cause. Git search is separate. Verify
+  `TestCodeStudioSSHBackendExecGitSearch`,
+  `TestCodeStudioSearchUnreadableChildren`, `TestCodeStudioRootedPaths`,
+  `TestCodeStudioPathRecordsPreserveNames` and
   `TestCodeStudioDownload*`. On non-Linux hosts,
   `AURAGO_CODE_STUDIO_DOCKER_SMOKE=1` runs the path/race and Go/Node/Python/C
   acceptance in the managed image with no network or host mounts.
@@ -1197,6 +1225,9 @@ Server-owned HTTP and cross-component integration contracts.
   that reads takes its backend from `backendFor(r)`. Verify `TestCodeStudioReadsChangeNothing`,
   `TestCodeStudioUseNeverReplacesTheContainer`, `TestCodeStudioStart*` and
   `TestCodeStudioAnswersDuringAnUpdate`.
+- The shared Code Studio and OpenSCAD Docker adapter requires an ID and an explicit
+  boolean `State.Running` from Inspect. Missing fields are not evidence of a stop.
+  Verify `TestCodeStudioDockerAdapterRequiresInspectState`.
 - A start that has to create something and an update are jobs
   (`code_studio_container_jobs.go`): one at a time, 202 at once, and `GET status` has the
   running or last one in `start` and `update`.
@@ -1603,12 +1634,13 @@ Server-owned HTTP and cross-component integration contracts.
 - SSE JSON events are redacted per decoded string/number value (`scrubSSEJSON`) before delivery; never run `security.Scrub` over serialized JSON, because JSON escapes (`\u0026`, `\u003c`) hide registered secrets and text replacement can corrupt the event. Messages without a match keep their exact bytes. Verify `TestSSEScrub*`.
 - The access log records every mutating request and every response >= 400, including on `/api/dashboard/*`. Only successful GET/HEAD/OPTIONS dashboard/status polls are logged at Debug, and `/events` is never wrapped or logged. Verify `TestAccessLog*`.
 - `/speech-lab/` requires an AuraGo session, same-origin writes and WebSocket Origin, and a configuration-owned private backend. Strip AuraGo credentials before forwarding. No separate Tailscale port 8766 listener.
-- Only `Apps/nasscad/` adds `worker-src blob:` for the local OpenSCAD worker and `data:` to `connect-src` for the IFC runtime alongside the existing MEDUSA loopback origin. Keep the opaque sandbox and normal ticket checks. Verify `TestDesktopNasscadCSPAllowsOnlyItsLocalEngine`.
+- Only `Apps/nasscad/` adds `worker-src blob:` for the local OpenSCAD worker and `data:` to `connect-src` for the IFC runtime alongside the existing MEDUSA loopback origin. Keep the opaque sandbox and normal ticket checks. Verify `TestDesktopNasscadCSPAllowsOnlyItsLocalEngine`. Built-in NASSCAD tickets cover only the entry page. Run `TestDesktopNasscadAuthenticatedCSGBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1` to exercise the Manifold fallback in the authenticated sandbox.
 - Desktop embed credentials travel only in `/desktop-ticket/<ticket>/...` paths and are stripped before access logging. Query tokens fail. Camera tickets and tickets of bearer clients authorize no more than their exact path or camera resource (bearer tickets never authorize `/files/desktop/` content by themselves).
 - App-file tickets (`desktop_app_ticket.go`): a browser session gets a ticket bound to it (`sid` = one-way revocation key, never the cookie or nonce), expiring after five minutes or with the session, whichever is first. Without a cookie it serves GET/HEAD of files of the same app folder that the published manifest (`Integrity.Hashes`) lists, for the ticket's page and the requested file, with the literal request path spelled exactly as normalized. Untracked files, other apps and other desktop files stay refused like any unauthorized request; logout ends it; integrity checks still apply. `Access-Control-Allow-Origin: *` is set only for such ticket access (opaque-origin fonts, modules, fetch, wasm). A page served without the cookie or with the login off gets no camera tickets; the cookie-less page with the login on also inlines only manifest-listed scripts. Verify `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
 - With the login off, `/api/desktop/embed-token` issues a ticket only for a page that a generated app's manifest lists, signed with its own per-process key. It grants nothing but the CORS header for that app's published files and is worthless once the login is on. Never send that header on `/files/desktop/` without a valid ticket: any website could then read app files.
 - `inlineDesktopAppSiblingScripts` inlines plain sibling scripts. Tags with `type="module"`, `defer`, `async` or `nomodule` stay external when the frame's ticket covers their file; otherwise they are inlined (a module as `<script type="module">`, where relative imports resolve against the page). Module tags get no `desktop_v`, because an import of the entry file would run it twice. Verify `TestDesktopAppModuleScriptsLoadTheirOwnFiles` and, with a browser, `TestDesktopAppModuleScriptsBrowser`.
 - Desktop file routes report service errors through `desktop_file_errors.go`: missing 404 (DELETE stays idempotent and answers 200), OS permission 403, other OS errors 400 `The file operation failed` with details only in the log, curated service messages unchanged. No answer carries a server path; a service that cannot start answers 503 under the same text rule. Verify `TestDesktopFileRoutesHideServerPaths`.
+- File Manager writes to a selected folder use `X-AuraGo-Require-Directory: 1`. Bind `desktop.WithRequiredDirectory` to the destination parent for writes, moves, copies, archive creation and local transfer targets, or to the target directory itself for uploads and extraction. Keep the existing file version checks. Route storage HTTP and transfer stream errors through `desktopServiceErrorText`. Verify `TestDesktopUploadDoesNotRecreateMovedDirectory`, `TestDesktopSelectedDirectoryMustStillExist` and `TestDesktopStorageMissingDestinationKeepsSource`.
 - `/api/desktop/tresor` accepts only an enabled, valid browser admin session. Reject any Authorization header and insecure remote HTTP; direct localhost is allowed. Require Origin on mutations, record/header revisions for changes, bounded ciphertext and `Cache-Control: no-store`. Every refusal carries a stable `code` beside its message, because the app maps by code and must not read a read-only Desktop as a TLS problem: `admin_required` (401), `https_required` and `invalid_origin` (403), `desktop_disabled` (503, `virtual_desktop.enabled` off), `invalid_header`/`invalid_record`/`invalid_record_id` (400), `revision_required` (428), `conflict` (412), `not_found` (404) and `tresor_unavailable` (503, logged; never a silent failure). A read-only Desktop answers the shared 403 `desktop_readonly` and keeps the unlocked vault, so unsaved drafts survive the policy change. `validTresorHeader` also requires `tresor.ValidKDFLabel(h.KDF)`: a header map cannot smuggle an unbounded key-derivation label into the store. The server stores only opaque ciphertext and key envelopes in `data/tresor.db`; browser crypto and threat limits are in `documentation/tresor.md`. Verify `TestTresorBrowserBoundaryAndRevisions` and the backup inclusion test.
 - The main UI at `/` carries a report-only CSP without `unsafe-inline` while legacy inline handlers/styles are migrated; desktop app CSPs keep their separate contracts.
 - POST `/api/realtime-speech/progress-audio` accepts only an active browser voice
@@ -1642,6 +1674,7 @@ Server-owned HTTP and cross-component integration contracts.
 ### 3D Printer Integration Contract
 - Elegoo SDCP 386 is a write: only enable_camera/disable_camera may send it, behind read-only gates. Camera URL/snapshot/stream reads use a bounded in-memory URL cache populated by successful explicit activation, bound to printer ID, URL and board. Restart requires a new explicit activation.
 - `/api/3d-printers/test` is admin-only, accepts only `test_connection`, and executes with read-only runtime rights. Ad-hoc setup probes do not enable the saved integration. Printer snapshot/stream redirects remain at their initial HTTP origin.
+- Printer test failures use `printer_unreachable`, `printer_access` or `printer_response`. Do not reflect device error bodies or raw network errors. Preserve the successful status payload. Verify `TestPrinterProbe*`.
 - The opt-in `builtin-printer` Desktop widget uses authenticated GET `/api/3d-printers/status`: without `printer_id` it lists only configured IDs/names and the default, with an explicit ID it executes only `status`. Disabled integration blocks reads. Camera expansion reuses the existing same-origin camera stream; widget polling never stores camera snapshots or invokes an LLM.
 - Elegoo SDCP status/attributes reads wait for a nonempty matching `Status`/`Attributes` snapshot (top-level or under `Data`), not a command ACK or unrelated push. Negative ACKs fail; the whole command shares one deadline and honors cancellation. Verify with `go test ./internal/tools -run 'Elegoo|ThreeDPrinter'`.
 - Klipper/Moonraker API keys are vault-only. Store them under per-printer keys derived from the printer ID (`three_d_printer_klipper_<sanitized-id>_api_key`); never serialize them into `config.yaml`, API config responses, or tool output.
@@ -1649,12 +1682,18 @@ Server-owned HTTP and cross-component integration contracts.
 - Camera snapshot and stream APIs must enforce `three_d_printers.enabled`. Klipper snapshots prefer Moonraker `snapshot_url`; live streams require a valid HTTP(S) `stream_url` on the configured printer host.
 
 ### go2rtc Integration Contract
+- Pair every validated thumbnail request with `BeginThumbnail` and completion.
+  The optional preview hint is for bounded activity counts only. Keep viewer
+  authorization, cache semantics and cancellation independent of this hint.
+  Use `ThumbnailBytes` for concurrent previews. Preserve each caller's private
+  cache directives, ETag, request deadline and per-client accounting.
 - Talk uses `go2rtc.talk`, a per-camera enable switch and LAN WebRTC. The microphone-only lease is bound to identity and media revision, single-use for a WebSocket, exclusive per camera, with 3 s heartbeat and 60 s hard expiry. Viewer SDP never sends media. Managed WebRTC viewers retain signaling and close their peer on its loss. The sidecar must attest `aurago_webrtc_lifecycle=ws-close-v1`; standard images are built from pinned upstream bases with the reviewed socket/peer lifecycle patch. Unattested custom images cannot use WebRTC or talk. Verify `TestGo2RTCTalkPermissionsAndLifecycle`.
 - Fixed H.264/Opus or H.264/AAC templates share at most two active transcoding profiles. GPU access is explicit and limited to one render node/group or NVIDIA device; use the pinned hardware image on Linux/amd64. Successful explicit hardware verification is cached privately against the exact image, backend/device and Docker endpoint, with its timestamp. No silent CPU fallback. Verify `TestGo2RTCHardwareDevicesAndProbe`.
 - Viewer WebSockets terminate at AuraGo: allow only the pinned player's messages and receive-only SDP; microphone audio requires a separate authorized talk session. HTTP WebRTC exchange is not proxied. Viewer CSP permits the player's data media and the browser uses no public ICE servers. Verify `TestGo2RTCSignalDirections` and the full-route camera security tests.
 - The viewer page starts muted: `/api/go2rtc/viewer/{stream_id}` mounts the player with `muted:true` unless `?muted=0` asks for sound. A running preview is switched through the same-origin `aurago:camera-muted` message only. Verify `TestGo2RTCViewerSoundBrowser` and `TestDesktopNetworkCamerasSoundPreferenceBrowser`.
 - Snapshot resizing and rotation are performed on bounded JPEGs in AuraGo, regardless of the camera's source codec. No requested transform keeps original bytes; transformed images fit the requested bounds without enlargement.
 - A go2rtc status probe publishes and returns its current failure state; never reuse an earlier successful API status after a failed probe.
+- Dashboard overview keeps configured flags separate from setup blockers and observed state. Report the snapshot time, and use only the last go2rtc API check. A dashboard refresh must not launch additional service probes.
 - AuraGo manages only its own pinned go2rtc Docker sidecar. API/UI port 1984 is loopback-only for native AuraGo and Docker-internal for containerized AuraGo; RTSP port 8554 is never host-published.
 - Stream source URLs and the internal API password are Vault-only. Generated go2rtc configuration must contain neither sources nor plaintext credentials; inject enabled sources through the authenticated runtime stream API after startup.
 - Keep upstream go2rtc logging disabled because producer warnings can contain runtime source URLs. Bound snapshot memory and stored-media retention so viewer access cannot exhaust AuraGo memory or disk.
@@ -1668,6 +1707,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Camera tiles must use the non-persistent snapshot-bytes path so `store_media` never registers periodic thumbnails. Viewer access remains `go2rtc.view`; setup and stream mutations remain administrator-only and same-origin.
 - Managed camera mutations publish a fully loaded and validated YAML/Vault desired state before runtime reconciliation. Pre-publication failures roll back Vault changes; post-publication reconciliation failures retain the desired state and return HTTP 202 for background retry. Reserve ONVIF setup tokens until publication and keep private ONVIF SOAP traffic proxy-free.
 - General config PUT stages all credentials (including camera roles and Tuya) in memory. Validate against the pending sources, save YAML, then commit one Vault batch. Restore prior YAML on Vault failure before publishing runtime changes. Verify TestRejectedPutLeavesNoSecretSideEffects and TestConfigCredentialPersistenceFailures.
+- The three network share policy lists accept complete arrays of non-empty strings. Use `[]` to clear one. Reject null sections, sparse lists and non-string entries before staging secrets. Apply `NormalizeNetworkSharesConfig` to the detached validation copy before saving. Invalid roots, SMB principals or NFS clients must leave the previous file intact. Verify `TestHandleUpdateConfigHotReloadsNetworkShareRoots` and `TestHandleUpdateConfigRejectsInvalidNetworkSharePolicyBeforeWriting`.
 - `PUT /api/config` replaces `go2rtc.streams` wholesale. Before any Vault write it rejects, with 400, a value that is not a complete list: `null`, a non-list, a gapped numeric map, or an entry that is empty or lacks a valid, unique id. An explicit `[]` removes every stream. Verify `TestHandleUpdateConfigRejectsIncompleteGo2RTCStreamLists` and `TestHandleUpdateConfigSavesCompleteGo2RTCStreamList`.
 - `PUT /api/config` answers `needs_restart`, stable reason IDs in `restart_reasons`, and the English `restart_reason` labels and `message`. Declare each reason with `newConfigRestartReason` (`config_restart_reasons.go`) and add `config.save_bar.restart_reason.<id>` to all 16 `ui/lang/config/common/` locales; the config UI (`configSaveStatusText`) renders from the IDs and never shows the server `message`. Verify `TestConfigRestartReasonsAreStableAndTranslated` and `npm run test:ui-regressions`.
 - The same save rejects, with 400 before any Vault write, an incomplete `a2a.server.skills`, `a2a.client.remote_agents` or `three_d_printers.*.printers` list (`completeConfigListPaths`): `null`, a non-list, a gapped numeric map, or an entry that is empty or has no string `id`. Remote-agent `api_key`/`bearer_token` never reach config.yaml: masked placeholders are dropped, real values go to `a2a_remote_<id>_<field>`. A Klipper key is carried to a new id only for a real rename (the new id is unsaved and the old id left the list), never when a removal shifts printers up. Verify `TestHandleUpdateConfigRejectsIncompleteConfigLists`, `TestHandleUpdateConfigSavesCompleteA2ALists`, `TestHandleUpdateConfigKeepsKlipperKeysWhenPrinterRemoved` and `TestHandleUpdateConfigCarriesKlipperKeyToRenamedPrinter`.
@@ -1681,7 +1721,9 @@ Server-owned HTTP and cross-component integration contracts.
 - Provider reads remain arrays with opaque `ETag`. HTTP saves/pricing require `If-Match` (428 missing, 412 stale); AgoDesk uses the same revision. Every config publication and provider credential change invalidates it. Reject any `PUT /api/config` providers field with 400 `provider_use_api_providers` before secret extraction. The guarded initial Setup creation is the only revision-free bootstrap.
 - Use `Config.ProviderReferences` for display, missing-reference checks and deletion protection, including disabled features. A used provider returns 409 `provider_in_use` with all references; AgoDesk force cannot bypass it. New dangling selections conflict; unchanged old invalid references remain repairable.
 - Credentials use keep/set/clear semantics. A mask can only keep an existing valid value; explicit mask sets are invalid. Resolve copies under the save lock. Explicit different provider IDs never inherit parent credentials, even at identical origins. Empty selections inherit fully, including OAuth. Keep OAuth runtime access tokens separate from stored static keys.
-- `GET /api/providers/status` is passive and authenticated: no network probes, secrets or inferred provider identity. `POST /api/providers/test` accepts only a saved provider ID and metadata/generation kind, freezes config/revision, limits to 20 seconds and one concurrent test per provider. Metadata never escalates to generation; generation is explicit, single-attempt and booked once through shared budget logic. Stale results never attest newer config. Protected Setup testing is metadata-only.
+- `GET /api/providers/status` is passive and authenticated. Never probe the network, disclose secrets or infer provider identity.
+- `POST /api/providers/test` accepts a saved provider ID or a form draft and a metadata/generation kind. A draft can reuse saved credentials only for the same target (`providerDraftSameTarget`). Freeze config and revision, limit the probe to 20 seconds and allow only one concurrent probe per provider.
+- Metadata never escalates to generation. Generation is explicit, single-attempt and booked once through shared budget logic. Budget-admission failures return `untested`/`skipped` before a provider request and are never retried. Only typed upstream HTTP 401/403 and 429 errors receive authentication and rate-limit codes. Keep other provider failures generic and never return upstream response bodies. Stale results never attest newer config. Protected Setup testing is metadata-only.
 - Verify `TestProvider*`, `TestHandle*Providers*`, `TestAgodeskProvider*`, OAuth/secret suites and the UI provider browser tests. Operator and API guidance lives in `documentation/provider-management.md`.
 
 ### AI Gateway Contract
@@ -1693,7 +1735,7 @@ Server-owned HTTP and cross-component integration contracts.
 - `metadata_only` leaves the gateway logging switch alone and sends `cf-aig-collect-log-payload: false`; `off` disables logs and `full` explicitly enables payloads. AuraGo owns retries and always sends `cf-aig-max-attempts: 1`.
 - `cloudflare-rest` is an explicit provider with its own Vault API token, account and gateway IDs, unchanged canonical model ID and OpenAI chat wire format. It is independent of the native rewrite toggle. Do not infer its billing rates from another provider.
 - Hugging Face chat uses an operator-created custom provider with upstream `https://router.huggingface.co` and path `/custom-{slug}/v1/chat/completions`; never substitute the legacy inference API. Preserve custom/local endpoints.
-- Status accepts `provider_id` and remains passive. Metadata tests share runtime routing/auth/privacy; unsupported metadata tests are skipped. Only explicit `probe_kind: generation` may generate, once, through budget accounting with 32 output tokens and a twenty-second deadline. Never return provider error bodies. Cancel on request abort and server shutdown.
+- Status accepts `provider_id` and remains passive. Metadata tests share runtime routing/auth/privacy; unsupported metadata tests are skipped. Only explicit `probe_kind: generation` may generate, once, through budget accounting with 32 output tokens and a twenty-second deadline. Typed upstream 401/403 and 429 responses retain safe authentication/rate-limit codes; other errors stay generic. Never return provider error bodies. Cancel on request abort and server shutdown.
 - Validate gateway/provider settings and complete metadata before any Vault write. Preserve all gateway IDs through YAML, provider API, AgoDesk, helper, fallback and task clients. See `documentation/ai-gateway.md`.
 - Gateway hot reload includes the complete gateway configuration and updates cached main/helper/Guardian clients. Game Maker provider switches use the complete provider projection before job-model overrides. Verify `TestAIGateway*Reload`, `TestGameMakerCloudflareRESTPreservesSelectedGateway` and the co-agent/summary identity regressions.
 
@@ -1721,7 +1763,8 @@ Server-owned HTTP and cross-component integration contracts.
 - `github.allow_delete` defaults off and is required in addition to repository access and disabled read-only mode. Revoke the protected grant before deletion. Preserve the last valid ledger with a synced atomic replacement and private backup; do not automatically import legacy markers.
 - Manual `track_project` entries are local inventory only and must never grant remote repository access.
 - Config allowlist edits merge the visible page into entries that were not listed. Matching is case-insensitive. A bare name selects only the configured owner's repository.
-- Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit.
+- Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit. Keep `token_missing` distinct from upstream `github_status` and from a successful empty inventory.
+- GitHub probes treat an empty `github.base_url` as the public API default only when that is already the saved endpoint. Clearing or changing a custom endpoint must not forward a stored token. Verify `TestGitHubDraftUsesEffectiveBaseURL`.
 
 ### Homepage Managed Website Ledger
 - `GET/POST /api/homepage/studio-page` and the Desktop integration alias are
@@ -1753,6 +1796,11 @@ Server-owned HTTP and cross-component integration contracts.
 - Homepage status forwards the HTTP request context to tool diagnostics. Its
   additive `local_preview` observation is independent of container `running` and
   query `status`; preserve both distinctions in Desktop aliases and UI consumers.
+- Homepage and Space Agent browser links on Tailnet requests require their own
+  tsnet listener readiness and reported DNS name. Never infer a live link from
+  the request host when the listener is not ready; keep process/container status
+  distinct from browser reachability. Verify the integration webhost and
+  Homepage status URL tests.
 - `GET /api/homepage/studio-preview` and its Desktop alias issue a one-hour, site/output-bound capability to a Desktop administrator. `/homepage-preview/` serves only GET/HEAD with that capability and rechecks the enabled workspace and site. Keep capabilities out of access logs. Use a sandboxed opaque origin, no referrer or cache, and CORS for module assets. Keep root-relative HTML assets, srcset candidates, and inline and linked CSS URLs and imports inside the capability path. Preserve relative, data and external references. Bound prefix expansion per resource. Preview reads never start a server or alter deployments. Verify `TestHomepageStudioStaticProjectPreview`.
 - With the Homepage runtime enabled, startup retires legacy Caddy containers
   that bind configuration from the dev workspace. Restore protected publication
@@ -2291,11 +2339,17 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
 - Game Maker policy publication and agent phases, Detective reports, queued
   local missions, mission preparation and Virtual Computer tasks retain this
   ownership across HTTP completion. Server cancellation drains before stores close.
+- Run `TestDesktopSDKChannelUsesProductionLifecycleAndActions` with `AURAGO_RUN_BROWSER_SMOKE=1`.
+  Set `CHROME_BIN` to the browser executable outside the standard Windows Chrome or Edge locations.
 - Desktop HTTP/SDK file and archive contracts are in documentation/desktop-api.md.
-- Binary `/api/desktop/download` responses carry a strong ETag over the exact
-  delivered bytes, using the same version function as conditional file writes.
-  Keep it on range/conditional downloads; Ziro's Shared adapter owns that version
-  alongside its snapshot, never a later HEAD observation.
+  Keep archive writes create-only by default and return the actual path. Replacements need
+  the observed version. An existing extraction target returns 409 `archive_destination_exists`.
+  Verify `TestDesktopArchiveWritesRequireObservedReplacements`.
+- Binary `/api/desktop/download` responses carry the strong ETag of the whole
+  file, including on partial or conditional downloads. Use the same version
+  function as conditional file writes. Ziro's Shared adapter owns that version
+  alongside its snapshot, never a later HEAD observation. Verify read-only
+  text preview ranges with `TestDesktopDownloadTextPreviewRanges`.
 - `GET /api/desktop/thumbnail` (`desktop_thumbnail_handlers.go`) allows two decodes at once and reads inside that slot. Check the pixel limit from `image.DecodeConfig` before any decode, answer 304 before decoding, apply JPEG orientation with `decisions.OrientImage`, and keep decode and pixel-limit errors `no-store` without an ETag. Verify `TestDesktopThumbnail*`.
 - `POST /api/desktop/office/pdf` renders the Writer's packed print pages (one self-contained HTML page, at most 50 MiB) through `tools.RenderHTMLPDF`. Without `path` it needs Desktop read and returns the PDF, also on a read-only desktop. With `path` (must end in `.pdf`) it needs Desktop write, refuses an existing file with 409 `pdf_exists` before rendering unless `overwrite=1`, and writes through `WriteFileBytesConditional`. No renderer is 503 `pdf_unavailable`, any other render failure 502 `pdf_failed`; the cause goes to the log, never to the client. Verify `TestDesktopWriterPDF*`.
 - Server Desktop events go out only through `broadcastDesktopEvent`, which sends
@@ -2459,3 +2513,4 @@ None.
 ## Native workspace diagnostics
 
 - `GET /api/virtual-computers/workspaces/{id}/desktop/status` requires the existing authenticated Desktop/admin workspace permission and reports health without changing applications. Config save publishes live grants, then waits for the shared browser/native cancellation barrier before acknowledging disablement. Guest compatibility and verified asset markers gate enablement; domain contract: `internal/virtualcomputers/AGENTS.md`.
+- `GET /api/virtual-computers/setup/status`, Config agent-control activation and direct workspace operations distinguish config validation, a missing local verified-install marker, an unavailable or incomplete capability probe and confirmed incompatibility. Missing enablement switches or Boringd URL use the existing HTTP 400 config-validation response; a missing verified-install marker reports `control_plane_repair_required`; transient or incomplete capability returns a blocked service status without a repair recommendation; only a concrete protocol or asset-fingerprint mismatch reports an upgrade requirement. Startup auto-setup may still run when the local verified-install marker is absent; a transient remote probe alone does not schedule it. Verify `TestVirtualComputersSetupStatusReportsRepairRequired`, `TestVirtualComputersAgentControlGateRequiresVerifiedAssets`, `TestVirtualComputersAgentControlGateConfigErrorsStayValidationFailures`, `TestSetupVerifyWorkspaceAgentSeparatesUnverifiedFromIncompatible` and `TestVirtualWorkspaceErrorMapping`.

@@ -227,7 +227,10 @@
         const accept = fileDialogAcceptFromFilters(filters, options.accept);
         const ac = new AbortController();
         const opener = document.activeElement;
-        let activeFilterIndex = filters.length && !isSave && !isFolder ? '0' : '';
+        const requestedDefaultFilterIndex = Number.isInteger(options.defaultFilterIndex) &&
+            options.defaultFilterIndex >= 0 && options.defaultFilterIndex < filters.length
+            ? String(options.defaultFilterIndex) : '';
+        let activeFilterIndex = requestedDefaultFilterIndex || (filters.length && !isSave && !isFolder ? '0' : '');
         const confirmKey = isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open');
         const confirmFallback = isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open');
         const title = options.title || fileDialogText(confirmKey, confirmFallback);
@@ -576,6 +579,8 @@
             fileDialogNotify(message);
             return Promise.resolve({ canceled: true, error: message });
         }
+        const directory = normalizeFileDialogPath(options.path ?? (options.initialPath || state.filesPath || 'Documents'));
+        const checkDirectory = typeof options.canUpload === 'function';
         const filters = normalizeFileDialogFilters(options.filters);
         const input = document.createElement('input');
         input.type = 'file';
@@ -585,12 +590,15 @@
         document.body.appendChild(input);
         return new Promise(resolve => {
             let settled = false;
+            const uploaded = [];
             const finish = result => {
                 if (settled) return;
                 settled = true;
                 window.removeEventListener('focus', onFocus);
                 if (options.signal) options.signal.removeEventListener('abort', onAbort);
                 input.remove();
+                if (uploaded.length && typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
+                if (result.canceled && uploaded.length) result.files = uploaded;
                 resolve(result);
             };
             const onAbort = () => finish({ canceled: true });
@@ -600,25 +608,26 @@
                 }, 400);
             };
             input.addEventListener('change', async () => {
+                if (settled) return;
                 const files = Array.from(input.files || []);
                 if (!files.length) {
                     finish({ canceled: true });
                     return;
                 }
                 try {
-                    const uploaded = [];
                     for (const file of files) {
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true });
                         const form = new FormData();
-                        form.append('path', normalizeFileDialogPath(options.path || options.initialPath || state.filesPath || 'Documents'));
+                        form.append('path', directory);
                         form.append('file', file);
-                        const saved = await api(options.uploadURL || options.uploadEndpoint || '/api/desktop/upload', { method: 'POST', body: form, signal: options.signal });
+                        const headers = checkDirectory ? { 'X-AuraGo-Require-Directory': '1' } : undefined;
+                        const saved = await api(options.uploadURL || options.uploadEndpoint || '/api/desktop/upload', { method: 'POST', body: form, signal: options.signal, headers });
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-                        const path = saved.path || fileDialogJoinPath(options.path || options.initialPath || state.filesPath || 'Documents', file.name);
+                        const path = saved.path || fileDialogJoinPath(directory, file.name);
                         uploaded.push({ name: fileDialogBaseName(path), path, version: saved.version, size: file.size, type: file.type });
                     }
                     if (options.signal && options.signal.aborted) return finish({ canceled: true });
-                    if (typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
                     finish({ canceled: false, files: uploaded, paths: uploaded.map(item => item.path) });
                 } catch (err) {
                     fileDialogNotify(err.message || fileDialogText('desktop.file_dialog_upload_error', 'Import failed.'));
@@ -627,7 +636,7 @@
             }, { once: true });
             window.addEventListener('focus', onFocus);
             if (options.signal) {
-                if (options.signal.aborted) onAbort();
+                if (options.signal.aborted) return onAbort();
                 else options.signal.addEventListener('abort', onAbort, { once: true });
             }
             input.click();

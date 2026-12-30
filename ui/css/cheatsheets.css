@@ -300,6 +300,35 @@
     margin-top: var(--space-1);
 }
 
+.pw-page[data-workspace-page="cheatsheets"] label.toggle-wrap {
+    display: flex;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .toggle {
+    flex: none;
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .toggle input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .toggle input:focus-visible + .slider {
+    outline: 2px solid var(--pw-accent);
+    outline-offset: 2px;
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .toggle-label {
+    overflow-wrap: anywhere;
+}
+
 /* Editor tabs */
 
 .pw-page[data-workspace-page="cheatsheets"] .editor-tabs {
@@ -577,6 +606,16 @@
     padding-left: 6px;
 }
 
+.pw-page[data-workspace-page="cheatsheets"] .knowledge-picker-item[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.72;
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .knowledge-picker-item[aria-disabled="true"]:hover {
+    border-left: 0;
+    padding-left: var(--pw-space-3);
+}
+
 .pw-page[data-workspace-page="cheatsheets"] .knowledge-picker-item input[type="checkbox"] {
     flex-shrink: 0;
 }
@@ -593,6 +632,15 @@
     flex-shrink: 0;
     color: var(--pw-muted);
     font-size: var(--text-sm);
+}
+
+.pw-page[data-workspace-page="cheatsheets"] .knowledge-picker-attached {
+    max-width: 40%;
+    color: var(--pw-muted);
+    font-size: var(--text-xs);
+    line-height: 1.3;
+    text-align: right;
+    overflow-wrap: anywhere;
 }
 
 /* Responsive */

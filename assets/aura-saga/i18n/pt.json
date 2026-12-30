@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Diminuir",
+  "saga.ui.set.increase": "Aumentar",
+  "saga.ui.set.previous": "Valor anterior",
+  "saga.ui.set.next": "Próximo valor",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "A abrir a estante…",
   "saga.ui.app.failed": "Não foi possível abrir a estante.",

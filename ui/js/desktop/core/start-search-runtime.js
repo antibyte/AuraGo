@@ -6,6 +6,15 @@
         ...(!desktopReadonly() ? [{ id: 'action-empty-trash', type: 'action', title: t('desktop.context_empty_trash'), open: () => emptyTrash() }] : [])
     ];
 
+    $('vd-start-search')?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented) return;
+        const query = $('vd-start-search')?.value.trim().toLowerCase();
+        const result = $('vd-start-apps')?.querySelector('[data-start-default="true"]');
+        if (!query || !result || result.dataset.startDefaultQuery !== query) return;
+        event.preventDefault();
+        result.click();
+    });
+
     function cancelStartSearch() {
         if (!startSearchRequest) return;
         clearTimeout(startSearchRequest.timer);
@@ -57,10 +66,11 @@
             seen.add(key);
             return true;
         });
+        const unambiguous = entries.length === 1 && !request.loading && !request.error && !request.more && !request.truncated && !request.tooLong;
         const head = $('vd-start-pane-head');
         if (head) head.innerHTML = `<span class="vd-start-pane-title">${esc(t('desktop.start_results'))}</span><span class="vd-start-pane-count">${entries.length}</span>`;
         const scroll = host.scrollTop;
-        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item" data-start-result="${esc(entry.id)}"><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
+        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item${unambiguous ? ' vd-start-item-default' : ''}" data-start-result="${esc(entry.id)}"${unambiguous ? ` data-start-default="true" data-start-default-query="${esc(request.query)}" aria-current="true"` : ''}><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
             (!entries.length && !request.loading ? startEmptyMarkup(t('desktop.start_no_results')) : '') +
             (request.loading ? `<p role="status">${esc(t('desktop.spotlight_searching'))}</p>` : '') +
             (request.error ? `<p role="status">${esc(t('desktop.start_search_failed'))}</p>` : '') +

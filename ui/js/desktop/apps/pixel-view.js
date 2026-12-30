@@ -121,10 +121,10 @@
                 const groups = Pixel.toolGroups().map(({ tools }) =>
                     `<div class="pixel-rail-group">${tools.map(def => {
                         const shortcut = def.shortcut || Pixel.TOOL_SHORTCUTS[def.id];
-                        return `<button class="pixel-tool-btn${this.activeTool === def.id ? ' active' : ''}" type="button" data-draw-tool="${this.esc(def.id)}" aria-pressed="${this.activeTool === def.id ? 'true' : 'false'}" title="${this.esc(this.toolLabel(def.id))}${shortcut ? ' (' + this.esc(shortcut) + ')' : ''}">${this.toolSvg(def.id)}</button>`;
+                        return `<button class="pixel-tool-btn${this.activeTool === def.id ? ' active' : ''}" type="button" data-draw-tool="${this.esc(def.id)}" aria-label="${this.esc(this.toolLabel(def.id))}" aria-pressed="${this.activeTool === def.id ? 'true' : 'false'}" title="${this.esc(this.toolLabel(def.id))}${shortcut ? ' (' + this.esc(shortcut) + ')' : ''}">${this.toolSvg(def.id)}</button>`;
                     }).join('')}</div>`
                 ).join('<div class="pixel-rail-sep"></div>');
-                return `<div class="pixel-tool-rail" data-tool-rail>
+                return `<div class="pixel-tool-rail" id="pixel-tool-rail-${this.esc(this.windowId)}" data-tool-rail role="toolbar" aria-label="${this.esc(this.t('pixel.mobile_tools', 'Tools'))}">
                     ${groups}
                     <div class="pixel-rail-spacer"></div>
                     <div class="pixel-rail-colors">

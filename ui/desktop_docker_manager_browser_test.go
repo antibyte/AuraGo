@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // dockerManagerFixture answers /api/docker-manager like the server does, with two reachable hosts (Local, NAS), one that
@@ -35,6 +36,8 @@ type dockerManagerFixture struct {
 	release      chan struct{}
 	holdVolumes  chan struct{} // while set, GET .../volumes answers only after it is closed
 	holdCreate   chan struct{} // while set, POST /hosts/local/stacks answers only after it is closed
+	holdSave     chan struct{} // holds a successful reply to a compose overwrite
+	saveAccepted chan struct{} // the overwrite already took effect on the host
 
 	// the live tests (desktop_docker_manager_live_browser_test.go): the stream, the follow streams, the terminal
 	live             dockerManagerLive
@@ -278,6 +281,15 @@ func (f *dockerManagerFixture) ServeHTTP(w http.ResponseWriter, r *http.Request)
 				dockerManagerContainer("local", "lg-db", map[string]any{"compose_project": "legacy", "compose_service": "db", "compose_working_dir": "/srv/other"}))
 		}
 		write(http.StatusOK, map[string]any{"status": "ok", "containers": containers})
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/hosts/local/containers/localtools") && strings.HasSuffix(path, "/inspect"):
+		state := map[string]any{
+			"Status": "exited", "StartedAt": "2026-03-01T10:00:00Z", "FinishedAt": "2026-03-01T10:06:00Z",
+			"Health": map[string]any{"Status": "unhealthy", "Log": []map[string]any{
+				{"End": "2026-03-01T10:05:00Z", "ExitCode": 0, "Output": strings.Repeat("fixture-health-output ", 80)},
+				{"End": "2026-03-01T10:05:30Z", "ExitCode": 1},
+			}},
+		}
+		write(http.StatusOK, map[string]any{"status": "ok", "inspect": map[string]any{"state": state}})
 	case r.Method == http.MethodGet && path == "/hosts/h_nas/containers":
 		write(http.StatusOK, map[string]any{"status": "ok", "containers": []map[string]any{
 			dockerManagerContainer("h_nas", "plex", map[string]any{"compose_project": "media", "compose_service": "plex", "image": "lscr.io/linuxserver/plex:latest"}),
@@ -332,7 +344,20 @@ func (f *dockerManagerFixture) ServeHTTP(w http.ResponseWriter, r *http.Request)
 		f.mu.Lock()
 		f.composeText, f.composeRev = in.Compose.Content, composeRev+1
 		revision := fmt.Sprintf("r%d", f.composeRev)
+		gate := f.holdSave
+		if gate != nil {
+			close(f.saveAccepted)
+			f.holdSave = nil
+		}
 		f.mu.Unlock()
+		if gate != nil {
+			select {
+			case <-gate:
+			case <-r.Context().Done():
+				return
+			case <-time.After(10 * time.Second):
+			}
+		}
 		write(http.StatusOK, map[string]any{"status": "ok", "revisions": map[string]any{"compose": revision}})
 	case r.Method == http.MethodPost && path == "/hosts/local/lint":
 		var in struct {
@@ -442,6 +467,361 @@ func dockerManagerPress(page *rod.Page, key input.Key) {
 	page.KeyActions().Press(input.ControlLeft).Type(key).MustDo()
 }
 
+func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(2 * time.Minute)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'containers'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>document.querySelectorAll('.dm-row').length===5`)
+	search := page.MustElement("[data-dm-app] [data-search]")
+	search.MustInput("no-match-qa")
+	page.MustWait(`()=>!!document.querySelector('[data-action="clear-filters"]') &&
+		document.querySelector('[data-live]').textContent===document.querySelector('[data-result-count]').textContent`)
+	page.MustElement(`[data-action="clear-filters"]`).MustClick()
+	page.MustWait(`()=>document.querySelectorAll('.dm-row').length===5`)
+	// The polite announcement is debounced for 150 ms.
+	time.Sleep(350 * time.Millisecond)
+	if !page.MustEval(`()=>document.querySelector('[data-live]').textContent===document.querySelector('[data-result-count]').textContent`).Bool() {
+		t.Error("clearing the no-match search left a stale result announcement")
+	}
+	for _, width := range []int{390, 768, 320, 430, 390} {
+		page.MustSetViewport(width, 844, 1, false)
+		page.MustEval(`async ()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`)
+		if err := page.MustEval(`() => {
+			const root=document.querySelector('[data-dm-app]'), table=root.querySelector('.dm-table-scroll');
+			const visible=el=>el && el.offsetWidth>=14 && getComputedStyle(el).visibility==='visible' && el.closest('td,th').offsetWidth>=el.offsetWidth;
+			const missing=[...table.querySelectorAll('.dm-check-box')].filter(el=>!visible(el));
+			const clipped=[...table.querySelectorAll('[data-sort]')].filter(el=>el.getClientRects().length && !visible(el));
+			if (missing.length || clipped.length) return JSON.stringify([table.clientWidth,missing.length,clipped.map(el=>el.dataset.sort)]);
+			if (root.scrollWidth>root.clientWidth+1 || table.scrollWidth>table.clientWidth+1) return 'overflow '+table.scrollWidth+'/'+table.clientWidth;
+			return '';
+		}`).Str(); err != "" {
+			t.Errorf("width %d [table width, unavailable checkboxes, clipped sort buttons]: %s", width, err)
+		}
+	}
+	order := page.MustElement("[data-sort-order]").MustWaitVisible()
+	order.MustFocus()
+	page.Keyboard.MustType(input.End)
+	page.MustWait(`()=>!!document.querySelector('.dm-col-mem[aria-sort="descending"]')`)
+	page.Keyboard.MustType(input.Home)
+	page.MustWait(`()=>!document.querySelector('th[aria-sort]:not([aria-sort="none"])')`)
+	page.MustElement(`.dm-row input[data-action="select-row"]`).MustClick()
+	page.MustElement(`[data-action="bulk-clear"]`).MustClick()
+	page.MustWait(`()=>!document.querySelector('[data-filters]').hidden`)
+	page.MustElement("[data-dm-app] [data-refresh]").MustFocus()
+	for range 8 {
+		page.Keyboard.MustType(input.Tab)
+		if page.MustEval(`()=>{const el=document.activeElement,cell=el.closest('.dm-table :is(td,th)');return !!cell && (!cell.offsetWidth || !el.offsetWidth)}`).Bool() {
+			t.Error("tab reached a collapsed table cell")
+			break
+		}
+	}
+	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`()=>document.querySelector('.dm-row[data-row-key*="localtools"]').click()`)
+	page.Timeout(8 * time.Second).MustElement(`[data-drawer] [data-tab="inspect"]`).MustClick()
+	page.Timeout(8 * time.Second).MustElement("[data-inspect-summary]").MustWaitVisible()
+	for _, size := range [][2]int{{390, 844}, {320, 675}, {768, 520}, {844, 390}, {320, 410}, {1280, 720}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const summary=document.querySelector('[data-inspect-summary]'), pane=summary.parentElement, pre=pane.querySelector('pre[data-inspect]');
+			if (summary.querySelectorAll('dd').length!==4 || summary.textContent.includes('fixture-health-output')) return 'unexpected facts';
+			const drawer=summary.closest('[data-drawer]'),areaNow=drawer.getBoundingClientRect();
+			const rect = e=>{const b=e.getBoundingClientRect();return [e.className,b.x,b.y,b.width,b.height,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight];};
+			const tabs=[...drawer.querySelectorAll('.dm-tab')];
+			if (!matchMedia('(pointer:coarse)').matches || tabs.some(tab=>tab.offsetHeight<44)) return 'touch tab height '+tabs.map(tab=>tab.offsetHeight);
+			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+			const over=[pane,summary,...summary.querySelectorAll('dt,dd')].filter(n=>n.scrollWidth>n.clientWidth+1);
+			if (tabs.length!==4 || blocked.length || over.length || areaNow.left<0 || areaNow.right>innerWidth) return JSON.stringify([rect(drawer),rect(pane),...blocked.map(rect),...over.map(rect)]);
+			if (pane.scrollHeight>pane.clientHeight+1 && getComputedStyle(pane).overflowY!=='auto') return 'clipped body '+pane.clientHeight+'/'+pane.scrollHeight;
+			pre.focus();pre.scrollTop=pre.scrollHeight;pre.scrollIntoView({block:'end'});
+			const box=pre.getBoundingClientRect(),area=pane.getBoundingClientRect();
+			if (document.activeElement!==pre || !pre.scrollTop || box.bottom>Math.min(innerHeight,area.bottom)+1 || box.bottom<Math.max(0,area.top)+80) return JSON.stringify([rect(pre),rect(pane),rect(drawer)]);
+			pane.scrollTop=0;pre.scrollTop=0;
+			return '';
+		}`).Str(); issue != "" {
+			t.Errorf("Inspect at %dx%d: %s", size[0], size[1], issue)
+		}
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab="overview"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab-body="overview"]`).MustWaitVisible()
+		page.Timeout(6 * time.Second).MustElement(`[data-drawer] [data-tab="inspect"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement("[data-inspect-summary]").MustWaitVisible()
+	}
+	page.Keyboard.MustType(input.Escape)
+	page.MustWait(`()=>document.querySelector('[data-drawer]').hidden`)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="images"]').click()`)
+	page.MustWait(`()=>document.querySelector('[data-dm-app]').dataset.section==='images'`)
+	time.Sleep(350 * time.Millisecond)
+	if page.MustEval(`()=>document.querySelector('[data-live]').textContent`).Str() != "" {
+		t.Error("container status leaked into the Images section")
+	}
+	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="stacks"]').click()`)
+	page.Timeout(8 * time.Second).MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
+	page.Timeout(8 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+	for _, size := range [][2]int{{390, 844}, {320, 410}, {768, 520}, {844, 390}, {1280, 720}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const stack=document.querySelector('[data-stack-pane]'),box=stack.getBoundingClientRect();
+			const tabs=[...stack.querySelectorAll('[role="tab"]')];
+			if (!matchMedia('(pointer:coarse)').matches || tabs.some(tab=>tab.offsetHeight<44)) return 'touch tab height '+tabs.map(tab=>tab.offsetHeight);
+			const blocked=tabs.filter(tab=>{const b=tab.getBoundingClientRect();return !tab.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+			if (tabs.length!==6 || blocked.length || box.width<260 || box.x<0 || box.right>innerWidth || box.y<0 || box.bottom>innerHeight+1) return JSON.stringify([box.x,box.width,box.y,box.bottom,tabs.length,blocked.length]);
+			return '';
+		}`).Str(); issue != "" {
+			t.Errorf("Stack at %dx%d: %s", size[0], size[1], issue)
+		}
+		page.Timeout(6 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="map"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-stack-pane] [data-panel="map"]`).MustWaitVisible()
+		page.Timeout(6 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="overview"]`).MustClick()
+		page.Timeout(6 * time.Second).MustElement(`[data-stack-pane] [data-panel="overview"]`).MustWaitVisible()
+	}
+}
+
+func TestDesktopDockerManagerDelayedFocusBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	release := make(chan struct{})
+	respond := sync.OnceFunc(func() { close(release) })
+	defer respond()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/api/docker-manager/hosts/local/stacks/shop" {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-release:
+			}
+		}
+		fixture.ServeHTTP(w, r)
+	})
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": handler}).CancelTimeout().Timeout(time.Minute)
+	page.MustSetViewport(1280, 780, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
+	page.MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustFocus()
+	page.Keyboard.MustType(input.Enter)
+	page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-stack-pane] [data-action="close-stack"]:focus')`)
+	page.MustElement("[data-search]").MustFocus()
+	page.Timeout(6 * time.Second).MustWait(`()=>{
+		const el=document.activeElement, r=el.getBoundingClientRect();
+		return el.matches('[data-search]') && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+	}`)
+	respond()
+	page.Timeout(6 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+	if !page.MustEval(`()=>document.activeElement.matches('[data-search]')`).Bool() {
+		t.Error("stack response took keyboard focus from search")
+	}
+}
+
+func TestDesktopDockerManagerStackEditorLineBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(time.Minute)
+	page.MustSetViewport(1280, 780, 1, false)
+	// A fixed host removes the warning banner and the host picker from the keyboard path.
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks',scope:'local'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>!!document.querySelector('.dm-srow-main[data-stack-key="local/shop"]')`)
+	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="maximize"]`).MustClick()
+	page.MustWait(`()=>!document.querySelector('.dm-banner') && document.querySelector('.dm-app').offsetWidth>1100`)
+	const frame = `async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`
+	checkLine := func(phase string) {
+		t.Helper()
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const ed=document.activeElement, line=ed.querySelector('.cm-activeLine');
+			if(!ed.matches('[data-ns-compose] .cm-content') || !line) return 'editor not focused';
+			const r=line.getBoundingClientRect(), x=r.left+8;
+			if(r.height>0 && [r.top+1,r.bottom-1].every(y=>line.contains(document.elementFromPoint(x,y)))) return '';
+			const form=ed.closest('.dm-ns'), body=ed.closest('.dm-ns-body');
+			return JSON.stringify([innerWidth,innerHeight,r.top,r.bottom,form.clientHeight,form.scrollTop,body.clientHeight,body.scrollTop]);
+		}`).Str(); issue != "" {
+			t.Errorf("%s: clipped editor line: %s", phase, issue)
+		}
+	}
+	for i, size := range [][2]int{{844, 380}, {844, 375}, {844, 390}, {900, 390}, {844, 400}, {844, 490}, {844, 610}, {568, 320}, {320, 410}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		page.MustEval(frame)
+		if i == 0 {
+			page.MustElement("[data-new-stack]").MustClick()
+			page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+		} else {
+			checkLine("resized")
+			page.Keyboard.MustType(input.Escape)
+			page.Timeout(5 * time.Second).MustWait(`()=>document.activeElement.matches('[data-ns-tab="paste"]')`)
+			page.MustElement(`[data-newstack] input[name="name"]`).MustFocus()
+		}
+		page.Keyboard.MustType(input.Tab)
+		page.Timeout(5 * time.Second).MustWait(`()=>document.activeElement.matches('[data-ns-tab="paste"]')`)
+		page.Keyboard.MustType(input.Tab)
+		checkLine("tab")
+		page.Keyboard.MustType(input.Tab)
+		checkLine("indent")
+	}
+	// Soft wrapping must keep a long unbroken scalar on one logical line without horizontal clipping.
+	token := strings.Repeat("x", 96)
+	page.MustInsertText(token)
+	page.MustEval(frame)
+	if !page.MustEval(`token=>{
+		const ed=document.activeElement, port=ed.closest('.cm-scroller'), lines=ed.querySelectorAll('.cm-line');
+		return port && lines.length===1 && lines[0].textContent.endsWith(token) &&
+			lines[0].offsetHeight>parseFloat(getComputedStyle(ed).lineHeight)*2 && port.scrollWidth<=port.clientWidth+1;
+	}`, token).Bool() {
+		t.Error("long YAML value changed or extended beyond the visible editor")
+	}
+}
+
+func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/docker-manager/hosts/local/stacks/blog" || r.Method != http.MethodGet {
+			fixture.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(`{"status":"error","code":"host_unreachable","reason":"timeout"}`))
+	})
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": handler}).CancelTimeout().Timeout(2 * time.Minute)
+	page.MustSetViewport(568, 320, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>!!document.querySelector('.dm-srow-main[data-stack-key="local/shop"]')`)
+	for _, size := range []struct {
+		w, h  int
+		touch bool
+	}{
+		{568, 320, false}, {667, 375, false}, {740, 360, false}, {844, 390, false}, {390, 844, false},
+		{568, 320, true}, {320, 410, true}, {1024, 365, true},
+	} {
+		page.MustSetViewport(size.w, size.h, 1, false)
+		if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: size.touch}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const app=document.querySelector('[data-dm-app]'), list=app.querySelector('[data-stack-scroll]');
+			const controls=app.querySelector('.dm-main');
+			// A compact row needs 48px even with an unreachable host banner.
+			if (list.clientHeight>=48 && controls.scrollWidth<=controls.clientWidth+1 && controls.scrollHeight<=controls.clientHeight+1) return '';
+			return JSON.stringify([app.clientWidth,app.clientHeight,list.clientHeight,controls.scrollHeight]);
+		}`).Str(); issue != "" {
+			t.Fatalf("%dx%d touch=%v: stack list or controls clipped: %s", size.w, size.h, size.touch, issue)
+		}
+		check := func(want string) {
+			t.Helper()
+			if issue := page.MustEval(`async sel => {
+				await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+				const el=document.activeElement, box=el.getBoundingClientRect();
+				// Probe the name or first line of a tall card or editor, not its offscreen midpoint.
+				const hit=document.elementFromPoint(box.x+box.width/2, box.y+Math.min(box.height/2,16));
+				const app=document.querySelector('[data-dm-app]'), body=app.querySelector('.dm-ns-body');
+				if(el.matches(sel) && el.contains(hit) && box.width>0 && box.height>0) return '';
+				return JSON.stringify([el.nodeName,el.className,box.y,box.height,hit?.className,app.clientHeight,body?.clientHeight,body?.scrollTop]);
+			}`, want).Str(); issue != "" {
+				t.Fatalf("%dx%d touch=%v: focus on %s is missing or clipped: %s", size.w, size.h, size.touch, want, issue)
+			}
+		}
+		page.MustElement(`.dm-srow-main[data-stack-key="local/blog"]`).MustFocus()
+		page.Keyboard.MustType(input.ArrowDown)
+		check(`.dm-srow-main[data-stack-key="local/shop"]`)
+		page.Keyboard.MustType(input.Enter)
+		page.Timeout(6 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+		check(`[data-stack-pane] [role="tab"][aria-selected="true"]`)
+		for range 3 {
+			page.Keyboard.MustType(input.ArrowRight)
+			page.MustEval(`async ()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`)
+		}
+		check(`[data-stack-pane] [data-tab="env"][aria-selected="true"]`)
+		page.Timeout(5 * time.Second).MustElement(`[data-action="stack-tab"][data-tab="compose"]`).MustClick()
+		page.Timeout(5 * time.Second).MustElement(`[data-ed-surface="compose"] .cm-content`).MustClick()
+		page.Keyboard.MustType(input.Escape)
+		check(`[data-stack-pane] [data-tab="compose"][aria-selected="true"]`)
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+		check(`.dm-srow-main[data-stack-key="local/shop"]`)
+		if size.w == 568 || size.w == 320 {
+			page.Keyboard.MustType(input.ArrowUp, input.Enter)
+			page.Timeout(5 * time.Second).MustElement(`[data-stack-pane] [role="alert"]`).MustWaitVisible()
+			check(`[data-stack-pane] [data-action="close-stack"]`)
+			page.Keyboard.MustType(input.Escape)
+			page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+			check(`.dm-srow-main[data-stack-key="local/blog"]`)
+			for _, route := range [][2]string{
+				{`[data-action="open-project"][data-project="legacy"]`, "[data-stack-pane]"},
+				{`[data-action="open-container"][data-row-key*="localtools"]`, "[data-drawer]"},
+			} {
+				page.Timeout(5 * time.Second).MustElement(route[0]).MustFocus()
+				page.Keyboard.MustType(input.Enter)
+				page.Timeout(5 * time.Second).MustElement(route[1]).MustWaitVisible()
+				check(route[1] + ` [role="tab"][aria-selected="true"]`)
+				page.Keyboard.MustType(input.Escape)
+				page.Timeout(5*time.Second).MustWait(`sel=>document.querySelector(sel).hidden`, route[1])
+				check(route[0])
+			}
+		}
+		page.Timeout(6 * time.Second).MustElement("[data-new-stack]").MustClick()
+		page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+		check(`[data-newstack] input[name="name"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-newstack] select[name="host"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-ns-tab="paste"]`)
+		page.Keyboard.MustType(input.ArrowRight)
+		check(`[data-ns-tab="convert"][aria-selected="true"]`)
+		page.Keyboard.MustType(input.ArrowLeft, input.Tab)
+		check(`[data-ns-compose] .cm-content`)
+		page.Keyboard.MustType(input.Escape)
+		check(`[data-ns-tab="paste"]`)
+		page.MustElement(`[data-ns="save"]`).MustFocus()
+		check(`[data-ns="save"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-ns="deploy"]`)
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(6 * time.Second).MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+		check("[data-new-stack]")
+		if size.w == 568 {
+			page.Keyboard.MustType(input.Enter)
+			page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+			page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+			check(`[data-ns="cancel"]`)
+			page.Keyboard.MustType(input.Enter)
+			page.Timeout(6 * time.Second).MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+			check("[data-new-stack]")
+		}
+	}
+
+	// Keep the launcher, list and progress usable together with a host warning.
+	page.MustSetViewport(568, 320, 1, false)
+	page.MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
+	page.Timeout(5 * time.Second).MustElement(`[data-stack-pane] [data-action="stack-op"][data-op="restart"]`).MustClick()
+	page.Timeout(5 * time.Second).MustWait(`()=>!!document.querySelector('li.dm-op[data-state="succeeded"]') && !!document.querySelector('.dm-app > .dm-toasts .dm-toast')`)
+	if !page.MustEval(`() => {
+		const el=document.querySelector('[data-stack-pane] [data-action="close-stack"]'), box=el.getBoundingClientRect();
+		return el.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+	}`).Bool() {
+		t.Fatal("notification covered the stack close button")
+	}
+	page.MustElement(`[data-stack-pane] [data-action="close-stack"]`).MustClick()
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+	if !page.MustEval(`() => {
+		const app=document.querySelector('[data-dm-app]'), bar=app.querySelector('.dm-ops-bar');
+		const notice=app.querySelector('.dm-toast'), ops=app.querySelector('.dm-ops');
+		return (!notice || notice.getBoundingClientRect().bottom<=ops.getBoundingClientRect().top) &&
+			bar.getAttribute('aria-expanded')==='true' && bar.clientHeight>=40 &&
+			app.querySelector('.dm-controls').clientHeight>=44 && app.querySelector('[data-stack-scroll]').clientHeight>=48;
+	}`).Bool() {
+		t.Error("stack list, navigation or progress collapsed when the operation started")
+	}
+
+	page.MustElement(".dm-ops-bar").MustFocus()
+	page.Keyboard.MustType(input.Tab)
+	if !page.MustEval(`() => {
+		const el=document.activeElement, box=el.getBoundingClientRect();
+		return !!el.closest('.dm-ops-body') && el.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+	}`).Bool() {
+		t.Error("operation details or notification covered the next keyboard target")
+	}
+}
+
 func TestDesktopDockerManagerBrowser(t *testing.T) {
 	fixture := newDockerManagerFixture()
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(3 * time.Minute)
@@ -526,8 +906,47 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustInsertText("# again\n")
 	dockerManagerPress(page, 's')
 	page.MustWait(`()=>!!document.querySelector('dialog[open] .dm-diff [data-diff="add"]') && !!document.querySelector('dialog[open] .dm-diff [data-diff="del"]')`)
+	overwrite := make(chan struct{})
+	fixture.mu.Lock()
+	fixture.holdSave = overwrite
+	accepted := make(chan struct{})
+	fixture.saveAccepted = accepted
+	fixture.mu.Unlock()
+	const shopOp = "POST /api/docker-manager/hosts/local/stacks/shop/ops"
+	opsBefore := strings.Count(fixture.joined(), shopOp)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="mine"]').click()`)
-	page.MustWait(`()=>!document.querySelector('dialog[open]') && document.querySelector('[data-action="save-file"][data-file="compose"]').disabled`)
+	select {
+	case <-accepted:
+	case <-time.After(5 * time.Second):
+		close(overwrite)
+		t.Fatal("the overwrite did not reach the host")
+	}
+	err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>!document.querySelector('dialog[open]')
+		&& document.querySelector('[data-action="save-file"][data-file="compose"]').disabled
+		&& !!document.querySelector('[data-action="stack-tab"][data-tab="compose"] .dm-dirty')
+		&& !!document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"][disabled][aria-busy="true"]')`))
+	const tryClose = `async selector=>{
+		const target=document.querySelector(selector);
+		if(!target)return false;
+		const note=document.querySelector('.dm-toast:last-child');
+		target.click();
+		await new Promise(requestAnimationFrame);
+		const latest=document.querySelector('.dm-toast:last-child');
+		return !document.querySelector('dialog[open]') && !!latest && latest!==note && latest.dataset.tone==='info';
+	}`
+	const closeDocker = `.vd-window[data-app-id="docker-manager"] .vd-window-button[data-action="close"]`
+	paneKept := page.MustEval(tryClose, `[data-stack-pane] [data-action="close-stack"]`).Bool()
+	windowKept := paneKept && page.MustEval(tryClose, closeDocker).Bool()
+	opsPending := strings.Count(fixture.joined(), shopOp) - opsBefore
+	close(overwrite)
+	if err != nil {
+		t.Fatalf("update must be visibly busy until the overwrite is acknowledged: %v", err)
+	}
+	if !windowKept || opsPending != 0 {
+		t.Fatalf("pending save must block discard and deployment: pane=%v window=%v new operations=%d", paneKept, windowKept, opsPending)
+	}
+	page.MustWait(`()=>!document.querySelector('[data-action="stack-tab"][data-tab="compose"] .dm-dirty')
+		&& !document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"]').disabled`)
 	if body := fixture.body("PUT /hosts/local/stacks/shop/files"); !strings.Contains(body, "# again") || !strings.Contains(body, `"revision":"r9"`) {
 		t.Fatalf("overwrite = %s, want the edit saved against the host's revision r9", body)
 	}
@@ -536,6 +955,9 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	// asks for the active operations; that list carries no output (the server blanks it) and must not wipe what the stream delivered.
 	page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-op"][data-op="update"]').click()`)
 	page.MustWait(`()=>{const op=document.querySelector('li.dm-op[data-state="health_wait"]');return !!op && !!op.querySelector('progress.dm-progress')}`)
+	if posted := strings.Count(fixture.joined(), shopOp) - opsBefore; posted != 1 {
+		t.Fatalf("expected one update after the acknowledgement, got %d", posted)
+	}
 	page.MustEval(`()=>{if(document.querySelector('[data-ops] .dm-ops-body').hidden)document.querySelector('[data-action="ops-toggle"]').click()}`)
 	page.MustWait(`()=>!!document.querySelector('li.dm-op[data-state="health_wait"] pre.dm-op-output')?.textContent.includes('web Pulling fs layer')`)
 	listed := strings.Count(fixture.joined(), "GET /api/docker-manager/operations?active=1")
@@ -577,18 +999,25 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	fixture.mu.Lock()
 	fixture.holdVolumes = gate
 	fixture.mu.Unlock()
-	openStackMenu := func(pick string) {
-		page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-more"]').click()`)
-		page.MustWait(`()=>document.querySelectorAll('.vd-context-menu [data-context-action]').length>=2`)
-		page.MustEval(`(pick)=>{const items=[...document.querySelectorAll('.vd-context-menu [data-context-action]')];(pick==='last'?items[items.length-1]:items.find(i=>new RegExp(pick).test(i.textContent))).click()}`, pick)
-	}
-	openStackMenu("Volumes")
+	page.MustEval(`()=>document.querySelector('[data-stack-pane] [data-action="stack-more"]').click()`)
+	page.MustWait(`()=>document.querySelectorAll('.vd-context-menu [data-context-action]').length>=2`)
+	page.MustEval(`()=>[...document.querySelectorAll('.vd-context-menu [data-context-action]')].find(i=>/Volumes/.test(i.textContent)).click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-volumes]') && !!document.querySelector('dialog[open] [data-dact="retry"]')`)
-	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
-	page.MustWait(`()=>!document.querySelector('dialog[open]')`)
-	openStackMenu("last")
-	page.MustWait(`()=>!!document.querySelector('dialog[open] [name="confirm-name"]')`)
+	// Open Delete in the same frame so the previous dialog's queued close event arrives after the new content.
+	keptDelete := page.MustEval(`async ()=>{
+		const dialog=document.querySelector('dialog[open]');
+		const closed=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
+		dialog.querySelector('[data-dact="no"]').click();
+		document.querySelector('[data-stack-pane] [data-action="stack-more"]').click();
+		[...document.querySelectorAll('.vd-context-menu [data-context-action]')].at(-1).click();
+		const field=dialog.querySelector('[name="confirm-name"]');
+		await closed;
+		return !!field && dialog.open && field.isConnected && document.activeElement===field;
+	}`).Bool()
 	close(gate)
+	if !keptDelete {
+		t.Fatal("the previous dialog's close event cleared the new confirmation or moved focus")
+	}
 	page.MustWait(`()=>document.querySelector('dialog[open] [data-volumes]')?.textContent.includes('blog_data')`)
 	time.Sleep(300 * time.Millisecond)
 	if !page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="yes"]').disabled`).Bool() {
@@ -604,6 +1033,11 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustElement(`[data-ed-surface="compose"] .cm-content`).MustClick()
 	page.MustInsertText("# unsaved\n")
 	page.MustWait(`()=>!document.querySelector('[data-action="save-file"][data-file="compose"]').disabled`)
+	page.MustEval(`s=>document.querySelector(s).click()`, closeDocker)
+	if err := page.Timeout(4 * time.Second).Wait(rod.Eval(`()=>!!document.querySelector('dialog[open]:has(.dm-confirm) [data-dact="no"]')`)); err != nil {
+		t.Fatal("the window close button must ask before discarding a draft")
+	}
+	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
 	page.MustEval(`()=>document.querySelector('.dm-srow-main[data-stack-key="local/blog"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
@@ -651,6 +1085,20 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustElement(`[data-ns-compose] .cm-content`).MustClick()
 	page.MustInsertText("services:\n  web:\n    image: nginx:1.27\n")
 	page.MustWait(`()=>[...document.querySelectorAll('[data-ns-preview] .dm-pv-list strong')].some(e=>e.textContent==='web')`)
+	page.MustEval(`s=>document.querySelector(s).click()`, closeDocker)
+	page.MustWait(`()=>!!document.querySelector('dialog[open] .dm-dialog-copy')?.textContent.includes('shop')`)
+	if !page.MustEval(`async ()=>{
+		const dialog=document.querySelector('dialog[open]');
+		const closed=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
+		dialog.querySelector('[data-dact="yes"]').click();
+		await closed;
+		const cancel=dialog.querySelector('[data-dact="no"]');
+		if(!dialog.open || !cancel || document.activeElement!==cancel || dialog.querySelector('.dm-dialog-copy')?.textContent.includes('shop'))return false;
+		cancel.click();
+		return document.querySelector('[data-newstack] input[name="name"]')?.value==='kept';
+	}`).Bool() {
+		t.Fatal("closing the window must preserve both drafts when the second confirmation is canceled")
+	}
 	page.MustEval(`()=>document.querySelector('[data-ns="save"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="no"]').click()`)
@@ -717,8 +1165,12 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustWait(`()=>[...document.querySelectorAll('[data-ns-preview] .dm-pv-list strong')].some(e=>e.textContent==='web')`)
 	page.MustEval(`()=>document.querySelector('[data-ns="save"]').click()`)
 	page.MustWait(`()=>document.querySelector('[data-newstack] select[name="host"]')?.disabled===true`)
+	creationKept := page.MustEval(tryClose, closeDocker).Bool() && page.MustEval(`()=>document.querySelector('[data-newstack] .dm-ns-body').inert && document.querySelector('[data-ns="cancel"]').disabled`).Bool()
 	page.MustEval(`()=>{const s=document.querySelector('[data-newstack] select[name="host"]');s.value='h_nas';s.dispatchEvent(new Event('change',{bubbles:true}))}`)
 	close(createGate)
+	if !creationKept {
+		t.Fatal("keep the new stack window and submitted draft until the host answers")
+	}
 	page.MustWait(`()=>document.querySelector('[data-newstack]').hidden && document.querySelector('[data-stack-pane] h2')?.textContent==='late' && !!document.querySelector('[data-stack-pane] [data-action="stack-tab"][data-tab="compose"]')`)
 	fixture.mu.Lock()
 	fixture.holdCreate = nil
@@ -747,14 +1199,105 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('[data-new-stack]').click()`)
 	page.MustWait(`()=>!document.querySelector('[data-newstack]').hidden && !!document.querySelector('[data-ns-compose] .cm-editor')`)
 	page.MustEval(`()=>document.querySelector('[data-ns-tab="convert"]').click()`)
-	page.MustEval(`()=>{const c=document.querySelector('[data-newstack] [name="command"]');c.value='docker run -d --rm --name web -p 8080:80 nginx:1.27';c.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-ns="convert"]').click()}`)
+	const lockedDraft = `()=>['save','deploy'].every(a=>{
+		const b=document.querySelector('[data-ns="'+a+'"]');
+		return b.disabled && b.getAttribute('aria-busy')==='true';
+	})`
+	convert := `()=>{
+		const c=document.querySelector('[data-newstack] [name="command"]');
+		c.value='docker run -d --rm --name web -p 8080:80 nginx:1.27';
+		c.dispatchEvent(new Event('input',{bubbles:true}));
+		document.querySelector('[data-ns="convert"]').click();
+		return (` + lockedDraft + `)();
+	}`
+	if !page.MustEval(convert).Bool() {
+		t.Fatal("converting a command must lock the submission controls")
+	}
 	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content')?.textContent.includes('nginx:1.27') && document.querySelectorAll('[data-ns-notes] li').length===1 && document.querySelector('[data-newstack] input[name="name"]').value==='web'`)
-	page.MustEval(`()=>{const dt=new DataTransfer();dt.items.add(new File(['services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:release\n'],'compose.yaml'));const root=document.querySelector('[data-dm-app]');root.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));root.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}))}`)
-	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server')`)
+	// Convert again with a populated, explicitly named draft. Keep its name while replacing the image.
+	page.MustEval(`()=>{const i=document.querySelector('[data-newstack] input[name="name"]');i.value='draft';i.dispatchEvent(new Event('input',{bubbles:true}))}`)
+	page.MustElement(`[data-ns-compose] .cm-content`).MustClick()
+	page.KeyActions().Press(input.ControlLeft).Type('a').MustDo()
+	page.MustInsertText("services:\n  draft:\n    image: nginx:old\n")
+	page.MustEval(`()=>document.querySelector('[data-ns-tab="convert"]').click()`)
+	if !page.MustEval(convert).Bool() {
+		t.Fatal("converting a command must prevent submission of the previous compose draft")
+	}
+	page.MustWait(`()=>document.querySelector('[data-ns-compose] .cm-content')?.textContent.includes('nginx:1.27') && document.querySelectorAll('[data-ns-notes] li').length===1 && document.querySelector('[data-newstack] input[name="name"]').value==='draft'`)
+	if !page.MustEval(`async ()=>{
+		const dt=new DataTransfer();
+		dt.items.add(new File(['services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:release\n'],'compose.yaml'));
+		dt.items.add(new File(['MODE=sample'],'.env'));
+		let release;
+		const delayed=new Promise(resolve=>{release=resolve});
+		dt.files[1].text=()=>delayed;
+		const root=document.querySelector('[data-dm-app]');
+		root.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		root.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		await new Promise(requestAnimationFrame);
+		const locked=(` + lockedDraft + `)();
+		release('MODE=sample');
+		return locked;
+	}`).Bool() {
+		t.Fatal("a pending .env read must prevent submission of a partial compose drop")
+	}
+	if err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server') && document.querySelector('[data-ns-envsurface] .cm-content')?.textContent.includes('MODE=sample') && !document.querySelector('[data-ns="save"]').disabled`)); err != nil {
+		t.Fatal("the two dropped files did not become editable together")
+	}
+	page.MustEval(`()=>{
+		const dt=new DataTransfer();
+		dt.items.add(new File(['services: {}'],'compose.yaml'));
+		dt.items.add(new File([],'.env'));
+		dt.files[0].text=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve('services: {}'))));
+		window.__failedEnvReads=0;
+		dt.files[1].text=async()=>{window.__failedEnvReads++;throw new Error('synthetic read failure');};
+		document.querySelector('[data-dm-app]').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+	}`)
+	// The compose read can span several frames before the rejected .env read starts.
+	if err := page.Timeout(5 * time.Second).Wait(rod.Eval(`()=>{
+		const error=document.querySelector('[data-ns-error]');
+		return window.__failedEnvReads===1 && !error.hidden && error.textContent.includes('.env')
+			&& ['save','deploy'].every(a=>!document.querySelector('[data-ns="'+a+'"]').disabled);
+	}`)); err != nil {
+		t.Fatal("an unreadable file must be identified and submission controls must recover")
+	}
+	if !page.MustEval(`()=>{
+		return document.querySelector('[data-ns-compose] .cm-content').textContent.includes('immich-server')
+			&& document.querySelector('[data-ns-envsurface] .cm-content').textContent.includes('MODE=sample');
+	}`).Bool() {
+		t.Fatal("an unreadable file must keep both previous editors intact")
+	}
 	page.MustEval(`()=>document.querySelector('[data-ns="cancel"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="yes"]').click()`)
 	page.MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+
+	// A pending read counts as an unsaved draft, even when both editors were empty.
+	if !page.MustEval(`async ()=>{
+		const click=selector=>document.querySelector(selector).click();
+		const frame=()=>new Promise(requestAnimationFrame);
+		click('[data-new-stack]');
+		const dt=new DataTransfer();
+		dt.items.add(new File([],'.env'));
+		let release;
+		dt.files[0].text=()=>new Promise(resolve=>{release=resolve});
+		document.querySelector('[data-dm-app]').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+		if(!release || !(` + lockedDraft + `)())return false;
+		click('[data-ns="cancel"]');
+		if(!document.querySelector('dialog[open] [data-dact="yes"]'))return false;
+		click('dialog[open] [data-dact="yes"]');
+		await frame();
+		if(!document.querySelector('[data-newstack]').hidden)return false;
+		click('[data-new-stack]');
+		release('MODE=late');
+		await frame();
+		const fresh=!document.querySelector('[data-ns-env]').open && !document.querySelector('[data-ns="save"]').disabled;
+		click('[data-ns="cancel"]');
+		await frame();
+		return fresh && document.querySelector('[data-newstack]').hidden && !document.querySelector('dialog[open]');
+	}`).Bool() {
+		t.Fatal("a canceled read reached a reopened new stack or blocked its controls")
+	}
 
 	// An external compose project: start, stop and restart go through the project route.
 	page.MustEval(`()=>document.querySelector('[data-action="project-action"][data-project="legacy"][data-act="restart"]').click()`)

@@ -24,7 +24,7 @@ func TestDesktopFindItBrowser(t *testing.T) {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 for the real-handler browser fixture")
 	}
 	s, _ := findItHTTPFixture(t)
-	installFindItBrowserFonts(t)
+	installBrowserAssetDirectories(t, filepath.Join("..", ".."), "ui/fonts/qr")
 	mux := http.NewServeMux()
 	registerFindItRoutes(mux, s)
 	mux.HandleFunc("/api/qr/", handleQR(s))
@@ -167,31 +167,33 @@ func TestDesktopFindItBrowser(t *testing.T) {
 	}
 }
 
-func installFindItBrowserFonts(t *testing.T) {
+func installBrowserAssetDirectories(t *testing.T, base string, dirs ...string) {
 	t.Helper()
 	root := t.TempDir()
 	manifest := webassets.Manifest{Version: 1}
 	files := make(map[string][]byte)
-	source := filepath.Join("..", "..", "ui", "fonts", "qr")
-	err := filepath.WalkDir(source, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		data, err := os.ReadFile(path)
+	for _, dir := range dirs {
+		source := filepath.Join(base, filepath.FromSlash(dir))
+		err := filepath.WalkDir(source, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(base, path)
+			if err != nil {
+				return err
+			}
+			name := filepath.ToSlash(rel)
+			files[name] = data
+			manifest.Files = append(manifest.Files, webassets.Entry{Path: name, Size: int64(len(data)), SHA256: webassets.Digest(data)})
+			return nil
+		})
 		if err != nil {
-			return err
+			t.Fatal(err)
 		}
-		rel, err := filepath.Rel(source, path)
-		if err != nil {
-			return err
-		}
-		name := "ui/fonts/qr/" + filepath.ToSlash(rel)
-		files[name] = data
-		manifest.Files = append(manifest.Files, webassets.Entry{Path: name, Size: int64(len(data)), SHA256: webassets.Digest(data)})
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	data, err := json.Marshal(manifest)
 	if err != nil {

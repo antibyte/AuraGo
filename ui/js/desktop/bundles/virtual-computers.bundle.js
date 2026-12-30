@@ -178,6 +178,7 @@
 
     function isHealthy(state) {
         if (!state.status || state.status.enabled !== true) return false;
+        if (setupRunning(state) || hasSetupFailure(state) || repairRequired(state) || workspaceCheckFailed(state) || volumeRetentionNeedsRepair(state)) return false;
         const components = [state.status.control_plane_status, state.status.management].filter(Boolean);
         return components.length === 0 || components.every(component => component.healthy === true);
     }
@@ -321,7 +322,7 @@
             (state.volumes || []).map(item => item && [item.id, item.name]),
             state.vncWorkspaceId, state.vncMachineId, state.nativeDesktopStatus || null,
             state.resourceErrors.workspaces, state.resourceLoading.workspaces && !state.workspaces.length,
-            !!caps.native_apps, !!(state.status && ((state.status.setup && state.status.setup.running === true) || state.status.repair_required === true))
+            !!caps.native_apps, agentTasksBlocked(state)
         ]);
     }
 
@@ -459,15 +460,21 @@
         const healthy = isHealthy(state);
         const stateKey = !state.status
             ? 'desktop.loading'
-            : readonly
-            ? 'desktop.virtual_computers_readonly'
-            : healthy
-                ? 'desktop.virtual_computers_health_operational'
-                : enabled
+            : !enabled
+                ? 'desktop.virtual_computers_state_disabled'
+                : !healthy
                     ? 'desktop.virtual_computers_health_degraded'
-                    : 'desktop.virtual_computers_state_disabled';
-        const tone = readonly ? 'is-readonly' : healthy ? 'is-ok' : enabled ? 'is-warning' : '';
+                    : readonly
+                        ? 'desktop.virtual_computers_readonly'
+                        : 'desktop.virtual_computers_health_operational';
+        const tone = !enabled ? '' : !healthy ? 'is-warning' : readonly ? 'is-readonly' : 'is-ok';
         const refreshing = state.resourceLoading.status || state.resourceLoading.machines;
+        const jobsBlocked = agentTasksBlocked(state);
+        const agentJobTitle = !capabilities(state).agent_control
+            ? 'desktop.virtual_computers_state_disabled'
+            : jobsBlocked
+                ? 'desktop.virtual_computers_assign_blocked'
+                : 'desktop.virtual_computers_agent_workspaces_hint';
         return `<div class="vc-heading">
                 <span class="vc-heading-icon" aria-hidden="true">${icon(state, 'server', '▣')}</span>
                 <div><h2>${esc(tx(c, 'desktop.virtual_computers_title'))}</h2>
@@ -476,7 +483,7 @@
             <div class="vc-actions vc-toolbar-actions">
                 <button type="button" class="vc-btn vc-icon-label" aria-label="${esc(tx(c, 'desktop.virtual_computers_refresh'))}" data-action="refresh" ${refreshing ? 'disabled aria-busy="true"' : ''}>${icon(state, 'refresh', '↻')}<span>${esc(tx(c, 'desktop.virtual_computers_refresh'))}</span></button>
                 <button type="button" class="vc-btn vc-icon-label" aria-label="${esc(tx(c, 'desktop.virtual_computers_open_config'))}" data-action="config">${icon(state, 'settings', '⚙')}<span>${esc(tx(c, 'desktop.virtual_computers_open_config'))}</span></button>
-                <button type="button" class="vc-btn vc-primary vc-icon-label" aria-label="${esc(tx(c, 'desktop.virtual_computers_task_start'))}" data-action="new-agent-job" title="${esc(tx(c, capabilities(state).agent_control ? 'desktop.virtual_computers_agent_workspaces_hint' : 'desktop.virtual_computers_state_disabled'))}" ${capabilities(state).agent_control && isMutable(state) ? '' : 'disabled'}>${icon(state, 'agent', 'A')}<span>${esc(tx(c, 'desktop.virtual_computers_task_start'))}</span></button>
+                <button type="button" class="vc-btn vc-primary vc-icon-label" aria-label="${esc(tx(c, 'desktop.virtual_computers_task_start'))}" data-action="new-agent-job" title="${esc(tx(c, agentJobTitle))}" ${capabilities(state).agent_control && isMutable(state) && !jobsBlocked ? '' : 'disabled'}>${icon(state, 'agent', 'A')}<span>${esc(tx(c, 'desktop.virtual_computers_task_start'))}</span></button>
                 <button type="button" class="vc-btn vc-primary vc-icon-label" aria-label="${esc(tx(c, 'desktop.virtual_computers_new'))}" data-action="new-machine" ${isMutable(state) && !isPending(state, 'launch') ? '' : 'disabled'}>${icon(state, 'plus', '+')}<span>${esc(tx(c, 'desktop.virtual_computers_new'))}</span></button>
             </div>`;
     }
@@ -504,6 +511,26 @@
         return !!(state.status && state.status.repair_required === true && !setupRunning(state));
     }
 
+    function workspaceCheckFailed(state) {
+        const status = state.status;
+        return !!(capabilities(state).agent_control === true && status &&
+            (status.workspace_ready === false || status.workspace_agent_upgrade_required === true));
+    }
+
+    function hasSetupFailure(state) {
+        const lastState = state.status && state.status.setup && state.status.setup.last_state;
+        return lastState === 'failed' || lastState === 'unhealthy';
+    }
+
+    function volumeRetentionNeedsRepair(state) {
+        const caps = capabilities(state);
+        return caps.volumes === true && caps.volume_retention === false;
+    }
+
+    function agentTasksBlocked(state) {
+        return setupRunning(state) || hasSetupFailure(state) || repairRequired(state) || workspaceCheckFailed(state);
+    }
+
     function setupStartedMs(state) {
         const parsed = Date.parse((state.status && state.status.setup && state.status.setup.started_at) || '');
         if (Number.isFinite(parsed)) return parsed;
@@ -527,12 +554,21 @@
             return `<div class="vc-banner is-info" role="status" data-role="setup-banner"><span>${message}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
         }
         const setup = state.status.setup;
-        const setupFailed = setup?.last_state === 'failed' || setup?.last_state === 'unhealthy';
+        const setupFailed = hasSetupFailure(state);
         if (setupFailed || repairRequired(state)) {
             const runButton = isMutable(state) ? `<button type="button" class="vc-btn vc-btn-sm danger" data-action="run-setup">${esc(tx(c, 'desktop.virtual_computers_repair_run'))}</button>` : '';
             const label = tx(c, K + (setupFailed ? 'toast_setup_failed' : 'repair_required'));
             const detail = setupFailed ? String(setup.last_message || '').trim().split(/\r?\n/).slice(-3).join(' ').slice(-480) : '';
             return `<div class="vc-banner ${setupFailed ? 'is-error' : 'is-warning'}" role="alert" data-role="repair-banner"><span>${esc(label)}${detail ? ` ${esc(detail)}` : ''}</span><span class="vc-banner-actions">${runButton}<button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></span></div>`;
+        }
+        const workspaceWarning = workspaceCheckFailed(state)
+            ? `<div class="vc-banner is-warning" role="alert" data-role="workspace-check-banner"><span>${esc(tx(c, K + (state.status.workspace_agent_upgrade_required === true ? 'err_workspace_agent_upgrade_required' : 'err_workspace_compatibility_unverified')))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
+            : '';
+        const volumeWarning = volumeRetentionNeedsRepair(state) && state.activeSection !== 'volumes'
+            ? `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`
+            : '';
+        if (workspaceWarning || volumeWarning) {
+            return workspaceWarning + volumeWarning;
         }
         if (!isHealthy(state)) {
             return `<div class="vc-banner is-warning" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_health_degraded'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
@@ -609,7 +645,7 @@
             }
             if (caps.volumes) manage.push(actionButton(state, 'save-machine', machine.id, 'desktop.virtual_computers_save_to_volume'));
             if (caps.agent_control && !owned) {
-                const assignBlocked = !!(state.status && ((state.status.setup && state.status.setup.running === true) || state.status.repair_required === true));
+                const assignBlocked = agentTasksBlocked(state);
                 manage.push(actionButton(state, 'assign-agent', machine.id, 'desktop.virtual_computers_assign_agent', assignBlocked ? { disabled: true, title: tx(c, 'desktop.virtual_computers_assign_blocked') } : undefined));
             }
             manage.push(actionButton(state, 'upload-file', machine.id, 'desktop.virtual_computers_upload'));
@@ -809,7 +845,7 @@
         if (state.resourceLoading.volumes && !state.volumes.length) return `<section class="vc-section-page">${skeletonRows()}</section>`;
         if (state.resourceErrors.volumes && !state.volumes.length) return `<section class="vc-section-page">${resourceErrorPane(state, 'volumes')}</section>`;
         const mutable = isMutable(state);
-        const banner = capabilities(state).volume_retention === true ? '' : `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
+        const banner = capabilities(state).volume_retention === true || repairRequired(state) ? '' : `<div class="vc-banner is-warning vc-volume-banner" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_volume_banner_repair'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
         const tools = mutable ? `<div class="vc-actions"><button type="button" class="vc-btn vc-primary" data-action="create-volume">${icon(state, 'plus', '+')}${esc(tx(c, 'desktop.virtual_computers_volume_create'))}</button><button type="button" class="vc-btn" data-action="import-volume">${esc(tx(c, 'desktop.virtual_computers_volume_import'))}</button></div>` : '';
         const cards = state.volumes.length
             ? `<div class="vc-volume-grid">${state.volumes.map(volume => volumeCard(state, volume)).join('')}</div>`
@@ -819,7 +855,7 @@
 
     function workspacePane(state) {
         if (!window.VirtualComputersWorkspaces) return '';
-        return window.VirtualComputersWorkspaces.renderPane(state, { esc, tx, txv, icon, skeletonRows, resourceErrorPane, formatExpiryCountdown, formatDate });
+        return window.VirtualComputersWorkspaces.renderPane(state, { esc, tx, txv, icon, skeletonRows, resourceErrorPane, formatExpiryCountdown, formatDate, agentTasksBlocked });
     }
 
     function launchTTLChoices(state) {
@@ -1036,6 +1072,10 @@
             else if (action === 'run-setup') confirmRunSetup(state, target);
             else if (action === 'section') switchSection(state, target.dataset.section || 'machines');
             else if (action === 'new-agent-job') {
+                if (agentTasksBlocked(state)) {
+                    notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+                    return;
+                }
                 switchSection(state, 'workspaces');
                 state.host.querySelector('[data-role="agent-request"]')?.focus();
             }
@@ -1050,7 +1090,13 @@
             else if (action === 'extend-machine') extendMachine(state, id, Number(target.dataset.ttl) || 0);
             else if (action === 'save-machine') openSaveMachine(state, id, target);
             else if (action === 'confirm-save-machine') saveMachine(state);
-            else if (action === 'assign-agent') openModal(state, { type: 'assign-agent', id, label: machineLabel(state, id) }, target);
+            else if (action === 'assign-agent') {
+                if (agentTasksBlocked(state)) {
+                    notify(state, tx(state.context, K + 'assign_blocked'), 'error');
+                    return;
+                }
+                openModal(state, { type: 'assign-agent', id, label: machineLabel(state, id) }, target);
+            }
             else if (action === 'confirm-assign-agent') assignMachine(state);
             else if (action === 'upload-file') openModal(state, { type: 'upload', id, label: machineLabel(state, id) }, target);
             else if (action === 'confirm-upload') uploadFile(state);
@@ -1168,6 +1214,10 @@
     // Opens the agent chat for a workspace. An adopted workspace wraps a computer the user
     // handed over, so the guide tells the agent that closing it only releases it.
     function sendToAgent(state, workspaceId, requestText, adopted) {
+        if (agentTasksBlocked(state)) {
+            notify(state, tx(state.context, K + 'assign_blocked'), 'error');
+            return false;
+        }
         if (typeof state.context.openApp !== 'function') return false;
         let guide = 'Use virtual_workspace and virtual_browser for webpages; use virtual_computer_ui for native applications and dialogs when enabled. Keep the same workspace. Do not use legacy agent task tools.';
         if (adopted) guide += ' This computer was handed over by the user; closing the workspace releases it without destroying it.';
@@ -1194,6 +1244,10 @@
     }
 
     function openAgentRequest(state) {
+        if (agentTasksBlocked(state)) {
+            notify(state, tx(state.context, 'desktop.virtual_computers_assign_blocked'), 'error');
+            return;
+        }
         const input = state.host.querySelector('[data-role="agent-request"]');
         const choice = state.host.querySelector('[data-role="agent-workspace"]')?.value || '';
         const machineId = choice.startsWith('machine:') ? choice.slice('machine:'.length) : '';
@@ -1228,7 +1282,7 @@
     async function assignAndSend(state, machineId, requestText) {
         const key = 'assign-' + machineId;
         if (isPending(state, key)) return;
-        if (setupRunning(state) || repairRequired(state)) {
+        if (agentTasksBlocked(state)) {
             notify(state, tx(state.context, K + 'assign_blocked'), 'error');
             return;
         }
@@ -1814,6 +1868,10 @@
     async function assignMachine(state) {
         const modal = state.modal;
         if (!modal || modal.type !== 'assign-agent') return;
+        if (agentTasksBlocked(state)) {
+            setModalError(state, tx(state.context, K + 'assign_blocked'));
+            return;
+        }
         const text = (modalField(state, 'assign-text')?.value || '').trim();
         if (!text) {
             setModalError(state, tx(state.context, K + 'assign_task_required'));

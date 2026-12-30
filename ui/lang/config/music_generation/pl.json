@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Dostępne na żądanie",
+  "config.music_gen.state_standby": "Tryb czuwania (uruchamia się w razie potrzeby)",
   "config.music_gen.vulkan_help": "Vulkan używa osobnych modeli, aby obsługiwać więcej GPU. Wymaga Dockera na Linuksie ze sprawnym sterownikiem Vulkan.",
   "config.music_gen.action_start": "Uruchamianie usługi…",
   "config.music_gen.action_stop": "Zatrzymywanie usługi…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash wymaga obsługi Vulkan w systemie Linux i co najmniej 5 GiB wolnej pamięci GPU poza rezerwą.",
   "config.music_gen.vram_busy": "GPU jest zajęte. Spróbuj ponownie po zakończeniu bieżącego zadania.",
   "config.music_gen.local_provider": "Muzyka lokalna",
-  "config.music_gen.local_help": "Docker wymaga uprawnień do zapisu. Uruchomienie lub pierwsze żądanie przygotowuje model i sprawdza go za pomocą próbki dźwięku. Po zatrzymaniu pliki pozostają na dysku.",
+  "config.music_gen.local_help": "Docker wymaga dostępu do zapisu. Uruchomienie lub pierwsze zadanie muzyczne może pobrać duże pliki środowiska i modelu oraz użyć GPU do sprawdzenia profilu krótką próbką audio. Test połączenia nie wybudza wstrzymanej usługi. Zatrzymanie nie usuwa plików.",
   "config.music_gen.state_disabled": "Wyłączone",
   "config.music_gen.state_probing": "Sprawdzanie sprzętu",
   "config.music_gen.state_downloading": "Pobieranie",
@@ -109,5 +109,9 @@
   "config.music_gen.provider_help": "Wybierz model lokalny lub dostawcę usług w chmurze.",
   "config.music_gen.device_help": "Karta graficzna lub urządzenie obliczeniowe, na którym działa model lokalny. \"auto\" wybiera samodzielnie.",
   "config.music_gen.reserve_help": "Pamięć graficzna w GiB, którą model lokalny pozostawia wolną dla innych programów (0-256, domyślnie 1).",
-  "config.music_gen.timeout_help": "Po tym czasie AuraGo przerywa lokalne generowanie (30-1800 sekund, domyślnie 1800)."
+  "config.music_gen.timeout_help": "Po tym czasie AuraGo przerywa lokalne generowanie (30-1800 sekund, domyślnie 1800).",
+  "config.music_gen.test_standby": "Usługa jest w trybie czuwania. Test połączenia jej nie wybudza. Wybierz Uruchom albo rozpocznij zadanie muzyczne.",
+  "config.music_gen.test_starting": "Usługa się uruchamia. Poczekaj na sprawdzenie stanu i spróbuj ponownie.",
+  "config.music_gen.test_busy": "Usługa jest używana. Spróbuj ponownie po zakończeniu zadania.",
+  "config.music_gen.test_local_unavailable": "Usługa lokalna nie jest gotowa. Sprawdź jej stan i błędy w sekcji Muzyka lokalna."
 }

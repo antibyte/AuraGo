@@ -53,10 +53,10 @@ func TestWebAuthnBrowserLoginAndRecovery(t *testing.T) {
 	mux.HandleFunc("/fixture/settings", func(w http.ResponseWriter, r *http.Request) {
 		a, _ := s.webAuthnAuthSnapshot()
 		settings, _ := json.Marshal(a.Config)
-		messages, _ := json.Marshal(webAuthnLocales["en"])
+		messages := uiTemplateData("en", "config")["TemplateDataJSON"]
 		fmt.Fprintf(w, `<!doctype html><html lang="en" data-theme="dark"><head>%s<style>.is-hidden{display:none!important}body{margin:24px auto;max-width:760px;padding:20px}input,select,textarea{max-width:100%%}#content{padding:20px}</style></head><body class="pw-page" data-workspace-page="config"><main id="content"></main>
 <script src="/js/shared/shared-core.js"></script>
-<script>window.configData={auth:{webauthn:%s},agent:{max_tokens:123}};const labels=%s;Object.assign(labels,{'common.enabled':'Enabled','common.disabled':'Disabled','common.btn_save':'Save','common.btn_delete':'Delete','common.btn_cancel':'Cancel','common.loading':'Loading…','login.password_label':'Password'});window.t=key=>labels[key]||key;window.escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));window.escapeAttr=escapeHtml;window.setHidden=(el,value)=>el.classList.toggle('is-hidden',value);window.showConfirm=async()=>true;</script>
+<script>window.configData={auth:{webauthn:%s},agent:{max_tokens:123}};const labels=(%s).i18n;window.t=key=>labels[key]||key;window.escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));window.escapeAttr=escapeHtml;window.setHidden=(el,value)=>el.classList.toggle('is-hidden',value);window.showConfirm=async()=>true;</script>
 <script src="/js/config/state.js"></script><script src="/js/config/feedback.js"></script><script src="/auth/webauthn/client.js"></script><script src="/cfg/auth_webauthn.js"></script><script src="/cfg/auth.js"></script>
 <script>(async()=>{AuraConfigState.init(configData);AuraConfigState.set('agent.max_tokens',456);_authStatus=await(await fetch('/api/auth/status')).json();document.getElementById('content').innerHTML='<div class="cfg-section active">'+renderWebAuthnSection(configData.auth.webauthn,_authStatus)+'</div>';initWebAuthnSection();})();</script></body></html>`, css, settings, messages)
 	})
@@ -92,6 +92,15 @@ func TestWebAuthnBrowserLoginAndRecovery(t *testing.T) {
 	page.MustSetCookies(&proto.NetworkCookieParam{Name: owner.Name, Value: owner.Value, URL: origin, Path: "/", HTTPOnly: true})
 	page.MustSetViewport(1100, 1000, 1, false)
 	page.MustNavigate(origin + "/fixture/settings").MustWaitLoad()
+	page.MustElement("#auth-webauthn-current-pw").MustWaitVisible()
+	if !page.MustEval(`() => {
+		const secondFactor = document.createElement('section');
+		secondFactor.innerHTML = renderWebAuthnSection(configData.auth.webauthn, {..._authStatus, totp_enabled: true});
+		return document.querySelector('label[for="auth-webauthn-current-pw"]').textContent === 'Current password' &&
+			secondFactor.querySelector('label[for="auth-webauthn-current-totp"]').textContent === 'Current 6-digit code';
+	}`).Bool() {
+		t.Fatal("WebAuthn step-up labels must resolve from the config page translations")
+	}
 	page.MustElement("#auth-webauthn-current-pw").MustInput(stepUpTestPassword)
 	page.MustElement(`[data-wa-action="settings"]`).MustClick()
 	page.MustWait(`()=>document.getElementById('wa-status').classList.contains('is-success')&&document.getElementById('auth-webauthn').getAttribute('aria-busy')==='false'`)

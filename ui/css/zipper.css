@@ -201,8 +201,17 @@
 }
 
 .zipper-table .zipper-empty {
+    white-space: normal;
     padding: 10px 20px;
     color: var(--zipper-muted);
+}
+
+.zipper-empty-open {
+    margin-inline-start: 8px;
+}
+
+.zipper-status:empty {
+    display: none;
 }
 
 .zipper-status {

@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "सेटिंग में Invasion बंद है। सूचियाँ और संपादन उपलब्ध नहीं हैं।",
+  "invasion.load_failed": "सूचियाँ लोड नहीं हो सकीं। संपादन उपलब्ध नहीं है।",
+  "invasion.retry": "फिर से लोड करें",
   "invasion.allow_unsandboxed": "बिना अलगाव के shell की अनुमति दें (shell चयन भी आवश्यक)",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "स्थानीय",

@@ -160,6 +160,28 @@ to { transform: rotate(360deg); }
     min-width: 0;
     padding: var(--pw-space-5);
 }
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-target {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites-hint,
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites,
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites > summary,
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list,
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list li {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest .selftest-prerequisites > summary {
+    cursor: pointer;
+}
+.pw-page[data-workspace-page="dashboard"] #card-selftest #selftest-prerequisite-list {
+    margin: 0.4rem 0 0;
+    padding-inline-start: 1.25rem;
+}
 .pw-page[data-workspace-page="dashboard"] .dash-card-desc {
     font-size: var(--text-sm);
     margin: 0 0 0.85rem 0;
@@ -2064,28 +2086,43 @@ gray = hollow circle */
 /* ── Integration Badge Grid ──────────────────────────── */
 
 .pw-page[data-workspace-page="dashboard"] .integration-grid {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: 0.35rem;
     margin-top: 0.75rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--pw-line);
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.22rem 0.55rem;
-    border-radius: 999px;
-    font-size: var(--pw-font-2xs);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.18rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.6rem;
+    font-size: var(--pw-font-xs);
     font-weight: 600;
     border: 1px solid var(--pw-line);
-    white-space: nowrap;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
-.pw-page[data-workspace-page="dashboard"] .int-badge:hover {
+.pw-page[data-workspace-page="dashboard"] .int-name {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+.pw-page[data-workspace-page="dashboard"] .int-state,
+.pw-page[data-workspace-page="dashboard"] .int-badge time {
+    font-size: var(--pw-font-2xs);
+    font-weight: 500;
+}
+.pw-page[data-workspace-page="dashboard"] .int-badge.configured {
+    color: var(--pw-text);
+}
+.pw-page[data-workspace-page="dashboard"] a.int-badge:hover,
+.pw-page[data-workspace-page="dashboard"] a.int-badge:focus-visible {
     border-color: var(--pw-accent);
-    transform: scale(1.05);
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge.active {
     background: color-mix(in srgb, var(--pw-success) 12%, transparent);
@@ -2095,7 +2132,6 @@ gray = hollow circle */
 .pw-page[data-workspace-page="dashboard"] .int-badge.inactive {
     background: color-mix(in srgb, var(--pw-muted) 7%, transparent);
     color: var(--pw-muted);
-    opacity: 0.6;
 }
 .pw-page[data-workspace-page="dashboard"] .int-badge.active-warning {
     background: color-mix(in srgb, var(--pw-warning) 12%, transparent);
@@ -3449,6 +3485,58 @@ gray = hollow circle */
 .pw-page[data-workspace-page="dashboard"] .kg-table tbody tr:hover td {
     background: color-mix(in srgb, var(--pw-accent) 5%, var(--pw-surface));
     border-color: color-mix(in srgb, var(--pw-accent) 15%, var(--pw-line));
+}
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates th:nth-child(2) {
+    width: 4.75rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates :is(th, td, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-duplicates button {
+    max-width: 100%;
+    min-width: 0;
+    margin-block: 0.125rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-property-warning {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--pw-warning);
+    font-size: var(--pw-font-xs);
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager,
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager input {
+    width: 5.5rem;
+    padding: 0.35rem;
+    color: var(--pw-text);
+    background: var(--pw-surface);
+    border: 1px solid var(--pw-line);
+    border-radius: 0.4rem;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager[aria-busy] {
+    cursor: progress;
+    opacity: 0.75;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-quality-pager [role=alert]:empty {
+    display: none;
+}
+.pw-page[data-workspace-page="dashboard"] .knowledge-list .kg-table.kg-table-compact {
+    min-width: 0;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-table-compact :is(th, td, button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.pw-page[data-workspace-page="dashboard"] .kg-table-compact button {
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.25rem;
 }
 .pw-page[data-workspace-page="dashboard"] .kg-table.kg-table-compact {
     min-width: 320px;

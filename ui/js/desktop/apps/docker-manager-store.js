@@ -159,7 +159,7 @@
                 try {
                     const body = await request('/hosts', {}, 'hosts');
                     if (state.disposed) return false;
-                    state.hosts = Array.isArray(body.hosts) ? body.hosts : [];
+                    [state.hosts, state.byHost] = model.reconcileHostConnections(state.hosts, body.hosts, state.byHost);
                     state.hostsLoaded = true;
                     state.hostsFailed = null;
                     state.disabled = false;
@@ -191,7 +191,9 @@
                 try {
                     const body = await request('/hosts/' + enc(hostId) + '/containers', {}, 'c:' + hostId);
                     if (state.disposed || sequence.get(hostId) !== seq) return false;
-                    state.byHost[hostId] = { containers: Array.isArray(body.containers) ? body.containers : [], loaded: true, error: null, at: Date.now() };
+                    const previous = state.byHost[hostId]?.containers || [];
+                    const containers = model.carryRequestedStops(previous, body.containers, clock());
+                    state.byHost[hostId] = { containers, loaded: true, error: null, at: Date.now() };
                     return true;
                 } catch (error) {
                     let info = noteError(error);
@@ -346,7 +348,6 @@
         const canMutate = () => !state.readonly && !state.dockerReadonly;
         const canEditHosts = () => !state.readonly;
         const busyKey = (hostId, containerId) => hostId + '/' + containerId;
-
         async function mutateContainer(hostId, containerId, run) {
             const key = busyKey(hostId, containerId);
             if (state.disposed || state.busy.has(key)) return { ok: false, error: { code: 'busy' } };
@@ -367,10 +368,17 @@
                 emit();
             }
         }
-
         // action: start | stop | restart | pause | unpause | kill. The server never asks to confirm these.
         function act(hostId, containerId, action) {
-            return mutateContainer(hostId, containerId, () => request('/hosts/' + enc(hostId) + '/containers/' + enc(containerId) + '/' + enc(action), { method: 'POST' }));
+            const previous = state.byHost[hostId]?.containers || [], before = action === 'stop' ? previous.find(container => model.containerId(container) === containerId) : null, hostBefore = action === 'stop' ? state.hosts.find(item => item.id === hostId) : null;
+            return mutateContainer(hostId, containerId, () => request('/hosts/' + enc(hostId) + '/containers/' + enc(containerId) + '/' + enc(action), { method: 'POST' })).then(outcome => {
+                const entry = state.byHost[hostId], list = entry && entry.containers, index = list ? list.findIndex(container => model.containerId(container) === containerId) : -1;
+                if (outcome.ok && before && hostBefore && state.hosts.some(host => host.id === hostId && !model.hostConnectionChanged(hostBefore, host)) && String(before.state || '').toLowerCase() === 'running' && list !== previous && index >= 0) {
+                    const marked = model.requestedStop(before, list[index], clock(), true);
+                    if (marked !== list[index]) { const containers = list.slice(); containers[index] = marked; state.byHost[hostId] = Object.assign({}, entry, { containers }); emit(); }
+                }
+                return outcome;
+            });
         }
 
         function remove(hostId, containerId, o) {

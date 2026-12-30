@@ -65,7 +65,7 @@
             );
             if (changed) {
                 instance.storageBusy?.abort();
-                if (isRemote(instance)) instance.quickLookOverlay?.remove();
+                if (isRemote(instance)) instance.quickLookOverlay?.close();
                 for (const pane of [instance.leftPane, instance.rightPane]) {
                     if (!pane || !isRemote(pane)) continue;
                     pane.files = [];
@@ -115,16 +115,8 @@
         return `<div class="fm-sidebar-section">${button('local', '', t('desktop.fm.workspace_root'), false, '')}${(policy.gog_accounts || []).map(a => button('gog', a.id, 'Google Drive · ' + a.name, false, a.write ? '' : t('desktop.fm.storage_readonly'))).join('')}${policy.webdav ? button('webdav', '', 'WebDAV', false, policy.webdav_readonly ? t('desktop.fm.storage_readonly') : '') : ''}${policy.koofr ? `<button type="button" class="fm-sidebar-item" data-storage-group aria-expanded="${!!fm.storageMountsOpen}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">Koofr</span><span>${fm.storageMountsOpen ? '−' : '+'}</span></button>${fm.storageMountsOpen ? mounts || `<div class="fm-sidebar-empty">${esc(t('desktop.fm.empty_folder'))}</div>` : ''}` : ''}</div>${host ? `<div class="fm-sidebar-section" role="group" aria-label="${esc(t('disk_management.drives'))}">${host}</div>` : ''}`;
     }
 
-    function attachStorageEvents(root) {
+    function attachStorageSidebarEvents(root) {
         const instance = fm;
-        const dropLocation = target => {
-            const paneName = target.closest('.fm-pane')?.dataset.pane;
-            const pane = (paneName === 'right' ? instance.rightPane : paneName === 'left' ? instance.leftPane : null) || instance;
-            const button = target.closest('[data-storage-provider]');
-            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
-            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
-            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
-        };
         root.querySelectorAll('[data-remove-storage-favorite]').forEach(button => button.addEventListener('click', event => {
             event.stopPropagation();
             instance.favorites.splice(Number(button.dataset.removeStorageFavorite), 1);
@@ -136,6 +128,33 @@
             instance.sidebarOpen = false;
             navigate({ provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' });
         })));
+    }
+
+    function attachStorageEvents(root) {
+        const instance = fm;
+        const dropView = target => {
+            const side = target.closest('.fm-pane')?.dataset.pane;
+            return side && side !== instance.activePane ? instance[side + 'Pane'] || instance : instance;
+        };
+        // Check the actual drop pane before either the storage or legacy handler can write.
+        for (const type of ['dragover', 'drop']) {
+            root.addEventListener(type, event => {
+                if (event.target.closest('.fm-favorites-section')) return;
+                const view = dropView(event.target);
+                if (!view.loading && !view.loadFailed) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+                root.querySelector('[data-fm-drop-overlay]')?.classList.remove('visible');
+            }, true);
+        }
+        const dropLocation = target => {
+            const pane = dropView(target);
+            const button = target.closest('[data-storage-provider]');
+            if (button) return { provider: button.dataset.storageProvider, mount_id: button.dataset.storageProvider === 'gog' ? '' : button.dataset.storageMount, account_id: button.dataset.storageProvider === 'gog' ? button.dataset.storageMount : '', item_id: button.dataset.storageProvider === 'gog' ? 'root' : '', path: '' };
+            const directory = target.closest('[data-type="directory"], [data-breadcrumb-path]');
+            return storageLocation(directory?.dataset.breadcrumbPath ?? directory?.dataset.path ?? pane.currentPath, pane);
+        };
         // Capture remote payloads before legacy local-only file and window drop handlers.
         root.addEventListener('dragover', event => {
             const destination = dropLocation(event.target);
@@ -218,7 +237,7 @@
         }
     }
 
-    async function storageOperation(instance, work) {
+    async function storageOperation(instance, work, rename = null) {
         if (!isLiveInstance(instance) || instance.storageBusy) return false;
         const controller = new AbortController();
         instance.storageBusy = controller;
@@ -228,17 +247,24 @@
         (document.fullscreenElement || document.body).appendChild(overlay);
         overlay.querySelector('button').addEventListener('click', () => controller.abort());
         overlay.querySelector('button').focus();
+        const generation = instance.navigationGeneration;
+        let focusPath = '';
         let complete = false;
         try {
-            await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
+            const result = await work(controller.signal, message => { overlay.querySelector('[data-storage-progress]').textContent = message; });
+            if (rename?.restoreFocus && instance.navigationGeneration === generation && overlay.contains(document.activeElement)) {
+                focusPath = result?.path || '';
+            }
             complete = true;
         } catch (err) { storageNotify(instance, err); }
         finally {
             overlay.remove(); instance.storageBusy = null;
+            const affected = view => !rename || locationKey(view.storage) === rename.directory;
             instances.forEach(other => {
                 if (!isLiveInstance(other)) return;
-                for (const pane of [other.leftPane, other.rightPane]) if (pane) pane.loading = true;
-                withInstance(other, () => navigate(storageLocation(), false));
+                for (const pane of [other.leftPane, other.rightPane]) if (pane && affected(pane)) pane.loading = true;
+                if (!affected(other)) return;
+                withInstance(other, () => navigate(storageLocation(), false, other === instance ? focusPath : ''));
             });
         }
         return complete;
@@ -246,12 +272,25 @@
 
     async function storageTransfer(instance, source, destination, mode, signal, progress) {
         return storageConflictRequest(instance, destination, async (target, version) => {
-            const response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            const affectsLocal = target.provider === 'local' || (mode === 'move' && source.provider === 'local');
+            let historyUpdated = false;
+            const updateHistory = () => {
+                if (!affectsLocal || historyUpdated) return;
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+                historyUpdated = true;
+            };
+            let response;
+            try {
+                response = await fetch('/api/desktop/storage/transfer', { method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' }, body: JSON.stringify({ location: source, destination: target, mode, version }) });
+            } catch (err) {
+                updateHistory();
+                throw err;
+            }
             if (!response.ok) {
                 const body = await response.json(); const err = new Error(body.error || response.statusText); err.status = response.status; err.body = body; throw err;
             }
             const reader = response.body.getReader(), decoder = new TextDecoder();
-            let buffer = '', completed = false;
+            let buffer = '', completed = false, refused = false;
             try {
                 for (;;) {
                     const chunk = await reader.read();
@@ -261,13 +300,21 @@
                         const block = buffer.slice(0, end); buffer = buffer.slice(end + 2);
                         if (!block.startsWith('data: ')) continue;
                         const event = JSON.parse(block.slice(6));
+                        const localWrite = target.provider === 'local' && event.status === 'progress' && event.done > 0;
+                        if (localWrite || event.status === 'done' || event.local_changed === true) updateHistory();
+                        if (event.status === 'error') refused = event.local_changed !== true;
                         if (event.status === 'error') { const err = new Error(event.error); err.partial = event.partial; throw err; }
                         if (event.status === 'done') completed = true;
                         if (event.total) progress(baseName(source.path) + ' · ' + (event.done || 0) + '/' + event.total);
                     }
                     if (chunk.done) break;
                 }
-            } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+            } finally {
+                // A cancelled or truncated stream may have missed a committed write.
+                if (!completed && !refused) updateHistory();
+                await reader.cancel().catch(() => {});
+                reader.releaseLock();
+            }
             if (!completed) { const err = new Error(t('desktop.fm.storage_partial')); err.partial = true; throw err; }
             return target;
         }, signal);

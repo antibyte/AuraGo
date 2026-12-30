@@ -285,7 +285,7 @@
   "config.heartbeat.additional_prompt_placeholder": "t.ex. Kontrollera även systemloggar för kritiska fel...",
   "config.heartbeat.day_window_title": "Dagsfönster",
   "config.heartbeat.night_window_title": "Nattfönster",
-  "config.heartbeat.window_start_label": "Starta",
+  "config.heartbeat.window_start_label": "Början",
   "config.heartbeat.window_end_label": "Slut",
   "config.heartbeat.window_interval_label": "Intervall",
   "config.heartbeat.interval_15m": "15 minuter",

@@ -65,8 +65,9 @@ func renderDashboardForBrowser(t *testing.T) []byte {
 	if err != nil {
 		t.Fatalf("parse dashboard template: %v", err)
 	}
-	var i18n map[string]string
-	for _, file := range []string{"lang/common/en.json", "lang/dashboard/en.json"} {
+	// Include shared labels and dashboard keys contributed by the integration packs.
+	i18n := map[string]string{}
+	for _, file := range []string{"lang/common/en.json", "lang/config/bluetooth/en.json", "lang/config/network_shares/en.json", "lang/dashboard/en.json"} {
 		if err := json.Unmarshal(mustReadUIFile(t, file), &i18n); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}

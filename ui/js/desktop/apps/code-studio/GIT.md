@@ -56,7 +56,13 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
   writes a closed file only while it is as it was read, and offers Undo. Search, previews and replacements share Unicode word
   boundaries (`\p{L}`, `\p{N}` and `_`) for whole-word matches. Check exact line text including indentation.
   A partial file list, shortened preview or more than 5,000 matches on a line disables both bulk actions. Keep single matches
-  available with the same stale check. Verify `replace.test.cjs` and `TestCodeStudioReplaceCoverageBrowser`.
+  available with the same stale check. A 403 `desktop_scope_required` from search names the required `desktop:read` permission and
+  directs the user to an AuraGo administrator. The interactive file search asks for `allow_partial=true`.
+  On `unreadable: true`, keep readable hits, label the limited scope even with no matches and block both bulk actions.
+  For `oversized: true`, also show the size limit in the summary or empty state. A new search or workspace clears both reasons.
+  Combine independent limits. Hidden matches can be restored and never count as a confirmed empty search.
+  Explain workspace file rights for `permission_denied`, including in regex mode. Keep fully successful empty searches distinct.
+  Verify `replace.test.cjs`, `TestCodeStudioSearchAndGitBrowser` and `TestCodeStudioReplaceCoverageBrowser`.
 - Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits
   at most per place. The view and the start page read the same list; `codeTaskFilesChanged()` asks again for the saved file only.
   In a repository Git leaves out ignored folders, elsewhere the usual dependency folders are left out and the view says that

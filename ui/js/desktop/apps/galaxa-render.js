@@ -10,6 +10,7 @@
         function renderFrame() {
             const G = ctx.G, c = ctx.c, W = ctx.W, H = ctx.H;
             if (ctx.touchActions) ctx.touchActions.hidden = !['PLAYING', 'STAGE_INTRO'].includes(G.st);
+            ctx.syncMenu();
             c.save(); c.setTransform(ctx.scale, 0, 0, ctx.scale, 0, 0); c.imageSmoothingEnabled = false;
             c.fillStyle = '#050a17'; c.fillRect(0, 0, W, H);
             ctx.drawNebula(c); ctx.drawStars(c); ctx.drawPlanets(c);
@@ -61,7 +62,7 @@
                     text(ctx.t('galaxa.score') + ' ' + G.score, H / 2 + 10, 16);
                     if (G.contTmr > 0) text(ctx.t('galaxa.continue_prompt') + ' ' + G.contCnt, H / 2 + 45, 14, '#ead19b');
                 }
-                if (G.demoMode) text(ctx.t('galaxa.demo_hint'), H - 62, 12, '#ead19b');
+                if (G.demoMode) text(ctx.t('galaxa.demo_hint') + ' · Enter ↵', H - 62, 12, '#ead19b');
             } else if (G.st === 'TITLE') ctx.renderTitle();
             else if (G.st === 'SETTINGS') ctx.renderSettings();
             else if (G.st === 'SHOP') ctx.renderShop();

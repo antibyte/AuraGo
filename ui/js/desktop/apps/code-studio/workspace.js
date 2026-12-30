@@ -560,7 +560,10 @@
         instance.currentPath = instance.selectedDir = WORKSPACE_ROOT;
         instance.searchResults = [];
         instance.searchPerformed = false;
-        instance.searchTruncated = false;
+        instance.searchLimited = false;
+        instance.searchOversized = false;
+        instance.searchUnreadable = false;
+        instance.searchDismissed = null;
         instance.gitReview = newGitReview();
         instance.gitIdentityName = instance.gitIdentityEmail = '';
         instance.gitIdentityPrompt = false;

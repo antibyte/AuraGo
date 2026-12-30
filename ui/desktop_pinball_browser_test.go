@@ -10,11 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-func TestDesktopPinballBrowser(t *testing.T) {
+func pinballBrowser(t *testing.T) (*rod.Page, *httptest.Server) {
 	requirePrecisionBrowserSmoke(t)
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
@@ -41,8 +42,91 @@ window.fixture=mountGame(document.getElementById('host'),{t:k=>words[k]||k,asset
 			l.Context(t.Context())
 		}
 	})
-	page := browser.MustPage("about:blank").Timeout(22 * time.Minute)
+	// Leave time for the browser cleanup hook before the Go test deadline.
+	budget := 22 * time.Minute
+	if deadline, ok := t.Deadline(); ok {
+		budget = min(budget, max(time.Second, time.Until(deadline)-45*time.Second))
+	}
+	page := browser.MustPage("about:blank").Timeout(budget)
 	t.Cleanup(func() { _ = page.Close() })
+	return page, server
+}
+
+func TestDesktopPinballCompactBrowser(t *testing.T) {
+	page, server := pinballBrowser(t)
+	page = page.Timeout(150 * time.Second)
+	page.MustSetViewport(390, 844, 1, false)
+	page.MustNavigate(server.URL + "/fixture")
+	page.MustWait(`()=>window.fixture?.inspect().panel==='lobby' && document.activeElement.matches('.pb-table')`)
+	checkDock := func() {
+		t.Helper()
+		if got := page.MustEval(`() => {
+			const root = document.querySelector('.pb-app'), bounds = root.getBoundingClientRect();
+			const dock = root.querySelector('.pb-dmd').getBoundingClientRect();
+			if (!dock.height || dock.top < bounds.top || dock.left < bounds.left || dock.right > bounds.right || dock.bottom > bounds.bottom) return 'dock';
+			for (const sel of ['[data-setting=camera]', '[data-action=fullscreen]', '[data-action=pause]']) {
+				const node = root.querySelector('.pb-toolbar '+sel), box = node.getBoundingClientRect();
+				if (sel==='[data-action=pause]' && root.dataset.panel==='lobby') continue;
+				if (!box.height || box.left < bounds.left || box.right > bounds.right ||
+					!node.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2))) return sel+' clipped';
+				if (box.left < dock.right && box.right > dock.left && box.top < dock.bottom && box.bottom > dock.top) return sel+' overlaps';
+			}
+			return '';
+		}`).Str(); got != "" {
+			t.Errorf("score display at %d: %s", page.MustEval(`()=>document.querySelector('.pb-app').clientWidth`).Int(), got)
+		}
+	}
+	focusVisible := func(panel string) {
+		t.Helper()
+		if !page.MustEval(`sel=>{
+			const node = document.activeElement, r = node.getBoundingClientRect();
+			return !!node.closest(sel) && r.height > 0 && node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+		}`, panel).Bool() {
+			t.Errorf("focus outside visible %s", panel)
+		}
+	}
+	checkDock()
+	if !page.MustEval(`() => {
+		const table = document.querySelector('.pb-table[aria-pressed=false]');
+		table.focus(); table.click();
+		const title = document.activeElement;
+		return fixture.inspect().loading && title.matches('.pb-panel[aria-modal=true] h1') &&
+			[false, true].every(shiftKey => !title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })));
+	}`).Bool() {
+		t.Error("loading dialog lost focus while switching tables")
+	}
+	page.MustWait(`()=>fixture.inspect().panel==='lobby' && document.activeElement.matches('.pb-table')`)
+	page.MustElement(`[data-action=fullscreen]`).MustFocus()
+	page.Keyboard.MustType(input.Tab)
+	focusVisible(".pb-lobby")
+	page.MustElement(`[data-action=training]`).MustClick()
+	page.MustWait(`()=>fixture.inspect().round?.training===true`)
+	checkDock()
+	page.MustElement(`[data-action=pause]`).MustClick()
+	page.MustElement(`[data-action=help]`).MustClick()
+	page.MustWait(`()=>!!document.activeElement.closest('.pb-help')`)
+	focusVisible(".pb-help")
+	for range 3 {
+		page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+		focusVisible(".pb-help")
+	}
+	page.MustElement(`[data-action=back]`).MustClick()
+	page.MustWait(`()=>!!document.activeElement.closest('.pb-panel')`)
+	if !page.MustEval(`()=>document.activeElement.matches('[data-action=help]')`).Bool() {
+		t.Error("return from instructions did not restore the help button")
+	}
+	page.MustElement(`[data-action=resume]`).MustClick()
+	page.MustWait(`()=>fixture.inspect().panel===''`)
+	page.MustSetViewport(1440, 900, 1, false)
+	for _, width := range []int{320, 390, 550, 780, 940, 1210, 1440} {
+		page.MustEval(`n=>{document.querySelector('#host').style.width=n+'px'}`, width)
+		checkDock()
+	}
+}
+
+func TestDesktopPinballBrowser(t *testing.T) {
+	page, server := pinballBrowser(t)
+	benchmark := os.Getenv("AURAGO_PINBALL_BENCHMARK") == "1"
 	page.MustSetViewport(1440, 960, 1, false)
 	page.MustNavigate(server.URL + "/fixture")
 	if benchmark {

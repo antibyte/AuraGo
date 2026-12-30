@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Snížit",
+  "saga.ui.set.increase": "Zvýšit",
+  "saga.ui.set.previous": "Předchozí hodnota",
+  "saga.ui.set.next": "Další hodnota",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Otevírá se police…",
   "saga.ui.app.failed": "Polici se nepodařilo otevřít.",

@@ -76,6 +76,27 @@ func TestDesktopAppIdentityIconsBrowser(t *testing.T) {
 		a.renderIcons(); a.renderStartApps();
 		document.getElementById('vd-start-button').click();
 	}`)
+	s.eval(t, `() => {
+		const a=auditTest, app=id=>a.state.bootstrap.builtin_apps.find(item=>item.id===id);
+		window.identityShortcutFixture=a.state.bootstrap.shortcuts;
+		a.state.bootstrap.shortcuts=[...window.identityShortcutFixture,
+			{id:'locale-files',target_type:'app',target_id:'files',name:app('files').name},
+			{id:'custom-files',target_type:'app',target_id:'files',name:'Meine Dateien'},
+			{id:'locale-store',target_type:'app',target_id:'software-store',name:app('software-store').name},
+			{id:'custom-store',target_type:'app',target_id:'software-store',name:'Mein Store'},
+			{id:'locale-cameras',target_type:'app',target_id:'network-cameras',name:app('network-cameras').name},
+			{id:'dir-Trash',target_type:'directory',path:'Trash',name:'Trash'}];
+		a.renderIcons();
+	}`)
+	if !s.eval(t, `() => {
+		const label=id=>document.querySelector('.vd-icon[data-id="'+id+'"] .vd-icon-label')?.textContent;
+		return label('locale-files')===window.t('desktop.app_files')&&label('locale-store')===window.t('desktop.app_software_store')&&
+			label('locale-cameras')===window.t('desktop.app_network_cameras')&&label('dir-Trash')===window.t('desktop.notes_trash')&&
+			label('custom-files')==='Meine Dateien'&&label('custom-store')==='Mein Store';
+	}`).Value.Bool() {
+		t.Fatal("default desktop shortcut labels must follow the locale while custom labels stay unchanged")
+	}
+	s.eval(t, `() => { auditTest.state.bootstrap.shortcuts=window.identityShortcutFixture; auditTest.renderIcons(); }`)
 	for _, iconTheme := range []string{"papirus", "whitesur"} {
 		for _, surface := range []struct{ theme, scheme string }{{"standard", "dark"}, {"fruity", "light"}, {"fruity", "dark"}} {
 			s.store.set(map[string]string{"appearance.theme": surface.theme, "appearance.fruity_mode": surface.scheme, "appearance.icon_theme": iconTheme})

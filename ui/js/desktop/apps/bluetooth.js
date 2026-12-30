@@ -32,7 +32,12 @@
             el.hidden = !message;
         }
 
-        function paint() {
+        function paint(trigger) {
+            const active = document.activeElement;
+            const source = trigger || (root.contains(active) ? active : null);
+            const anchor = source?.closest('.bt-menu-anchor');
+            const opener = anchor?.querySelector('[aria-haspopup="menu"]');
+            const index = anchor ? Array.from(anchor.querySelectorAll('[role="menuitem"]')).indexOf(active) : -1;
             const data = s.data || {};
             const adapter = data.adapter || {};
             root.dataset.state = !data.present ? 'unavailable' : (adapter.powered ? 'ready' : 'off');
@@ -43,6 +48,16 @@
             };
             part('adapter').innerHTML = views.adapterBar(esc, t, data, options);
             part('body').innerHTML = views.body(esc, t, data, options);
+            if ((s.menuFor || s.visibleMenu) && !root.querySelector('.bt-menu')) {
+                s.menuFor = '';
+                s.visibleMenu = false;
+            }
+            if (opener) {
+                const button = Array.from(root.querySelectorAll('[aria-haspopup="menu"]')).find(el =>
+                    el.dataset.action === opener.dataset.action && el.dataset.address === opener.dataset.address);
+                const items = button?.closest('.bt-menu-anchor').querySelectorAll('[role="menuitem"]');
+                (items?.[index] || items?.[0] || button)?.focus();
+            }
             schedule();
         }
 
@@ -181,12 +196,12 @@
             case 'scan': return run(() => post('discovery', { action: 'start' }));
             case 'stop-scan': return run(() => post('discovery', { action: 'stop' }));
             case 'turn-on': return run(() => post('power', { powered: true }));
-            case 'visible-menu': s.visibleMenu = !s.visibleMenu; s.menuFor = ''; return paint();
+            case 'visible-menu': s.visibleMenu = !s.visibleMenu; s.menuFor = ''; return paint(el);
             case 'visible':
                 s.visibleMenu = false;
                 return run(() => post('discoverable', { enabled: true, duration_seconds: Number(el.dataset.minutes) * 60 }));
             case 'hide-visible': return run(() => post('discoverable', { enabled: false }));
-            case 'menu': s.menuFor = s.menuFor === address ? '' : address; s.visibleMenu = false; return paint();
+            case 'menu': s.menuFor = s.menuFor === address ? '' : address; s.visibleMenu = false; return paint(el);
             case 'toggle-unnamed': s.unnamedOpen = !s.unnamedOpen; return paint();
             case 'dismiss-error': {
                 s.localErrors.delete(address);
@@ -221,7 +236,29 @@
         }
 
         function onKeydown(event) {
-            if (!s.interaction) return;
+            if (!s.interaction) {
+                const anchor = event.target.closest('.bt-menu-anchor');
+                if (!anchor) return;
+                const button = anchor.querySelector('[aria-haspopup="menu"]');
+                const items = Array.from(anchor.querySelectorAll('[role="menuitem"]'));
+                if (!items.length) return;
+                if (event.key === 'Escape' || event.key === 'Tab') {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    act(button.dataset.action, button);
+                    return;
+                }
+                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const index = Math.max(0, items.indexOf(event.target));
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+                    : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+                items[next].focus();
+                return;
+            }
             if (event.key === 'Enter' && event.target.matches('[data-bt="dialog"] input')) {
                 event.preventDefault();
                 answer(true);

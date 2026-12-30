@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus 拒绝访问。请检查 API 密钥及其权限。",
   "config.manus.allow_create_tasks": "允许创建任务",
   "config.manus.allow_file_downloads": "允许下载附件",
   "config.manus.allow_file_uploads": "允许上传文件",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Manus 状态不可用",
   "config.manus.status_loading": "正在加载 Manus 状态...",
   "config.manus.status_missing_key": "缺少 Manus API 密钥",
-  "config.manus.status_ready": "Manus 已就绪",
+  "config.manus.status_ready": "密钥已保存；连接尚未验证",
+  "config.manus.status_draft_changed": "存在未保存的更改；连接尚未验证",
   "config.manus.test_connection": "测试连接",
   "config.manus.test_failed": "Manus 连接测试失败",
   "config.manus.test_ok": "Manus API 可访问",

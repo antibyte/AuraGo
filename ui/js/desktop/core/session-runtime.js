@@ -148,6 +148,11 @@
             if (!el) return;
             const snapped = sessionSnapZone(item.snapped);
             const bounds = ((item.maximized || snapped) && item.restoreBounds) || el.style;
+            const restoreSize = item.appId === 'calculator' ? item.viewportRestoreSize : null;
+            const viewportRestoreSize = restoreSize && Number.isFinite(restoreSize.width) && Number.isFinite(restoreSize.height)
+                && restoreSize.width > 0 && restoreSize.height > 0
+                ? { width: Math.round(restoreSize.width), height: Math.round(restoreSize.height) }
+                : null;
             windows.push({
                 key: item.sessionKey || item.id,
                 appId: item.appId,
@@ -155,6 +160,7 @@
                 top: parseInt(bounds.top, 10) || 0,
                 width: parseInt(bounds.width, 10) || 800,
                 height: parseInt(bounds.height, 10) || 600,
+                ...(viewportRestoreSize ? { viewportRestoreSize } : {}),
                 maximized: !!item.maximized,
                 snapped,
                 minimized: el.style.display === 'none',
@@ -213,7 +219,18 @@
         const number = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
         const width = Math.min(room.width, Math.max(minimum.width, number(entry.width, defaults.width)));
         const height = Math.min(room.height, Math.max(minimum.height, number(entry.height, defaults.height)));
+        const savedRestoreSize = entry.appId === 'calculator' ? entry.viewportRestoreSize : null;
+        const restoreWidth = savedRestoreSize && typeof savedRestoreSize === 'object' && Number.isFinite(savedRestoreSize.width)
+            ? Math.round(savedRestoreSize.width)
+            : 0;
+        const restoreHeight = savedRestoreSize && typeof savedRestoreSize === 'object' && Number.isFinite(savedRestoreSize.height)
+            ? Math.round(savedRestoreSize.height)
+            : 0;
         return { width, height,
+            ...(restoreWidth > 0 && restoreHeight > 0 ? { viewportRestoreSize: {
+                width: Math.min(defaults.width, Math.max(minimum.width, restoreWidth)),
+                height: Math.min(defaults.height, Math.max(minimum.height, restoreHeight))
+            } } : {}),
             left: Math.max(0, Math.min(room.width - width, number(entry.left, 0))),
             top: Math.max(0, Math.min(room.height - height, number(entry.top, 0))) };
     }

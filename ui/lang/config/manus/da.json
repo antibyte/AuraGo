@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Manus afviste adgangen. Tjek API-nøglen og dens tilladelser.",
   "config.manus.allow_create_tasks": "Tillad oprettelse af opgaver",
   "config.manus.allow_file_downloads": "Tillad download af vedhæftninger",
   "config.manus.allow_file_uploads": "Tillad filupload",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Manus-status er ikke tilgængelig",
   "config.manus.status_loading": "Indlæser Manus-status...",
   "config.manus.status_missing_key": "Manus API-nøgle mangler",
-  "config.manus.status_ready": "Manus er klar",
+  "config.manus.status_ready": "Nøglen er gemt; forbindelsen er ikke testet",
+  "config.manus.status_draft_changed": "Ugemte ændringer; forbindelsen er ikke testet",
   "config.manus.test_connection": "Test forbindelse",
   "config.manus.test_failed": "Manus-forbindelsestest mislykkedes",
   "config.manus.test_ok": "Manus API kan nås",

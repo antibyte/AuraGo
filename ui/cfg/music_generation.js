@@ -132,6 +132,17 @@ function musicLocalError(code) {
     return code || t('config.music_gen.test_failed');
 }
 
+function musicLocalTestOutcome(outcome) {
+    const code = outcome.body?.error;
+    if (typeof code !== 'string' || !code.startsWith('acestep_')) return;
+    if (outcome.httpStatus === 503) {
+        if (code === 'acestep_standby') return { state: 'warning', reason: t('config.music_gen.test_standby') };
+        if (code === 'acestep_starting') return { state: 'warning', reason: t('config.music_gen.test_starting') };
+        if (code === 'acestep_busy') return { state: 'warning', reason: t('config.music_gen.test_busy') };
+    }
+    return { reason: t('config.music_gen.test_local_unavailable') };
+}
+
 function musicLocalRenderStatus(status) {
     _musicLocalStatus = status;
     const target = document.getElementById('music-local-status');
@@ -221,6 +232,7 @@ function musicTestConnection() {
         target: 'music-test-result',
         pending: t('config.music_gen.testing'),
         success: outcome => outcome.reason || t('config.music_gen.test_success'),
-        failure: t('config.music_gen.test_failed')
+        failure: t('config.music_gen.test_failed'),
+        interpret: musicLocalTestOutcome
     });
 }

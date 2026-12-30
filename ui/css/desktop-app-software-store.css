@@ -459,6 +459,18 @@
     max-width: 100%;
 }
 
+.vd-store-account-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.vd-store-chip-btn > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .vd-store-chip-btn {
     cursor: pointer;
 }
@@ -707,6 +719,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+}
+
+.vd-store .vd-store-update-warning .vd-store-btn {
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .vd-store-update-warning > span {

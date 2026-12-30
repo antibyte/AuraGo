@@ -57,7 +57,7 @@
         const title = el('h1', { class: 'hdx-title', text: t('desktop.app_homedash') });
         const back = el('button', { type: 'button', class: 'hdx-back', 'data-action': 'home', hidden: 'true' }, [icon('arrow-left'), el('span', { text: t('homedash.view.back') })]);
         // The title is the switcher of the open dashboard: the button covers the heading and opens the list as a desktop menu.
-        const switchBtn = el('button', { type: 'button', class: 'hdx-switch', 'data-action': 'switch', 'aria-haspopup': 'menu', 'aria-label': t('homedash.view.switch'), title: t('homedash.view.switch'), hidden: 'true' }, icon('chevron-down'));
+        const switchBtn = el('button', { type: 'button', class: 'hdx-switch', 'data-action': 'switch', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('homedash.view.switch'), title: t('homedash.view.switch'), hidden: 'true' }, icon('chevron-down'));
         const lookBtn = el('button', { type: 'button', class: 'hdx-btn hdx-look', 'data-action': 'look', title: t('homedash.view.look_hint'), hidden: 'true' }, [icon('look'), el('span', { text: t('homedash.look.title') })]);
         const connText = el('span', { class: 'hdx-conn-text' });
         const conn = el('span', { class: 'hdx-conn', 'data-conn': 'connecting', hidden: 'true' }, [el('span', { class: 'hdx-conn-dot', 'aria-hidden': 'true' }), connText]);
@@ -155,13 +155,14 @@
         function paint(s) {
             setAttr(root, 'data-hdx-view', s.mode);
             const dash = s.mode === 'dashboard' && s.dashboard, c = s.connection || {}, cs = c.phase === 'live' ? 'live' : c.offline ? 'offline' : 'connecting';
-            title.textContent = dash ? s.dashboard.name : t('desktop.app_homedash');
+            title.textContent = dash ? home.targetName(s.dashboard) : t('desktop.app_homedash');
+            title.title = title.textContent;
             setAttr(back, 'hidden', s.mode !== 'dashboard'); setAttr(conn, 'hidden', s.mode !== 'dashboard'); setAttr(conn, 'data-conn', cs);
             connText.textContent = cs === 'live' ? t('homedash.conn.live') : cs === 'offline' ? t('homedash.conn.offline') : t('homedash.conn.connecting');
             paintBanners(s.banners || []);
             setAttr(home.el, 'hidden', s.mode !== 'home'); setAttr(viewHost, 'hidden', s.mode !== 'dashboard'); setAttr(statePanel, 'hidden', !['loading', 'disabled', 'error'].includes(s.mode));
             if (s.mode === 'home') home.render(s);
-            paintState(s); subtitle(dash ? s.dashboard.name : ''); menus(s); paintEdit(s, dash);
+            paintState(s); subtitle(dash ? title.textContent : ''); menus(s); paintEdit(s, dash);
         }
         // Edit chips of the bar (C3): the Edit button, "being edited in another window" and the save state of a lane that is not saved (view mode).
         function saveLabel(ed) {
@@ -193,7 +194,7 @@
         const notify = (text, tone) => { if (signal.aborted) return; if (typeof inst.toast === 'function' && inst.toast(text, { tone })) return; hostToast(text, tone); };
         function togglePin(summary) {
             const dashId = summary && summary.id; if (signal.aborted || !pins || !dashId || pending.has(dashId) || inst.state().desktopReadonly) return Promise.resolve(false);
-            const name = summary.name || dashId, was = pins.hasDashboard(dashId); pending.add(dashId); paint(inst.state());
+            const name = home.targetName(summary), was = pins.hasDashboard(dashId); pending.add(dashId); paint(inst.state());
             return Promise.resolve().then(() => (was ? pins.removeDashboard(dashId) : pins.addDashboard(dashId)))
                 .then(() => { if (was) notify(t('homedash.desktop.removed', { name }), 'info'); else notify(t('homedash.desktop.added', { name }), 'info'); return true; },
                     () => { if (was) notify(t('homedash.desktop.remove_failed'), 'warn'); else notify(t('homedash.desktop.add_failed'), 'warn'); return false; })
@@ -213,12 +214,12 @@
             const at = switchBtn.getBoundingClientRect(), box = title.getBoundingClientRect();
             Promise.resolve(inst.dashboards()).then(all => {
                 const s = inst.state(); if (signal.aborted || s.mode !== 'dashboard' || !s.dashboard) return;
-                const items = (all || []).map(d => ({ id: 'dashboard-' + d.id, label: d.name || d.id, icon: d.id === s.dashboard.id ? 'check' : 'gauge', run: () => { if (d.id !== inst.state().dashboard?.id) inst.open(d.id); } }));
-                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])));
+                const items = (all || []).map(d => ({ id: 'dashboard-' + d.id, label: home.targetName(d, all), icon: d.id === s.dashboard.id ? 'check' : 'gauge', run: () => { if (d.id !== inst.state().dashboard?.id) inst.open(d.id); } }));
+                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])), switchBtn);
             }, () => {});
         }
         function askDelete(summary) {
-            sheet.confirm({ title: t('homedash.delete.title'), text: [t('homedash.delete.body', { name: summary.name || summary.id })], confirmLabel: t('homedash.delete.confirm'), cancelLabel: t('homedash.delete.cancel'), tone: 'danger' })
+            sheet.confirm({ title: t('homedash.delete.title'), text: [t('homedash.delete.body', { name: home.targetName(summary) })], confirmLabel: t('homedash.delete.confirm'), cancelLabel: t('homedash.delete.cancel'), tone: 'danger' })
                 .then(yes => { if (yes) inst.remove(summary); });
         }
         inst = E.mount(viewHost, { host: 'desktop', base: '/api/desktop/homedash', t, lang, readonly: !!ctx.readonly,
@@ -237,7 +238,11 @@
             if (!b || b.closest('.hdx-home') || b.closest('.hd-sheet-layer')) return;
             const action = b.getAttribute('data-action');
             if (action === 'home') inst.home(); else if (action === 'reconnect') inst.reconnect(); else if (action === 'retry') inst.retry();
-            else if (action === 'switch') openSwitcher(); else if (action === 'look') inst.run?.('look');
+            else if (action === 'switch') {
+                // A cached list can open the menu before this click reaches the document's outside-click handler.
+                event.stopPropagation();
+                openSwitcher();
+            } else if (action === 'look') inst.run?.('look');
             else if (action === 'edit') inst.run?.('edit'); else if (action === 'show-editor') inst.run?.('show_editor'); else if (action === 'retry-save') inst.run?.('retry_save');
         }, { signal });
         root.addEventListener('pointerdown', event => { if (event.button === 0) pressedAt = Date.now(); }, { capture: true, signal });

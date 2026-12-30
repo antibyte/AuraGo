@@ -1740,5 +1740,14 @@
   "easydrag.option.op_render": "書き出す",
   "easydrag.node.trigger_app_event.summary": "{event}",
   "easydrag.template.stock_alert.text_1": "最低在庫を下回った",
-  "easydrag.template.infra_alert.text_1": "デバイスがオフライン"
+  "easydrag.template.infra_alert.text_1": "デバイスがオフライン",
+  "easydrag.search_alias.virtual_computers": "仮想コンピューター|仮想マシン",
+  "easydrag.search_alias.package_manager": "パッケージマネージャー|パッケージ管理",
+  "easydrag.search_alias.three_d_printer": "3Dプリンター|プリンター",
+  "easydrag.search_alias.virtual_desktop": "仮想デスクトップ|仮想デスクトップ環境",
+  "easydrag.search_alias.virtual_desktop_app_install": "仮想デスクトップアプリをインストール|仮想デスクトップアプリのインストール",
+  "easydrag.search_alias.virtual_desktop_apps": "仮想デスクトップアプリ|デスクトップアプリ",
+  "easydrag.search_alias.virtual_desktop_files": "仮想デスクトップファイル|デスクトップファイル",
+  "easydrag.search_alias.virtual_desktop_widgets": "仮想デスクトップウィジェット|デスクトップウィジェット",
+  "easydrag.search_alias.three_d_printer.list_printers": "プリンターを一覧表示|3Dプリンターを一覧表示"
 }

@@ -405,6 +405,8 @@ func (m *Manager) Status() Status {
 	defer m.mu.Unlock()
 	s := m.status
 	s.Enabled = m.cfg.RustFS.Enabled
+	// Provisioning is saved in the Vault even when image drift fails preflight.
+	s.Provisioned = m.stateErr == nil && m.state.Provisioned
 	s.AgentAccess = m.cfg.RustFS.AgentAccess
 	s.Bucket = m.cfg.RustFS.Bucket
 	s.Image = Image

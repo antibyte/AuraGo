@@ -207,9 +207,15 @@
             case 'dialog:save-file':
                 requirePermission(client, ['files:write', 'filesystem:write']);
                 guard(); { const result = await saveDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'save')); guard(); return result; }
-            case 'dialog:import-files':
+            case 'dialog:import-files': {
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import')); guard(); return result; }
+                guard();
+                const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import'));
+                guard();
+                // Native windows refresh partial imports. Embedded apps keep the cancellation contract.
+                if (result.canceled) return result.error ? { canceled: true, error: result.error } : { canceled: true };
+                return result;
+            }
             case 'dialog:export-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
                 guard(); { const result = await exportWorkspaceFile(payload || {}); guard(); return result; }
@@ -654,6 +660,8 @@
     }
 
     function wireChrome() {
+        window.addEventListener('keydown', handleWidgetDrawerEscapeKeydown, true);
+        window.addEventListener('keyup', handleWidgetDrawerEscapeKeyup, true);
         $('vd-start-button').addEventListener('click', toggleStartMenu);
         $('vd-agent-button').addEventListener('click', () => openApp('agent-chat'));
         const liveSpeechButton = $('vd-live-speech-button');
@@ -729,6 +737,7 @@
                 closeStartMenu();
             }
         });
+        wireCompactTaskbar();
         const taskbarEl = document.querySelector('.vd-taskbar');
         if (taskbarEl) {
             taskbarEl.addEventListener('contextmenu', (event) => {
@@ -769,73 +778,6 @@
         window.addEventListener('message', handleSDKChannelHandshake);
     }
 
-    function toggleWidgetDrawer() {
-        const drawer = document.getElementById('vd-widget-drawer');
-        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
-        if (!drawer || !backdrop) return;
-        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
-
-        const closeDrawer = () => {
-            drawer.classList.remove('open');
-            backdrop.classList.remove('active');
-            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
-            window.setTimeout(() => { if (!drawer.classList.contains('open')) backdrop.hidden = true; }, 220);
-        };
-
-        if (drawer.classList.contains('open')) {
-            desktopSound('menu.close');
-            closeDrawer();
-            return;
-        }
-
-        desktopSound('menu.open');
-        drawer.classList.add('open');
-        backdrop.hidden = false;
-        if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
-        window.requestAnimationFrame(() => backdrop.classList.add('active'));
-
-        if (!drawer.dataset.controlsWired) {
-            drawer.dataset.controlsWired = 'true';
-            backdrop.addEventListener('click', closeDrawer);
-            const closeBtn = document.getElementById('vd-widget-drawer-close');
-            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
-            });
-        }
-
-        renderWidgetDrawerContent(drawer);
-    }
-
-    function wireStartMenuSwipe() {
-        const menu = $('vd-start-menu');
-        if (!menu) return;
-        let swipe = null;
-        menu.addEventListener('pointerdown', event => {
-            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0) return;
-            if (event.target.closest('input, button, a')) return;
-            swipe = { pointerId: event.pointerId, y: event.clientY };
-            menu.setPointerCapture(event.pointerId);
-        });
-        menu.addEventListener('pointerup', event => {
-            if (!swipe || swipe.pointerId !== event.pointerId) return;
-            const dy = event.clientY - swipe.y;
-            if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                menu.releasePointerCapture(event.pointerId);
-            }
-            swipe = null;
-            if (dy > 60) closeStartMenu();
-        });
-        menu.addEventListener('pointercancel', event => {
-            if (swipe && swipe.pointerId === event.pointerId) {
-                swipe = null;
-                if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                    menu.releasePointerCapture(event.pointerId);
-                }
-            }
-        });
-    }
-
     function showWindowSwitcher(opener) {
         windowSwitcherHold = null;
         return openDesktopWindowOverview({ mode: 'switcher', opener });
@@ -867,10 +809,23 @@
 
     // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
     let escapeUsedByShell = false;
+    const shellActivationKeys = new Set();
 
     function handleDesktopKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            if (!event.repeat) shellActivationKeys.delete(event.key);
+            if (isTitlebarControl(event.target)) {
+                shellActivationKeys.add(event.key);
+            }
+            // A native click can remove its button before repeats and keyup.
+            if (shellActivationKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) return;
+        }
         if (event.key === 'Escape') {
-            if (event.repeat && escapeUsedByShell) return;
+            if (event.repeat && escapeUsedByShell) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = true;
         }
         if (event.defaultPrevented || hasOtherDesktopModal()) return;
@@ -893,7 +848,11 @@
             }
         }
         if (event.key === 'Escape') {
-            if (closeTopShellLayer()) return;
+            if (closeTopShellLayer()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = false;
         }
         if (relayGeneratedFrameKeyboardEvent(event)) return;
@@ -930,7 +889,12 @@
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
         case 'Enter': {
-            const icon = selectedDesktopIcon();
+            const focusedIcon = event.target instanceof Element ? event.target.closest('.vd-icon') : null;
+            const icon = focusedIcon || selectedDesktopIcon();
+            if (focusedIcon) {
+                event.preventDefault();
+                selectDesktopIcon(focusedIcon);
+            }
             if (icon) activateDesktopItem(icon);
             return;
         }
@@ -955,6 +919,7 @@
 
     function handleDesktopKeyup(event) {
         if (handleWindowSwitcherKeyup(event)) return;
+        if (shellActivationKeys.delete(event.key)) return;
         if (event.key === 'Escape' && escapeUsedByShell) { escapeUsedByShell = false; return; }
         relayGeneratedFrameKeyboardEvent(event);
     }

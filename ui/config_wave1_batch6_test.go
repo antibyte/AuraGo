@@ -3,6 +3,8 @@ package ui
 import (
 	"strings"
 	"testing"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Config UX wave 1, batch 6: google_workspace, onedrive, sql_connections, auth, auth_webauthn,
@@ -129,7 +131,9 @@ func TestConfigWave1Batch6ModulesBrowser(t *testing.T) {
 		page.MustEval(`async () => { await selectSection('sql_connections', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
 		stub("/api/sql-connections", 200, `[]`)
 		stub("/api/sql-connections/new/test", 400, `{"status":"error","message":"Connection test failed. Check host."}`)
-		page.MustEval(`() => { sqlConnShowModal(); document.getElementById('sqlconn-field-name').value = 'Typed'; document.getElementById('sqlconn-field-host').value = 'db.example'; document.getElementById('sqlconn-field-database').value = 'app'; document.getElementById('sqlconn-field-password').value = 'typed-secret'; }`)
+		page.MustEval(`() => { sqlConnShowModal(); document.getElementById('sqlconn-field-name').value = 'Typed'; document.getElementById('sqlconn-field-host').value = 'db.example'; document.getElementById('sqlconn-field-database').value = 'app'; }`)
+		page.MustElement("#sqlconn-field-password").MustFocus()
+		page.Keyboard.MustType(input.KeyT, input.KeyY, input.KeyP, input.KeyE, input.KeyD, input.Minus, input.KeyS, input.KeyE, input.KeyC, input.KeyR, input.KeyE, input.KeyT)
 		got := run(`() => b6Result('sqlconn-test-btn', 'sqlconn-test-result', () => sqlConnTest())`)
 		if got.State != "error" || !strings.Contains(got.Text, "Check host") || got.Busy == "true" {
 			t.Errorf("sql test result = %+v", got)

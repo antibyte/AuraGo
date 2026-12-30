@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -87,6 +88,101 @@ func TestDesktopFileStreamFailuresPreserveDestination(t *testing.T) {
 				t.Fatalf("leaked staging files: %v", matches)
 			}
 		})
+	}
+}
+
+func TestDesktopFileStreamProtectsNewParentsBeforePublication(t *testing.T) {
+	for _, create := range []bool{false, true} {
+		svc := testService(t)
+		ctx := t.Context()
+		const dir = "Documents/transfer"
+		if err := svc.CreateDirectory(ctx, dir, SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		moves, err := svc.TrashPathsWithReceipts(ctx, []string{dir}, false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		restored, err := svc.UndoFileMutation(ctx, moves[0].UndoReceipt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		target := dir
+		if create {
+			target += "/empty/child"
+		}
+		reader, writer := io.Pipe()
+		done := make(chan error, 1)
+		go func() {
+			_, err := svc.WriteFileStreamConditional(ctx, target+"/file.bin", reader, 100, SourceUser, nil)
+			_ = reader.CloseWithError(err)
+			done <- err
+		}()
+		if _, err := io.WriteString(writer, "payload"); err != nil {
+			t.Fatal(err)
+		}
+		if create {
+			if _, err := svc.UndoFileMutation(ctx, restored.UndoReceipt); !errors.Is(err, ErrFileUndoUnavailable) {
+				t.Errorf("redo during upload: %v", err)
+			}
+		}
+		_ = writer.CloseWithError(context.Canceled)
+		if err := <-done; !errors.Is(err, context.Canceled) {
+			t.Fatalf("abort: %v", err)
+		}
+		files, err := os.ReadDir(filepath.Join(svc.Config().WorkspaceDir, target))
+		if err != nil || len(files) != 0 {
+			t.Fatalf("staging directory after abort: %v, %v", files, err)
+		}
+		if !create {
+			if _, err := svc.UndoFileMutation(ctx, restored.UndoReceipt); err != nil {
+				t.Fatalf("aborted write changed existing folder history: %v", err)
+			}
+		}
+	}
+}
+
+func TestDesktopFileStreamMovedFolderCleansStaging(t *testing.T) {
+	svc := testService(t)
+	ctx := t.Context()
+	const dir = "Documents/transfer"
+	if err := svc.CreateDirectory(ctx, dir, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	reader, writer := io.Pipe()
+	defer writer.Close()
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.WriteFileStreamConditional(WithRequiredDirectory(ctx, dir), dir+"/file.bin", reader, 100, SourceUser, nil)
+		_ = reader.CloseWithError(err)
+		done <- err
+	}()
+	// The first read proves staging has started, and EOF still blocks publication.
+	if _, err := io.WriteString(writer, "payload"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.MovePath(ctx, dir, dir+"-moved", SourceUser); err != nil {
+		_ = writer.CloseWithError(context.Canceled)
+		if writeErr := <-done; runtime.GOOS != "windows" || !errors.Is(err, os.ErrPermission) || !errors.Is(writeErr, context.Canceled) {
+			t.Fatalf("moving folder during stream: %v, abort: %v", err, writeErr)
+		}
+		// Windows can lock the folder until the writer closes its handle.
+		t.Log("Windows blocked the move, checking abort cleanup and retry")
+		if err := svc.MovePath(ctx, dir, dir+"-moved", SourceUser); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		_ = writer.Close()
+		if err := <-done; err == nil {
+			t.Fatal("published despite a moved folder")
+		}
+	}
+	path := filepath.Join(svc.Config().WorkspaceDir, dir)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("recreated original folder: %v", err)
+	}
+	if files, err := os.ReadDir(path + "-moved"); err != nil || len(files) != 0 {
+		t.Fatalf("left a file in the moved directory: %v, %v", files, err)
 	}
 }
 

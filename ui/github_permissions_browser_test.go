@@ -26,7 +26,7 @@ func TestGitHubPermissionsBrowser(t *testing.T) {
 	}
 	waitForJSBool(t, page, `()=>!!document.querySelector('.pw-overview-card')`)
 	page.MustEval(`async ()=>{
-  configData.github={enabled:true,owner:'owner',allowed_repos:[]}; AuraConfigState.init(configData); resetDirtySnapshot();
+  configData.github={enabled:true,owner:'owner',token:'********',allowed_repos:[]}; AuraConfigState.init(configData); resetDirtySnapshot();
   await selectSection('github');
   _githubReposData=[{name:'legacy',full_name:'owner/legacy',trust_migration_required:true},{name:'created',full_name:'owner/created',agent_created:true}];
   document.querySelector('#github-repos-list').innerHTML=githubBuildRepoList(_githubReposData,[]);
@@ -39,6 +39,17 @@ func TestGitHubPermissionsBrowser(t *testing.T) {
    document.querySelector('.gh-trust-migration').textContent.includes('ausdrücklich');
  }`).Bool() {
 		t.Fatal("default deletion or migration policy is incorrect")
+	}
+	page.MustEval(`() => {
+		const fetchBefore = window.fetch;
+		window.fetch = (url, opts) => String(url) === '/api/github/repos'
+			? Promise.resolve(new Response(JSON.stringify({status:'error', github_status:401, message:'synthetic detail'})))
+			: fetchBefore(url, opts);
+	}`)
+	click("#github-test-btn")
+	waitForJSBool(t, page, `()=>document.querySelector('#github-test-result').textContent.includes('401')`)
+	if !page.MustEval(`()=>{const message=document.querySelector('#github-test-result').textContent;return message.includes('abgelehnt')&&!message.includes('synthetic')&&!message.includes('common.')}`).Bool() {
+		t.Fatal("GitHub authentication failure was not localized")
 	}
 	click(".gh-repo-item")
 	click(`[data-path="github.allow_delete"]`)

@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read = name => readFile(new URL('../ui/js/desktop/core/' + name, import.meta.url), 'utf8');
-const [menus, drops] = await Promise.all([read('menus-and-routing.js'), read('desktop-file-drops.js')]);
+const [menus, drops, conflicts] = await Promise.all([
+    read('menus-and-routing.js'), read('desktop-file-drops.js'), read('file-conflict-runtime.js')
+]);
 const records = [], removed = [], positions = [], notices = [];
 let refreshed = 0, calls = 0;
 const ctx = {
@@ -44,6 +46,51 @@ ctx.api = async () => { throw new Error('read-only mutation attempted'); };
 assert.equal((await ctx.movePathsToTrash(['Desktop/a.txt'])).length, 0);
 assert.equal((await ctx.restorePathsFromTrash(['Trash/a.txt'])).length, 0);
 ctx.desktopReadonly = () => false;
+
+const decisions = [];
+const conflictContext = {
+    Headers, FormData, DOMException,
+    t: key => key,
+    modalDialog: async () => decisions.shift()
+};
+vm.createContext(conflictContext);
+vm.runInContext(conflicts, conflictContext);
+const trashSource = 'Trash/projects/board.kicad_pro';
+async function retryTrashConflict(decision, previous, version) {
+    const body = {
+        paths: [trashSource], restore: true,
+        resolutions: { [trashSource]: previous }
+    };
+    const options = { method: 'POST', body: JSON.stringify(body) };
+    const mutation = conflictContext.prepareDesktopFileMutation('/api/desktop/trash', options);
+    decisions.push(decision);
+    assert.equal(await conflictContext.resolveDesktopFileConflict(mutation, options, {
+        code: 'file_conflict',
+        conflict: { source: trashSource, path: 'Documents/Existing/board.kicad_pro', version }
+    }), true);
+    return JSON.parse(options.body).resolutions[trashSource];
+}
+const replacedTrash = await retryTrashConflict('replace', {
+    destination: 'Documents/Restored Boards', copy: true, version: '"stale"'
+}, '"current"');
+assert.deepEqual(replacedTrash, { destination: 'Documents/Restored Boards', version: '"current"' });
+const copiedTrash = await retryTrashConflict('copy', {
+    destination: 'Documents/Restored Boards', version: '"stale"'
+}, '"current"');
+assert.deepEqual(copiedTrash, { destination: 'Documents/Restored Boards', copy: true });
+const cancelBody = {
+    paths: [trashSource], restore: true,
+    resolutions: { [trashSource]: { destination: 'Documents/Restored Boards' } }
+};
+const cancelOptions = { method: 'POST', body: JSON.stringify(cancelBody) };
+const cancelMutation = conflictContext.prepareDesktopFileMutation('/api/desktop/trash', cancelOptions);
+const originalCancelBody = cancelOptions.body;
+decisions.push(null);
+await assert.rejects(conflictContext.resolveDesktopFileConflict(cancelMutation, cancelOptions, {
+    code: 'file_conflict',
+    conflict: { source: trashSource, path: 'Documents/Restored Boards/board.kicad_pro', version: '"current"' }
+}), error => error.name === 'AbortError');
+assert.equal(cancelOptions.body, originalCancelBody, 'cancel leaves the selected restore destination unchanged and sends no retry');
 
 let mutations = 0;
 const moved = { path: 'Desktop/a (2).txt', undo_receipt: 'opaque-move' };

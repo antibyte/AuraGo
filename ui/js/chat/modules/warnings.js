@@ -111,6 +111,10 @@
 
     // ── Render ────────────────────────────────────────────────
     function renderWarnings() {
+        const focus = document.activeElement;
+        const focusedId = listEl.contains(focus) && focus.closest('.warnings-item')?.dataset.id;
+        const expanded = new Set([...listEl.querySelectorAll('details[open]')].map(el => el.closest('.warnings-item').dataset.id));
+        if (focusedId) closeBtn.focus({ preventScroll: true });
         listEl.innerHTML = '';
         if (warningsData.length === 0) {
             const empty = document.createElement('div');
@@ -142,7 +146,10 @@
             header.className = 'warnings-item-header';
 
             const left = document.createElement('span');
-            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(w.title) + '</strong>';
+            const copy = w.id === 'sec_agentmail_relay_no_senders' ? 'chat.warning_agentmail'
+                : w.id === 'sec_fritzbox_plaintext_sessions' ? 'chat.warning_fritzbox' : '';
+            const title = copy ? t(copy + '_title') : w.title;
+            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(title) + '</strong>';
 
             const right = document.createElement('span');
             right.className = 'warnings-item-meta';
@@ -158,13 +165,25 @@
 
             const desc = document.createElement('div');
             desc.className = 'warnings-item-desc';
-            desc.textContent = w.description;
+            desc.textContent = copy ? t(copy + '_help') : w.description;
             item.appendChild(desc);
+            if (copy) {
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = t('chat.warning_details');
+                const code = document.createElement('code');
+                code.textContent = w.id;
+                details.open = expanded.has(w.id);
+                details.className = 'warnings-item-desc';
+                details.append(summary, code, document.createElement('br'), w.description);
+                item.appendChild(details);
+            }
 
             if (!isLocallyAcked) {
                 const ackBtn = document.createElement('button');
                 ackBtn.className = 'btn-small warnings-ack-btn';
                 ackBtn.textContent = typeof t === 'function' ? t('chat.warnings_acknowledge') : 'Acknowledge';
+                ackBtn.setAttribute('aria-label', ackBtn.textContent + ' · ' + title);
                 ackBtn.addEventListener('click', function () {
                     acknowledgeWarning(w.id);
                 });
@@ -172,6 +191,7 @@
             }
 
             listEl.appendChild(item);
+            if (w.id === focusedId) item.querySelector(focus.matches('summary') ? 'summary' : 'button')?.focus({ preventScroll: true });
         });
     }
 
@@ -232,11 +252,11 @@
     // ── Modal toggle ──────────────────────────────────────────
     function openWarnings() {
         renderWarnings();
-        overlay.classList.add('active');
+        openModal(overlay.id, { initialFocus: closeBtn });
     }
 
     function closeWarnings() {
-        overlay.classList.remove('active');
+        closeModal(overlay.id);
     }
 
     btn.addEventListener('click', function () {
@@ -250,10 +270,6 @@
 
     closeBtn.addEventListener('click', closeWarnings);
     ackAllBtn.addEventListener('click', acknowledgeAll);
-
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeWarnings();
-    });
 
     // ── SSE listener ──────────────────────────────────────────
     if (typeof AuraSSE !== 'undefined') {

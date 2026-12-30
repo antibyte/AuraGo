@@ -38,8 +38,12 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
                 const q=query.get('q'), request={q,signal:options&&options.signal};
                 lab.searches.push(request);
                 if(lab.hold&&q===lab.hold.q)await lab.hold.gate;
-                const count=q==='many'?1800:3;
-                return json({status:'ok',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
+                if(q==='blocked')return json({error:'desktop_scope_required',message:'Desktop API scope is required for this endpoint.'},403);
+                if(q==='denied')return json({code:'permission_denied',error:'Permission denied: private folder.'},400);
+                const unreadable=q.startsWith('partial')&&query.get('allow_partial')==='true';
+                const oversized=q.endsWith('-wide')&&query.get('allow_partial')==='true';
+                const count=q==='many'?1800:q==='empty'||q==='empty-wide'||q==='partial-none'||q==='partial-filtered'?0:3;
+                return json({status:'ok',unreadable,oversized,truncated:oversized||q==='partial-cut'||q==='cut',results:Array.from({length:count},(_,i)=>({path:'/workspace/part-'+String(Math.floor(i/3)).padStart(4,'0')+'.txt',line:i+1,preview:'line '+i+' has '+q+' in it'}))});
             }
             if(path==='/api/code-studio/history')return json({status:'ok',enabled:true,versions:[]});
             if(path==='/api/code-studio/history/restore'){lab.restored.push(JSON.parse(options.body));return json({status:'ok'});}
@@ -86,6 +90,78 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         const marks=lab.all('.cs-search-result mark').map(item=>item.textContent);
         return {ok:aborted&&csState().searchQuery==='second'&&marks.length===3&&marks.every(text=>text==='second')&&lab.all('.cs-search-file').length===1&&document.activeElement===field,
             aborted,query:csState().searchQuery,marks};
+    }`)
+
+	step("search permission errors name the prerequisite, and empty results stay distinct", `async()=>{
+        const field=lab.get('[data-search-form]').elements.q;
+        lab.type(field,'blocked');
+        await lab.wait('search permission refusal',()=>csState().searchQuery==='blocked'&&csState().searchError);
+        const denied=lab.get('[data-search-note]').textContent;
+        const noBlindRetry=!lab.get('[data-search-note]').querySelector('[data-search-step="retry"]');
+        const normalizedCode=csState().searchError.code==='desktop_scope_required';
+        lab.type(field,'empty');
+        await lab.wait('successful empty search',()=>csState().searchQuery==='empty'&&!csState().searchError&&csState().searchPerformed);
+        const empty=lab.get('[data-search-note]').textContent;
+        return {ok:/desktop:read/.test(denied)&&/AuraGo/i.test(denied)&&denied.length>80&&noBlindRetry&&normalizedCode&&empty.length>0&&csState().searchResults.length===0&&!csState().searchError&&!/desktop:read/.test(empty),denied,empty,noBlindRetry,normalizedCode};
+    }`)
+
+	step("readable matches survive unreadable children without enabling bulk edits", `async()=>{
+        const field=lab.get('[data-search-form]').elements.q;
+        const show=async q=>{lab.type(field,q);await lab.wait(q,()=>csState().searchQuery===q&&csState().searchPerformed);};
+        const note=()=>lab.get('[data-search-note]').textContent;
+        const summary=()=>lab.get('[data-search-summary]').textContent;
+        const form=lab.get('[data-search-form]');
+        form.elements.regex.checked=true;
+        await show('denied');
+        const denied=note();
+        form.elements.regex.checked=false;
+        await show('partial-none');
+        const noHits=note(), distinct=noHits!==denied&&!csState().searchError&&csState().searchUnreadable;
+        form.elements.include.value='*.a,*.b,*.c,*.d,*.e,*.f,*.g,*.h,*.i';
+        await show('partial-filtered');
+        const limited=note(), combined=limited!==noHits&&csState().searchTruncated&&csState().searchUnreadable&&/account|Konto/i.test(limited);
+        form.elements.include.value='';
+        await show('cut');
+        const cut=summary(), incomplete=csState().searchTruncated&&!csState().searchUnreadable&&/\b3\b/.test(cut)&&/Incomplete search|Suche unvollständig/i.test(cut);
+        await show('partial-cut');
+        const mixed=summary();
+        await show('partial');
+        await lab.wait('readable search rows',()=>lab.all('.cs-search-result mark').length===3);
+        const partial=summary(), visible=csState().searchResults.length===3;
+        lab.get('[data-search-replace-toggle]').click();
+        const blocked=csState().searchTruncated&&lab.get('[data-search-replace-all]').disabled
+            &&lab.get('[data-replace-file-action]').disabled;
+        lab.get('[data-search-replace-toggle]').click();
+        lab.get('.cs-search-file [data-search-dismiss]').click();
+        const hidden=note(), removed=!csState().searchResults.length&&hidden!==noHits&&!!lab.get('[data-search-step="restore"]');
+        if(removed)lab.get('[data-search-step="restore"]').click();
+        if(removed)await lab.wait('dismissed rows restored',()=>csState().searchResults.length===3);
+        await show('empty');
+        const clear=!csState().searchUnreadable&&!csState().searchTruncated&&!summary()&&note()!==noHits;
+        return {ok:!denied.includes('private folder')&&!denied.includes('desktop:read')&&/account|Konto/i.test(denied)
+                &&distinct&&/readable files|lesbaren Dateien/i.test(noHits)&&/readable files|lesbare Dateien/i.test(partial)&&visible&&blocked&&clear
+                &&incomplete&&combined&&mixed!==partial&&/readable files|lesbare Dateien/i.test(mixed)&&removed,
+            denied,noHits,partial,visible,blocked,clear,limited,mixed,cut,hidden,removed};
+    }`)
+	step("oversized hits stay separate from unreadable paths and complete matches", `async()=>{
+        const field=lab.get('[data-search-form]').elements.q;
+        const show=async q=>{lab.type(field,q);await lab.wait(q,()=>csState().searchQuery===q&&csState().searchPerformed);};
+        const size=text=>/size limit|Größenlimit/i.test(text);
+        const summary=()=>lab.get('[data-search-summary]').textContent;
+        await show('empty-wide');
+        const empty=lab.get('[data-search-note]').textContent;
+        if(!size(empty)||!csState().searchTruncated||csState().searchUnreadable)return {ok:false,empty};
+        await show('partial-wide');
+        await lab.wait('remaining complete rows',()=>lab.all('.cs-search-result mark').length===3);
+        const mixed=summary();
+        lab.get('[data-search-replace-toggle]').click();
+        const blocked=lab.get('[data-search-replace-all]').disabled&&lab.get('[data-replace-file-action]').disabled;
+        lab.get('[data-search-replace-toggle]').click();
+        await show('cut');
+        const cut=summary();
+        await show('empty');
+        return {ok:size(mixed)&&/readable files|lesbare Dateien/i.test(mixed)&&mixed.includes('3')&&blocked
+            &&!size(cut)&&!size(lab.get('[data-search-note]').textContent)&&!csState().searchTruncated,empty,mixed,blocked,cut};
     }`)
 
 	// 1800 hits in 600 files are 2400 rows.

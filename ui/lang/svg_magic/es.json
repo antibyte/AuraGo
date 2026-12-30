@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "Cuadrícula de transparencia",
   "svg_magic.background_light": "Claro",
   "svg_magic.background_dark": "Oscuro",
+  "svg_magic.conversion_notice": "El modelo vuelve a dibujar la imagen y puede cambiar formas, proporciones, detalles y colores. Los píxeles transparentes se combinan con blanco; el fondo solo cambia la vista previa.",
   "svg_magic.tools": "Herramientas del resultado",
   "svg_magic.compare": "Comparar",
   "svg_magic.compare_position": "Posición de comparación",

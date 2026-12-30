@@ -16,8 +16,11 @@ import (
 
 const archiveExpansionLimit = int64(500 << 20)
 
-// ArchiveEntryLimit bounds desktop archive entries across listing and extraction.
+// ArchiveEntryLimit bounds desktop archive entries during creation, listing and extraction.
 const ArchiveEntryLimit = 10000
+
+// ErrArchiveDestinationDirectory indicates that an archive name belongs to a folder.
+var ErrArchiveDestinationDirectory = errors.New("archive destination is a directory")
 
 func validArchivePath(name string) bool {
 	name = strings.TrimSuffix(name, "/")
@@ -32,10 +35,22 @@ func validArchivePath(name string) bool {
 	return true
 }
 
-// CreateArchive snapshots rooted regular files before publishing one archive.
+// CreateArchive snapshots rooted files and directories before publishing one archive.
 // ZIP is the default. tar, tar.gz, tar.xz and tar.zst follow the destination
 // name. Other archive extensions are refused instead of being written as ZIP.
 func (s *Service) CreateArchive(ctx context.Context, paths []string, dest, source string) error {
+	return s.CreateArchiveConditional(ctx, paths, dest, source, nil)
+}
+
+func newArchiveFile(state FileWriteState) error {
+	if state.Exists {
+		return fs.ErrExist
+	}
+	return nil
+}
+
+// CreateArchiveConditional requires an explicit precondition to replace a different file.
+func (s *Service) CreateArchiveConditional(ctx context.Context, paths []string, dest, source string, precondition FileWritePrecondition) error {
 	if err := s.ensureReady(ctx); err != nil {
 		return err
 	}
@@ -51,7 +66,18 @@ func (s *Service) CreateArchive(ctx context.Context, paths []string, dest, sourc
 		return err
 	}
 	defer root.Close()
-	files, err := s.collectArchiveSources(ctx, root, paths)
+	target, err := s.resolveWorkspacePathNoSymlinks(dest, true)
+	if err != nil {
+		return err
+	}
+	existing, err := os.Lstat(target)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if existing != nil && existing.IsDir() {
+		return ErrArchiveDestinationDirectory
+	}
+	files, err := s.collectArchiveSources(ctx, root, paths, existing)
 	if err != nil {
 		return err
 	}
@@ -65,12 +91,15 @@ func (s *Service) CreateArchive(ctx context.Context, paths []string, dest, sourc
 	if err != nil {
 		return err
 	}
-	return s.WriteFileBytes(ctx, dest, payload, source)
+	if precondition == nil {
+		precondition = newArchiveFile
+	}
+	_, err = s.WriteFileBytesConditional(ctx, dest, payload, source, precondition)
+	return err
 }
 
-func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, paths []string) ([]archiveSourceFile, error) {
+func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, paths []string, target fs.FileInfo) ([]archiveSourceFile, error) {
 	var files []archiveSourceFile
-	count := 0
 	remaining := archiveExpansionLimit
 	seen := map[string]bool{}
 	for _, raw := range paths {
@@ -95,23 +124,33 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if err != nil {
 				return err
 			}
-			if info.IsDir() {
+			if name == "." && info.IsDir() {
 				return nil
 			}
-			if !info.Mode().IsRegular() {
+			if !info.IsDir() && !info.Mode().IsRegular() {
 				return fmt.Errorf("archive source is not a regular file")
+			}
+			if target != nil && os.SameFile(info, target) {
+				return fs.ErrExist
 			}
 			archiveName := strings.TrimPrefix(name, base+"/")
 			if base == "." {
 				archiveName = name
 			}
-			if !validArchivePath(archiveName) || seen[archiveName] {
+			key := archiveName
+			if runtime.GOOS == "windows" {
+				key = strings.ToLower(key)
+			}
+			if !validArchivePath(archiveName) || seen[key] {
 				return fmt.Errorf("invalid or duplicate archive path")
 			}
-			seen[archiveName] = true
-			count++
-			if count > ArchiveEntryLimit || info.Size() > remaining {
+			seen[key] = true
+			if len(files) >= ArchiveEntryLimit || (!info.IsDir() && info.Size() > remaining) {
 				return fmt.Errorf("archive exceeds limits")
+			}
+			if info.IsDir() {
+				files = append(files, archiveSourceFile{name: archiveName + "/", modified: info.ModTime().UTC()})
+				return nil
 			}
 			stream, err := openInRoot(root, name, false)
 			if errors.Is(err, errNotRegularFile) || errors.Is(err, errFileChanged) {
@@ -121,6 +160,7 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 				return err
 			}
 			data, readErr := io.ReadAll(io.LimitReader(stream, remaining+1))
+			opened, statErr := stream.Stat()
 			closeErr := stream.Close()
 			if readErr != nil {
 				return readErr
@@ -131,8 +171,14 @@ func (s *Service) collectArchiveSources(ctx context.Context, root *os.Root, path
 			if int64(len(data)) > remaining {
 				return fmt.Errorf("archive exceeds limits")
 			}
+			if statErr != nil {
+				return statErr
+			}
+			if !os.SameFile(info, opened) || opened.Size() != int64(len(data)) || !opened.ModTime().Equal(info.ModTime()) {
+				return fmt.Errorf("archive source changed")
+			}
 			remaining -= int64(len(data))
-			files = append(files, archiveSourceFile{name: archiveName, data: data})
+			files = append(files, archiveSourceFile{name: archiveName, data: data, modified: opened.ModTime().UTC()})
 			return nil
 		})
 		if err != nil {
@@ -327,6 +373,9 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 	if s.Config().ReadOnly {
 		return fmt.Errorf("virtual desktop is read-only")
 	}
+	if len(prepared) == 0 {
+		return s.checkRequiredDirectory(ctx)
+	}
 	planned := make(map[string]bool, len(prepared))
 	for _, entry := range prepared {
 		key := filepath.Clean(entry.path)
@@ -359,9 +408,11 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 				break
 			}
 		}
-		if info, err := os.Lstat(entry.path); err == nil && info.IsDir() != entry.directory {
-			return fmt.Errorf("archive destination type conflict")
-		} else if err != nil && !os.IsNotExist(err) {
+		if info, err := os.Lstat(entry.path); err == nil {
+			if !entry.directory || !info.IsDir() {
+				return fs.ErrExist
+			}
+		} else if !os.IsNotExist(err) {
 			return err
 		}
 		if _, err := s.resolveWorkspacePathNoSymlinks(entry.path, true); err != nil {
@@ -390,9 +441,10 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 			if err != nil {
 				return err
 			}
+			s.discardTrashRedo("", filepath.ToSlash(rel))
 			continue
 		}
-		if _, err := s.writeFileBytesLocked(ctx, entry.path, entry.data, source, nil, maxBytes); err != nil {
+		if _, err := s.writeFileBytesLocked(ctx, entry.path, entry.data, source, newArchiveFile, maxBytes); err != nil {
 			return err
 		}
 	}

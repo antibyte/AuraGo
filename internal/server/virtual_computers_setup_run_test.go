@@ -136,14 +136,23 @@ func TestVirtualComputersSetupStatusReportsRepairRequired(t *testing.T) {
 	virtualComputersLoadSetupState = func() (virtualComputersSetupState, error) {
 		return virtualComputersSetupState{WorkspaceAssetFingerprint: fingerprint, WorkspaceVerifiedAt: time.Now()}, nil
 	}
-	var current atomic.Bool
+	var phase atomic.Int32
 	var probes atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/v1/workspace/capabilities" {
 			probes.Add(1)
-			reported := "stale-fingerprint"
-			if current.Load() {
+			switch phase.Load() {
+			case 1:
+				w.WriteHeader(http.StatusBadGateway)
+				_, _ = w.Write([]byte(`{"error":"opaque synthetic probe failure"}`))
+				return
+			case 2:
+				_, _ = w.Write([]byte(`{}`))
+				return
+			}
+			reported := strings.Repeat("a", 64)
+			if phase.Load() == 3 {
 				reported = fingerprint
 			}
 			_ = json.NewEncoder(w).Encode(virtualcomputers.WorkspaceControlPlaneStatus{
@@ -157,23 +166,31 @@ func TestVirtualComputersSetupStatusReportsRepairRequired(t *testing.T) {
 	s, _, _ := newMachineTestServer(t, upstream.URL)
 	s.Cfg.VirtualComputers.AgentControl.Enabled = true
 
-	if payload := setupStatusPayload(t, s); payload["repair_required"] != true {
+	if payload := setupStatusPayload(t, s); payload["repair_required"] != true || payload["workspace_agent_upgrade_required"] != true {
 		t.Fatalf("repair_required = %v, want true for a stale control plane", payload["repair_required"])
 	}
 	if got := probes.Load(); got != 1 {
 		t.Fatalf("workspace capability probes = %d, want one", got)
+	}
+	for _, unavailablePhase := range []int32{1, 2} {
+		phase.Store(unavailablePhase)
+		payload := setupStatusPayload(t, s)
+		if payload["repair_required"] != false || payload["workspace_agent_upgrade_required"] != false || payload["workspace_ready"] != false || !strings.Contains(payload["workspace_message"].(string), "could not be verified") {
+			t.Fatalf("unverified phase %d was treated as incompatibility: %v", unavailablePhase, payload)
+		}
 	}
 	virtualComputersBeginSetupRun("install")
 	if payload := setupStatusPayload(t, s); payload["repair_required"] != false {
 		t.Fatalf("repair_required while running = %v, want false", payload["repair_required"])
 	}
 	virtualComputersEndSetupRun("failed", "boom")
+	phase.Store(0)
 	payload := setupStatusPayload(t, s)
 	setup := payload["setup"].(map[string]interface{})
 	if payload["repair_required"] != true || setup["last_state"] != "failed" || setup["last_message"] != "boom" {
 		t.Fatalf("after run: repair_required=%v setup=%v", payload["repair_required"], setup)
 	}
-	current.Store(true)
+	phase.Store(3)
 	if payload := setupStatusPayload(t, s); payload["repair_required"] != false || payload["workspace_ready"] != true {
 		t.Fatalf("repair_required=%v workspace_ready=%v for a compatible control plane", payload["repair_required"], payload["workspace_ready"])
 	}

@@ -9,7 +9,12 @@ const manusCatalogState = {
     projectSkillErrors: {},
     errors: {},
     loading: false,
-    actionsEnabled: false
+    actionsEnabled: false,
+    lastProbeStatus: null,
+    probeSequence: 0,
+    probeController: null,
+    draftRevision: 0,
+    unsubscribeDraftState: null
 };
 
 function manusConfig() {
@@ -34,6 +39,7 @@ function manusConfig() {
 }
 
 async function renderManusSection(section) {
+    manusInvalidateProbe(false);
     const cfg = manusConfig();
     manusCatalogState.actionsEnabled = false;
     const actionsDisabled = ' disabled';
@@ -80,8 +86,41 @@ async function renderManusSection(section) {
     html += '<div class="cfg-note-banner cfg-note-banner-warning manus-default-skills-note">' + t('config.manus.default_skills_note') + '</div></div>';
 
     document.getElementById('content').innerHTML = html;
+    manusWatchDraftChanges();
     attachChangeListeners();
     await manusRefreshStatus();
+}
+
+function manusInvalidateProbe(draftChanged) {
+    manusCatalogState.probeSequence += 1;
+    if (manusCatalogState.probeController) {
+        manusCatalogState.probeController.abort();
+        manusCatalogState.probeController = null;
+    }
+    manusCatalogState.lastProbeStatus = null;
+    if (!draftChanged) return;
+    const status = { state: 'unknown', detail: t('config.manus.status_draft_changed') };
+    manusCatalogState.lastProbeStatus = status;
+    const banner = document.getElementById('manus-status-banner');
+    if (banner) cfgStatusBanner(banner, status.state, { detail: status.detail });
+    const result = document.getElementById('manus-test-result');
+    if (result) {
+        const freshResult = result.cloneNode(false);
+        freshResult.textContent = '';
+        delete freshResult.dataset.state;
+        freshResult.classList.remove('is-success', 'is-warning', 'is-danger');
+        result.replaceWith(freshResult);
+    }
+}
+
+function manusWatchDraftChanges() {
+    const state = window.AuraConfigState;
+    if (!state || typeof state.subscribe !== 'function' || manusCatalogState.unsubscribeDraftState) return;
+    manusCatalogState.unsubscribeDraftState = state.subscribe(snapshot => {
+        if (!snapshot || snapshot.section !== 'manus') return;
+        manusCatalogState.draftRevision += 1;
+        manusInvalidateProbe(true);
+    });
 }
 
 function manusSetActionAvailability(enabled) {
@@ -143,8 +182,9 @@ async function manusRefreshStatus() {
         if (!data || typeof data !== 'object') return null;
         manusConfig().configured = !!data.configured;
         manusSetActionAvailability(data.status === 'ready');
+        if (manusCatalogState.lastProbeStatus) return manusCatalogState.lastProbeStatus;
         const state = data.status || 'error';
-        const bannerState = state === 'ready' ? 'connected' : (state === 'disabled' ? 'off' : (state === 'missing_key' ? 'unconfigured' : 'degraded'));
+        const bannerState = state === 'ready' ? 'degraded' : (state === 'disabled' ? 'off' : (state === 'missing_key' ? 'unconfigured' : 'degraded'));
         return { state: bannerState, detail: t('config.manus.status_' + state) };
     }, { checkingDetail: t('config.manus.status_loading'), retry: manusRefreshStatus });
     if (result && (result.state === 'error' || result.state === 'unknown')) manusSetActionAvailability(false);
@@ -153,14 +193,29 @@ async function manusRefreshStatus() {
 // Tests with the values typed in; the key follows the draft (the stored one when the field is empty).
 async function manusTestConnection() {
     const btn = document.getElementById('manus-test-btn');
-    return cfgActionResult(btn, async () => {
-        const resp = await fetch('/api/manus/test', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draft: cfgDraftPatch(['manus']) })
-        });
-        if (resp.ok && manusCatalogState.actionsEnabled) await manusLoadCatalogs(false);
-        return resp;
+    let probeSequence = 0;
+    let submittedDraftRevision = 0;
+    const outcome = await cfgActionResult(btn, async () => {
+        probeSequence = ++manusCatalogState.probeSequence;
+        submittedDraftRevision = manusCatalogState.draftRevision;
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        manusCatalogState.probeController = controller;
+        const banner = document.getElementById('manus-status-banner');
+        const pending = { state: 'checking', detail: t('config.manus.testing') };
+        manusCatalogState.lastProbeStatus = pending;
+        if (banner) cfgStatusBanner(banner, pending.state, { detail: pending.detail });
+        try {
+            const resp = await fetch('/api/manus/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ draft: cfgDraftPatch(['manus']) }),
+                ...(controller ? { signal: controller.signal } : {})
+            });
+            if (resp.ok && manusCatalogState.actionsEnabled) await manusLoadCatalogs(false);
+            return resp;
+        } finally {
+            if (manusCatalogState.probeController === controller) manusCatalogState.probeController = null;
+        }
     }, {
         target: 'manus-test-result',
         pending: t('config.manus.testing'),
@@ -168,8 +223,25 @@ async function manusTestConnection() {
             const credits = o.body && o.body.credits && (o.body.credits.total_credits ?? o.body.credits.available_credits ?? o.body.credits.credits);
             return t('config.manus.test_ok') + (credits === undefined ? '' : ' · ' + t('config.manus.credits', { count: credits }));
         },
+        reasonText: body => body && (body.code === 'unauthenticated' || [401, 403].includes(body.upstream_status))
+            ? t('config.manus.test_rejected') : '',
         failure: t('config.manus.test_failed') + ':'
     });
+    if (!probeSequence || outcome.skipped || probeSequence !== manusCatalogState.probeSequence) return outcome;
+    if (manusCatalogState.draftRevision !== submittedDraftRevision) {
+        manusInvalidateProbe(true);
+        return outcome;
+    }
+
+    const state = outcome.state === 'success' ? 'connected' : (outcome.state === 'warning' ? 'degraded' : 'error');
+    const detail = outcome.state === 'success'
+        ? t('config.manus.test_ok')
+        : (outcome.reason ? t('config.manus.test_failed') + ': ' + outcome.reason : t('config.manus.test_failed'));
+    const latest = { state, detail };
+    manusCatalogState.lastProbeStatus = latest;
+    const banner = document.getElementById('manus-status-banner');
+    if (banner) cfgStatusBanner(banner, state, { detail });
+    return outcome;
 }
 
 async function manusLoadCatalogs(showErrors) {

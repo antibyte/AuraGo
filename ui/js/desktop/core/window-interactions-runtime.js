@@ -23,6 +23,7 @@
             item.element.style.display = 'none';
             refreshDesktopWindowEffects();
             item.minimizing = false;
+            notifyDesktopWindowOcclusionChange();
             scheduleFruityDockOcclusionCheck();
         });
     }
@@ -53,7 +54,11 @@
        transition. Never used during pointer drag/resize. */
     function animateWindowBounds(win, apply) {
         const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || (document.body && document.body.dataset.animations === 'false')) { apply(); return; }
+        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
+            apply();
+            notifyDesktopWindowOcclusionChange();
+            return;
+        }
         win.classList.add('vd-window-bounds-animated');
         apply();
         window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
@@ -515,10 +520,7 @@ function wireWindow(win, id) {
         if (!p) return false;
         animateWindowBounds(win, () => {
             desktopWindowRememberRestoreBounds(item, windowBounds(win));
-            if (item.maximized) {
-                item.maximized = false;
-                win.classList.remove('maximized');
-            }
+            if (item.maximized) setWindowMaximized(item, false);
             item.snapped = zone;
             win.style.left = p.left + 'px';
             win.style.top = p.top + 'px';
@@ -629,19 +631,29 @@ function wireWindow(win, id) {
 
     function workspaceBoundsForWindow() {
         const layer = $('vd-window-layer');
-        const taskbar = document.querySelector('.vd-taskbar');
         const width = (layer && layer.clientWidth) || window.innerWidth;
         const layerTop = layer ? layer.getBoundingClientRect().top : 0;
         let height = Math.min(
             (layer && layer.clientHeight) || window.innerHeight,
             Math.max(1, window.innerHeight - layerTop)
         );
-        if (shellLayout() === 'taskbar' && taskbar) {
-            height = Math.max(1, height - taskbar.offsetHeight);
-        } else if (isCompactViewport() && window.visualViewport) {
-            height = Math.min(height, Math.max(1, window.visualViewport.height - ((taskbar && taskbar.offsetHeight) || 0)));
+        const taskbarReserve = windowTaskbarReserve({ height: window.innerHeight, bottom: window.innerHeight });
+        if (shellLayout() === 'taskbar' && taskbarReserve) {
+            height = Math.max(1, height - taskbarReserve);
+        } else if ((isCompactViewport() || window.innerHeight <= 500) && window.visualViewport) {
+            height = Math.min(height, Math.max(1, window.visualViewport.height - taskbarReserve));
         }
         return { width, height };
+    }
+
+    function setWindowMaximized(item, maximized) {
+        item.maximized = maximized;
+        item.element.classList.toggle('maximized', maximized);
+        const button = item.element.querySelector('[data-action="maximize"]');
+        if (button) {
+            button.title = t(maximized ? 'desktop.restore' : 'desktop.maximize');
+            button.setAttribute('aria-label', button.title);
+        }
     }
 
     function toggleMaximizeWindow(id) {
@@ -653,12 +665,8 @@ function wireWindow(win, id) {
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
-                win.classList.remove('maximized');
-                win.style.left = b.left + 'px';
-                win.style.top = b.top + 'px';
-                win.style.width = b.width + 'px';
-                win.style.height = b.height + 'px';
-                item.maximized = false;
+                setWindowMaximized(item, false);
+                applyResize(win, 'se', b, 0, 0);
                 item.snapped = '';
                 item.restoreBounds = null;
             } else {
@@ -666,12 +674,11 @@ function wireWindow(win, id) {
                 item.snapped = '';
                 const bounds = windowLayoutLimits(win);
                 const rect = desktopWindowLayoutRect('maximize', bounds.width, bounds.height);
-                win.classList.add('maximized');
+                setWindowMaximized(item, true);
                 win.style.left = rect.left + 'px';
                 win.style.top = rect.top + 'px';
                 win.style.width = rect.width + 'px';
                 win.style.height = rect.height + 'px';
-                item.maximized = true;
             }
         });
         emitDesktopWindowEffect(item.maximized ? 'maximize' : 'restore', id);
@@ -845,6 +852,22 @@ function wireWindow(win, id) {
                 return;
             }
             if (mobile) return;
+            if (item.viewportRestoreSize) {
+                const limits = windowLayoutLimits(win);
+                const bounds = windowBounds(win);
+                const width = Math.min(item.viewportRestoreSize.width, limits.width);
+                const height = Math.min(item.viewportRestoreSize.height, limits.height);
+                const start = {
+                    left: Math.max(0, Math.min(bounds.left, limits.width - width)),
+                    top: Math.max(0, Math.min(bounds.top, limits.height - height)),
+                    width,
+                    height
+                };
+                const before = `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                applyResize(win, 'se', start, 0, 0);
+                changed ||= before !== `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                return;
+            }
             const bounds = windowBounds(win);
             if (!bounds.width) bounds.width = parseFloat(win.style.width) || WINDOW_MIN_W;
             if (!bounds.height) bounds.height = parseFloat(win.style.height) || WINDOW_MIN_H;
@@ -915,6 +938,7 @@ function wireWindow(win, id) {
         assignWindowZ(win);
         state.activeWindowId = id;
         state.windows.forEach(item => item.element.classList.toggle('active', item.id === id));
+        notifyDesktopWindowOcclusionChange();
         emitDesktopWindowEffect(wasHidden ? 'restore' : 'focus', id);
         if (wasHidden) {
             animateThen(win.element, 'vd-window-restoring', themeMotionMs('restore'));
@@ -953,6 +977,7 @@ function wireWindow(win, id) {
             disposeAppWindow(win);
             win.element.remove();
             state.windows.delete(id);
+            notifyDesktopWindowOcclusionChange();
             refreshDesktopWindowEffects();
             renderTaskbar();
             scheduleFruityDockOcclusionCheck();
@@ -985,6 +1010,11 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            const opener = state.contextMenuOpener;
+            if (opener) {
+                state.contextMenuOpener = null;
+                opener.setAttribute('aria-expanded', 'false');
+            }
             reportShellMenus();
             restoreContextMenuFocus(menu);
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {

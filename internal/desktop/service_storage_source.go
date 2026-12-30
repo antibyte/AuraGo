@@ -56,6 +56,7 @@ func (s *Service) CreateStorageDirectory(ctx context.Context, rawPath string) er
 		return fmt.Errorf("create storage directory: %w", err)
 	}
 	s.invalidateListCache()
+	s.discardTrashRedo("", filepath.ToSlash(rel))
 	s.invalidateBootstrapCacheForFileMutation(rawPath)
 	_ = s.Audit(ctx, "create_directory", rawPath, nil, "desktop")
 	return nil
@@ -172,6 +173,7 @@ func (s *Service) RemoveStorageSource(ctx context.Context, rawPath, version stri
 	if err = fileutil.PublishContext(ctx, func() error { return root.Remove(rel) }); err != nil {
 		return fmt.Errorf("remove copied source: %w", err)
 	}
+	s.discardTrashRedo(filepath.ToSlash(rel), "")
 	s.invalidateListCache()
 	s.invalidateBootstrapCacheForFileMutation(rawPath)
 	_ = s.Audit(ctx, "storage_move_source", rawPath, nil, "desktop")

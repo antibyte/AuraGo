@@ -59,7 +59,7 @@
         const state = store.state;
         const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid, insight, charts, lang, ring: (host, id) => store.liveRing(host, id), pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback) });
         const ui = { query: '', filter: prefs.filter, section: prefs.section, collapsed: new Set(prefs.collapsed), activeKey: '', stackNav: '', rail: '', railCounts: [], gauges: '', banners: '', rows: new Map(), grp: Groups.state(), layout: [], moreFocus: null, empty: '', drawerTop: '', drawerBody: '', list: '', top: '', overview: '', shellKey: '', ops: '', menus: '',
-            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '', barAt: '' };
+            focusDrawer: false, focusStack: '', pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '', barAt: '' };
         let disposed = false, frame = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
         const dirtyLoads = new Set(), dirtyHosts = new Set();
         // The section objects of the cockpit (overview, map, images, volumes, networks), filled in below; -containers.js adds helpers for the table and the drawer.
@@ -130,9 +130,9 @@
         const palette = Palette.create({ t, esc, stackModel: sm, views, root, uid });
         const workbench = editorFactory.createWorkbench({ store, dialogs, toast, announce, canMutate: () => store.canMutate(), onChange: () => schedulePaint(), onDeploy: stackKey => void stackOp(stackKey, 'deploy'),
             // Escape in a CodeMirror editor (where Tab indents) hands the focus to the open tab of the pane.
-            onEscape: () => topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }) });
+            onEscape: () => topEl.querySelector('[role="tab"][tabindex="0"]')?.focus() });
         const newStack = NewStack.create({
-            t, esc, model, stackModel: sm, views, editor: editorFactory, createLinter: Editor.createLinter, store, dialogs, toast, announce, uid, el: newstackEl,
+            t, dt, esc, model, stackModel: sm, views, editor: editorFactory, createLinter: Editor.createLinter, store, dialogs, toast, announce, uid, el: newstackEl,
             canMutate: () => store.canMutate(), requestClose: () => closeNewStack(), onClosed: () => schedulePaint(), onPrepare: hostId => ops.prepare(hostId),
             // Opening the new stack replaces the open one: a stack with unsaved drafts is left only when the admin agrees.
             onCreated: async (hostId, name, body) => {
@@ -200,7 +200,7 @@
                 state, hosts, scopeHosts, rows, visible, groups, headers: model.showGroupHeaders(groups), collapsed: ui.collapsed, multi, counts: memos.counts([rows, ui.query], () => model.counts(rows, ui.query)),
                 canMutate: store.canMutate(), canEditHosts: store.canEditHosts(), section: ui.section, query: ui.query, hostStates, stackOps, prepareActive,
                 sgroups, stackCounts: sm.stackCounts(hosts, state.stacks, state.scope), groupView,
-                dirty: workbench.dirtyState(), pageHost: window.location.hostname, now: Date.now()
+                dirty: workbench.dirtyState(), saving: state.stack?.key === workbench.key() && workbench.isSaving(), pageHost: window.location.hostname, now: Date.now()
             }, containers ? containers.extras(store.canMutate()) : {});
         }
 
@@ -213,6 +213,8 @@
             for (const button of root.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === ui.filter));
             for (const el of root.querySelectorAll('[data-count]')) el.textContent = String(snap.counts[el.dataset.count]);
             filtersEl.hidden = !containersView || !!(containers && containers.hasSelection() && snap.canMutate);
+            const order = filtersEl.querySelector('[data-sort-order]');
+            order.value = snap.sort ? snap.sort.key + ':' + snap.sort.dir : '';
             const extraHtml = containers ? containers.toolbar(snap) : '';
             if (extraHtml !== ui.tbx) { ui.tbx = extraHtml; keepFocus(toolbarExtraEl, () => { toolbarExtraEl.innerHTML = extraHtml; }); }
             // The overview offers New stack too (it opens the Stacks section); the cleanup button is hidden there by the overview stylesheet.
@@ -234,7 +236,7 @@
             mainEl.setAttribute('aria-label', t('nav_' + view));
             searchEl.placeholder = stacksView ? t('search_placeholder_stacks') : containersView ? t('search_placeholder') : t('search_placeholder_section');
             searchEl.setAttribute('aria-label', stacksView ? t('search_label_stacks') : containersView ? t('search_label') : t('search_label_section'));
-            if (text && text !== lastCount && (ui.query || (containersView && ui.filter !== 'all'))) announce(text);
+            if (text !== lastCount) announce(text);
             lastCount = text;
         }
 
@@ -260,7 +262,7 @@
             drawerEl.hidden = !!newStack.isOpen();
             panes.drawer(drawerLiveEl, Object.assign({}, detail, { tab: parts.live && !drawerEl.hidden && state.visible ? detail.tab : '' }), ui.focusDrawer && parts.live === 'terminal');
             if (opening || ui.focusDrawer) {
-                if (ui.focusDrawer && parts.live !== 'terminal') drawerTopEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true });
+                if (ui.focusDrawer && parts.live !== 'terminal') drawerTopEl.querySelector('[role="tab"][tabindex="0"]')?.focus();
                 ui.focusDrawer = false;
             }
         }
@@ -302,11 +304,18 @@
                 return;
             }
             if (ui.shellKey && ui.shellKey !== stack.key) { workbench.close(); ui.shellKey = ''; shellEl.replaceChildren(); ui.top = ui.overview = ''; }
+            // A delayed reply may move focus from the loading header only while the user is still there.
+            if (ui.focusStack === 'loading' && !topEl.contains(document.activeElement)) ui.focusStack = '';
             if (stack.status !== 'ok') {
                 panes.stack(shellEl, stack, false, false);
                 if (ui.shellKey) { workbench.close(); ui.shellKey = ''; shellEl.replaceChildren(); ui.overview = ''; }
                 const problem = stacks.problem(snap);
-                if (problem !== ui.top) { ui.top = problem; keepFocus(topEl, () => { topEl.innerHTML = problem; }); }
+                if (problem !== ui.top) {
+                    ui.top = problem;
+                    keepFocus(topEl, () => { topEl.innerHTML = problem; });
+                    if (show && ui.focusStack) topEl.querySelector('[data-action="close-stack"]')?.focus();
+                }
+                ui.focusStack = show && ui.focusStack && stack.status === 'loading' ? 'loading' : '';
                 return;
             }
             if (ui.shellKey !== stack.key) {
@@ -329,7 +338,7 @@
                 workbench.markLine(ui.mark.line, ui.mark.message);
                 ui.mark = null;
             }
-            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }); ui.focusStack = false; }
+            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = ''; }
         }
 
         // The pane of an external compose project: header and tabs, the overview (its containers) and the logs.
@@ -348,7 +357,7 @@
             if (overviewEl && overviewHtml !== ui.overview) { ui.overview = overviewHtml; keepFocus(overviewEl, () => { overviewEl.innerHTML = overviewHtml; }); panes.patchLoads(overviewEl); }
             for (const panel of shellEl.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== project.tab;
             panes.project(shellEl, project, shown);
-            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }); ui.focusStack = false; }
+            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = ''; }
         }
 
         // The rail is rebuilt when its structure changes (hosts, scope, section, health); when only the numbers changed they are written
@@ -567,7 +576,7 @@
             if (!state.detail) return;
             const key = ui.opener || state.detail.key;
             store.closeDetail();
-            requestAnimationFrame(() => { if (!disposed) closeTarget(key).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) closeTarget(key).focus(); });
         }
 
         // ---- containers ------------------------------------------------------------------------------------------
@@ -652,7 +661,13 @@
             return { hostId: ids.hostId, name: ids.name, hostName: hostOf(ids.hostId).name, dir: found.dir || '', status: found.status };
         }
 
+        function savingStack() {
+            if (!workbench.isSaving() && !newStack.isBusy()) return false;
+            toast(t('editor_saving'), 'info');
+            return true;
+        }
         async function leaveStack() {
+            if (savingStack()) return false;
             if (!state.stack || !workbench.anyDirty()) return true;
             return dialogs.confirm({ title: t('discard_title'), message: t('discard_body', { name: state.stack.name }), confirmLabel: t('discard_confirm'), danger: true });
         }
@@ -663,18 +678,18 @@
             if (newStack.isOpen() && !await closeNewStack()) return;
             if (state.detail) store.closeDetail();
             ui.stackOpener = key;
-            ui.focusStack = !!focus;
+            ui.focusStack = focus ? 'open' : '';
             store.openStack(ref.hostId, ref.name, tab);
             schedulePaint();
         }
         // An external compose project opens a pane of its own. It replaces the open stack, so unsaved drafts are left only when the admin agrees.
-        async function openProject(hostId, name) {
+        async function openProject(hostId, name, focus) {
             if (state.stack && !await leaveStack()) return;
             if (disposed) return;
             if (newStack.isOpen() && !await closeNewStack()) return;
             if (state.detail) store.closeDetail();
             ui.stackOpener = 'x:' + hostId + '/' + name;
-            ui.focusStack = false;
+            ui.focusStack = focus ? 'open' : '';
             store.openProject(hostId, name);
             schedulePaint();
         }
@@ -682,13 +697,13 @@
             if (!state.project) return;
             const key = ui.stackOpener || state.project.key;
             store.closeProject();
-            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus(); });
         }
         async function closeStackPane() {
             if (!state.stack || !await leaveStack() || disposed) return;
             const key = ui.stackOpener || state.stack.key;
             store.closeStack();
-            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus(); });
         }
 
         // action: deploy | update | restart | stop | pull | down | down_volumes | delete. Destructive ones ask first; deploy and
@@ -704,7 +719,7 @@
             } else if (action === 'down') {
                 if (await dialogs.confirm({ title: t('down_title', { name: ref.name }), message: t('down_body', { name: ref.name, host: ref.hostName }), confirmLabel: t('action_down'), danger: true }) && !disposed) await ops.run(ref.hostId, ref.name, 'down');
             } else {
-                if ((action === 'deploy' || action === 'update') && state.stack && state.stack.key === key && workbench.anyDirty() && !await workbench.save(['compose', 'env'], false)) return;
+                if ((action === 'deploy' || action === 'update') && state.stack && state.stack.key === key && (workbench.isSaving() || workbench.anyDirty()) && !await workbench.save(['compose', 'env'], false)) return;
                 await ops.run(ref.hostId, ref.name, sm.OP_FOR_ACTION[action] || action);
             }
             schedulePaint();
@@ -738,10 +753,11 @@
         }
         async function closeNewStack() {
             if (!newStack.isOpen()) return true;
+            if (savingStack()) return false;
             if (newStack.isDirty() && !await dialogs.confirm({ title: t('discard_title'), message: t('discard_new_body'), confirmLabel: t('discard_confirm'), danger: true })) return false;
             newStack.close();
             schedulePaint();
-            requestAnimationFrame(() => { if (!disposed) newStackBtn.focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) newStackBtn.focus(); });
             return true;
         }
 
@@ -808,10 +824,10 @@
                 case 'open-settings': window.open('/config#docker', '_blank', 'noopener'); break;
                 case 'new-stack': void openNewStack(); break;
                 case 'palette': openPalette(); break;
-                case 'open-stack': void openStack(el.dataset.stackKey, 'overview', false); break;
-                case 'open-container': openDetail(key, 'overview', false); break;
+                case 'open-stack': void openStack(el.dataset.stackKey, 'overview', event.detail === 0); break;
+                case 'open-container': openDetail(key, 'overview', event.detail === 0); break;
                 case 'show-project': store.closeProject(); ui.query = el.dataset.project; searchEl.value = ui.query; setSection('containers'); break;
-                case 'open-project': void openProject(el.dataset.hostId, el.dataset.project); break;
+                case 'open-project': void openProject(el.dataset.hostId, el.dataset.project, event.detail === 0); break;
                 case 'close-project': closeProjectPane(); break;
                 case 'project-tab': store.setProjectTab(el.dataset.tab); break;
                 case 'refresh-df': void store.loadDf(el.dataset.hostId, { refresh: true }); break;
@@ -858,7 +874,7 @@
             if (disposed) return;
             setSection('stacks');
             ui.mark = { key, line: op.error_line, message: op.error };
-            ui.focusStack = false;
+            ui.focusStack = '';
             store.openStack(op.host_id, op.stack, 'compose');
             schedulePaint();
         }
@@ -888,6 +904,8 @@
         stackListEl.addEventListener('focusin', event => {
             const nav = event.target.closest('[data-snav]');
             if (nav && nav.dataset.snav !== ui.stackNav) { ui.stackNav = nav.dataset.snav; applyStackRoving(); }
+            // Keep the name visible when a stack card is taller than the list.
+            if (nav?.matches(':focus-visible') && nav.offsetHeight > stackScrollEl.clientHeight) nav.scrollIntoView({ block: 'start', inline: 'nearest' });
         }, { signal });
 
         shell.wireKeys({
@@ -991,6 +1009,7 @@
             signal.addEventListener('abort', () => barWatch.disconnect());
         }
         paint();
+        ctx.setWindowBeforeClose?.(id, async () => !dialogs.isOpen() && await leaveStack() && closeNewStack());
         store.attach({ root, win: host.closest('.vd-window') });
 
         function disposeWindow() {
@@ -1018,12 +1037,13 @@
             workbench.close();
             dialogs.dispose();
             store.dispose();
+            ctx.setWindowBeforeClose?.(id, null);
             ctx.setWindowMenus?.(id, []);
             root.replaceChildren();
         }
         instances.set(id, {
             dispose: disposeWindow,
-            canNavigate: () => !newStack.isOpen() && !workbench.anyDirty() && !dialogs.isOpen()
+            canNavigate: () => !newStack.isOpen() && !workbench.isSaving() && !workbench.anyDirty() && !dialogs.isOpen()
                 && !root.querySelector('[data-tp-status][data-phase="connected"], [data-tp-status][data-phase="connecting"]'),
             open(context) {
                 pendingTarget = containerTarget(context);

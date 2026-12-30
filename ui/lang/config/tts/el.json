@@ -40,6 +40,7 @@
   "config.tts.piper_enabled_help": "Ξεκινά το τοπικό κοντέινερ Piper. Χρησιμοποιείται μόνο όταν το Piper είναι επιλεγμένο ως πάροχος παραπάνω.",
   "config.tts.piper_voice_label": "Φωνή",
   "config.tts.piper_voice_help": "Αναγνωριστικό φωνής Piper (π.χ. de_DE-thorsten-high).",
+  "config.tts.piper_voice_requires_enabled": "Ενεργοποίησε το κοντέινερ Piper για να περιηγηθείς στις διαθέσιμες φωνές.",
   "config.tts.piper_browse_voices": "Περιήγηση φωνών",
   "config.tts.piper_speaker_label": "ID Ομιλητή",
   "config.tts.piper_speaker_help": "Ηχείο ID για πολυφωνικά μοντέλα (0 = προεπιλογή).",

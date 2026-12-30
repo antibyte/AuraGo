@@ -49,9 +49,10 @@
             const text = editor.surface.session.bodyText();
             const selected = editor.snapshot().selectionCollapsed ? '' : editor.query({type: 'selectedText'}) || '';
             const words = app.countWords(text);
-            const rows = [[tr('pages'), editor.getTotalPages()], [tr('words'), words], [tr('chars'), [...text].length],
+            const selectedWords = selected ? app.countWords(selected) : 0;
+            const rows = [[tr('pages'), editor.getTotalPages()], [tr(words === 1 ? 'word' : 'words'), words], [tr('chars'), [...text].length],
                 [tr('chars_no_spaces'), [...text.replace(/\s/g, '')].length], [tr('paragraphs'), editor.surface.session.paragraphIds().length]];
-            if (selected) rows.push([tr('selected_words'), app.countWords(selected)], [tr('selected_chars'), [...selected].length]);
+            if (selected) rows.push([tr(selectedWords === 1 ? 'selected_word' : 'selected_words'), selectedWords], [tr('selected_chars'), [...selected].length]);
             const stats = rows.map(([label, value]) => [label, commands.format(value)]);
             const minutes = new Intl.NumberFormat(document.documentElement.lang || 'en', {style: 'unit', unit: 'minute'});
             stats.push([tr('reading_time'), minutes.format(Math.ceil(words / 200))]);
@@ -59,7 +60,7 @@
         }
         async function wordGoal(goal, words) {
             const result = await ask(tr('word_goal'), [
-                {id: 'current', type: 'static', label: tr('words'), value: commands.format(words)},
+                {id: 'current', type: 'static', label: tr(words === 1 ? 'word' : 'words'), value: commands.format(words)},
                 {id: 'goal', type: 'number', label: tr('goal_words'), min: 1, max: 100000000, step: 1, required: true, value: goal || ''}
             ], {extraLabel: goal ? tr('goal_clear') : ''});
             if (!result) return goal;

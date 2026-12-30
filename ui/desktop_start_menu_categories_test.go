@@ -38,6 +38,7 @@ func TestDesktopStartMenuCategoriesStayInSync(t *testing.T) {
 		"function positionStartRailIndicator(",
 		"'aurago.desktop.startCategory.v1'",
 		"START_HOVER_INTENT_MS",
+		`aria-label="${esc(label)}" title="${esc(label)}"`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("window-shell-runtime.js missing %q", want)
@@ -77,9 +78,11 @@ func TestDesktopStartMenuCategoriesStayInSync(t *testing.T) {
 		".vd-start-body {",
 		".vd-start-rail {",
 		".vd-start-category {",
+		".vd-start-category:is(:hover, :focus-visible) .vd-start-category-label",
 		".vd-start-rail-indicator {",
 		".vd-start-pane-head {",
 		".vd-start-grid {",
+		"[data-start-default=\"true\"]",
 		".vd-start-empty {",
 		"--vd-rail-y",
 		".vd-start-pane-switching",

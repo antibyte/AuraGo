@@ -29,6 +29,77 @@ func selfTestDispatchFixture(t *testing.T) *DispatchContext {
 	return &DispatchContext{Cfg: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 }
 
+func TestSelfTestSkillListsAndSetupUseRealDispatch(t *testing.T) {
+	mgr, _ := setupDispatchAgentSkillManager(t)
+	for _, name := range []string{"visible-demo", "private-demo"} {
+		entry, err := mgr.CreateAgentSkill(t.Context(), name, "Synthetic package used for a scoped listing test.", "# Demo\nInspect the example.", "test", nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := mgr.EnableAgentSkill(entry.ID, true, "test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		tool, args, verdict, code string
+	}{
+		{"list_skills", "{}", "PASS", ""},
+		{"list_agent_skills", "{}", "PASS", ""},
+		{"list_skill_templates", "{}", "PASS", ""},
+		{"list_agent_skills", `{"search":"private-demo"}`, "BLOCKED_PERMISSION", "self_test_argument_scope"},
+		{"evomap", `{"operation":"status"}`, "BLOCKED_SETUP", "missing_node_secret"},
+	} {
+		t.Run(tc.tool+tc.code, func(t *testing.T) {
+			dc := selfTestDispatchFixture(t)
+			dc.Cfg.Agent.AllowPython = true
+			dc.Cfg.Evomap.Enabled = true
+			dc.SkillScopeRestricted = true
+			dc.AllowedAgentSkills = map[string]struct{}{"visible-demo": {}}
+			called := false
+			seenList := false
+			client := &minimalLoopRouteClient{respond: func(req openai.ChatCompletionRequest, n int) (openai.ChatCompletionResponse, error) {
+				called = true
+				for _, message := range req.Messages {
+					if message.Role == "tool" {
+						if strings.Contains(message.Content, "private-demo") {
+							t.Fatal("package outside the original scope was returned")
+						}
+						seenList = seenList || strings.Contains(message.Content, "visible-demo")
+					}
+				}
+				msg := openai.ChatCompletionMessage{Role: "assistant", Content: "done"}
+				finish := openai.FinishReasonStop
+				if n == 1 {
+					msg.Content = ""
+					msg.ToolCalls = []openai.ToolCall{{ID: "test-list", Type: openai.ToolTypeFunction, Function: openai.FunctionCall{Name: tc.tool, Arguments: tc.args}}}
+					finish = openai.FinishReasonToolCalls
+				}
+				return openai.ChatCompletionResponse{Usage: openai.Usage{TotalTokens: 20}, Choices: []openai.ChatCompletionChoice{{FinishReason: finish, Message: msg}}}, nil
+			}}
+			test := selftest.Case{ID: "test-list", TemplateID: "EXT-01", Tool: tc.tool, Instance: "default", Profile: "R", Prompt: "Prüfe die Liste."}
+			out := ExecuteSelfTestPrompt(t.Context(), client, "test-model", dc, "run", test, 32768, nil)
+			if out.Verdict != tc.verdict || out.Code != tc.code {
+				t.Fatalf("got %+v, want %s %s", out, tc.verdict, tc.code)
+			}
+			switch tc.verdict {
+			case "PASS":
+				if len(out.Evidence) != 1 || !out.Evidence[0].Executed || out.Evidence[0].Status != "success" ||
+					(tc.tool == "list_agent_skills" && !seenList) {
+					t.Fatalf("missing typed evidence or scoped package: %+v", out)
+				}
+			case "BLOCKED_SETUP":
+				if called || len(out.Evidence) != 0 {
+					t.Fatal("missing node secret must be reported before a provider or tool call")
+				}
+			default:
+				if len(out.Evidence) != 1 || out.Evidence[0].Executed {
+					t.Fatal("unexpected argument reached the tool")
+				}
+			}
+		})
+	}
+}
+
 func TestSelfTestTypedObserverIncludesRefusals(t *testing.T) {
 	dc := selfTestDispatchFixture(t)
 	calls := 0

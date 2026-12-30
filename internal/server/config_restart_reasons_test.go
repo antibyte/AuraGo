@@ -105,6 +105,69 @@ func TestHandleUpdateConfigHotReloadAnswerIsEnglishAndHasNoReasons(t *testing.T)
 	}
 }
 
+func TestHandleUpdateConfigHotReloadsNetworkShareRoots(t *testing.T) {
+	s := newConfigSaveTestServer(t, "network_shares:\n  enabled: true\n  readonly: true\n  allowed_roots: []\n  smb: {enabled: false}\n  nfs: {enabled: false}\n")
+	s.NetworkShares = testNetworkSharesServer(t).NetworkShares
+	root := t.TempDir()
+	for _, roots := range [][]string{{filepath.ToSlash(root)}, {}} {
+		patch, err := json.Marshal(map[string]any{"network_shares": map[string]any{"allowed_roots": roots}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp := saveConfigPatch(t, s, string(patch))
+		if resp["needs_restart"] != false {
+			t.Fatalf("unexpected restart reasons: %v", resp["restart_reasons"])
+		}
+		loaded, err := config.LoadReadOnly(s.ConfigSnapshot().ConfigPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshot := s.ConfigSnapshot()
+		status := s.NetworkShares.Status()
+		if got := status.AllowedRoots; len(got) != len(roots) || (len(got) == 1 && (!got[0].Available || got[0].Path != root)) ||
+			!slices.Equal(got, snapshot.Runtime.NetworkShares.AllowedRoots) {
+			t.Fatalf("manager roots = %v, snapshot = %v, want %v", got, snapshot.Runtime.NetworkShares.AllowedRoots, roots)
+		}
+		for _, cfg := range []*config.Config{snapshot, loaded} {
+			got := cfg.NetworkShares.AllowedRoots
+			if !cfg.NetworkShares.ReadOnly || !cfg.NetworkShares.Enabled || len(got) != len(roots) || (len(got) == 1 && got[0] != root) {
+				t.Fatalf("unexpected share policy: %+v", cfg.NetworkShares)
+			}
+		}
+	}
+}
+
+func TestHandleUpdateConfigRejectsInvalidNetworkSharePolicyBeforeWriting(t *testing.T) {
+	const original = "network_shares:\n  enabled: true\n  readonly: true\n  allowed_roots: []\n  smb: {allowed_principals: [reader]}\n  nfs: {allowed_clients: [192.0.2.1]}\n"
+	for _, patch := range []string{
+		`{"smb":null}`,
+		`{"nfs":null}`,
+		`{"allowed_roots":["relative"]}`,
+		`{"allowed_roots":null}`,
+		`{"allowed_roots":[null]}`,
+		`{"allowed_roots":"none"}`,
+		`{"smb":{"allowed_principals":null}}`,
+		`{"smb":{"allowed_principals":[123]}}`,
+		`{"smb":{"allowed_principals":["[object Object]"]}}`,
+		`{"nfs":{"allowed_clients":{"1":"192.0.2.1"}}}`,
+		`{"nfs":{"allowed_clients":[null]}}`,
+		`{"smb":{"allowed_principals":["test","TEST"]}}`,
+		`{"nfs":{"allowed_clients":["*"]}}`,
+	} {
+		s := newConfigSaveTestServer(t, original)
+		req := httptest.NewRequest(http.MethodPut, "/api/config", strings.NewReader(`{"network_shares":`+patch+`}`))
+		rec := httptest.NewRecorder()
+		handleUpdateConfig(s).ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("invalid share policy %s: got %d, want 400", patch, rec.Code)
+		}
+		data, err := os.ReadFile(s.ConfigSnapshot().ConfigPath)
+		if err != nil || string(data) != original {
+			t.Errorf("invalid share policy changed the saved configuration: %v", err)
+		}
+	}
+}
+
 func TestConfigRestartReasonsAreStableAndTranslated(t *testing.T) {
 	if len(configRestartReasons) == 0 {
 		t.Fatal("no restart reasons registered")

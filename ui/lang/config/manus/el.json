@@ -1,4 +1,5 @@
 {
+  "config.manus.test_rejected": "Το Manus απέρριψε την πρόσβαση. Έλεγξε το κλειδί API και τα δικαιώματά του.",
   "config.manus.allow_create_tasks": "Να επιτρέπεται η δημιουργία εργασιών",
   "config.manus.allow_file_downloads": "Να επιτρέπεται η λήψη συνημμένων",
   "config.manus.allow_file_uploads": "Να επιτρέπεται η μεταφόρτωση αρχείων",
@@ -40,7 +41,8 @@
   "config.manus.status_error": "Η κατάσταση Manus δεν είναι διαθέσιμη",
   "config.manus.status_loading": "Φόρτωση κατάστασης Manus...",
   "config.manus.status_missing_key": "Λείπει το κλειδί API Manus",
-  "config.manus.status_ready": "Το Manus είναι έτοιμο",
+  "config.manus.status_ready": "Το κλειδί είναι αποθηκευμένο· η σύνδεση δεν έχει ελεγχθεί",
+  "config.manus.status_draft_changed": "Μη αποθηκευμένες αλλαγές· η σύνδεση δεν έχει ελεγχθεί",
   "config.manus.test_connection": "Δοκιμή σύνδεσης",
   "config.manus.test_failed": "Η δοκιμή σύνδεσης Manus απέτυχε",
   "config.manus.test_ok": "Το API Manus είναι προσβάσιμο",

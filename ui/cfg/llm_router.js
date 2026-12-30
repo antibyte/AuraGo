@@ -90,14 +90,15 @@ function renderLLMRouterSection(section) {
     field(limits, tr('timeout'), 'helper_timeout_ms', data.helper_timeout_ms ?? 1500, 'number', 250, 5000, tr('timeout_hint'));
     field(limits, tr('quota'), 'helper_max_calls_per_hour', data.helper_max_calls_per_hour ?? 20, 'number', 0, 120, tr('quota_hint'));
     node('h3', '', tr('preview'));
-    node('p', 'field-help', tr('preview_hint'));
+    const previewHint = node('p', 'field-help', tr('preview_hint'));
+    previewHint.dataset.routerPreviewHint = '';
     const label = node('label', 'field-group');
     node('span', 'field-label', tr('preview_text'), label);
     node('span', 'field-help', tr('preview_text_hint'), label);
     const input = node('textarea', 'field-input', '', label);
     input.maxLength = 8000;
     input.rows = 3;
-    const actions = node('div', 'cfg-actions cfg-actions-row');
+    const actions = node('div', 'cfg-actions cfg-actions-row router-preview-actions');
     const localButton = node('button', 'btn-save', tr('preview_local'), actions);
     const helperButton = node('button', 'btn-save btn-secondary', tr('preview_helper'), actions);
     const decisionButton = node('button', 'btn-save btn-secondary', tr('preview_decisions'), actions);
@@ -105,6 +106,31 @@ function renderLLMRouterSection(section) {
     localButton.dataset.classifier = 'local';
     helperButton.dataset.classifier = 'helper';
     decisionButton.dataset.classifier = 'decisions';
+    const checksList = node('ul', 'field-help');
+    checksList.dataset.routerChecks = '';
+    const checkRows = {};
+    for (const classifier of ['local', 'helper', 'decisions']) {
+        const row = node('li', '', '', checksList);
+        row.id = 'llm-router-check-' + classifier;
+        row.dataset.routerCheck = classifier;
+        checkRows[classifier] = row;
+    }
+    localButton.setAttribute('aria-describedby', checkRows.local.id);
+    helperButton.setAttribute('aria-describedby', checkRows.helper.id);
+    decisionButton.setAttribute('aria-describedby', checkRows.decisions.id);
+    const checkLabels = { local: tr('source_rules'), helper: tr('source_helper'), decisions: tr('source_decisions') };
+    const checkStates = new Set(['not_run', 'skipped', 'checking', 'checked', 'timeout', 'failed']);
+    const setCheckStatus = (classifier, status) => {
+        const row = checkRows[classifier];
+        if (!row) return;
+        const safeStatus = checkStates.has(status) ? status : 'failed';
+        row.dataset.state = safeStatus;
+        row.textContent = checkLabels[classifier] + ': ' + tr('path_' + safeStatus);
+    };
+    const resetCheckStatuses = () => {
+        for (const classifier of Object.keys(checkRows)) setCheckStatus(classifier, 'not_run');
+    };
+    resetCheckStatuses();
     const result = node('p', 'cfg-note-banner');
     result.setAttribute('role', 'status');
     result.setAttribute('aria-live', 'polite');
@@ -145,6 +171,7 @@ function renderLLMRouterSection(section) {
         controller = null;
         busy = false;
         result.textContent = '';
+        resetCheckStatuses();
         syncButtons();
     };
     root.addEventListener('input', invalidatePreview);
@@ -153,8 +180,9 @@ function renderLLMRouterSection(section) {
     decisions.addEventListener('click', invalidatePreview);
     enabled.addEventListener('click', invalidatePreview);
     const preview = async classifier => {
-        if (hasUnsavedConfigChanges()) { result.textContent = tr('save_first'); return; }
+        if (hasUnsavedConfigChanges()) { resetCheckStatuses(); result.textContent = tr('save_first'); return; }
         busy = true;
+        for (const path of Object.keys(checkRows)) setCheckStatus(path, path === classifier ? 'checking' : 'skipped');
         syncButtons();
         result.textContent = t('common.loading');
         controller?.abort();
@@ -165,7 +193,11 @@ function renderLLMRouterSection(section) {
         const timer = delay(() => requestController.abort(), 7000);
         try {
             const response = await fetch('/api/llm-router/preview', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, classifier, helper: classifier === 'helper'}), signal: requestController.signal });
-            if (!response.ok) throw new Error('preview');
+            if (!response.ok) {
+                const error = new Error('preview');
+                if (response.status === 408 || response.status === 504) error.name = 'TimeoutError';
+                throw error;
+            }
             const body = await response.json();
             if (root.isConnected && Number(body.decision?.retry_after_seconds) > 0) {
                 cooldownUntil = Math.max(cooldownUntil, Date.now() + body.decision.retry_after_seconds * 1000);
@@ -173,9 +205,16 @@ function renderLLMRouterSection(section) {
             if (!current()) return;
             helperUseful = !!body.decision?.helper_useful && body.decision?.source === 'default';
             decisionsUseful = !!body.decision?.decisions_useful && body.decision?.source === 'default';
+            const checks = body.decision?.preview_checks;
+            setCheckStatus('local', checks?.local_rules || 'not_run');
+            setCheckStatus('helper', checks?.helper || 'not_run');
+            setCheckStatus('decisions', checks?.decisions || 'not_run');
             result.textContent = body.enabled && body.decision ? window.AuraLLMRouteLabel(body.decision) : t('common.disabled');
         } catch (error) {
-            if (current()) result.textContent = t('common.error');
+            if (current()) {
+                setCheckStatus(classifier, error?.name === 'AbortError' || error?.name === 'TimeoutError' ? 'timeout' : 'failed');
+                result.textContent = t('common.error');
+            }
         } finally {
             clearDelay(timer);
             if (controller === requestController) { controller = null; busy = false; syncButtons(); }

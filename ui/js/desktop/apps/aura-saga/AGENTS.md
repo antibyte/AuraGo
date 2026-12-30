@@ -213,6 +213,9 @@ longer than the waits below (450 ms for a window, 2500 ms for a spoken line).
   `beginTurn(res, command, forced, lead)` puts the optional `lead` steps in front of the planned ones.
 - `ui-menu.js` draws the three rows (AI storyteller, Narrator voice, AI model) and the model page. It only asks `cb`
   (`ai()`, `models()`, `setModel()`, `refresh()`); a disabled row shows `saga.ui.set.why.<reason>`.
+- The menu is a dialog inside its app. Make only previously interactive siblings inert while it is open. Tab wraps
+  at the ends. Escaping shelf settings restores the opener. Keep the chosen decrease or increase control across
+  redraws and name each button with its setting, direction and value. Verify `TestDesktopAuraSagaSettingsFocusBrowser`.
 - A generated answer is data: strict validation, `textContent` only, an effect only through a bundle of the pack.
   A save keeps ids and the log, never a generated page; a window open at save time reopens with its fallback.
 - Tests: `scripts/test-aura-saga-ai.mjs` and `scripts/test-aura-saga-voice.mjs` (fake fetch with `env.route`, fake

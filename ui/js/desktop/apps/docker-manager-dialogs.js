@@ -77,6 +77,8 @@
             requestClose(false, true);
         });
         dialog.addEventListener('close', () => {
+            // A second confirmation may already be using this dialog when the queued close event arrives.
+            if (dialog.open) return;
             while (stack.length) stack.pop().onClose?.(false);
             clearContent();
             const target = opener;

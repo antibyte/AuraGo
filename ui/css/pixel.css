@@ -1,4 +1,5 @@
 .pixel-app {
+    container: pixel / inline-size;
     --pixel-line: var(--vd-theme-border);
     --pixel-surface: var(--vd-theme-control-bg);
     /* hover is a colour only (background contexts): the theme material wash, not a full material */
@@ -7,8 +8,12 @@
     --pixel-accent: var(--vd-accent, #59d4c8);
     display: flex;
     flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     height: 100%;
-    min-height: 100%;
+    min-height: 0;
     color: var(--vd-text, #eff7ff);
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
     font-size: 13px;
@@ -185,12 +190,16 @@
 .pixel-workspace {
     flex: 1 1 auto;
     display: flex;
+    position: relative;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
 }
 
 .pixel-canvas-area {
     flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
     position: relative;
     overflow: auto;
     display: flex;
@@ -1366,10 +1375,10 @@
     box-shadow: var(--vd-mat-selected-edge, none);
 }
 
-@media (max-width: 800px) {
+@container pixel (max-width: 800px) {
     .pixel-panel {
-        flex: 0 0 min(320px, 44vw);
-        width: min(320px, 44vw);
+        flex: 0 0 min(320px, 44%);
+        width: min(320px, 44%);
     }
     .pixel-filter-grid {
         grid-template-columns: 1fr;
@@ -1385,6 +1394,47 @@
     }
     .pixel-shortcuts-body {
         grid-template-columns: 1fr;
+    }
+}
+
+.pixel-mobile-toggle {
+    display: none;
+}
+
+@container pixel (max-width: 560px) {
+    .pixel-mobile-toggle {
+        display: inline-flex;
+    }
+    .pixel-toolbar {
+        gap: 3px;
+        padding: 4px 5px;
+    }
+    .pixel-toolbar .pixel-btn-icon {
+        width: 30px;
+        height: 30px;
+        padding: 4px;
+    }
+    .pixel-toolbar .pixel-toolbar-sep,
+    .pixel-toolbar .pixel-toolbar-spacer {
+        display: none;
+    }
+    .pixel-workspace .pixel-tool-rail {
+        background: var(--vd-mat-side, var(--vd-theme-chrome-bg));
+    }
+    .pixel-mobile-tools-collapsed .pixel-tool-rail {
+        display: none;
+    }
+    .pixel-workspace .pixel-panel {
+        display: none;
+    }
+    .pixel-mobile-panels-open .pixel-panel {
+        display: flex;
+        position: absolute;
+        inset: 0 0 0 auto;
+        z-index: 4;
+        flex-basis: min(320px, 82%);
+        width: min(320px, 82%);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.28);
     }
 }
 

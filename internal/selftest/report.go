@@ -2,6 +2,7 @@ package selftest
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -72,6 +73,21 @@ func markdownCell(s string) string {
 }
 
 func Markdown(run Run) string {
+	// Display the selected cases first without reordering stored evidence.
+	if len(run.Request.Targets) > 0 || len(run.Request.CaseIDs) > 0 {
+		run.Cases = slices.Clone(run.Cases)
+		rank := func(c Case) int {
+			if len(run.Request.Targets) > 0 && !contains(run.Request.Targets, c.Tool) ||
+				len(run.Request.CaseIDs) > 0 && !contains(run.Request.CaseIDs, c.TemplateID) {
+				return 2
+			}
+			if strings.HasPrefix(c.Verdict, "SKIPPED_") || c.Verdict == "NOT_COVERED" {
+				return 1
+			}
+			return 0
+		}
+		sort.SliceStable(run.Cases, func(i, j int) bool { return rank(run.Cases[i]) < rank(run.Cases[j]) })
+	}
 	Summarize(&run)
 	var out strings.Builder
 	fmt.Fprintf(&out, "# AuraGo-Selbsttest\n\nLauf: `%s`  \nStatus: %s\n\n", run.ID, run.Status)

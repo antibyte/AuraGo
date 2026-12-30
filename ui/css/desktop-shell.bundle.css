@@ -220,7 +220,9 @@
 
 .vd-toast-container {
     position: fixed;
-    top: 14px;
+    /* Fruity windows with an in-window menu use a 78px titlebar. Keep the
+       toast stack below that action row so a paused notice cannot cover it. */
+    top: calc(86px + env(safe-area-inset-top, 0px));
     right: 14px;
     display: flex;
     flex-direction: column;
@@ -3093,6 +3095,121 @@
     }
 }
 
+/* The narrow taskbar keeps running windows and a window overview in reach. Pinned
+   launchers remain available in Start, while tray controls move into one popover. */
+.vd-taskbar-window-overview,
+.vd-taskbar-more {
+    display: none;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    border: 1px solid var(--vd-border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--vd-text);
+    cursor: pointer;
+    place-items: center;
+}
+
+.vd-taskbar-window-overview:hover,
+.vd-taskbar-more:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.vd-taskbar-window-overview:focus-visible,
+.vd-taskbar-more:focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: 1px;
+}
+
+.vd-taskbar-overflow-panel {
+    display: contents;
+}
+
+@media (max-width: 540px) {
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar {
+        overflow: visible;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-window-overview,
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-more {
+        display: inline-grid;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-apps {
+        flex: 1 1 0;
+        min-width: 42px;
+    }
+
+    .desktop-body:not([data-shell="dock"]) #vd-taskbar-apps .vd-task-button.pinned:not(.running) {
+        display: none;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-system {
+        position: relative;
+        flex: 0 0 auto;
+        max-width: none;
+        overflow: visible;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 10px);
+        z-index: 120;
+        display: none;
+        grid-template-columns: repeat(4, minmax(40px, 1fr));
+        align-items: center;
+        gap: 8px;
+        width: min(248px, calc(100vw - 24px));
+        max-height: min(60vh, 360px);
+        overflow: auto;
+        padding: 10px;
+        border: 1px solid var(--vd-shell-taskbar-border);
+        border-radius: 14px;
+        background: var(--vd-shell-taskbar);
+        box-shadow: var(--ds-elevation-3), 0 8px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel[data-open="true"] {
+        display: grid;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel > :where(button):not(._),
+.desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel > [role="button"] {
+        display: inline-grid;
+        place-items: center;
+        width: 100%;
+        min-width: 40px;
+        min-height: 40px;
+        margin: 0;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel #vd-widget-drawer-btn {
+        display: inline-grid !important;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel > button.vd-task-button {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: flex-start;
+        max-width: none;
+    }
+
+    .vd-taskbar-overflow-panel .vd-task-button .vd-task-label {
+        display: block;
+    }
+
+    .desktop-body:not([data-shell="dock"]) .vd-taskbar-overflow-panel #vd-clock {
+        grid-column: span 2;
+        justify-content: center;
+        min-width: 80px;
+        padding: 0 6px;
+    }
+}
+
 /* ui/css/desktop-start-menu.css */
 /* desktop-start-menu.css — start menu panel, search, category rail, app pane, app items */
 
@@ -3423,6 +3540,13 @@
     white-space: nowrap;
 }
 
+.vd-start-category:is(:hover, :focus-visible) .vd-start-category-label {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+}
+
 .vd-start-category-count {
     min-width: 20px;
     padding: 1px 6px;
@@ -3537,6 +3661,11 @@
 /* Search results have no icon column: their single text child used to land in the 36px icon track and was cut to
    four letters. */
 .vd-start-item[data-start-result] { grid-template-columns: minmax(0, 1fr); }
+.vd-start-item[data-start-default="true"] {
+    border-color: var(--ds-color-border-focus);
+    background: color-mix(in srgb, var(--vd-accent) 15%, transparent);
+    box-shadow: inset 0 0 0 1px var(--ds-color-border-focus);
+}
 .vd-start-item-text { display: grid; gap: 1px; min-width: 0; }
 .vd-start-item-text > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vd-start-item-text small { color: var(--vd-muted); font-size: 0.78em; }
@@ -4490,6 +4619,10 @@
     display: inline-flex;
 }
 
+.vd-window-menu-compact {
+    display: none;
+}
+
 .vd-window-menu-button {
     height: 24px;
     padding: 0 10px;
@@ -4515,21 +4648,22 @@
     outline: none;
 }
 
-/* A narrow window must not push its menu strip past its own frame. The titlebar is a size container; below about 440px the menu buttons
-   tighten (smaller padding and type, so all names stay whole), and as the last resort every button gives up width itself (its text is
-   cut inside the button, never an ellipsis) so the strip ends at the frame. The dropdown lives in the wrapper, not in the button, so it
-   is not clipped and the strip itself is not an overflow container. */
+/* A narrow window keeps a single entry point for long app menus. Its popover lists the original full menu names, so users can still
+   identify every section without clipped labels or shrinking the titlebar controls. */
 .vd-window.has-window-menu > .vd-window-titlebar { container: vd-window-titlebar / inline-size; }
 
 @container vd-window-titlebar (max-width: 440px) {
     .vd-window-menubar { gap: 0; padding: 0 2px; }
-    .vd-window-menubar > .vd-window-menu { flex: 0 1 auto; min-width: 0; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu:not(.vd-window-menu-compact) { display: none; }
+    .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact { display: inline-flex; flex: 0 0 auto; }
     .desktop-body .vd-window .vd-window-menubar .vd-window-menu-button { min-width: 0; padding: 0 6px; flex-shrink: 1; overflow: hidden; text-overflow: clip; }
+    .desktop-body .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact > .vd-window-menu-button { padding: 0 8px; flex-shrink: 0; overflow: visible; }
     :where(.vd-window) .vd-window-menubar .vd-window-menu-button { font-size: 12.5px; } /* low specificity: a skin with its own menu type size keeps it */
 }
 
 .vd-window-menu-popover {
     position: absolute;
+    visibility: hidden;
     top: calc(100% + 4px);
     left: 0;
     z-index: calc(var(--vd-z-menu) + 1);
@@ -4559,8 +4693,9 @@
 
 
 .vd-window-menu.open > .vd-window-menu-popover,
-.vd-window-menu-submenu:hover > .vd-window-menu-popover,
-.vd-window-menu-submenu:focus-within > .vd-window-menu-popover {
+.vd-window-menu.open:not(.vd-window-menu-compact) .vd-window-menu-submenu:is(:hover, :focus-within) > .vd-window-menu-popover,
+.vd-window-menu-compact.open .vd-window-menu-item[aria-expanded="true"] + .vd-window-menu-popover {
+    visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
@@ -4573,6 +4708,29 @@
 .vd-window-menu-submenu > .vd-window-menu-popover {
     top: -7px;
     left: calc(100% + 6px);
+}
+
+.vd-window-menu-compact > .vd-window-menu-popover {
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.vd-window-menu-compact .vd-window-menu-submenu > .vd-window-menu-popover {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0 2px 8px;
+    box-shadow: none;
+}
+
+.vd-window-menu-compact .vd-window-menu-item[aria-expanded="false"] + .vd-window-menu-popover {
+    display: none;
+}
+
+.vd-window-menu-compact [aria-expanded="true"] > .vd-window-menu-arrow {
+    transform: rotate(90deg);
 }
 
 .vd-window-menu-item {
@@ -4676,6 +4834,55 @@
     min-height: 0;
     border: 0;
     background: #fff;
+}
+
+.vd-node-red {
+    container: node-red / inline-size;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+}
+
+.vd-node-red-viewport {
+    overflow: auto;
+}
+
+.vd-node-red-viewport > iframe {
+    display: block;
+    min-width: 600px;
+}
+
+.vd-node-red-pan {
+    display: none;
+}
+
+@container node-red (width < 600px) {
+    .vd-node-red-pan {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--vd-border);
+    }
+
+    .vd-node-red-pan button {
+        min-width: 44px;
+        min-height: 44px;
+        flex: 1;
+        font-size: 20px;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .vd-node-red-pan button:hover {
+        background: var(--vd-border);
+    }
+
+    .vd-node-red-pan button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -3px;
+    }
 }
 
 .vd-store-terminal-shell {
@@ -5379,6 +5586,7 @@
         --vd-mobile-taskbar-reserve: calc(116px + env(safe-area-inset-bottom, 0px));
     }
 
+.desktop-body[data-theme="fruity"] .vd-window:not(.has-window-menu, .no-titlebar),
 .vd-window,
 .vd-window.maximized,
 .vd-window.vd-mobile-forced-maximized {
@@ -6262,6 +6470,39 @@
 }
 
 
+
+/* Only reflow saved positions that no longer fit. Leave room for icons and
+   the scrollbar without moving any of the user's stored shortcuts. */
+@media (min-width: 821px) {
+    .vd-widgets[data-widget-grid] {
+        display: grid;
+        left: var(--vd-widget-grid-left, 0px);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        align-content: start;
+        gap: 8px;
+        padding: 8px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        pointer-events: auto;
+    }
+
+    .vd-widgets[data-widget-grid] > .vd-widget:not([data-leafy-owner]) {
+        position: relative;
+        min-width: 0;
+        left: auto !important;
+        top: auto !important;
+        width: auto !important;
+    }
+
+    .vd-widgets[data-widget-grid] > .vd-widget-auto {
+        min-height: max-content;
+    }
+
+    .vd-widgets[data-widget-grid] > .vd-sticky-note {
+        transform: none;
+    }
+}
 
 .vd-widget[data-widget-auto-size="true"] {
     height: var(--vd-widget-auto-height, auto) !important;
@@ -13733,8 +13974,8 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 .desktop-body[data-global-menus="true"] .vd-taskbar-system .vd-agent-button > span:last-child { display:none; }
 .desktop-body[data-global-menus="true"] .vd-clock { font-size: 12px; color: var(--vd-text); }
-/* Toasts start below the global bar instead of covering the tray. */
-.desktop-body[data-global-menus="true"] .vd-toast-container { top: calc(var(--vd-global-bar-height) + env(safe-area-inset-top, 0px) + 8px); }
+/* Toasts start below the global bar and the active window titlebar. */
+.desktop-body[data-global-menus="true"] .vd-toast-container { top: calc(var(--vd-global-bar-height) + var(--vd-global-menu-titlebar-height, 42px) + env(safe-area-inset-top, 0px) + 8px); }
 .desktop-body[data-global-menus="true"] .vd-space-pager { gap: 2px; }
 .desktop-body[data-global-menus="true"] .vd-space-pager button { min-width:22px; min-height:22px; }
 /* Touch targets: the global bar grows to 44 px and every tray control fills it; the brand and menu buttons reach 40 px.

@@ -1,5 +1,5 @@
 /* HomeDash desktop home view (F2): the dashboard list and the first-run empty state, painted from the desktop theme (desktop-app-homedash.css).
-   window.HomeDashHome.create({t, lang, onOpen(id), onStarter(), onEmpty(), onHa(), onImport(), sourceName(src), onDelete(summary), pinState(id), onPin(summary), scheme()}) returns {el, render(state), destroy()}.
+   window.HomeDashHome.create({t, lang, onOpen(id), onStarter(), onEmpty(), onHa(), onImport(), sourceName(src), onDelete(summary), pinState(id), onPin(summary), scheme()}) returns {el, render(state), targetName(summary, dashboards?), destroy()}.
    A card shows the dashboard as a miniature in its own theme (E.mini, from look and preview of the summary); scheme() is the desktop's light or dark, lookKey() a text that changes with the desktop's colours. A summary without a look keeps the plain card.
    pinState(id) is 'on', 'off', 'busy-on' or 'busy-off' (a desktop shortcut for the dashboard, pending or not); without it the cards have no pin button.
    render(state) reads state.dashboards (null while loading), desktopReadonly, busy and notice (Task 12 state). Names and dates come from the
@@ -68,21 +68,31 @@
             const sig = JSON.stringify([d.look, d.preview, schemeNow(), skin()]), have = minis.get(d.id); if (have && have.sig === sig) return have.box; if (have) have.mini.destroy();
             const box = el('div', { class: 'hdx-card-preview', 'aria-hidden': 'true' }); minis.set(d.id, { sig, box, mini: E.mini.create({ look: d.look, tiles: d.preview, scheme: schemeNow(), parent: box }) }); return box;
         }
+        function identity(d, dashboards = current) {
+            const name = typeof d.name === 'string' && d.name ? d.name : d.id;
+            const peers = dashboards.filter(other => (other.name || other.id) === name);
+            const index = peers.findIndex(other => other.id === d.id);
+            const duplicate = peers.length > 1 && index !== -1;
+            // Open documents need not carry the display metadata from the list.
+            const summary = peers[index] || d, when = Date.parse(summary.updated_at);
+            const meta = [duplicate ? (index + 1) + '/' + peers.length : '', summary.look && E.themes && E.themes.has(summary.look.family) ? t('homedash.family.' + summary.look.family) : '', Number.isFinite(when) ? t('homedash.home.updated', { when: F.relTime(when, Date.now(), lang) }) : '', summary.saved_by === 'agent' ? t('homedash.home.by_agent') : ''].filter(Boolean).join(DOT);
+            return { name, meta, target: duplicate ? name + DOT + meta : name };
+        }
+        function targetName(d, dashboards) { return identity(d, dashboards).target; }
         function item(d, ro) {
-            const name = typeof d.name === 'string' && d.name ? d.name : d.id, when = Date.parse(d.updated_at), ps = pinOf(d.id), on = ps.endsWith('on'), busy = ps.startsWith('busy');
-            const meta = [d.look && E.themes && E.themes.has(d.look.family) ? t('homedash.family.' + d.look.family) : '', Number.isFinite(when) ? t('homedash.home.updated', { when: F.relTime(when, Date.now(), lang) }) : '', d.saved_by === 'agent' ? t('homedash.home.by_agent') : ''].filter(Boolean).join(DOT);
-            const pinLabel = t('homedash.home.show_on_desktop', { name }); // constant name, aria-pressed carries the state
+            const { name, meta, target } = identity(d), ps = pinOf(d.id), on = ps.endsWith('on'), busy = ps.startsWith('busy');
+            const pinLabel = t('homedash.home.show_on_desktop', { name: target }); // constant name, aria-pressed carries the state
             const pinAttrs = { type: 'button', class: 'hdx-card-pin', 'data-action': 'pin', 'data-id': d.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': pinLabel, title: pinLabel };
             if (busy) { pinAttrs['aria-busy'] = 'true'; pinAttrs['aria-disabled'] = 'true'; }
             const family = d.look && typeof d.look.family === 'string' && E.themes && E.themes.has(d.look.family) ? d.look.family : '', preview = family && E.mini ? picture(d) : null;
             const quiet = !!preview && !ro, pinned = on ? el('span', { class: 'hdx-card-pinned' + (quiet ? ' hd-sr-only' : '') }, [E.icons.icon('device-desktop'), t('homedash.home.on_desktop')]) : null;   // quiet: beside a miniature the lit pin button shows it already
             return el('li', { class: 'hdx-item' }, el('div', { class: 'hdx-card' + (preview ? ' has-preview' : '') }, [
                 preview,
-                el('button', { type: 'button', class: 'hdx-card-open', 'data-action': 'open', 'data-id': d.id, 'aria-label': t('homedash.home.open', { name }) }, [
+                el('button', { type: 'button', class: 'hdx-card-open', 'data-action': 'open', 'data-id': d.id, 'aria-label': t('homedash.home.open', { name: target }) }, [
                     preview ? null : el('span', { class: 'hdx-card-icon', 'aria-hidden': 'true' }, E.icons.icon('dashboard')),
                     el('span', { class: 'hdx-card-text' }, [el('span', { class: 'hdx-card-name', text: name }), el('span', { class: 'hdx-card-meta' }, [meta, meta && pinned ? (quiet ? ' ' : DOT) : '', pinned])])]),
                 ro || !ps ? null : el('button', pinAttrs, E.icons.icon('device-desktop')),
-                ro ? null : el('button', { type: 'button', class: 'hdx-card-delete', 'data-action': 'delete', 'data-id': d.id, 'aria-label': t('homedash.home.delete', { name }), title: t('homedash.home.delete', { name }) }, E.icons.icon('trash'))]));
+                ro ? null : el('button', { type: 'button', class: 'hdx-card-delete', 'data-action': 'delete', 'data-id': d.id, 'aria-label': t('homedash.home.delete', { name: target }), title: t('homedash.home.delete', { name: target }) }, E.icons.icon('trash'))]));
         }
         function paintList(dashboards, ro) {
             const active = root.ownerDocument && root.ownerDocument.activeElement;
@@ -106,7 +116,7 @@
             const text = noticeText(st.notice, st.noticeSource); notice.textContent = text; setAttr(notice, 'data-tone', NOTICE_TONES[st.notice] || 'info');
             if (dashboards) {
                 current = dashboards;
-                const sig = JSON.stringify([ro, schemeNow(), skin(), dashboards.map(d => [d.id, d.name, d.revision, d.updated_at, d.saved_by, pinOf(d.id)])]);
+                const sig = JSON.stringify([ro, schemeNow(), skin(), dashboards.map(d => [d.id, d.name, d.revision, d.updated_at, d.look?.family, d.saved_by, pinOf(d.id)])]);
                 if (sig !== lastSig) { lastSig = sig; paintList(dashboards, ro); }
             }
         }
@@ -129,7 +139,7 @@
         life.on(root, 'keydown', ev => { if (ev.key === 'Escape' && menuOpen()) { ev.preventDefault(); ev.stopPropagation(); toggleMenu(false, true); } });
         life.on(root, 'pointerdown', ev => { if (menuOpen() && outside(ev.target)) toggleMenu(false); });
         life.on(root, 'focusout', ev => { if (menuOpen() && ev.relatedTarget && outside(ev.relatedTarget)) toggleMenu(false); });
-        return Object.freeze({ el: root, render, destroy() { for (const m of minis.values()) m.mini.destroy(); minis.clear(); life.dispose(); root.remove(); } });
+        return Object.freeze({ el: root, render, targetName, destroy() { for (const m of minis.values()) m.mini.destroy(); minis.clear(); life.dispose(); root.remove(); } });
     }
     window.HomeDashHome = Object.freeze({ create, choiceState });
 })();

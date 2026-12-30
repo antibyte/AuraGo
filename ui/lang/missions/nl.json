@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Invasion staat uit. Schakel het in bij de instellingen of kies een andere manier om de missie uit te voeren.",
+  "missions.invasion_unavailable": "De doelen van Invasion konden niet worden geladen. Controleer de verbinding en de selectie voordat je opslaat.",
   "missions.card_blocked": "Geblokkeerd",
   "missions.action_rule_required": "Er ontbreekt een passende actieregel. Voeg een regel toe onder Configuratie → Gevarenzone en start daarna handmatig opnieuw. Er volgt geen automatische nieuwe poging.",
   "missions.action_rules": "Actieregels controleren",

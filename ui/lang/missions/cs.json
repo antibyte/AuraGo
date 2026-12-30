@@ -1,4 +1,6 @@
 {
+  "missions.invasion_disabled": "Funkce Invasion je vypnutá. Zapni ji v nastavení, nebo vyber jiný způsob spuštění.",
+  "missions.invasion_unavailable": "Cíle Invasion nelze načíst. Před uložením zkontroluj připojení a výběr.",
   "missions.card_blocked": "Zablokováno",
   "missions.action_rule_required": "Chybí odpovídající pravidlo akce. Přidej pravidlo v Nastavení → Nebezpečná zóna a pak spusť úlohu znovu ručně. Automatické opakování neproběhne.",
   "missions.action_rules": "Zkontrolovat pravidla akcí",

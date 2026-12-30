@@ -33,6 +33,61 @@ func TestDograhStatusDisabled(t *testing.T) {
 	}
 }
 
+func TestDograhTestUsesSavedKeyForUnchangedTarget(t *testing.T) {
+	const key = "synthetic-dograh-key"
+	seenKey := ""
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenKey = r.Header.Get("X-API-Key")
+		if r.URL.Path != "/api/v1/node-types" {
+			t.Errorf("path = %q, want node-types probe", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer api.Close()
+
+	cfg := &config.Config{}
+	cfg.Dograh.Enabled = true
+	cfg.Dograh.APIURL = api.URL
+	cfg.Dograh.APIKey = key
+	s := &Server{Cfg: cfg}
+	req := httptest.NewRequest(http.MethodPost, "/api/dograh/test", strings.NewReader(`{"dograh":{"api_url":"`+api.URL+`"}}`))
+	rec := httptest.NewRecorder()
+	handleDograhTest(s).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"status":"ok"`) {
+		t.Fatalf("test = %d %s", rec.Code, rec.Body.String())
+	}
+	if seenKey != key {
+		t.Fatal("unchanged target did not use the saved credential")
+	}
+}
+
+func TestDograhTestRejectsChangedTargetWithoutTypedKey(t *testing.T) {
+	var requests int
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer target.Close()
+
+	cfg := &config.Config{}
+	cfg.Dograh.Enabled = true
+	cfg.Dograh.APIURL = "http://saved.dograh.invalid:8000"
+	cfg.Dograh.APIKey = "synthetic-saved-key"
+	s := &Server{Cfg: cfg}
+	req := httptest.NewRequest(http.MethodPost, "/api/dograh/test", strings.NewReader(`{"dograh":{"api_url":"`+target.URL+`"}}`))
+	rec := httptest.NewRecorder()
+	handleDograhTest(s).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "changed Dograh API URL") {
+		t.Fatalf("changed target = %d %s", rec.Code, rec.Body.String())
+	}
+	if requests != 0 {
+		t.Fatal("changed target was contacted with the saved credential")
+	}
+}
+
 func TestEnsureDograhSecretsCreatesManagedStackSecrets(t *testing.T) {
 	const masterKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	vault, err := security.NewVault(masterKey, filepath.Join(t.TempDir(), "vault.bin"))

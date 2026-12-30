@@ -403,9 +403,14 @@ func TestChatFrontend_IntegrationsDrawerRemainsWired(t *testing.T) {
 		`function speechLabBrowserURL()`,
 		`return '/speech-lab/';`,
 		`item.url || (item.id === 'speech_lab' ? speechLabBrowserURL() : '')`,
-		`href="/config#speech_lab"`,
-		`const settingsLabel = escapeAttr(t('chat.speech_lab_settings'))`,
-		`aria-label="${settingsLabel}"`,
+		`function webhostSettingsHref(item)`,
+		`return '/config#homepage'`,
+		`return '/config#space_agent'`,
+		`settingsHref || '/config#speech_lab'`,
+		`function checkWebhostReachability(item)`,
+		`credentials: 'omit'`,
+		`href="${settingsURL}"`,
+		`aria-label="${escapeAttr(settingsLabel)}"`,
 		`>${escapeHtml(t('chat.integrations_open'))}</a>`,
 	} {
 		if !strings.Contains(drawerJS, marker) {
@@ -1129,6 +1134,12 @@ func TestChatFrontend_IntegrationsDrawerI18nKeysExist(t *testing.T) {
 		"chat.integrations_error",
 		"chat.aria_integrations",
 		"chat.speech_lab_settings",
+		"chat.integrations_settings",
+		"chat.integration_checking",
+		"chat.integration_status_unknown",
+		"chat.integration_access_required",
+		"chat.integration_unverified",
+		"chat.integration_not_reachable_settings",
 	}
 	files, err := filepath.Glob(filepath.Join("lang", "chat", "*.json"))
 	if err != nil {

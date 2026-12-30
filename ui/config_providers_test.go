@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestConfigProviderActionsUseReadableAccentContrast(t *testing.T) {
@@ -306,6 +307,11 @@ func TestConfigProvidersListUsesRolesCompactLimitsAndEditorTabs(t *testing.T) {
 		"id=\"prov-list-type\"",
 		"id=\"prov-list-role\"",
 		"function providerApplyListFilter()",
+		"function providerClearListFilters()",
+		"providers-filter-empty-message",
+		"filter_active_search",
+		"filter_active_type",
+		"filter_active_role",
 		"function providerBindModalTabs()",
 		"data-prov-tab=\"identity\"",
 		"data-prov-tab=\"model\"",
@@ -347,7 +353,11 @@ func TestConfigProvidersListUsesRolesCompactLimitsAndEditorTabs(t *testing.T) {
 		"config.providers.search_placeholder",
 		"config.providers.filter_type_all",
 		"config.providers.filter_role_all",
+		"config.providers.filter_active_search",
+		"config.providers.filter_active_type",
+		"config.providers.filter_active_role",
 		"config.providers.filter_no_results",
+		"config.providers.filter_clear",
 		"config.providers.auth_key_set",
 		"config.providers.auth_key_missing",
 		"config.providers.auth_key_optional",
@@ -374,6 +384,7 @@ func TestConfigProvidersListUsesRolesCompactLimitsAndEditorTabs(t *testing.T) {
 		"config.providers.role_music_generation",
 		"config.providers.role_video_generation",
 		"config.providers.role_a2a_llm",
+		"config.providers.role_specialist",
 	}
 	files, err := filepath.Glob(filepath.Join("lang", "config", "providers", "*.json"))
 	if err != nil {
@@ -396,6 +407,77 @@ func TestConfigProvidersListUsesRolesCompactLimitsAndEditorTabs(t *testing.T) {
 				t.Fatalf("%s missing %s", path, key)
 			}
 		}
+	}
+}
+
+func TestConfigProviderRoleLabelsAndFilterResetBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(configRefreshFixtureOrigin(t, "en", false) + "/config#providers").Timeout(60 * time.Second)
+	defer page.MustClose()
+	waitForJSBool(t, page, `() => !!document.querySelector('#prov-list-role')`)
+	got := page.MustEval(`() => {
+  const roles = ['primary_llm','helper_llm','vision','speech_to_text','llm_guardian','image_generation','video_generation','llm_router','co_agents','fallback_llm','forma','memory_analysis','personality','specialist','summary','embeddings'];
+  const types = ['agnes','custom','groq','manifest','minimax','mistral','openai','openrouter','yepapi'];
+  const fixture = roles.map((role, index) => ({
+   id:'fixture-provider-'+index, name:'Fixture provider '+index, model:'fixture-model-'+index,
+   type:types[index % types.length], api_key:'', references:[{role:role,path:'fixture.'+role}]
+  }));
+  providersCache = fixture;
+  providersLoaded = true;
+  providersLoadError = '';
+  providersDiagnostics = {missing_references:[]};
+  providerRenderCards();
+
+  const roleSelect = document.getElementById('prov-list-role');
+  const typeSelect = document.getElementById('prov-list-type');
+  if (!roleSelect || !typeSelect || roleSelect.options.length !== 17 || typeSelect.options.length !== 10) return 'filter option counts changed';
+  const labelKeys = {
+   co_agents:'config.section.co_agents.label', fallback_llm:'config.section.fallback_llm.label',
+   forma:'config.section.forma.label', memory_analysis:'config.section.memory_analysis.label',
+   personality:'config.section.personality.label', specialist:'config.providers.role_specialist',
+   summary:'config.section.info_tools.label'
+  };
+  for (const [role,key] of Object.entries(labelKeys)) {
+   const option = [...roleSelect.options].find(item => item.value === role);
+   if (!option || option.textContent.trim() !== t(key) || option.textContent.trim() === role) return 'internal role name remains visible: '+role;
+  }
+  for (const role of roles) {
+   roleSelect.value = role;
+   providerApplyListFilter();
+   const visible = [...document.querySelectorAll('#providers-list .prov-provider-card')].filter(card => !card.classList.contains('is-hidden')).length;
+   if (visible !== 1) return 'role filter changed for '+role+': '+visible;
+  }
+  for (const option of [...typeSelect.options].slice(1)) {
+   typeSelect.value = option.value;
+   roleSelect.value = '';
+   providerApplyListFilter();
+   const expected = fixture.filter(provider => provider.type === option.value).length;
+   const visible = [...document.querySelectorAll('#providers-list .prov-provider-card')].filter(card => !card.classList.contains('is-hidden')).length;
+   if (visible !== expected) return 'type filter changed for '+option.value+': '+visible+' vs '+expected;
+  }
+
+  const search = document.getElementById('prov-list-search');
+  search.value = 'no-matching-fixture';
+  typeSelect.value = 'openai';
+  roleSelect.value = 'co_agents';
+  providerApplyListFilter();
+  const empty = document.getElementById('providers-filter-empty');
+  const message = document.getElementById('providers-filter-empty-message')?.textContent || '';
+  const typeLabel = [...typeSelect.options].find(option => option.value === 'openai')?.textContent.trim() || '';
+  const roleLabel = [...roleSelect.options].find(option => option.value === 'co_agents')?.textContent.trim() || '';
+  if (!empty || empty.classList.contains('is-hidden') ||
+      !message.includes(t('config.providers.filter_active_search',{value:search.value})) ||
+      !message.includes(t('config.providers.filter_active_type',{value:typeLabel})) ||
+      !message.includes(t('config.providers.filter_active_role',{value:roleLabel}))) return 'empty state omitted active filters';
+  const clear = document.getElementById('providers-filter-clear');
+  if (!clear || clear.textContent.trim() !== t('config.providers.filter_clear')) return 'clear-filter action is missing or unlabeled';
+  clear.click();
+  const visible = [...document.querySelectorAll('#providers-list .prov-provider-card')].filter(card => !card.classList.contains('is-hidden')).length;
+  if (search.value || typeSelect.value || roleSelect.value || visible !== roles.length || document.activeElement !== search) return 'clear-filter action did not reset or restore focus';
+  return 'ok';
+}`).Str()
+	if got != "ok" {
+		t.Fatalf("provider role/filter regression: %s", got)
 	}
 }
 

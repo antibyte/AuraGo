@@ -318,6 +318,23 @@ func TestTaskRouterHelperFailureTimeoutBusyAndDisabled(t *testing.T) {
 	}
 }
 
+func TestTaskRouterPreviewReportsHelperTimeout(t *testing.T) {
+	cfg, run, req := taskRouterHelperFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(120 * time.Millisecond)
+		_, _ = fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"domain\":\"coding\",\"complexity\":\"normal\",\"uncertain\":false}"}}]}`)
+	})
+	cfg.LLMRouter.HelperTimeoutMS = 40
+	run.TaskRoutingPreview = true
+	run.TaskRoutingClassifier = "helper"
+	if err := PrepareTaskRouting(context.Background(), &req, &run); err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	checks := run.TaskRouting.PreviewChecks
+	if checks == nil || checks.LocalRules != "checked" || checks.Helper != "timeout" || checks.Decisions != "skipped" {
+		t.Fatalf("preview classifier checks = %#v", checks)
+	}
+}
+
 func TestTaskRouterPreviewDoesNotProbeOrWriteDecisionCache(t *testing.T) {
 	resetTaskRouterTestState(t)
 	var calls atomic.Int32
@@ -330,6 +347,9 @@ func TestTaskRouterPreviewDoesNotProbeOrWriteDecisionCache(t *testing.T) {
 	run.TaskRoutingPreview = true
 	before := SnapshotTaskRouterStats()
 	_ = PrepareTaskRouting(context.Background(), &req, &run)
+	if checks := run.TaskRouting.PreviewChecks; checks == nil || checks.LocalRules != "checked" || checks.Helper != "skipped" || checks.Decisions != "skipped" {
+		t.Fatalf("local preview classifier checks = %#v", checks)
+	}
 	if calls.Load() != 0 {
 		t.Fatal("local preview probed a model")
 	}

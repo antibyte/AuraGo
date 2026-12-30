@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "减小",
+  "saga.ui.set.increase": "增大",
+  "saga.ui.set.previous": "上一个值",
+  "saga.ui.set.next": "下一个值",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "正在打开书架…",
   "saga.ui.app.failed": "书架无法打开。",

@@ -91,6 +91,17 @@ export const tests = [
     assert.equal(list[0].icon, 'trash'); assert.equal(list[0].danger, true); assert.equal(list[0].fallback, 'A'); assert.equal(list[0].shortcut, 'Del'); list[0].action();
     assert.equal(list[2].disabled, true); assert.equal(list[2].disabledHint, 'why'); assert.equal(list[2].items[0].icon, 'check-square'); eq(list[2].items[1], { separator: true }); list[2].items[0].action();
     assert.equal(list[3].fallback, ''); list[3].action(); eq(calls, ['a', 'c']); eq(h2().toDesktopItems(null), []); }],
+  ['host: the duplicate target in the delete question and the active title matches the selected card', () => {
+    const a = { id: 'd_aaaaaaaaaaab', name: 'Home', revision: 1 }, b = { ...a, id: 'd_bbbbbbbbbbbb' };
+    const h = setup({ mode: 'home', dashboard: null, dashboards: [a, b] }, { t: (k, v) => v?.name || k });
+    const del = h.root.querySelectorAll('.hdx-card-delete')[1];
+    const label = del.getAttribute('aria-label');
+    assert.match(label, /Home.*2\/2/);
+    h.root.querySelector('.hdx-home').dispatchEvent({ type: 'click', target: del });
+    assert.equal(h.confirmText[0], label);
+    h.push({ ...h.state(), mode: 'dashboard', dashboard: b });
+    assert.equal(h.root.querySelector('.hdx-title').textContent, label);
+  }],
   ['host: a home card delete asks through the host sheet and removes through the mount, never through run', () => {
     const h = setup({ mode: 'home', dashboard: null, dashboards: [{ id: 'd_aaaaaaaaaaab', name: 'One', revision: 1 }] }); const del = h.root.querySelector('[data-action="delete"]');
     assert.ok(del); h.root.querySelector('.hdx-home').dispatchEvent({ type: 'click', target: del });
@@ -107,9 +118,11 @@ export const tests = [
     ed({ mode: 'design', phase: 'retrying' }); assert.equal(h.root.getAttribute('data-hdx-edit'), 'design'); assert.equal(hidden('.hdx-save'), true); assert.equal(hidden('.hdx-edit'), true);
     ed({ mode: 'view', phase: 'saved', canEdit: false }); assert.equal(hidden('.hdx-edit'), true); assert.equal(hidden('.hdx-save'), true); }],
   ['host: the title switches between the dashboards and Look opens without the edit mode; both follow the state', async () => {
-    const h = setup({ edit: { mode: 'view', canEdit: true, editElsewhere: false, phase: 'saved', actions: Object.assign({}, ACTIONS, { look: { available: true, enabled: true } }) } }), q = s => h.root.querySelector(s), hidden = s => q(s).hasAttribute('hidden'), click = s => h.root.dispatchEvent({ type: 'click', target: q(s) });
+    let stopped = 0;
+    const h = setup({ edit: { mode: 'view', canEdit: true, editElsewhere: false, phase: 'saved', actions: Object.assign({}, ACTIONS, { look: { available: true, enabled: true } }) } }), q = s => h.root.querySelector(s), hidden = s => q(s).hasAttribute('hidden'), click = s => h.root.dispatchEvent({ type: 'click', target: q(s), stopPropagation() { stopped++; } });
     assert.equal(q('.hdx-heading').textContent, 'Home', 'the switcher adds no text to the name'); assert.equal(hidden('.hdx-look'), false); click('.hdx-look'); eq(h.calls, ['run:look']);
     for (const s of ['.hdx-switch', '.hdx-title']) if (q(s)) q(s).getBoundingClientRect = () => ({ left: 10, top: 0, bottom: 30, width: 20, height: 30 }); click('.hdx-switch'); for (let i = 0; i < 6; i++) await Promise.resolve();
+    assert.equal(stopped, 1, 'only the switcher stops the click that opens its menu');
     const items = h.shown.at(-1)[2]; eq(items.filter(i => !i.separator).map(i => i.label), ['Home', 'Two', 'homedash.menu.all']); assert.equal(items[0].icon, 'check-square'); items[0].action(); eq(h.opened, []); items[1].action(); eq(h.opened, ['d_bbbbbbbbbbbb']);
     h.push(Object.assign({}, h.state(), { edit: Object.assign({}, h.state().edit, { editElsewhere: true }) })); assert.equal(hidden('.hdx-look'), true); h.push(Object.assign({}, h.state(), { mode: 'home', dashboard: null })); assert.equal(hidden('.hdx-switch'), true); }],
   ['host: window menu New > Empty dashboard behaves like the home card: create, open and enter the designer (only when editing is possible)', async () => {
@@ -177,7 +190,7 @@ function setup(patch, extra) {
     edit: { mode: 'view', canEdit: true, editElsewhere: false, phase: 'saved', nextRetryAt: 0, undoLabel: '', redoLabel: '', bp: null, fit: null, actions: ACTIONS } }, patch || {}));
   const inst = { state: () => st, on: (type, fn) => { listeners.push(fn); return () => {}; }, dispose: () => calls.push('dispose'), run: a => { calls.push('run:' + a); return Promise.resolve(true); }, remove: s => { calls.push('remove:' + s.id); return Promise.resolve(true); },
     dashboards: () => Promise.resolve([{ id: 'd_aaaaaaaaaaab', name: 'Home' }, { id: 'd_bbbbbbbbbbbb', name: 'Two' }]), contextMenu: ev => ev.menu, beforeClose: () => Promise.resolve(true), home: () => {}, open: d => { h.opened.push(d); }, retry: () => {}, reconnect: () => {}, refreshLook: () => {}, toast: (text, to) => { if (h.noView) return false; h.toasts.push([text, to && to.tone]); return true; }, setReadonly: () => {}, createStarter: () => {}, createEmpty: () => { calls.push('createEmpty'); return Promise.resolve(); }, enterEdit: () => { calls.push('enterEdit'); return Promise.resolve(true); }, createHomeAssistant: () => {} };
-  window.HomeDashEngine = Object.assign({}, real, { mount: (host, o) => { Object.assign(mounted, o); return inst; }, sheet: { create: () => ({ confirm: o => { confirms.push(o.title); return Promise.resolve(true); }, destroy: () => {} }) } });
+  window.HomeDashEngine = Object.assign({}, real, { mount: (host, o) => { Object.assign(mounted, o); return inst; }, sheet: { create: () => ({ confirm: o => { confirms.push(o.title); h.confirmText = o.text; return Promise.resolve(true); }, destroy: () => {} }) } });
   const focusWindow = Object.assign(id => focusWindow.calls.push(id), { calls: [] });
   const ctx = { t: (k, v) => (v && v.label ? k + ':' + v.label : k), api: () => Promise.resolve({}), readonly: false, setWindowMenus: (id, m) => menus.push(m), showContextMenu: (x, y, items) => shown.push([x, y, items]), focusWindow,
     wireContextMenuBoundary: (root, options) => { h.boundary = { root, options }; }, setWindowBeforeClose: (id, fn) => { h.before = { id, fn }; } };

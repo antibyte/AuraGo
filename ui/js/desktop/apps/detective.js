@@ -285,7 +285,7 @@
             return `<div class="dt-doc">${provisionalNotice()}${baseRevision ? `<button class="dt-more" data-base-revision="${baseRevision}">${e(tr('archive_previous'))}</button>` : ''}${body}</div>`;
         }
         function caseMainHTML(c, ro) {
-            const tabs = ['report', 'sources', 'activity', 'history'].map(tab => `<button data-tab="${tab}" role="tab" id="dt-tab-${state.id}-${tab}" aria-controls="dt-panel-${state.id}" aria-selected="${state.tab === tab}">${v.icon(TAB_ICON[tab])}<span class="dt-tab-label">${e(tr(tab))}${tab === 'sources' ? ` (${c.source_count || (c.sources || []).length})` : ''}</span></button>`).join('');
+            const tabs = ['report', 'sources', 'activity', 'history'].map(tab => `<button data-tab="${tab}" role="tab" id="dt-tab-${state.id}-${tab}" aria-controls="dt-panel-${state.id}" aria-selected="${state.tab === tab}" tabindex="${state.tab === tab ? '0' : '-1'}">${v.icon(TAB_ICON[tab])}<span class="dt-tab-label">${e(tr(tab))}${tab === 'sources' ? ` (${c.source_count || (c.sources || []).length})` : ''}</span></button>`).join('');
             const activity = state.tab === 'activity' ? '' : `<ol class="dt-activity" hidden>${v.activityItems(state.events, tr)}</ol>`;
             return `<section class="dt-status">${statusInner(c, ro)}${autoPanel(c, ro)}</section><div class="dt-toolbar"><nav class="dt-tabs" role="tablist" aria-label="${e(tr('views'))}">${tabs}</nav><div class="dt-export">${exportHTML(c, ro)}</div></div><div class="dt-content" role="tabpanel" id="dt-panel-${state.id}" aria-labelledby="dt-tab-${state.id}-${state.tab}">${contentHTML()}</div>${activity}`;
         }
@@ -690,6 +690,27 @@
             state.busy = true;
             try { await selectRevision(Number(ev.target.value)); } catch (err) { error(err); } finally { state.busy = false; syncAuto(); }
         }, {signal: controller.signal});
+        function activateTab(tab) {
+            state.notice = '';
+            state.tab = tab;
+            draw();
+            host.querySelector(`[data-tab="${tab}"]`)?.focus({ preventScroll: true });
+        }
+        host.addEventListener('keydown', ev => {
+            const current = ev.target.closest?.('[role="tab"][data-tab]');
+            if (!current || !host.contains(current)) return;
+            const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')];
+            const index = tabs.indexOf(current);
+            if (index < 0) return;
+            let next = index;
+            if (ev.key === 'ArrowRight') next = (index + 1) % tabs.length;
+            else if (ev.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+            else if (ev.key === 'Home') next = 0;
+            else if (ev.key === 'End') next = tabs.length - 1;
+            else return;
+            ev.preventDefault();
+            activateTab(tabs[next].dataset.tab);
+        }, {signal: controller.signal});
         host.addEventListener('click', async ev => {
             const el = ev.target.closest('button,a[data-ref],a.dt-download');
             if (!el || el.disabled || state.busy) return;
@@ -717,7 +738,7 @@
                 finally { state.busy = false; }
                 return;
             }
-            if (el.dataset.tab) { state.notice = ''; state.tab = el.dataset.tab; draw(); return; }
+            if (el.dataset.tab) { activateTab(el.dataset.tab); return; }
             if (el.dataset.ref) {
                 ev.preventDefault();
                 state.busy = true;
@@ -728,8 +749,7 @@
                         if (state.disposed || state.current?.id !== id) return;
                         archiveSources.push(source);
                     }
-                    state.tab = 'sources';
-                    draw();
+                    activateTab('sources');
                     const target = [...host.querySelectorAll('.dt-source')].find(node => node.dataset.id === el.dataset.ref);
                     if (target) { target.open = true; target.scrollIntoView({block: 'nearest'}); }
                 } catch (err) { error(err); } finally { state.busy = false; syncAuto(); }

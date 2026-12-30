@@ -1,4 +1,8 @@
 {
+  "saga.ui.set.decrease": "Diminuer",
+  "saga.ui.set.increase": "Augmenter",
+  "saga.ui.set.previous": "Valeur précédente",
+  "saga.ui.set.next": "Valeur suivante",
   "saga.ui.app.name": "AuraSaga",
   "saga.ui.app.loading": "Ouverture de l’étagère…",
   "saga.ui.app.failed": "L’étagère n’a pas pu s’ouvrir.",

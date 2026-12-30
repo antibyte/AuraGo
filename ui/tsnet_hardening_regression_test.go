@@ -25,6 +25,15 @@ func TestTsNetConfigUIKeepsPerNodeLifecycleContract(t *testing.T) {
 		"_tsnetPollOperationID",
 		"setTimeout(poll, 2000)",
 		"state.configured !== true",
+		`role="group" aria-labelledby="tsnet-node-title-${escapeAttr(node)}"`,
+		`aria-labelledby="tsnet-node-title-${escapeAttr(node)} tsnet-node-key-label-${escapeAttr(node)}"`,
+		`aria-describedby="tsnet-node-health-${escapeAttr(node)} tsnet-node-result-${escapeAttr(node)}"`,
+		"_tsnetNodeActionName(node, 'config.tailscale.tsnet_save_node_key')",
+		"_tsnetNodeActionName(node, 'config.tailscale.tsnet_reauth')",
+		"_tsnetNodeActionName(node, 'config.tailscale.tsnet_delete_node_key')",
+		"_tsnetNodeActionName(node, 'config.tailscale.tsnet_recover_state')",
+		"_tsnetToggleNodeKeyVisibility(this)",
+		"button.setAttribute('aria-pressed', button.dataset.visible === 'true' ? 'true' : 'false')",
 		"_tsnetStopPolling",
 		"aurago:config-saved",
 		"cfg:section-leave",
@@ -51,6 +60,9 @@ func TestTsNetHardeningTranslationsExistInEveryLanguage(t *testing.T) {
 		"config.tailscale.tsnet_node_main",
 		"config.tailscale.tsnet_node_manifest",
 		"config.tailscale.tsnet_node_space_agent",
+		"config.tailscale.tsnet_auth_key_label",
+		"config.tailscale.tsnet_shared_key_label",
+		"config.tailscale.tsnet_toggle_node_key_visibility",
 		"config.tailscale.tsnet_key_source_node_vault",
 		"config.tailscale.tsnet_key_source_shared_vault",
 		"config.tailscale.tsnet_credential_saved_pending",
@@ -63,6 +75,7 @@ func TestTsNetHardeningTranslationsExistInEveryLanguage(t *testing.T) {
 		"config.tailscale.tsnet_error_backend_unavailable",
 		"config.tailscale.tsnet_error_node_not_configured",
 		"config.tailscale.tsnet_reconfigure",
+		"config.tailscale.tsnet_link_reachability_unverified",
 	}
 	for _, path := range files {
 		data, err := os.ReadFile(path)

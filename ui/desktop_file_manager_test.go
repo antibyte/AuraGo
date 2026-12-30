@@ -70,8 +70,8 @@ func TestFileManagerAsyncStateIsWindowScoped(t *testing.T) {
 			t.Fatalf("file manager operations missing stale-window guard %q", marker)
 		}
 	}
-	if !strings.Contains(string(input), "if (renameInput.isConnected) withInstance(instance, () => finishRename(renameInput))") {
-		t.Fatal("detached rename input must not submit during a listing re-render")
+	if !strings.Contains(string(input), "if (renameInput.isConnected && activeFileArea(instance)?.contains(renameInput)) withInstance(instance, () => finishRename(renameInput))") {
+		t.Fatal("detached or inactive rename input must not submit under a different pane")
 	}
 }
 
@@ -89,7 +89,8 @@ func TestFileManagerKeyboardShortcutsAreInstanceScoped(t *testing.T) {
 		"instance.activeKeyboardWindow = instance.windowId",
 		"fm.activeKeyboardWindow !== fm.windowId",
 		"root.contains(document.activeElement)",
-		"function focusFileItem(path)",
+		"function focusFileItem(path, rename = false)",
+		"document.activeElement === root && activeFileArea(instance) === main",
 		"focusFileItem(path);",
 	} {
 		if !strings.Contains(source, marker) {

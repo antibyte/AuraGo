@@ -12,6 +12,7 @@
   "svg_magic.background_checker": "透明网格",
   "svg_magic.background_light": "浅色",
   "svg_magic.background_dark": "深色",
+  "svg_magic.conversion_notice": "模型会重新绘制图像，可能改变形状、比例、细节和颜色。透明像素会合成到白色背景上；背景控件只改变预览。",
   "svg_magic.tools": "结果工具",
   "svg_magic.compare": "对比",
   "svg_magic.compare_position": "对比位置",

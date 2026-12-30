@@ -87,8 +87,7 @@ type CodeDockerState struct {
 }
 
 // CodeDockerInspect is the subset of Docker inspect data Code Studio needs.
-// Env, ReadonlyRootfs and Tmpfs let OpenSCAD tell a hardened probe from an
-// older container that still bind-mounts the job tree.
+// The OpenSCAD probe also checks the command and hardening on reuse.
 type CodeDockerInspect struct {
 	ID             string            `json:"id"`
 	Name           string            `json:"name"`
@@ -96,6 +95,7 @@ type CodeDockerInspect struct {
 	State          CodeDockerState   `json:"state"`
 	Mounts         []CodeDockerMount `json:"mounts,omitempty"`
 	Env            []string          `json:"env,omitempty"`
+	Cmd            []string          `json:"-"`
 	ReadonlyRootfs bool              `json:"readonly_rootfs,omitempty"`
 	Tmpfs          map[string]string `json:"tmpfs,omitempty"`
 	NetworkMode    string            `json:"network_mode,omitempty"`

@@ -115,7 +115,7 @@ export async function mountGame(host, ctx) {
         relockAfterExit = false,
         attempt = 0;
     const aim = mouseAim();
-    let pointer = null, promiseLock = false;
+    let pointer = null, promiseLock = false, rawInput = true;
     const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
     const input = (e, action, down) => send('input', { action, down, at: performance.timeOrigin + e.timeStamp });
     const turn = (dx, dy, at) => {
@@ -128,6 +128,7 @@ export async function mountGame(host, ctx) {
     // Opt in per browser window for side-by-side multiplayer tests.
     const multiView = ctx.multiplayerServer && new URLSearchParams(location.search).get('observe') === '1';
     const observing = () => multiView && network && live();
+    const localObserver = () => !network && observer;
     function releasePointer() {
         pointer = null;
         zoom = false;
@@ -165,9 +166,15 @@ export async function mountGame(host, ctx) {
         if (ctx.testing) return;
         function lock(raw) {
             const failed = (error) => {
-                if (request !== attempt || !pointerWanted || mode !== 'play') return;
-                if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) lock(false);
-                else if (observing()) releasePointer();
+                if (request !== attempt || !pointerWanted) return;
+                if (raw && (error?.name === 'NotSupportedError' || error instanceof TypeError)) {
+                    // The next film may start without a fresh gesture for a second request.
+                    rawInput = false;
+                    lock(false);
+                    return;
+                }
+                if (mode !== 'play') return;
+                if (observing() || localObserver()) releasePointer();
                 else show('pause');
             };
             try {
@@ -178,7 +185,7 @@ export async function mountGame(host, ctx) {
                 failed(error);
             }
         }
-        lock(true);
+        lock(rawInput);
     }
     function screening(replay = false, trainingKey) {
         const info = programme(m.index, trainingKey ? 'training' : m.mode, document.documentElement.lang);
@@ -592,7 +599,7 @@ export async function mountGame(host, ctx) {
         // A raw-input rejection also fires this event. The promise handles
         // that failure and can retry the ordinary lock without opening a menu.
         if (!promiseLock && mode === 'play' && pointerWanted) {
-            if (observing()) releasePointer();
+            if (observing() || localObserver()) releasePointer();
             else show('pause');
         }
     });
@@ -768,7 +775,9 @@ export async function mountGame(host, ctx) {
         if (mode === 'play' && e.pointerType === 'mouse') pointer = e;
     });
     on(document, 'mousemove', (e) => {
-        if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
+        if (mode !== 'play') return;
+        if (document.pointerLockElement !== canvas && !ctx.testing &&
+            !(localObserver() && !pointerWanted && !document.pointerLockElement && e.target === canvas && focus() && !document.hidden)) return;
         const samples = pointer?.timeStamp === e.timeStamp ? pointer.getCoalescedEvents?.() : null;
         pointer = null;
         const p = state?.actors[state.player];

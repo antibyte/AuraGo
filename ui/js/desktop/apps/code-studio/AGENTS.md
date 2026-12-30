@@ -69,6 +69,10 @@ What all of them use:
 
 ## Local Contracts
 
+- Code Studio API failures retain their HTTP status and parsed body. Use `body.code` when present; shared desktop authorization
+  responses may put a machine code in `body.error`. Treat it as a code only when it is a lowercase underscore token, so ordinary
+  error sentences remain messages. Verify the denied-search case in `TestCodeStudioSearchAndGitBrowser`.
+
 ### What a next maker breaks first
 
 - One function scope: a second function of the same name replaces the first without a message, in every part.
@@ -246,8 +250,9 @@ What all of them use:
   end. Verify `TestCodeStudioNetworkBrowser`.
 - Every way to the settings of AuraGo goes through `openConfigPage(section, field)` and uses one tab: each page of AuraGo keeps an
   event stream open, and over http a browser allows six connections to one server. A further tab makes all requests wait.
-  It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
-  only, never in the status bar.
+  It gives no fixed container sleep time because a terminal or language server can keep it awake.
+- Preserve hit counts in incomplete searches. Distinguish access and size limits only when the server flags them.
+  Keep unspecified limits and remote interruptions generic. See `GIT.md` for bulk-action guards.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
   API. Launch errors use the existing status and error surface.
 - The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`workspace-connect-folders.js`).

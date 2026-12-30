@@ -35,9 +35,34 @@ func TestConfigPhase1HelpMarkersPresent(t *testing.T) {
 		"t('help.heartbeat.check_tasks')",
 		"t('help.heartbeat.day_time_window')",
 		"t('help.heartbeat.night_time_window')",
+		`id="hb-day-window-title"`,
+		`id="hb-night-window-title"`,
+		`aria-labelledby="hb-day-window-title hb-day-start-label"`,
+		`aria-labelledby="hb-day-window-title hb-day-end-label"`,
+		`aria-labelledby="hb-day-window-title hb-day-interval-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-start-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-end-label"`,
+		`aria-labelledby="hb-night-window-title hb-night-interval-label"`,
 	} {
 		if !hasModuleMarker(heartbeatJS, marker) {
 			t.Fatalf("heartbeat.js missing help marker %q", marker)
+		}
+	}
+	for _, locale := range []struct {
+		name  string
+		label string
+	}{
+		{name: "de", label: "Beginn"},
+		{name: "nl", label: "Begin"},
+		{name: "sv", label: "Början"},
+	} {
+		var messages map[string]string
+		path := filepath.Join("lang", "config", locale.name+".json")
+		if err := json.Unmarshal(mustReadUIFile(t, path), &messages); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		if got := messages["config.heartbeat.window_start_label"]; got != locale.label {
+			t.Errorf("%s heartbeat window start label = %q, want %q", locale.name, got, locale.label)
 		}
 	}
 
@@ -71,6 +96,52 @@ func TestConfigPhase1HelpMarkersPresent(t *testing.T) {
 	}
 	if !strings.Contains(videoJS, "form.renderSpec") {
 		t.Fatal("video_download.js should render through the form builder")
+	}
+}
+
+func TestLocalizedConfigFieldLabelsAndLearningModes(t *testing.T) {
+	t.Parallel()
+
+	configJS := normalizeAssetText(mustReadUIFile(t, "js/config/main.js"))
+	for _, marker := range []string{
+		"config.field.' + leafKey + '_label",
+		"agent.auto_learning.mode",
+		"agent.importance_scoring.mode",
+		"value == null || value === '' ? 'active' : String(value)",
+		"learningModeValue !== 'active' && learningModeValue !== 'log_only'",
+		"escapeAttr(learningModeValue)",
+		"escapeHtml(learningModeValue)",
+		"aria-labelledby=\"' + learningModeLabelId",
+		"aria-describedby=\"' + learningModeDescriptionId",
+		"config.optimizations.mode_active_label",
+		"config.optimizations.mode_log_only_label",
+		"config.optimizations.mode_default_active",
+	} {
+		if !strings.Contains(configJS, marker) {
+			t.Errorf("config main.js missing localized field or mode marker %q", marker)
+		}
+	}
+
+	locales := []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+	keys := []string{
+		"config.field.enabled_label", "config.field.readonly_label", "config.field.read_only_label",
+		"config.agent.auto_learning.enabled_label", "config.agent.auto_learning.mode_label",
+		"config.agent.importance_scoring.enabled_label", "config.agent.importance_scoring.mode_label",
+		"config.agent.optimizer_enabled_label", "config.agent.adaptive_tools.clean_transitions_after_days_label",
+		"config.optimizations.mode_active_label", "config.optimizations.mode_log_only_label", "config.optimizations.mode_default_active",
+		"config.group_title.tools.memory_maintenance", "config.group_title.tools.python_secret_injection",
+	}
+	for _, locale := range locales {
+		path := filepath.Join("lang", "config", "sections", locale+".json")
+		var messages map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, path), &messages); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		for _, key := range keys {
+			if value := strings.TrimSpace(messages[key]); value == "" || value == key {
+				t.Errorf("%s is missing translated config text for %s", locale, key)
+			}
+		}
 	}
 }
 
@@ -692,6 +763,12 @@ func TestConfigAIGatewayI18NComplete(t *testing.T) {
 		"config.ai_gateway.no_provider",
 		"config.ai_gateway.model_test_success",
 		"config.ai_gateway.connection_metadata",
+		"config.ai_gateway.test_auth_rejected",
+		"config.ai_gateway.test_route_missing",
+		"config.ai_gateway.test_route_unavailable",
+		"config.ai_gateway.test_rate_limited",
+		"config.ai_gateway.review_gateway_route",
+		"config.ai_gateway.review_gateway_token",
 		"config.ai_gateway.route_skipped",
 		"config.ai_gateway.metadata_invalid",
 		"config.ai_gateway.log_mode",
@@ -746,6 +823,39 @@ func TestConfigAIGatewayI18NComplete(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestConfigMailReceiptsI18NComplete(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{
+		"config.mail_receipts.title",
+		"config.mail_receipts.help",
+		"config.mail_receipts.actions_none",
+		"config.mail_receipts.correct_not_sent",
+		"config.mail_receipts.target",
+		"config.mail_receipts.confirm_not_sent",
+	}
+	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		data, err := os.ReadFile("lang/config/generic/" + lang + ".json")
+		if err != nil {
+			t.Fatalf("read generic config %s: %v", lang, err)
+		}
+		var values map[string]string
+		if err := json.Unmarshal(data, &values); err != nil {
+			t.Fatalf("parse generic config %s: %v", lang, err)
+		}
+		for _, key := range keys {
+			if strings.TrimSpace(values[key]) == "" || values[key] == key {
+				t.Errorf("lang/config/generic/%s.json missing %q", lang, key)
+			}
+		}
+		for _, placeholder := range []string{"{receipt}", "{channel}", "{time}"} {
+			if !strings.Contains(values["config.mail_receipts.target"], placeholder) {
+				t.Errorf("lang/config/generic/%s.json target is missing %q", lang, placeholder)
+			}
+		}
 	}
 }
 

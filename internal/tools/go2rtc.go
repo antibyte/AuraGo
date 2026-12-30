@@ -46,6 +46,9 @@ type Go2RTCStreamStatus struct {
 	HasSubstream      bool                `json:"has_substream"`
 	HasCameraSnapshot bool                `json:"has_camera_snapshot"`
 	LastSnapshotAt    string              `json:"last_snapshot_at,omitempty"`
+	RecentPreviews    int                 `json:"recent_previews,omitempty"`
+	ThumbnailInFlight int                 `json:"thumbnail_in_flight,omitempty"`
+	ThumbnailFailures int                 `json:"thumbnail_failures,omitempty"`
 	LastError         string              `json:"last_error,omitempty"`
 	State             string              `json:"state"`
 	VideoCodecs       []string            `json:"video_codecs"`
@@ -245,6 +248,7 @@ func (m *Go2RTCManager) configureLocked(cfg *config.Config) {
 	if !goCfg.Enabled || Go2RTCImageFor(m.cfg) != Go2RTCImageFor(goCfg) || m.cfg.URL != goCfg.URL || m.docker.Host != cfg.Docker.Host {
 		m.status.WebRTCSessionBound = false
 		m.status.APIUsable = false
+		m.status.LastChecked = ""
 	}
 	m.cfg = goCfg
 	m.docker = DockerConfig{Host: cfg.Docker.Host}
@@ -504,6 +508,12 @@ func (m *Go2RTCManager) Test(ctx context.Context) (Go2RTCStatus, error) {
 	return m.currentStatus(), nil
 }
 
+// LastAPICheck reads the last completed probe without contacting Docker or the camera.
+func (m *Go2RTCManager) LastAPICheck() (usable bool, checkedAt string) {
+	s := m.currentStatus()
+	return s.APIUsable, s.LastChecked
+}
+
 func (m *Go2RTCManager) currentStatus() Go2RTCStatus {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -695,7 +705,9 @@ func (m *Go2RTCManager) fetchSnapshotBytes(ctx context.Context, streamID string,
 		}
 	}
 	if err != nil {
-		m.recordCameraSnapshot(streamID, lease.Revision, false, false)
+		if lease.Context.Err() != context.Canceled {
+			m.recordCameraSnapshot(streamID, lease.Revision, false, false)
+		}
 		return stream, nil, false, err
 	}
 	if lease.Context.Err() != nil || !m.MediaRevisionCurrent(streamID, lease.Revision) {

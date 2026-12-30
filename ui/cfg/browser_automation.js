@@ -15,6 +15,17 @@ function baSyncIntegrationState(enabled) {
     return state;
 }
 
+function baCaptureDraftForRender() {
+    if (!window.AuraConfigState) return;
+    window.AuraConfigState.syncFromDOM();
+    const draft = window.AuraConfigState.get('browser_automation');
+    if (draft && typeof draft === 'object') {
+        // The section re-render reads configData. Copy the current draft first so
+        // fields edited immediately before the switch survive the DOM replacement.
+        configData.browser_automation = JSON.parse(JSON.stringify(draft));
+    }
+}
+
 function baHiddenToggle(path, enabled) {
     return '<div class="toggle ' + (enabled ? 'on' : '') + ' pw-u-hidden" data-path="' + path + '" aria-hidden="true"></div>';
 }
@@ -56,10 +67,10 @@ async function renderBrowserAutomationSection(section) {
     // ── Integration enabled toggle ──
     const helpEnabled = t('help.browser_automation.enabled');
     html += '<div class="field-group">';
-    html += '<div class="field-label">' + t('config.browser_automation.integration_enabled') + '</div>';
+    html += '<div class="field-label" id="ba-integration-enabled-label">' + t('config.browser_automation.integration_enabled') + '</div>';
     if (helpEnabled) html += '<div class="field-help">' + helpEnabled + '</div>';
     html += '<div class="toggle-wrap">';
-    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" onclick="baToggleIntegration(this.classList.contains(\'on\'))"></div>';
+    html += '<div class="toggle ' + (integrationEnabled ? 'on' : '') + '" id="ba-integration-enabled-toggle" role="switch" tabindex="0" aria-checked="' + integrationEnabled + '" aria-labelledby="ba-integration-enabled-label" onclick="baToggleIntegration(this.classList.contains(\'on\'), this)"></div>';
     html += '<span class="toggle-label">' + t(integrationEnabled ? 'config.toggle.active' : 'config.toggle.inactive') + '</span></div>';
     html += '</div>';
     html += baHiddenToggle('browser_automation.enabled', integrationEnabled);
@@ -187,10 +198,20 @@ function baFieldWithHelp(labelKey, helpKey, inputHtml) {
     return html;
 }
 
-function baToggleIntegration(isOn) {
+async function baToggleIntegration(isOn, sourceToggle) {
+    const restoreFocus = sourceToggle?.id === 'ba-integration-enabled-toggle' || document.activeElement?.id === 'ba-integration-enabled-toggle';
+    baCaptureDraftForRender();
     baSyncIntegrationState(!isOn);
+    await renderBrowserAutomationSection(null);
+    // Sync after rendering so the hidden enabled fields reflect the new state.
     setDirty(true);
-    renderBrowserAutomationSection(null);
+    if (restoreFocus) {
+        const toggle = document.getElementById('ba-integration-enabled-toggle');
+        // The layout pass moves the new switch into its group and can clear focus.
+        requestAnimationFrame(() => {
+            if (toggle?.isConnected && document.activeElement === document.body) toggle.focus();
+        });
+    }
 }
 
 // Tests the sidecar settings typed in (unsaved included); the server accepts this body shape.

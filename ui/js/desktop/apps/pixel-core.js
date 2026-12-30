@@ -947,12 +947,14 @@
             // Window menus are built from the registry; enabled()/checked() states are read when they are (re)built.
             rebuildMenus: Pixel.bindRuntime(runtime, function rebuildMenus() {
                 if (disposed || typeof this.ctx.setWindowMenus !== 'function') return;
+                if (menuTimer) clearTimeout(menuTimer);
+                menuTimer = 0;
                 const menus = Pixel.composeMenus(this);
                 const dynamic = items => items.some(item => typeof item.disabled === 'function' || typeof item.checked === 'function' || (item.items && dynamic(item.items)));
                 this.menusDynamic = menus.some(menu => dynamic(menu.items));
                 this.ctx.setWindowMenus(this.windowId, menus);
             }),
-            // Coalesced rebuild for state changes (selection, history, layers); a menu open at that moment closes.
+            // Coalesce frequent selection, history and layer changes.
             refreshMenus: Pixel.bindRuntime(runtime, function refreshMenus() {
                 if (disposed || menuTimer) return;
                 menuTimer = setTimeout(() => {
@@ -1375,6 +1377,11 @@
         runtime.on('selection-changed', () => runtime.requestOverlay());
         // Menu items may depend on the selection, history or layers (enabled/checked); rebuild only when one does.
         const menuEvents = ['selection-changed', 'history-changed', 'active-layer-changed', 'document-changed'];
-        menuEvents.forEach(event => runtime.on(event, () => { if (runtime.menusDynamic) runtime.refreshMenus(); }));
+        menuEvents.forEach(event => runtime.on(event, change => {
+            if (!runtime.menusDynamic) return;
+            // Publish commands before the next click. A delayed rebuild detaches a newly opened menu.
+            if (event === 'document-changed' && (change?.reason === 'new' || change?.reason === 'open')) runtime.rebuildMenus();
+            else runtime.refreshMenus();
+        }));
     };
 })();

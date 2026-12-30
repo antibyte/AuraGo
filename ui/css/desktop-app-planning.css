@@ -148,6 +148,16 @@
     margin-bottom: 12px;
 }
 
+@container todo (max-width: 460px) {
+    .vd-todo-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .vd-todo-add > input {
+        grid-column: 1 / -1;
+    }
+}
+
 .vd-todo input:not([type="checkbox"]),
 .vd-todo textarea,
 .vd-todo select {
@@ -734,6 +744,27 @@
     }
 }
 
+/* Webamp paints its own skin. Only keyboard focus adds a ring. */
+.desktop-body #webamp #main-window :is([role="button"], #volume input):focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 3px black;
+}
+
+#webamp-context-menu .context-menu li:focus-visible,
+#webamp-context-menu .context-menu li a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+#webamp-context-menu .context-menu li.parent[aria-expanded="false"] > ul {
+    display: none;
+}
+
+#webamp-context-menu .context-menu li.parent[aria-expanded="true"] > ul {
+    display: block;
+}
+
 .vd-webamp-launcher {
     display: flex;
     flex-direction: column;
@@ -799,13 +830,38 @@
 
 .vd-webamp-launcher-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: auto;
 }
 
-@media (max-width: 760px) {
-.vd-webamp-launcher-actions {
-        grid-template-columns: 1fr;
-    }
+.vd-webamp-launcher-actions .vd-button {
+    min-height: 44px;
+}
+
+.vd-webamp-volume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--vd-theme-muted);
+    font-size: 12px;
+}
+
+.vd-webamp-volume span {
+    flex: 0 0 auto;
+}
+
+.vd-webamp-volume input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+}
+
+.vd-webamp-keyboard-help {
+    margin: 0;
+    color: var(--vd-theme-muted);
+    font-size: 12px;
+    line-height: 1.4;
 }

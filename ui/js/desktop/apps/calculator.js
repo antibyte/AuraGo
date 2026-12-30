@@ -209,7 +209,14 @@
                 <button type="button" role="tab" data-mode="scientific" aria-selected="false">${esc(t('desktop.calc_scientific'))}</button>
                 <button type="button" role="tab" data-mode="programmer" aria-selected="false">${esc(t('desktop.calc_programmer'))}</button>
             </div>
-            <div class="vd-calc-prog-section" data-prog-section hidden>
+            <label class="vd-calc-mode-select-wrap"><select class="vd-calc-mode-select" data-mode-select aria-label="${esc(t('desktop.calc_mode_label'))}">
+                <option value="standard">${esc(t('desktop.calc_standard'))}</option>
+                <option value="scientific">${esc(t('desktop.calc_scientific'))}</option>
+                <option value="programmer">${esc(t('desktop.calc_programmer'))}</option>
+            </select></label>
+            <details class="vd-calc-prog-section" data-prog-section hidden open>
+                <summary class="vd-calc-prog-summary">${esc(t('desktop.calc_base_label'))}</summary>
+                <div class="vd-calc-prog-content">
                 <div class="vd-calc-base" data-base-selector role="group" aria-label="${esc(t('desktop.calc_base_label'))}">
                     <button type="button" class="active" data-base="10" aria-pressed="true">${esc(t('desktop.calc_dec'))}</button>
                     <button type="button" data-base="16" aria-pressed="false">${esc(t('desktop.calc_hex'))}</button>
@@ -222,12 +229,13 @@
                     <div class="vd-calc-prog-cell" data-prog-row="8"><span class="vd-calc-prog-label">OCT</span><span class="vd-calc-prog-value" data-oct>0</span></div>
                     <div class="vd-calc-prog-cell" data-prog-row="2"><span class="vd-calc-prog-label">BIN</span><span class="vd-calc-prog-value" data-bin>0</span></div>
                 </div>
-            </div>
+                </div>
+            </details>
             <div class="vd-calc-display" aria-label="${esc(t('desktop.calc_display_label'))}"><button type="button" class="vd-calc-copy" data-copy aria-label="${esc(t('desktop.calc_copy'))}" title="${esc(t('desktop.calc_copy'))}"><svg class="vd-calc-copy-icon vd-calc-copy-icon-idle" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.6"></rect><path d="M10.5 5.5V4.1A1.6 1.6 0 0 0 8.9 2.5H4.6A1.6 1.6 0 0 0 3 4.1v5.8a1.6 1.6 0 0 0 1.6 1.6h.9"></path></svg><svg class="vd-calc-copy-icon vd-calc-copy-icon-ok" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"></path></svg><svg class="vd-calc-copy-icon vd-calc-copy-icon-fail" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"></path></svg></button><div class="vd-calc-expression" data-expression>0</div><strong class="vd-calc-result" data-result aria-live="polite" aria-atomic="true">0</strong></div>
             <div class="vd-calc-keys" role="group" aria-label="${esc(t('desktop.calc_keys_label'))}">
                 ${keySets.standard.map(calcButton).join('')}
             </div>
-            <aside class="vd-calc-history"><div class="vd-calc-history-head"><span class="vd-calc-history-meta"><span class="vd-calc-history-title">${esc(t('desktop.calc_history'))}</span><span class="vd-calc-history-count" data-history-count hidden></span></span><button type="button" class="vd-calc-history-clear" data-clear-history aria-label="${esc(t('desktop.calc_clear_history'))}" title="${esc(t('desktop.calc_clear_history'))}" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 12 12M12 4 4 12"></path></svg></button></div><ol class="vd-calc-history-list" data-history-list></ol><p class="vd-calc-history-empty" data-history-empty>${esc(t('desktop.calc_history_empty'))}</p></aside>
+            <details class="vd-calc-history" data-history-panel open><summary class="vd-calc-history-summary"><span class="vd-calc-history-meta"><span class="vd-calc-history-title">${esc(t('desktop.calc_history'))}</span><span class="vd-calc-history-count" data-history-count hidden></span></span></summary><button type="button" class="vd-calc-history-clear" data-clear-history aria-label="${esc(t('desktop.calc_clear_history'))}" title="${esc(t('desktop.calc_clear_history'))}" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 12 12M12 4 4 12"></path></svg></button><ol class="vd-calc-history-list" data-history-list></ol><p class="vd-calc-history-empty" data-history-empty>${esc(t('desktop.calc_history_empty'))}</p></details>
         </div>`;
         const root = host.querySelector('.vd-calc');
         const focusRoot = () => {
@@ -248,6 +256,8 @@
         const historyClearEl = host.querySelector('[data-clear-history]');
         const copyEl = host.querySelector('[data-copy]');
         const keysEl = host.querySelector('.vd-calc-keys');
+        const modeSelector = host.querySelector('[data-mode-select]');
+        const historyPanel = host.querySelector('[data-history-panel]');
         const baseSelector = host.querySelector('[data-base-selector]');
         const progDisplay = host.querySelector('[data-prog-display]');
         const progSection = host.querySelector('[data-prog-section]');
@@ -258,6 +268,14 @@
         let copyTimer = null;
         let evalTimer = null;
         const history = [];
+        const syncCompactSections = () => {
+            const compact = root.clientHeight < 460;
+            if (historyPanel) historyPanel.open = !compact;
+            if (progSection && mode === 'programmer') progSection.open = !compact;
+        };
+        const compactObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(syncCompactSections) : null;
+        if (compactObserver) compactObserver.observe(root);
+        syncCompactSections();
         const showCalculatorContextMenu = event => {
             if (!event.target.closest('.vd-calc-display')) return false;
             showContextMenu(event.clientX, event.clientY, [
@@ -518,6 +536,8 @@
             root.classList.toggle('scientific-on', mode === 'scientific');
             root.classList.toggle('programmer-on', mode === 'programmer');
             if (progSection) progSection.hidden = mode !== 'programmer';
+            if (modeSelector) modeSelector.value = mode;
+            syncCompactSections();
             renderCalculatorKeys();
             expression = carried;
             syncProgrammerBaseRows();
@@ -542,6 +562,7 @@
         host.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
             selectMode(btn.dataset.mode);
         }));
+        if (modeSelector) modeSelector.addEventListener('change', () => selectMode(modeSelector.value));
         host.querySelectorAll('[data-base]').forEach(btn => btn.addEventListener('click', () => {
             selectBase(parseInt(btn.dataset.base, 10));
         }));
@@ -631,6 +652,7 @@
         calculatorInstances.set(id, setSearchExpression);
         registerWindowCleanup(id, () => {
             calculatorInstances.delete(id);
+            if (compactObserver) compactObserver.disconnect();
             if (copyTimer) clearTimeout(copyTimer);
             if (evalTimer) clearTimeout(evalTimer);
             host.innerHTML = '';

@@ -105,7 +105,7 @@ func listZip(readerAt io.ReaderAt, size int64) (ArchiveListing, error) {
 			Size:           int64(file.UncompressedSize64),
 			CompressedSize: int64(file.CompressedSize64),
 			IsDir:          file.FileInfo().IsDir(),
-			ModTime:        file.Modified,
+			ModTime:        zipEntryModTime(file),
 		})
 	}
 	return listing, nil

@@ -1774,8 +1774,20 @@
         };
     }
 
+    function invalidateRedo() {
+        if (!sessionActive()) return;
+        if (state.busy) {
+            // A write without a receipt still stops the batch after its in-flight step.
+            if (!state.pendingRecords.length) state.pendingRecords.push({ moves: [] });
+        } else if (state.redoStack.length) {
+            clearRedo();
+            publish();
+        }
+    }
+
     function applyRecord(pending) {
         clearRedo();
+        if (!pending.moves.length) return;
         state.undoStack.push({
             id: newActionId(),
             label: pending.label,
@@ -1990,6 +2002,7 @@
     window.AuraDesktopFileHistory = {
         configure,
         record,
+        invalidateRedo,
         undo: () => run('undo'),
         redo: () => run('redo'),
         snapshot,
@@ -3516,6 +3529,10 @@
     };
     let bootstrapReloadPromise = null;
 
+    function notifyDesktopWindowOcclusionChange() {
+        window.dispatchEvent(new Event('aurago:desktop-window-occlusion-change'));
+    }
+
     const SDK_REQUEST_TYPE = 'aurago.desktop.request';
     const SDK_RESPONSE_TYPE = 'aurago.desktop.response';
     const SDK_RUNTIME = 'aura-desktop-sdk@1';
@@ -4097,6 +4114,18 @@
         return translated === key ? (app.name || app.id) : translated;
     }
 
+    function desktopShortcutName(shortcut, app) {
+        const storedName = typeof shortcut?.name === 'string' ? shortcut.name : '';
+        const normalizedName = storedName.trim();
+        if (app) {
+            if (!normalizedName || normalizedName === String(app.name || '').trim()) return appName(app);
+            return storedName;
+        }
+        if (shortcut?.target_type === 'directory' && shortcut.id === 'dir-Trash' && shortcut.path === 'Trash' &&
+            (!normalizedName || normalizedName === 'Trash')) return t('desktop.notes_trash');
+        return normalizedName ? storedName : String(shortcut?.path || shortcut?.target_id || '');
+    }
+
     function allApps() {
         const boot = state.bootstrap || {};
         if (state.appsCacheBootstrap === boot) return state.appsCache;
@@ -4250,7 +4279,24 @@
 
     function animationsEnabled() { return !(document.body && document.body.dataset.animations === 'false') && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function animateThen(element, className, fallbackMs, done) { if (!element || !className || !animationsEnabled()) { if (typeof done === 'function') done(); return; } let finished = false, timer = 0; const finish = () => { if (finished) return; finished = true; element.removeEventListener('animationend', onEnd); element.removeEventListener('transitionend', onEnd); element.classList.remove(className); if (timer) window.clearTimeout(timer); if (typeof done === 'function') done(); }; const onEnd = event => { if (event.target === element) finish(); }; element.classList.remove(className); void element.offsetWidth; element.classList.add(className); element.addEventListener('animationend', onEnd); element.addEventListener('transitionend', onEnd); timer = window.setTimeout(finish, Math.max(20, Number(fallbackMs) || 160)); }
-    function closeWindowMenu() { document.querySelectorAll('.vd-window-menu.open').forEach(menu => { const popover = menu.querySelector(':scope > .vd-window-menu-popover'); if (!animationsEnabled() || !popover) { menu.classList.remove('open', 'closing'); return; } menu.classList.add('closing'); animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => { menu.classList.remove('open', 'closing'); }); }); state.openWindowMenu = null; reportShellMenus(); }
+    function closeWindowMenu() {
+        document.querySelectorAll('.vd-window-menu.open').forEach(menu => {
+            const popover = menu.querySelector(':scope > .vd-window-menu-popover');
+            const button = menu.querySelector(':scope > .vd-window-menu-button');
+            if (popover?.contains(document.activeElement)) button.focus({ preventScroll: true });
+            menu.querySelectorAll('[aria-expanded="true"]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+            if (!animationsEnabled() || !popover) {
+                menu.classList.remove('open', 'closing');
+                return;
+            }
+            menu.classList.add('closing');
+            animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => {
+                menu.classList.remove('open', 'closing');
+            });
+        });
+        state.openWindowMenu = null;
+        reportShellMenus();
+    }
 
     function applyDesktopSettings() {
         const body = document.body;
@@ -4354,6 +4400,7 @@
     function bindViewportMetrics() {
         updateViewportMetrics();
         window.addEventListener('resize', updateViewportMetrics);
+        window.addEventListener('resize', syncWidgetGrid, { passive: true });
         // Orientation change can fire before visualViewport updates on some devices (esp. older iOS/Android)
         window.addEventListener('orientationchange', () => {
             // Small delay ensures visualViewport has settled after rotation
@@ -4621,6 +4668,7 @@
     async function api(url, options) {
         const requestOptions = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
         const mutation = prepareDesktopFileMutation(url, requestOptions);
+        const endpoint = String(url).split('?')[0];
         for (;;) {
             const resp = await fetch(url, requestOptions);
             const contentType = resp.headers.get('content-type') || '';
@@ -4629,10 +4677,11 @@
             if (!resp.ok) {
                 if (await resolveDesktopFileConflict(mutation, requestOptions, body)) continue;
                 const uncertain = body.code === 'file_undo_uncertain' || body.uncertain === true;
-                if (uncertain && String(url).split('?')[0] !== '/api/desktop/file-undo') {
+                if (uncertain && endpoint !== '/api/desktop/file-undo') {
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
+                    : body.code === 'archive_destination_exists' ? t('desktop.fm.archive_destination_exists')
                     : body.code === 'file_undo_limit' ? t('desktop.file_history_limit') : body.error || body.message || ('HTTP ' + resp.status);
                 const err = new Error(message);
                 err.body = body;
@@ -4642,7 +4691,11 @@
                 throw err;
             }
             if (body && typeof body === 'object' && resp.headers.get('ETag')) body.version = resp.headers.get('ETag');
-            if (String(url).split('?')[0] === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
+            if (mutation || (requestOptions.method === 'POST' && ['/api/desktop/directory', '/api/desktop/symlink', '/api/desktop/extract'].includes(endpoint)) ||
+                (requestOptions.method === 'DELETE' && endpoint === '/api/desktop/file')) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+            }
+            if (endpoint === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
                 reconcileDesktopSettingsResponse(body);
             }
             return body;
@@ -4788,7 +4841,7 @@
     function widgetElementBottom(card, element) { if (!card || !element) return 0; const cardRect = typeof card.getBoundingClientRect === 'function' ? card.getBoundingClientRect() : null; const elementRect = typeof element.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : null; const cardStyle = window.getComputedStyle ? window.getComputedStyle(card) : null; const paddingBottom = parseFloat(cardStyle && cardStyle.paddingBottom) || 0; const rectBottom = cardRect && elementRect ? elementRect.bottom - cardRect.top + paddingBottom : 0; const layoutBottom = (element.offsetTop || 0) + Math.max(element.scrollHeight || 0, element.offsetHeight || 0); return Math.ceil(Math.max(rectBottom, layoutBottom)); }
     function clampWidgetFrameHeight(card, height) { const available = Math.max(WIDGET_MIN_FRAME_HEIGHT, widgetAvailableHeight(card) - 32); return Math.max(WIDGET_MIN_FRAME_HEIGHT, Math.min(Math.ceil(height), available)); }
     function clampWidgetHeight(card, height, minimum) { return Math.max(minimum, Math.min(Math.ceil(height), widgetAvailableHeight(card))); }
-    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
+    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
     function setWidgetPixelVar(element, name, value) { if (!element) return; const next = Math.ceil(value) + 'px'; if (element.style.getPropertyValue(name) !== next) element.style.setProperty(name, next); }
 
     function renderAppError(id, appId, err) {
@@ -5098,7 +5151,7 @@
                 if (!app) return null;
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || appName(app),
+                    name: desktopShortcutName(shortcut, app),
                     type: 'app',
                     app,
                     path: shortcut.path || '',
@@ -5123,7 +5176,7 @@
             if (shortcut.target_type === 'directory') {
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || shortcut.path,
+                    name: desktopShortcutName(shortcut),
                     type: 'directory',
                     path: shortcut.path || shortcut.target_id || '',
                     icon: shortcut.icon || '',
@@ -5371,6 +5424,7 @@
                 card.remove();
             }
         });
+        syncWidgetGrid();
     }
 
     function activateDesktopItem(btn) {
@@ -5503,6 +5557,161 @@
         bindRadialMenuBlurEscape(anchor);
         return anchor;
     }
+
+;
+/* ui/js/desktop/core/overlay-focus-runtime.js */
+(function () {
+    'use strict';
+
+    const registrations = new Set();
+    let windowLayerObserver = null;
+    let bodyObserver = null;
+    const windowObservers = new Map();
+    let scheduledFrame = 0;
+
+    function pointHits(element, x, y) {
+        const hit = document.elementFromPoint(x, y);
+        return !!hit && (hit === element || element.contains(hit));
+    }
+
+    function enoughControlIsExposed(element) {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height || !element.getClientRects().length) return false;
+        const style = window.getComputedStyle(element);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') return false;
+
+        let validSamples = 0;
+        let exposedSamples = 0;
+        for (const fx of [0.15, 0.5, 0.85]) {
+            for (const fy of [0.15, 0.5, 0.85]) {
+                const x = rect.left + rect.width * fx;
+                const y = rect.top + rect.height * fy;
+                if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+                validSamples++;
+                if (pointHits(element, x, y)) exposedSamples++;
+            }
+        }
+        return validSamples > 0 && exposedSamples >= Math.max(2, Math.ceil(validSamples / 3));
+    }
+
+    function syncRegistration(registration) {
+        const element = registration.element;
+        if (!element.isConnected) return;
+        const exposed = !document.hidden && enoughControlIsExposed(element);
+        if (exposed) {
+            if (registration.tabIndex == null) element.removeAttribute('tabindex');
+            else element.setAttribute('tabindex', registration.tabIndex);
+            if (registration.ariaHidden == null) element.removeAttribute('aria-hidden');
+            else element.setAttribute('aria-hidden', registration.ariaHidden);
+            return;
+        }
+        if (document.activeElement === element) element.blur();
+        element.setAttribute('tabindex', '-1');
+        element.setAttribute('aria-hidden', 'true');
+    }
+
+    function syncAll() {
+        scheduledFrame = 0;
+        if (document.hidden) return;
+        registrations.forEach(syncRegistration);
+    }
+
+    function scheduleSync() {
+        if (scheduledFrame || document.hidden) return;
+        scheduledFrame = window.requestAnimationFrame(syncAll);
+    }
+
+    function syncWindowObservers(windowLayer) {
+        const currentWindows = new Set(windowLayer ? windowLayer.children : []);
+        for (const [element, observer] of windowObservers) {
+            if (currentWindows.has(element)) continue;
+            observer.disconnect();
+            windowObservers.delete(element);
+        }
+        for (const element of currentWindows) {
+            if (windowObservers.has(element)) continue;
+            const observer = new MutationObserver(scheduleSync);
+            observer.observe(element, {
+                attributes: true,
+                attributeFilter: ['class', 'hidden', 'data-space-hidden', 'aria-hidden']
+            });
+            windowObservers.set(element, observer);
+        }
+    }
+
+    function startSharedObservers() {
+        if (windowLayerObserver || typeof MutationObserver !== 'function') return;
+        const windowLayer = document.getElementById('vd-window-layer');
+        if (windowLayer) {
+            syncWindowObservers(windowLayer);
+            windowLayerObserver = new MutationObserver(records => {
+                if (!records.some(record => record.type === 'childList')) return;
+                syncWindowObservers(windowLayer);
+                scheduleSync();
+            });
+            windowLayerObserver.observe(windowLayer, { childList: true });
+        }
+        if (document.body) {
+            bodyObserver = new MutationObserver(scheduleSync);
+            bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['data-widgets'] });
+        }
+        window.addEventListener('resize', scheduleSync, { passive: true });
+        window.addEventListener('aurago:desktop-window-occlusion-change', scheduleSync);
+        window.addEventListener('aurago:desktop-settings', scheduleSync);
+        document.addEventListener('visibilitychange', scheduleSync);
+        window.visualViewport?.addEventListener('resize', scheduleSync, { passive: true });
+        window.visualViewport?.addEventListener('scroll', scheduleSync, { passive: true });
+    }
+
+    function stopSharedObservers() {
+        if (registrations.size) return;
+        windowLayerObserver?.disconnect();
+        bodyObserver?.disconnect();
+        for (const observer of windowObservers.values()) observer.disconnect();
+        windowObservers.clear();
+        windowLayerObserver = null;
+        bodyObserver = null;
+        window.removeEventListener('resize', scheduleSync);
+        window.removeEventListener('aurago:desktop-window-occlusion-change', scheduleSync);
+        window.removeEventListener('aurago:desktop-settings', scheduleSync);
+        document.removeEventListener('visibilitychange', scheduleSync);
+        window.visualViewport?.removeEventListener('resize', scheduleSync);
+        window.visualViewport?.removeEventListener('scroll', scheduleSync);
+        if (scheduledFrame) window.cancelAnimationFrame(scheduledFrame);
+        scheduledFrame = 0;
+    }
+
+    function watch(element, options = {}) {
+        if (!element) return null;
+        const registration = {
+            element,
+            tabIndex: element.getAttribute('tabindex'),
+            ariaHidden: element.getAttribute('aria-hidden')
+        };
+        const localObserver = typeof MutationObserver === 'function' ? new MutationObserver(scheduleSync) : null;
+        localObserver?.observe(element, { attributes: true, attributeFilter: ['class', 'hidden'] });
+        if (options.visibilityRoot && options.visibilityRoot !== element) {
+            localObserver?.observe(options.visibilityRoot, { attributes: true, attributeFilter: ['hidden'] });
+        }
+        registrations.add(registration);
+        startSharedObservers();
+        scheduleSync();
+        return {
+            refresh: scheduleSync,
+            dispose() {
+                localObserver?.disconnect();
+                registrations.delete(registration);
+                if (registration.tabIndex == null) element.removeAttribute('tabindex');
+                else element.setAttribute('tabindex', registration.tabIndex);
+                if (registration.ariaHidden == null) element.removeAttribute('aria-hidden');
+                else element.setAttribute('aria-hidden', registration.ariaHidden);
+                stopSharedObservers();
+            }
+        };
+    }
+
+    window.AuraDesktopOverlayFocus = { watch };
+})();
 
 ;
 /* ui/js/desktop/core/dictation-runtime.js */
@@ -7978,6 +8187,22 @@
 
     function positionDesktopSubmenus(menu) {
         menu.querySelectorAll('.vd-context-submenu, .vd-window-menu-submenu').forEach(item => {
+            const compact = item.closest('.vd-window-menu-compact');
+            if (compact) {
+                // A flyout on a narrow screen can cover the button before the click lands.
+                const button = item.querySelector(':scope > .vd-window-menu-item');
+                button.setAttribute('aria-haspopup', 'menu');
+                button.setAttribute('aria-expanded', 'false');
+                button.addEventListener('click', () => {
+                    const opening = button.getAttribute('aria-expanded') !== 'true';
+                    button.setAttribute('aria-expanded', String(opening));
+                    if (!opening) return;
+                    const first = button.nextElementSibling.querySelector('.vd-window-menu-item');
+                    const panel = compact.querySelector(':scope > .vd-window-menu-popover');
+                    if (first) panel.scrollTop += Math.max(0, first.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom);
+                });
+                return;
+            }
             const fit = () => {
                 const pop = item.querySelector(':scope > .vd-context-submenu-popover, :scope > .vd-window-menu-popover');
                 if (!pop) return;
@@ -8000,13 +8225,19 @@
         if (!pop) return;
         // Fixed positioning escapes the compact menubar's horizontal scroll clip.
         pop.style.position = isCompactViewport() ? 'fixed' : '';
+        pop.style.maxHeight = '';
         pop.style.left = '0px'; pop.style.top = '0px';
         const bounds = menu.getBoundingClientRect(), origin = pop.getBoundingClientRect();
         // Menus inside a title bar slot sit in the middle of a taller bar; their popover still opens below that bar.
         const slot = menu.closest('.vd-window-titlebar-slot');
         const below = slot ? slot.parentElement.getBoundingClientRect().bottom : bounds.bottom;
         pop.style.left = (Math.max(8, Math.min(bounds.left, innerWidth - origin.width - 8)) - origin.left) + 'px';
-        pop.style.top = (Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
+        const top = Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8));
+        pop.style.top = (top - origin.top) + 'px';
+        if (menu.classList.contains('vd-window-menu-compact')) {
+            pop.style.maxHeight = (innerHeight - top - 8) + 'px';
+            pop.scrollTop = 0;
+        }
     }
 
 ;
@@ -8229,6 +8460,7 @@
     let modelAbort = null;
     let modelEpoch = 0;
     let modelState = 'idle';
+    let petOverlayFocusHandle = null;
     const modelAmbientStates = ['waving', 'dancing', 'playing', 'celebrating', 'jumping', 'clapping', 'sitting', 'stretching', 'thinking', 'working', 'editing', 'nodding', 'sleeping', 'bowing', 'spinning'];
 
     function isModelPet(pet) {
@@ -8371,6 +8603,15 @@
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const minVisible = 48;
+        if (vw <= 540) {
+            const x = rect.w <= vw
+                ? Math.max(0, Math.min(rect.x, vw - rect.w))
+                : Math.max(minVisible - rect.w, Math.min(rect.x, vw - minVisible));
+            const y = rect.h <= vh
+                ? Math.max(0, Math.min(rect.y, vh - rect.h))
+                : Math.max(0, Math.min(rect.y, vh - minVisible));
+            return { x, y };
+        }
         return {
             x: Math.max(minVisible - rect.w, Math.min(rect.x, vw - minVisible)),
             y: Math.max(0, Math.min(rect.y, vh - minVisible))
@@ -8395,6 +8636,8 @@
     function removeLayer() {
         if (!layer) return;
         releaseModelPet();
+        petOverlayFocusHandle?.dispose();
+        petOverlayFocusHandle = null;
         cancelDragSettle();
         stopDragMotionLoop();
         drag = null;
@@ -8414,6 +8657,7 @@
     function updateLayerZIndex() {
         if (!layer) return;
         layer.dataset.alwaysOnTop = petAlwaysOnTop() ? 'true' : 'false';
+        petOverlayFocusHandle?.refresh();
     }
 
     // The dock bar (dock shell) or the taskbar strip (taskbar shell) is the floor the pet stands on.
@@ -8521,10 +8765,12 @@
         if (petGravity()) {
             // Gravity owns the vertical axis: drop onto the dock bar instead of pinning a spot.
             startGravityFall();
+            petOverlayFocusHandle?.refresh();
             return;
         }
         layer.style.top = clamped.y + 'px';
         positionBubbleInViewport();
+        petOverlayFocusHandle?.refresh();
     }
 
     function setSpriteState(stateId, motion = stateId) {
@@ -8709,8 +8955,12 @@
         if (isModelPet(pet)) {
             spriteEl.setAttribute('role', 'button');
             spriteEl.tabIndex = 0;
+            if (!petOverlayFocusHandle) petOverlayFocusHandle = window.AuraDesktopOverlayFocus?.watch(spriteEl) || null;
+            else petOverlayFocusHandle.refresh();
             loadModelPet();
         } else {
+            petOverlayFocusHandle?.dispose();
+            petOverlayFocusHandle = null;
             releaseModelPet();
             spriteEl.setAttribute('role', 'img');
             spriteEl.removeAttribute('tabindex');
@@ -8987,14 +9237,25 @@
             drag = null;
             setSpriteState('idle');
             scheduleAmbientAnimation();
+            const bounded = clampToViewport({
+                x: layer.offsetLeft,
+                y: layer.offsetTop,
+                w: layer.offsetWidth,
+                h: layer.offsetHeight
+            });
+            layer.style.left = bounded.x + 'px';
+            if (!petGravity()) layer.style.top = bounded.y + 'px';
             saveSetting('pet.position_x', String(x));
             if (petGravity()) {
                 // Gravity pulls the dropped pet back down onto the dock bar.
                 gravityVelocity = 0;
                 startGravityFall();
+                petOverlayFocusHandle?.refresh();
                 return;
             }
             saveSetting('pet.position_y', String(y));
+            positionBubbleInViewport();
+            petOverlayFocusHandle?.refresh();
         });
     }
 
@@ -13451,6 +13712,7 @@ void main(){
         }
         handle.addEventListener('pointerdown', event => {
             if (desktopReadonly()) return;
+            if (window.getComputedStyle(card).position !== 'absolute') return;
             if (widgetIsPinned(card._widgetData || widget)) return;
             if (event.button !== 0 || isWidgetInteractiveTarget(event.target)) return;
             const touchDrag = isTouchLikePointer(event);
@@ -13742,7 +14004,7 @@ void main(){
             if (index === firstCategory) html += '<span class="vd-start-rail-separator" aria-hidden="true"></span>';
             const label = startCategoryLabel(entry.id);
             const selected = entry.id === active;
-            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
+            html += `<button class="vd-start-category" type="button" role="tab" data-category="${esc(entry.id)}" aria-label="${esc(label)}" title="${esc(label)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" style="--start-index:${index}">
                 ${iconMarkup(startCategoryIcon(entry.id), label.slice(0, 1), 'vd-start-category-icon', 20)}
                 <span class="vd-start-category-label">${esc(label)}</span>
                 ${entry.count ? `<span class="vd-start-category-count">${entry.count}</span>` : ''}
@@ -14280,7 +14542,7 @@ void main(){
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
         if (appId === 'bookshelf') return { width: 620, height: 460 };
-        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 700, height: 500 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 }, 'aura-saga': { width: 720, height: 520 }, beyond: { width: 900, height: 620 } };
+        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 360, height: 420 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 }, 'aura-saga': { width: 720, height: 520 }, beyond: { width: 900, height: 620 } };
         return mins[appId] || { width: WINDOW_MIN_W, height: WINDOW_MIN_H };
     }
 
@@ -14311,13 +14573,27 @@ void main(){
         return { width: steps * aspect.width, height: steps * aspect.height };
     }
 
-    // The room a window may use: the workspace without its margin and the taskbar.
+    function windowTaskbarReserve(workspaceRect) {
+        const taskbar = document.querySelector('.vd-taskbar');
+        if (!taskbar) return 0;
+        if (shellLayout() === 'taskbar') return taskbar.offsetHeight;
+        if (!isCompactViewport() && !(workspaceRect && workspaceRect.height <= 500)) return 0;
+        const taskbarRect = taskbar.getBoundingClientRect();
+        const dock = taskbar.querySelector('.vd-taskbar-apps');
+        const dockRect = dock && dock.getBoundingClientRect();
+        const bottom = Number.isFinite(workspaceRect && workspaceRect.bottom)
+            ? workspaceRect.bottom
+            : window.innerHeight;
+        const occlusionTop = dockRect && dockRect.height > 0 ? Math.min(taskbarRect.top, dockRect.top) : taskbarRect.top;
+        return Math.max(taskbar.offsetHeight, Math.ceil(bottom - occlusionTop));
+    }
+
+    // The room a window may use: the workspace without its margin and the taskbar/dock.
     function windowWorkspaceSize() {
         const workspace = $('vd-workspace') || document.body;
         const workspaceRect = workspace.getBoundingClientRect();
         const margin = 16;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         return {
             width: Math.max(1, workspaceRect.width - margin * 2),
             height: Math.max(1, workspaceRect.height - taskbarReserve - margin * 2)
@@ -14339,8 +14615,7 @@ void main(){
         const topStart = 72;
         const stepX = 28;
         const stepY = 24;
-        const taskbar = document.querySelector('.vd-taskbar');
-        const taskbarReserve = (shellLayout() === 'taskbar' && taskbar) ? taskbar.offsetHeight : 0;
+        const taskbarReserve = windowTaskbarReserve(workspaceRect);
         const maxLeft = Math.max(margin, workspaceRect.width - size.width - margin);
         const maxTop = Math.max(margin, workspaceRect.height - taskbarReserve - size.height - margin);
         const slotsX = Math.max(1, Math.floor((maxLeft - margin) / stepX) + 1);
@@ -14692,6 +14967,12 @@ void main(){
             });
         }
         const isResizable = appId !== 'calculator';
+        const viewportRestoreSize = !isResizable && (!sessionRestore || (!sessionRestore.maximized && !sessionRestore.snapped))
+            ? {
+                width: sessionRestore?.viewportRestoreSize?.width || requestedSize.width,
+                height: sessionRestore?.viewportRestoreSize?.height || requestedSize.height
+            }
+            : null;
 
         win.style.minWidth = Math.min(WINDOW_MIN_W, size.width) + 'px';
         win.style.minHeight = Math.min(WINDOW_MIN_H, size.height) + 'px';
@@ -14699,8 +14980,9 @@ void main(){
         win.style.minHeight = Math.min(minSize.height, size.height) + 'px';
 
         if (!isResizable) {
-            win.style.maxWidth = size.width + 'px';
-            win.style.maxHeight = size.height + 'px';
+            const maxSize = viewportRestoreSize || size;
+            win.style.maxWidth = maxSize.width + 'px';
+            win.style.maxHeight = maxSize.height + 'px';
         }
         if (!isResizable || (isMobileMode && forceMaximized)) {
             win.style.resize = 'none';
@@ -14729,7 +15011,7 @@ void main(){
         delete windowContext.importToken;
         if (windowContext.sessionRestore) delete windowContext.sessionRestore;
         if (windowContext.path != null) windowContext.path = normalizeDesktopPath(windowContext.path);
-        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
+        state.windows.set(id, { id, sessionKey: sessionRestore?.key || id, appId, title, element: win, maximized: false, restoreBounds: null, viewportRestoreSize, context: windowContext, spaceId: win.dataset.spaceId, alwaysOnTop: !!(sessionRestore && sessionRestore.alwaysOnTop) });
         wireWindow(win, id);
         emitDesktopWindowEffect('open', id, { silent: !!sessionRestore });
         animateThen(win, 'vd-window-opening', themeMotionMs('open'));
@@ -15472,6 +15754,7 @@ function windowOverlapsFruityDock(win, dockRect) {
             item.element.style.display = 'none';
             refreshDesktopWindowEffects();
             item.minimizing = false;
+            notifyDesktopWindowOcclusionChange();
             scheduleFruityDockOcclusionCheck();
         });
     }
@@ -15502,7 +15785,11 @@ function windowOverlapsFruityDock(win, dockRect) {
        transition. Never used during pointer drag/resize. */
     function animateWindowBounds(win, apply) {
         const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || (document.body && document.body.dataset.animations === 'false')) { apply(); return; }
+        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
+            apply();
+            notifyDesktopWindowOcclusionChange();
+            return;
+        }
         win.classList.add('vd-window-bounds-animated');
         apply();
         window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
@@ -15964,10 +16251,7 @@ function wireWindow(win, id) {
         if (!p) return false;
         animateWindowBounds(win, () => {
             desktopWindowRememberRestoreBounds(item, windowBounds(win));
-            if (item.maximized) {
-                item.maximized = false;
-                win.classList.remove('maximized');
-            }
+            if (item.maximized) setWindowMaximized(item, false);
             item.snapped = zone;
             win.style.left = p.left + 'px';
             win.style.top = p.top + 'px';
@@ -16078,19 +16362,29 @@ function wireWindow(win, id) {
 
     function workspaceBoundsForWindow() {
         const layer = $('vd-window-layer');
-        const taskbar = document.querySelector('.vd-taskbar');
         const width = (layer && layer.clientWidth) || window.innerWidth;
         const layerTop = layer ? layer.getBoundingClientRect().top : 0;
         let height = Math.min(
             (layer && layer.clientHeight) || window.innerHeight,
             Math.max(1, window.innerHeight - layerTop)
         );
-        if (shellLayout() === 'taskbar' && taskbar) {
-            height = Math.max(1, height - taskbar.offsetHeight);
-        } else if (isCompactViewport() && window.visualViewport) {
-            height = Math.min(height, Math.max(1, window.visualViewport.height - ((taskbar && taskbar.offsetHeight) || 0)));
+        const taskbarReserve = windowTaskbarReserve({ height: window.innerHeight, bottom: window.innerHeight });
+        if (shellLayout() === 'taskbar' && taskbarReserve) {
+            height = Math.max(1, height - taskbarReserve);
+        } else if ((isCompactViewport() || window.innerHeight <= 500) && window.visualViewport) {
+            height = Math.min(height, Math.max(1, window.visualViewport.height - taskbarReserve));
         }
         return { width, height };
+    }
+
+    function setWindowMaximized(item, maximized) {
+        item.maximized = maximized;
+        item.element.classList.toggle('maximized', maximized);
+        const button = item.element.querySelector('[data-action="maximize"]');
+        if (button) {
+            button.title = t(maximized ? 'desktop.restore' : 'desktop.maximize');
+            button.setAttribute('aria-label', button.title);
+        }
     }
 
     function toggleMaximizeWindow(id) {
@@ -16102,12 +16396,8 @@ function wireWindow(win, id) {
         animateWindowBounds(win, () => {
             if (item.maximized) {
                 const b = item.restoreBounds || { left: 80, top: 48, width: 820, height: 560 };
-                win.classList.remove('maximized');
-                win.style.left = b.left + 'px';
-                win.style.top = b.top + 'px';
-                win.style.width = b.width + 'px';
-                win.style.height = b.height + 'px';
-                item.maximized = false;
+                setWindowMaximized(item, false);
+                applyResize(win, 'se', b, 0, 0);
                 item.snapped = '';
                 item.restoreBounds = null;
             } else {
@@ -16115,12 +16405,11 @@ function wireWindow(win, id) {
                 item.snapped = '';
                 const bounds = windowLayoutLimits(win);
                 const rect = desktopWindowLayoutRect('maximize', bounds.width, bounds.height);
-                win.classList.add('maximized');
+                setWindowMaximized(item, true);
                 win.style.left = rect.left + 'px';
                 win.style.top = rect.top + 'px';
                 win.style.width = rect.width + 'px';
                 win.style.height = rect.height + 'px';
-                item.maximized = true;
             }
         });
         emitDesktopWindowEffect(item.maximized ? 'maximize' : 'restore', id);
@@ -16294,6 +16583,22 @@ function wireWindow(win, id) {
                 return;
             }
             if (mobile) return;
+            if (item.viewportRestoreSize) {
+                const limits = windowLayoutLimits(win);
+                const bounds = windowBounds(win);
+                const width = Math.min(item.viewportRestoreSize.width, limits.width);
+                const height = Math.min(item.viewportRestoreSize.height, limits.height);
+                const start = {
+                    left: Math.max(0, Math.min(bounds.left, limits.width - width)),
+                    top: Math.max(0, Math.min(bounds.top, limits.height - height)),
+                    width,
+                    height
+                };
+                const before = `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                applyResize(win, 'se', start, 0, 0);
+                changed ||= before !== `${win.style.left}|${win.style.top}|${win.style.width}|${win.style.height}`;
+                return;
+            }
             const bounds = windowBounds(win);
             if (!bounds.width) bounds.width = parseFloat(win.style.width) || WINDOW_MIN_W;
             if (!bounds.height) bounds.height = parseFloat(win.style.height) || WINDOW_MIN_H;
@@ -16364,6 +16669,7 @@ function wireWindow(win, id) {
         assignWindowZ(win);
         state.activeWindowId = id;
         state.windows.forEach(item => item.element.classList.toggle('active', item.id === id));
+        notifyDesktopWindowOcclusionChange();
         emitDesktopWindowEffect(wasHidden ? 'restore' : 'focus', id);
         if (wasHidden) {
             animateThen(win.element, 'vd-window-restoring', themeMotionMs('restore'));
@@ -16402,6 +16708,7 @@ function wireWindow(win, id) {
             disposeAppWindow(win);
             win.element.remove();
             state.windows.delete(id);
+            notifyDesktopWindowOcclusionChange();
             refreshDesktopWindowEffects();
             renderTaskbar();
             scheduleFruityDockOcclusionCheck();
@@ -16434,6 +16741,11 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            const opener = state.contextMenuOpener;
+            if (opener) {
+                state.contextMenuOpener = null;
+                opener.setAttribute('aria-expanded', 'false');
+            }
             reportShellMenus();
             restoreContextMenuFocus(menu);
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
@@ -16647,6 +16959,29 @@ function wireWindow(win, id) {
         schedule();
     }
 
+    function syncWidgetGrid() {
+        const host = $('vd-widgets');
+        const width = $('vd-workspace')?.clientWidth;
+        if (!width || !host?.getClientRects().length) return;
+        const cards = [...host.querySelectorAll(':scope > .vd-widget:not([data-leafy-owner])')];
+        const left = card => Number(card._widgetData?.x || card._widgetData?.X || parseInt(card.style.left, 10) || 0);
+        const reflow = cards.some(card => left(card) + WIDGET_WIDTH + 8 > width);
+        const wasGrid = host.hasAttribute('data-widget-grid');
+        if (reflow) {
+            let inset = 0;
+            for (const icon of document.querySelectorAll('#vd-icons > .vd-icon')) {
+                inset = Math.max(inset, icon.offsetLeft + icon.offsetWidth);
+            }
+            host.style.setProperty('--vd-widget-grid-left', Math.min(inset, Math.max(0, width - WIDGET_WIDTH - 32)) + 'px');
+            host.setAttribute('data-widget-grid', '');
+        } else if (wasGrid) {
+            host.removeAttribute('data-widget-grid');
+            host.style.removeProperty('--vd-widget-grid-left');
+            // A narrow initial render may already have clamped the inline position.
+            for (const card of cards) card.style.left = snapWidgetPosition(left(card), 8, WIDGET_WIDTH, 0).x + 'px';
+        }
+    }
+
     function alignDefaultBuiltinWidgetStack() {
         const weather = document.querySelector('.vd-widget[data-widget-id="builtin-weather"]');
         const sysmon = document.querySelector('.vd-widget[data-widget-id="builtin-sysmon"]');
@@ -16745,7 +17080,7 @@ function wireWindow(win, id) {
     function widgetAvailableHeight(card) {
         const workspace = $('vd-workspace');
         const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600;
-        const top = parseInt(card.style.top, 10) || card.offsetTop || 0;
+        const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0;
         return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP);
     }
 
@@ -17004,7 +17339,10 @@ function wireWindow(win, id) {
         const accept = fileDialogAcceptFromFilters(filters, options.accept);
         const ac = new AbortController();
         const opener = document.activeElement;
-        let activeFilterIndex = filters.length && !isSave && !isFolder ? '0' : '';
+        const requestedDefaultFilterIndex = Number.isInteger(options.defaultFilterIndex) &&
+            options.defaultFilterIndex >= 0 && options.defaultFilterIndex < filters.length
+            ? String(options.defaultFilterIndex) : '';
+        let activeFilterIndex = requestedDefaultFilterIndex || (filters.length && !isSave && !isFolder ? '0' : '');
         const confirmKey = isSave ? 'desktop.file_dialog_save' : (isFolder ? 'desktop.file_dialog_select_folder' : 'desktop.file_dialog_open');
         const confirmFallback = isSave ? 'Save' : (isFolder ? 'Select folder' : 'Open');
         const title = options.title || fileDialogText(confirmKey, confirmFallback);
@@ -17353,6 +17691,8 @@ function wireWindow(win, id) {
             fileDialogNotify(message);
             return Promise.resolve({ canceled: true, error: message });
         }
+        const directory = normalizeFileDialogPath(options.path ?? (options.initialPath || state.filesPath || 'Documents'));
+        const checkDirectory = typeof options.canUpload === 'function';
         const filters = normalizeFileDialogFilters(options.filters);
         const input = document.createElement('input');
         input.type = 'file';
@@ -17362,12 +17702,15 @@ function wireWindow(win, id) {
         document.body.appendChild(input);
         return new Promise(resolve => {
             let settled = false;
+            const uploaded = [];
             const finish = result => {
                 if (settled) return;
                 settled = true;
                 window.removeEventListener('focus', onFocus);
                 if (options.signal) options.signal.removeEventListener('abort', onAbort);
                 input.remove();
+                if (uploaded.length && typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
+                if (result.canceled && uploaded.length) result.files = uploaded;
                 resolve(result);
             };
             const onAbort = () => finish({ canceled: true });
@@ -17377,25 +17720,26 @@ function wireWindow(win, id) {
                 }, 400);
             };
             input.addEventListener('change', async () => {
+                if (settled) return;
                 const files = Array.from(input.files || []);
                 if (!files.length) {
                     finish({ canceled: true });
                     return;
                 }
                 try {
-                    const uploaded = [];
                     for (const file of files) {
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+                        if (checkDirectory && !options.canUpload()) return finish({ canceled: true });
                         const form = new FormData();
-                        form.append('path', normalizeFileDialogPath(options.path || options.initialPath || state.filesPath || 'Documents'));
+                        form.append('path', directory);
                         form.append('file', file);
-                        const saved = await api(options.uploadURL || options.uploadEndpoint || '/api/desktop/upload', { method: 'POST', body: form, signal: options.signal });
+                        const headers = checkDirectory ? { 'X-AuraGo-Require-Directory': '1' } : undefined;
+                        const saved = await api(options.uploadURL || options.uploadEndpoint || '/api/desktop/upload', { method: 'POST', body: form, signal: options.signal, headers });
                         if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-                        const path = saved.path || fileDialogJoinPath(options.path || options.initialPath || state.filesPath || 'Documents', file.name);
+                        const path = saved.path || fileDialogJoinPath(directory, file.name);
                         uploaded.push({ name: fileDialogBaseName(path), path, version: saved.version, size: file.size, type: file.type });
                     }
                     if (options.signal && options.signal.aborted) return finish({ canceled: true });
-                    if (typeof loadBootstrap === 'function') loadBootstrap().catch(() => {});
                     finish({ canceled: false, files: uploaded, paths: uploaded.map(item => item.path) });
                 } catch (err) {
                     fileDialogNotify(err.message || fileDialogText('desktop.file_dialog_upload_error', 'Import failed.'));
@@ -17404,7 +17748,7 @@ function wireWindow(win, id) {
             }, { once: true });
             window.addEventListener('focus', onFocus);
             if (options.signal) {
-                if (options.signal.aborted) onAbort();
+                if (options.signal.aborted) return onAbort();
                 else options.signal.addEventListener('abort', onAbort, { once: true });
             }
             input.click();
@@ -17721,6 +18065,7 @@ function wireWindow(win, id) {
         for (;;) {
             const result = await fileDialogSendUpload(url, request, config.onProgress);
             if (result.ok) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
                 const saved = result.body || {};
                 if (result.etag) saved.version = result.etag;
                 return saved;
@@ -18675,6 +19020,7 @@ function wireWindow(win, id) {
             const target = fileDialogStyleJoin(path, name, source.style);
             try {
                 await source.mkdir(target);
+                if (source.workspace) window.FileManager?.refreshLocalFileMetadata?.(target).catch(() => {});
                 if (destroyed) return;
                 await refresh();
                 const folder = entries.find(entry => entry.path === target);
@@ -19301,6 +19647,8 @@ function wireWindow(win, id) {
         if (endpoint === '/api/desktop/file' && method === 'PATCH') field = 'new_path';
         if (endpoint === '/api/desktop/copy' && method === 'POST') field = 'dest_path';
         if (endpoint === '/api/pixel/save' && method === 'POST') field = 'path';
+        const archive = endpoint === '/api/desktop/archive' && method === 'POST';
+        if (archive) field = 'dest';
         const trash = endpoint === '/api/desktop/trash' && method === 'POST';
         const upload = endpoint === '/api/desktop/upload' && method === 'POST' && options.body instanceof FormData;
         if (!field && !upload && !trash) return null;
@@ -19310,14 +19658,15 @@ function wireWindow(win, id) {
         const body = upload ? options.body : JSON.parse(options.body || '{}');
         const file = upload ? body.get('file') : null;
         const originalPath = upload ? workspaceJoinPath(body.get('path') || '', file.name) : body[field];
-        return { body, file, field, upload, trash, originalPath, copy: 0, copying: false };
+        return { body, file, field, upload, trash, archive, originalPath, copy: 0, copying: false };
     }
 
     async function resolveDesktopFileConflict(mutation, options, body) {
         if (!mutation || !['file_conflict', 'directory_conflict'].includes(body.code)) return false;
         if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         const conflict = body.conflict || {};
-        const confirmed = !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
+        // Confirm the archive version here, never a path remembered by another window.
+        const confirmed = !mutation.archive && !mutation.copying && !mutation.trash && !!conflict.version && !!(consumeDesktopOverwrite(mutation.originalPath) | consumeDesktopOverwrite(conflict.path));
         const decision = confirmed ? 'replace' : mutation.copying ? 'copy' : await modalDialog({
             title: t('desktop.file_conflict_title'),
             message: t('desktop.file_conflict_message').replace('{{path}}', conflict.path || mutation.originalPath),
@@ -19330,9 +19679,11 @@ function wireWindow(win, id) {
         if (!decision) throw new DOMException('Cancelled', 'AbortError');
         if (mutation.trash) {
             mutation.body.resolutions ||= {};
+            const previous = mutation.body.resolutions[conflict.source] || {};
+            const destination = Object.hasOwn(previous, 'destination') ? { destination: previous.destination } : {};
             mutation.body.resolutions[conflict.source] = decision === 'replace'
-                ? { version: String(conflict.version) }
-                : { copy: true };
+                ? { ...destination, version: String(conflict.version) }
+                : { ...destination, copy: true };
             options.body = JSON.stringify(mutation.body);
             return true;
         }
@@ -19347,7 +19698,8 @@ function wireWindow(win, id) {
             mutation.copying = true;
             const path = mutation.originalPath;
             const name = pathBaseName(path);
-            const dot = name.lastIndexOf('.');
+            const dot = mutation.archive && /\.tar\.(gz|xz|zst)$/i.test(name)
+                ? name.toLowerCase().lastIndexOf('.tar.') : name.lastIndexOf('.');
             const copyName = dot > 0 ? name.slice(0, dot) + ' (' + mutation.copy + ')' + name.slice(dot) : name + ' (' + mutation.copy + ')';
             if (mutation.upload) mutation.body.set('file', mutation.file, copyName);
             else mutation.body[mutation.field] = workspaceJoinPath(pathDir(path), copyName);
@@ -19705,6 +20057,11 @@ function wireWindow(win, id) {
             if (!el) return;
             const snapped = sessionSnapZone(item.snapped);
             const bounds = ((item.maximized || snapped) && item.restoreBounds) || el.style;
+            const restoreSize = item.appId === 'calculator' ? item.viewportRestoreSize : null;
+            const viewportRestoreSize = restoreSize && Number.isFinite(restoreSize.width) && Number.isFinite(restoreSize.height)
+                && restoreSize.width > 0 && restoreSize.height > 0
+                ? { width: Math.round(restoreSize.width), height: Math.round(restoreSize.height) }
+                : null;
             windows.push({
                 key: item.sessionKey || item.id,
                 appId: item.appId,
@@ -19712,6 +20069,7 @@ function wireWindow(win, id) {
                 top: parseInt(bounds.top, 10) || 0,
                 width: parseInt(bounds.width, 10) || 800,
                 height: parseInt(bounds.height, 10) || 600,
+                ...(viewportRestoreSize ? { viewportRestoreSize } : {}),
                 maximized: !!item.maximized,
                 snapped,
                 minimized: el.style.display === 'none',
@@ -19770,7 +20128,18 @@ function wireWindow(win, id) {
         const number = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
         const width = Math.min(room.width, Math.max(minimum.width, number(entry.width, defaults.width)));
         const height = Math.min(room.height, Math.max(minimum.height, number(entry.height, defaults.height)));
+        const savedRestoreSize = entry.appId === 'calculator' ? entry.viewportRestoreSize : null;
+        const restoreWidth = savedRestoreSize && typeof savedRestoreSize === 'object' && Number.isFinite(savedRestoreSize.width)
+            ? Math.round(savedRestoreSize.width)
+            : 0;
+        const restoreHeight = savedRestoreSize && typeof savedRestoreSize === 'object' && Number.isFinite(savedRestoreSize.height)
+            ? Math.round(savedRestoreSize.height)
+            : 0;
         return { width, height,
+            ...(restoreWidth > 0 && restoreHeight > 0 ? { viewportRestoreSize: {
+                width: Math.min(defaults.width, Math.max(minimum.width, restoreWidth)),
+                height: Math.min(defaults.height, Math.max(minimum.height, restoreHeight))
+            } } : {}),
             left: Math.max(0, Math.min(room.width - width, number(entry.left, 0))),
             top: Math.max(0, Math.min(room.height - height, number(entry.top, 0))) };
     }
@@ -20587,16 +20956,20 @@ function wireWindow(win, id) {
     function renderSpacePager() {
         let pager = document.getElementById('vd-space-pager');
         const system = document.querySelector('.vd-taskbar-system');
-        if (!pager && system) {
+        const overflow = document.getElementById('vd-taskbar-overflow');
+        const host = overflow && overflow.parentElement === system ? overflow : system;
+        if (!host) return;
+        if (!pager) {
             pager = document.createElement('div');
             pager.id = 'vd-space-pager';
             pager.className = 'vd-space-pager';
             pager.setAttribute('role', 'group');
-            const notifyBtn = document.getElementById('vd-notification-button');
-            if (notifyBtn) system.insertBefore(pager, notifyBtn);
-            else system.prepend(pager);
+            host.appendChild(pager);
         }
         if (!pager) return;
+        if (pager.parentElement !== host) host.appendChild(pager);
+        const notifyBtn = document.getElementById('vd-notification-button');
+        if (notifyBtn && notifyBtn.parentElement === host && pager.nextSibling !== notifyBtn) host.insertBefore(pager, notifyBtn);
         pager.hidden = !spacesEnabled();
         pager.setAttribute('aria-label', t('desktop.space'));
         pager.innerHTML = workspaceRecords().map(workspace => {
@@ -20617,6 +20990,7 @@ function wireWindow(win, id) {
         hideTaskbarThumbnail();
         applyActiveSpaceWallpaper();
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderSpacePager();
         renderTaskbar();
         const visible = taskbarWindows().filter(win => win.element && win.element.style.display !== 'none');
@@ -20651,6 +21025,7 @@ function wireWindow(win, id) {
         if (!win || win.isGadget) return;
         assignWindowSpace(win, spaceId);
         applySpaceVisibility();
+        notifyDesktopWindowOcclusionChange();
         renderTaskbar();
         scheduleSessionPersist();
         if (normalizeSpaceId(spaceId) === normalizeSpaceId(state.activeSpaceId)) focusWindow(windowId);
@@ -21887,6 +22262,15 @@ function wireWindow(win, id) {
         ...(!desktopReadonly() ? [{ id: 'action-empty-trash', type: 'action', title: t('desktop.context_empty_trash'), open: () => emptyTrash() }] : [])
     ];
 
+    $('vd-start-search')?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented) return;
+        const query = $('vd-start-search')?.value.trim().toLowerCase();
+        const result = $('vd-start-apps')?.querySelector('[data-start-default="true"]');
+        if (!query || !result || result.dataset.startDefaultQuery !== query) return;
+        event.preventDefault();
+        result.click();
+    });
+
     function cancelStartSearch() {
         if (!startSearchRequest) return;
         clearTimeout(startSearchRequest.timer);
@@ -21938,10 +22322,11 @@ function wireWindow(win, id) {
             seen.add(key);
             return true;
         });
+        const unambiguous = entries.length === 1 && !request.loading && !request.error && !request.more && !request.truncated && !request.tooLong;
         const head = $('vd-start-pane-head');
         if (head) head.innerHTML = `<span class="vd-start-pane-title">${esc(t('desktop.start_results'))}</span><span class="vd-start-pane-count">${entries.length}</span>`;
         const scroll = host.scrollTop;
-        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item" data-start-result="${esc(entry.id)}"><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
+        host.innerHTML = entries.map(entry => `<button type="button" class="vd-start-item${unambiguous ? ' vd-start-item-default' : ''}" data-start-result="${esc(entry.id)}"${unambiguous ? ` data-start-default="true" data-start-default-query="${esc(request.query)}" aria-current="true"` : ''}><span class="vd-start-item-text"><span class="vd-start-item-title">${esc(entry.title)}</span><small>${esc(entry.subtitle || '')}</small></span></button>`).join('') +
             (!entries.length && !request.loading ? startEmptyMarkup(t('desktop.start_no_results')) : '') +
             (request.loading ? `<p role="status">${esc(t('desktop.spotlight_searching'))}</p>` : '') +
             (request.error ? `<p role="status">${esc(t('desktop.start_search_failed'))}</p>` : '') +
@@ -22032,7 +22417,9 @@ function wireWindow(win, id) {
         openApp('files', { path });
         const id = state.activeWindowId;
         const end = Date.now() + 5000;
-        while (!window.FileManager?.storageReady(id)) {
+        const target = { path };
+        while (!window.FileManager?.storageReady(id, target)) {
+            if (target.cancelled) return false;
             if (!state.windows.has(id) || Date.now() > end) throw new Error(t('desktop.load_failed'));
             await new Promise(resolve => setTimeout(resolve, 50));
         }
@@ -22152,20 +22539,26 @@ function wireWindow(win, id) {
         const basePos = clampDesktopIconPosition(clientX - 40, clientY - 44);
         let usedCells = desktopIconGridEnabled() ? desktopIconGridUsedCells() : null;
         let offset = 0;
-        for (const file of hostFiles) {
-            const form = new FormData();
-            form.append('path', 'Desktop');
-            form.append('unique', '1');
-            form.append('file', file);
-            const body = await api('/api/desktop/upload', { method: 'POST', body: form });
-            const uploadedPath = normalizeDesktopPath(body.path);
-            if (!uploadedPath) continue;
-            const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
-            saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
-            offset += 18;
+        try {
+            for (const file of hostFiles) {
+                const form = new FormData();
+                form.append('path', 'Desktop');
+                form.append('unique', '1');
+                form.append('file', file);
+                const body = await api('/api/desktop/upload', { method: 'POST', body: form, headers: { 'X-AuraGo-Require-Directory': '1' } });
+                const uploadedPath = normalizeDesktopPath(body.path);
+                if (!uploadedPath) continue;
+                const iconPos = desktopFileDropIconPosition(basePos.x + offset, basePos.y + offset, usedCells);
+                saveIconPosition('desktop-entry-' + uploadedPath, iconPos.x, iconPos.y);
+                offset += 18;
+            }
+            desktopSound('file.drop');
+        } finally {
+            if (offset) {
+                try { await refreshAfterDesktopFileDrop(); }
+                catch (err) { showDesktopNotification({ title: t('desktop.notification'), message: err.message }); }
+            }
         }
-        desktopSound('file.drop');
-        await refreshAfterDesktopFileDrop();
     }
 
     async function pasteDesktopFileClipboard(destBase, options) {
@@ -22196,13 +22589,13 @@ function wireWindow(win, id) {
                 if (clipboard.mode === 'copy') {
                     await api('/api/desktop/copy', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ source_path: src, dest_path: newPath })
                     });
                 } else {
                     const result = await api('/api/desktop/file', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', 'X-AuraGo-Require-Directory': '1' },
                         body: JSON.stringify({ old_path: src, new_path: newPath })
                     });
                     moves.push(result);
@@ -22596,6 +22989,60 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/widget-drawer-runtime.js */
+function openWidgetDrawerAccessibility(drawer) {
+    drawer.removeAttribute('inert');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-hidden', 'false');
+    const mainContent = document.getElementById('main-content');
+    if (mainContent) {
+        if (drawer.dataset.mainContentWasInert === undefined) {
+            drawer.dataset.mainContentWasInert = String(mainContent.inert);
+        }
+        mainContent.inert = true;
+    }
+    if (!drawer.dataset.keyboardWired) {
+        drawer.dataset.keyboardWired = 'true';
+        drawer.addEventListener('keydown', handleWidgetDrawerTab);
+    }
+    drawer.querySelector('#vd-widget-drawer-close')?.focus({ preventScroll: true });
+}
+
+function closeWidgetDrawerAccessibility(drawer, opener) {
+    const mainContent = document.getElementById('main-content');
+    if (mainContent && drawer.dataset.mainContentWasInert !== undefined) {
+        mainContent.inert = drawer.dataset.mainContentWasInert === 'true';
+        delete drawer.dataset.mainContentWasInert;
+    }
+    const focusTarget = [opener, document.getElementById('vd-start-button')]
+        .find(element => element?.isConnected && !element.disabled && element.getClientRects().length && !element.closest('[inert]'));
+    focusTarget?.focus({ preventScroll: true });
+    drawer.setAttribute('inert', '');
+    drawer.setAttribute('aria-modal', 'false');
+    drawer.setAttribute('aria-hidden', 'true');
+}
+
+function handleWidgetDrawerTab(event) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const drawer = event.currentTarget;
+    if (!drawer.classList.contains('open')) return;
+    const focusable = [...drawer.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+        .filter(element => element.getClientRects().length && !element.closest('[inert]'));
+    if (!focusable.length) {
+        event.preventDefault();
+        return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !drawer.contains(active))) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (active === last || !drawer.contains(active))) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+    }
+}
+
 async function renderWidgetDrawerContent(drawer) {
     drawer.querySelectorAll('.vd-widget-drawer-content').forEach(el => el.remove());
 
@@ -22659,7 +23106,10 @@ async function renderWidgetDrawerContent(drawer) {
                     body: JSON.stringify({ visible: action === 'show' })
                 });
                 await loadBootstrap();
-                renderWidgetDrawerContent(drawer);
+                await renderWidgetDrawerContent(drawer);
+                const replacement = [...drawer.querySelectorAll('.vd-widget-drawer-card-btn')]
+                    .find(button => button.dataset.widgetId === id);
+                replacement?.focus({ preventScroll: true });
             } catch (err) {
                 showDesktopNotification({
                     title: t('desktop.notification'),
@@ -22685,6 +23135,197 @@ function updateTaskbarSystemButtonsForMobile() {
 
     if (widgetsBtn) widgetsBtn.style.display = isMobile ? 'none' : '';
 }
+
+;
+/* ui/js/desktop/core/compact-controls-runtime.js */
+    function wireCompactTaskbar() {
+        const more = document.getElementById('vd-taskbar-more');
+        const overview = document.getElementById('vd-taskbar-window-overview');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (!more || !overview || !panel) return;
+
+        const compact = window.matchMedia('(max-width: 540px)');
+        const isCompact = () => compact.matches && document.body?.dataset.shell !== 'dock';
+        const close = (restoreFocus = false) => setCompactTaskbarOverflowOpen(false, restoreFocus);
+        const sync = () => {
+            const enabled = isCompact();
+            more.hidden = !enabled;
+            overview.hidden = !enabled;
+            if (!enabled) {
+                const pinId = panel.contains(document.activeElement) && document.activeElement.dataset.pinAppId;
+                close(false);
+                if (pinId) {
+                    const pin = document.querySelector(`#vd-taskbar-apps [data-pin-app-id="${cssSel(pinId)}"]`);
+                    if (pin?.getClientRects().length) pin.focus();
+                    else document.getElementById('vd-start-button')?.focus();
+                }
+            }
+        };
+
+        more.addEventListener('click', event => {
+            if (panel.dataset.open === 'true') {
+                close(false);
+                return;
+            }
+            setCompactTaskbarOverflowOpen(true);
+            panel.querySelector('button:not([disabled]), [role="button"]')?.focus({ preventScroll: true });
+        });
+        overview.addEventListener('click', event => {
+            event.preventDefault();
+            showWindowSwitcher(overview);
+        });
+        panel.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : null;
+            const control = target?.closest('button, [role="button"]');
+            if (!control || control.id === 'vd-widget-drawer-btn') return;
+            queueMicrotask(() => {
+                if (panel.dataset.open !== 'true') return;
+                close(panel.contains(document.activeElement));
+            });
+        }, true);
+        document.addEventListener('click', event => {
+            if (panel.dataset.open !== 'true') return;
+            const path = event.composedPath();
+            if (path.includes(panel) || path.includes(more)
+                || path.some(node => node instanceof Element && node.matches('#vd-widget-drawer, #vd-widget-drawer-backdrop'))) return;
+            close(false);
+        });
+        compact.addEventListener?.('change', sync);
+        window.addEventListener('resize', sync, { passive: true });
+        window.addEventListener('aurago:desktop-settings', sync);
+        sync();
+    }
+
+    function setCompactTaskbarOverflowOpen(open, restoreFocus = false) {
+        const panel = document.getElementById('vd-taskbar-overflow');
+        const more = document.getElementById('vd-taskbar-more');
+        if (!panel || !more) return;
+        const wasOpen = panel.dataset.open === 'true';
+        if (open && !wasOpen) {
+            for (const group of taskbarAppGroups()) {
+                if (!group.pinned || group.windows.length) continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                updateTaskbarButton(button, group, 0);
+                bindTaskbarButton(button);
+                panel.appendChild(button);
+            }
+            panel.scrollTop = 0;
+        } else if (wasOpen && !open) {
+            panel.querySelectorAll('.vd-task-button.pinned').forEach(button => button.remove());
+        }
+        panel.dataset.open = open ? 'true' : 'false';
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (restoreFocus && !more.hidden) more.focus();
+        if (wasOpen !== open) reportShellMenus();
+    }
+
+    function toggleWidgetDrawer() {
+        const drawer = document.getElementById('vd-widget-drawer');
+        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
+        if (!drawer || !backdrop) return;
+        if (drawer.classList.contains('open')) {
+            desktopSound('menu.close');
+            closeWidgetDrawer();
+            return;
+        }
+
+        desktopSound('menu.open');
+        drawer.classList.add('open');
+        backdrop.hidden = false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
+        if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
+        reportShellMenus();
+        window.requestAnimationFrame(() => backdrop.classList.add('active'));
+
+        if (!drawer.dataset.controlsWired) {
+            drawer.dataset.controlsWired = 'true';
+            backdrop.addEventListener('click', closeWidgetDrawer);
+            const closeBtn = document.getElementById('vd-widget-drawer-close');
+            if (closeBtn) closeBtn.addEventListener('click', closeWidgetDrawer);
+        }
+
+        renderWidgetDrawerContent(drawer);
+        openWidgetDrawerAccessibility(drawer);
+    }
+
+    function closeWidgetDrawer() {
+        const drawer = document.getElementById('vd-widget-drawer');
+        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
+        if (!drawer || !backdrop || !drawer.classList.contains('open')) return false;
+        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
+        drawer.classList.remove('open');
+        backdrop.classList.remove('active');
+        if (drawerBtn) {
+            drawerBtn.setAttribute('aria-expanded', 'false');
+        }
+        closeWidgetDrawerAccessibility(drawer, drawerBtn);
+        window.setTimeout(() => {
+            if (!drawer.classList.contains('open')) backdrop.hidden = true;
+        }, 220);
+        reportShellMenus();
+        return true;
+    }
+
+    let shellEscapeOwner = '';
+
+    function handleWidgetDrawerEscapeKeydown(event) {
+        if (event.key !== 'Escape') return;
+        if (shellEscapeOwner) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        const drawer = document.getElementById('vd-widget-drawer');
+        const panel = document.getElementById('vd-taskbar-overflow');
+        if (event.defaultPrevented) return;
+        if (drawer?.classList.contains('open')) shellEscapeOwner = 'widget-drawer';
+        else if (panel?.dataset.open === 'true') shellEscapeOwner = 'taskbar-overflow';
+        else return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (shellEscapeOwner === 'widget-drawer') toggleWidgetDrawer();
+        else if (state.contextMenu && panel.contains(state.contextMenuOpener)) closeContextMenu();
+        else setCompactTaskbarOverflowOpen(false, true);
+    }
+
+    function handleWidgetDrawerEscapeKeyup(event) {
+        if (event.key !== 'Escape' || !shellEscapeOwner) return;
+        shellEscapeOwner = '';
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+    window.addEventListener('blur', () => { shellEscapeOwner = ''; });
+
+    function wireStartMenuSwipe() {
+        const menu = $('vd-start-menu');
+        if (!menu) return;
+        let swipe = null;
+        menu.addEventListener('pointerdown', event => {
+            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0) return;
+            if (event.target.closest('input, button, a')) return;
+            swipe = { pointerId: event.pointerId, y: event.clientY };
+            menu.setPointerCapture(event.pointerId);
+        });
+        menu.addEventListener('pointerup', event => {
+            if (!swipe || swipe.pointerId !== event.pointerId) return;
+            const dy = event.clientY - swipe.y;
+            if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
+                menu.releasePointerCapture(event.pointerId);
+            }
+            swipe = null;
+            if (dy > 60) closeStartMenu();
+        });
+        menu.addEventListener('pointercancel', event => {
+            if (swipe && swipe.pointerId === event.pointerId) {
+                swipe = null;
+                if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
+                    menu.releasePointerCapture(event.pointerId);
+                }
+            }
+        });
+    }
 
 ;
 /* ui/js/desktop/core/widget-sysmon-runtime.js */
@@ -24235,7 +24876,7 @@ function updateTaskbarSystemButtonsForMobile() {
    views stay in sync. Camera names are rendered as text, never as markup.
    When the thumbnail stream breaks, an analog-TV static picture fills the
    stage at the camera image's size until a frame loads again; the frame
-   refresh keeps retrying every CAMERA_WIDGET_FRAME_MS during the outage. */
+   refresh backs off per camera until the next successful frame. */
 const CAMERA_WIDGET_ROTATE_MS = 10000;
 const CAMERA_WIDGET_FRAME_MS = 1000;
 const CAMERA_WIDGET_LIST_POLL_MS = 30000;
@@ -24298,6 +24939,8 @@ function renderNetworkCamerasWidget(container, widget) {
     let refreshTimer = 0;
     let staticTimer = 0;
     let refreshing = false;
+    const retries = new Map();
+    const previewID = window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
 
     refs.prev.setAttribute('aria-label', t('desktop.widget_cameras_prev'));
     refs.next.setAttribute('aria-label', t('desktop.widget_cameras_next'));
@@ -24320,7 +24963,7 @@ function renderNetworkCamerasWidget(container, widget) {
         return '/api/desktop/integrations/go2rtc/thumbnail/' + encodeURIComponent(camera.id) + '.jpg' +
             '?width=' + CAMERA_WIDGET_THUMBNAIL_WIDTH +
             '&height=' + CAMERA_WIDGET_THUMBNAIL_HEIGHT +
-            '&cache=0&t=' + Date.now();
+            '&cache=0&t=' + Date.now() + '&preview=' + encodeURIComponent(previewID);
     }
 
     // Analog-TV static: a low-resolution noise canvas scaled up by CSS to
@@ -24478,6 +25121,17 @@ function renderNetworkCamerasWidget(container, widget) {
         frameTimer = 0;
         const camera = currentCamera();
         if (state.disposed || document.hidden || !camera || camera.enabled === false) return;
+        const remaining = (retries.get(camera.id)?.until || 0) - Date.now();
+        if (remaining > 0) {
+            if (frameCameraId !== camera.id) {
+                frameCameraId = camera.id;
+                refs.image.removeAttribute('src');
+            }
+            state.frameFailed = true;
+            showStatic();
+            frameTimer = setTimeout(refreshFrame, remaining);
+            return;
+        }
         frameTimer = setTimeout(refreshFrame, CAMERA_WIDGET_FRAME_MS);
         // Replacing a pending src every second can starve a slow camera.
         // Failed images are complete too, so the next tick retries them.
@@ -24540,7 +25194,7 @@ function renderNetworkCamerasWidget(container, widget) {
         active.forEach(stream => {
             const id = String(stream && stream.id || '');
             if (!id) return;
-            list.push({ id: id, name: String(stream.name || id), enabled: true });
+            list.push({ id: id, name: String(stream.name || id), enabled: true, revision: stream.revision });
         });
         const disabled = Array.isArray(data && data.disabled_streams) ? data.disabled_streams : [];
         disabled.forEach(stream => {
@@ -24553,6 +25207,10 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function applyCameras(list) {
         const previous = currentCamera();
+        for (const [id, retry] of retries) {
+            if (!list.some(camera => camera.id === id && camera.enabled && camera.revision === retry.revision)) retries.delete(id);
+        }
+        if (previous && list.some(camera => camera.id === previous.id && camera.revision !== previous.revision)) frameCameraId = '';
         state.cameras = list;
         state.loading = false;
         if (!list.length) {
@@ -24611,6 +25269,10 @@ function renderNetworkCamerasWidget(container, widget) {
             showPlaceholder(t('desktop.widget_cameras_disabled'));
             return;
         }
+        const delay = Math.min(30000, (retries.get(camera.id)?.delay || CAMERA_WIDGET_FRAME_MS / 2) * 2);
+        retries.set(camera.id, { revision: camera.revision, delay, until: Date.now() + delay });
+        clearTimeout(frameTimer);
+        frameTimer = setTimeout(refreshFrame, delay);
         state.frameFailed = true;
         showStatic();
     });
@@ -24618,6 +25280,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (state.disposed) return;
         const camera = currentCamera();
         if (!camera || camera.enabled === false) return;
+        retries.delete(camera.id);
         applyFrameAspect();
         state.frameFailed = false;
         hideStatic();
@@ -30488,6 +31151,7 @@ function renderNetworkCamerasWidget(container, widget) {
             showDesktopNotification({ title: t('desktop.notification'), message: t('desktop.saved') });
             await refreshDesktopAfterFileChange();
         } catch (err) {
+            if (err?.name === 'AbortError') return;
             showDesktopNotification({ title: t('desktop.notification'), message: err.message || String(err) });
         }
     }
@@ -30498,7 +31162,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (!extractHere) {
             const choice = await openDesktopFileDialog({ title: t('desktop.fm.extract_zip_to'), mode: 'select-folder', initialPath: dest, app: 'files' });
             if (!choice || choice.canceled || typeof choice.path !== 'string') return;
-            dest = choice.path;
+            dest = choice.path || '.';
         }
         try {
             await api('/api/desktop/extract', {
@@ -30665,7 +31329,8 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function showContextMenu(x, y, items, options) {
         const focusing = options?.focusMenu !== false;
-        const focused = document.activeElement;
+        const opener = focusing && options?.opener?.isConnected ? options.opener : null;
+        const focused = opener || document.activeElement;
         const trigger = focused && focused !== document.body && typeof focused.focus === 'function'
             && !(state.contextMenu && state.contextMenu.contains(focused)) ? focused : null;
         closeContextMenu(true);
@@ -30753,6 +31418,10 @@ function renderNetworkCamerasWidget(container, widget) {
         reportShellMenus();
         state.contextMenuTrigger = focusing ? trigger : null;
         state.contextMenuPointerOutside = false;
+        if (opener) {
+            state.contextMenuOpener = opener;
+            opener.setAttribute('aria-expanded', 'true');
+        }
         if (focusing) {
             // The keyboard must keep working when the focus leaves the menu (a click on a separator or a disabled
             // entry moves it to the body), so the handler listens on the document in the capture phase, before the
@@ -30901,7 +31570,8 @@ function renderNetworkCamerasWidget(container, widget) {
         if (!isBuiltinApp(appId)) {
             items.push({ separator: true }, { label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', danger: true, action: () => deleteDesktopApp(appId) });
         }
-        showContextMenu(event.clientX, event.clientY, items);
+        const pin = overviewOpener?.closest('#vd-taskbar-overflow [data-pin-app-id]');
+        showContextMenu(event.clientX, event.clientY, items, { opener: pin });
     }
 
     function showWidgetContextMenu(event, widget) {
@@ -31054,8 +31724,8 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     // submitLabel names what the button does ("Delete"); without it the button says OK.
-    async function confirmDialog(title, message, submitLabel) {
-        return modalDialog({ title, message, confirmOnly: true, submitLabel });
+    async function confirmDialog(title, message, submitLabel, dialogOptions) {
+        return modalDialog(Object.assign({}, dialogOptions || {}, { title, message, confirmOnly: true, submitLabel }));
     }
 
     function desktopFileDialogContext(appId) {
@@ -31117,7 +31787,9 @@ function renderNetworkCamerasWidget(container, widget) {
         const form = overlay.querySelector('form');
         const input = overlay.querySelector('input,select');
         const primaryBtn = overlay.querySelector('[type="submit"]') || overlay.querySelector('[data-cancel]');
-        if (input) {
+        if (options.focusCancel) {
+            overlay.querySelector('[data-cancel]')?.focus();
+        } else if (input) {
             input.focus();
             input.select?.();
         } else if (primaryBtn) {
@@ -31327,15 +31999,16 @@ function renderNetworkCamerasWidget(container, widget) {
         return workspaceJoinPath(dir, baseName + ' ' + Date.now());
     }
 
-    async function restorePathsFromTrash(paths) {
+    async function restorePathsFromTrash(paths, destination) {
         if (desktopReadonly()) return [];
         const unique = [...new Set((paths || []).map(normalizeDesktopPath).filter(isInsideTrashPath))];
         if (!unique.length) return [];
+        const resolutions = destination ? Object.fromEntries(unique.map(path => [path, { destination: String(destination) }])) : undefined;
         let moves = [];
         try {
             const result = await api('/api/desktop/trash', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paths: unique, restore: true })
+                body: JSON.stringify({ paths: unique, restore: true, ...(resolutions ? { resolutions } : {}) })
             });
             moves = result.moves || [];
         } catch (err) {
@@ -31776,7 +32449,7 @@ function renderNetworkCamerasWidget(container, widget) {
         const win = state.windows.get(windowId);
         state.windowMenus.delete(windowId);
         if (!win || !win.element) return;
-        win.element.classList.remove('has-window-menu');
+        win.element.classList.remove('has-window-menu', 'has-window-menu-compact');
         const bar = windowMenuBar(windowId);
         if (bar) bar.remove();
         if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) state.openWindowMenu = null;
@@ -31792,9 +32465,20 @@ function renderNetworkCamerasWidget(container, widget) {
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
+        const compactMenuID = '__vd_compact_menus';
+        const compactMenus = menus.length > 5 ? [{
+            id: compactMenuID,
+            labelKey: 'desktop.menu_all',
+            label: desktopText('desktop.menu_all', 'All menus'),
+            items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
+        }] : [];
+        win.element.classList.toggle('has-window-menu-compact', compactMenus.length > 0);
         const menuHost = windowMenuHost(windowId);
         if (!menuHost) return;
         let bar = windowMenuBar(windowId);
+        const focusedMenu = bar?.contains(document.activeElement)
+            ? document.activeElement.closest('.vd-window-menu')?.dataset.menuId : '';
+        if (state.openWindowMenu?.windowId === windowId) state.openWindowMenu = null;
         if (!menus.length) {
             if (bar) bar.remove();
             syncDesktopMenuBar();
@@ -31805,8 +32489,8 @@ function renderNetworkCamerasWidget(container, widget) {
             bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
-        bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
-            <button type="button" class="vd-window-menu-button" role="menuitem" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
+        bar.innerHTML = menus.concat(compactMenus).map(menu => `<div class="vd-window-menu${menu.id === compactMenuID ? ' vd-window-menu-compact' : ''}" data-menu-id="${esc(menu.id)}">
+            <button type="button" class="vd-window-menu-button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-window-menu="${esc(menu.id)}">${esc(menuLabel(menu))}</button>
             <div class="vd-window-menu-popover" role="menu">${renderWindowMenuItems(menu.items)}</div>
         </div>`).join('');
         positionDesktopSubmenus(bar);
@@ -31814,7 +32498,7 @@ function renderNetworkCamerasWidget(container, widget) {
             const open = event => toggleWindowMenu(event, windowId, button.dataset.windowMenu);
             button.addEventListener('click', open);
             button.addEventListener('mouseenter', event => {
-                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) open(event);
+                if (state.openWindowMenu && state.openWindowMenu.windowId === windowId && state.openWindowMenu.menuId !== button.dataset.windowMenu) open(event);
             });
         });
         bar.querySelectorAll('[data-menu-action]').forEach(button => {
@@ -31826,6 +32510,9 @@ function renderNetworkCamerasWidget(container, widget) {
             });
         });
         syncDesktopMenuBar();
+        if (focusedMenu && document.activeElement === document.body) {
+            bar.querySelector(`[data-window-menu="${cssSel(focusedMenu)}"]`)?.focus({ preventScroll: true });
+        }
     }
 
     function toggleWindowMenu(event, windowId, menuId) {
@@ -31839,6 +32526,7 @@ function renderNetworkCamerasWidget(container, widget) {
         closeWindowMenu();
         if (isOpen) return;
         menu.classList.add('open');
+        menu.querySelector(':scope > .vd-window-menu-button').setAttribute('aria-expanded', 'true');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
         reportShellMenus();
@@ -31949,12 +32637,12 @@ function renderNetworkCamerasWidget(container, widget) {
         if (appId === 'editor') return renderEditor(id, context.path || 'Documents/untitled.txt', context.path ? context.content : '');
         if (appId === 'writer' && window.WriterApp && typeof window.WriterApp.render === 'function') {
             // Writer lists its recent documents itself and records files it opens or saves from inside the window.
-            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
+            return window.WriterApp.render(contentEl(id), id, { ...officeAppContext(context), afterFileChange: path => window.FileManager?.refreshLocalFileMetadata ? window.FileManager.refreshLocalFileMetadata(path) : refreshDesktopAfterFileChange(), recentFiles: readRecentFiles, recordRecentFile, forgetRecentFile: removeRecentFilesAtPath });
         }
         if (appId === 'layerling') {
             return window.LayerlingApp.render(contentEl(id), id, Object.assign(officeAppContext(context), {
                 windowId: id, sessionKey: state.windows.get(id)?.sessionKey || id, modalDialog,
-                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true }),
+                makeFrame: () => makeSandboxedFrame(addDesktopSDKChannelFragment('/api/desktop/layerling/ui/'), 'layerling', '', id, 'vd-generated-frame vd-layerling-frame', 'Layerling', { allowSameOrigin: true, allowDownloads: true, allowPopups: true }),
             }));
         }
         if (appId === 'synth-studio') {
@@ -32050,7 +32738,8 @@ function renderNetworkCamerasWidget(container, widget) {
         }
         if (appId === 'docker-manager' && window.DockerManagerApp) {
             return window.DockerManagerApp.render(contentEl(id), id, Object.assign({}, context || {}, {
-                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly()
+                esc, t, api, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, readonly: desktopReadonly(),
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; }
             }));
         }
         if (appId === 'homedash' && window.HomeDashApp) {
@@ -32363,7 +33052,12 @@ if (appId === 'pixel') {
                 clearWindowMenus,
                 wireContextMenuBoundary,
                 promptDialog,
+                modalDialog,
                 openApp,
+                registerSessionAction: registerWindowSessionAction,
+                decideSessionAction: decideDesktopSessionAction,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); },
                 fileOps: window.AuraDesktopFileOps
             }));
         }
@@ -33090,24 +33784,27 @@ if (appId === 'pixel') {
             <div class="vd-toolbar">
                 <span class="vd-path">${esc(path)}</span>
                 <span class="vd-chat-meta" data-status role="status" aria-live="polite"></span>
+                <button class="vd-tool-button" type="button" data-editor-new ${desktopReadonly() ? 'disabled' : ''}>${esc(t('desktop.new_file'))}</button>
+                <button class="vd-tool-button" type="button" data-editor-save-as disabled>${esc(t('desktop.editor_save_as'))}</button>
             </div>
             <div data-load-actions hidden><div class="vd-toolbar">
                 <button class="vd-tool-button" type="button" data-retry>${esc(t('desktop.retry'))}</button>
                 <button class="vd-tool-button" type="button" data-new ${desktopReadonly() ? 'disabled' : ''}>${esc(t('desktop.new_file'))}</button>
                 <button class="vd-tool-button" type="button" data-open>${esc(t('desktop.file_dialog_open'))}</button>
             </div></div>
-            <textarea spellcheck="false"></textarea>
+            <textarea spellcheck="false" aria-label="${esc(t('desktop.app_editor'))}: ${esc(path)}"></textarea>
         </div>`;
         const textarea = host.querySelector('textarea');
         const status = host.querySelector('[data-status]');
         let version = '';
         let saving = false;
+        let editorPickerOpen = false;
         let loadFailed = false;
         let editRevision = 0;
         let savedRevision = 0;
         const title = state.windows.get(id)?.title || t('desktop.app_editor');
         const participant = {
-            inspect: () => ({ dirty: editRevision !== savedRevision, revision: editRevision, label: pathBaseName(path) }),
+            inspect: () => ({ dirty: editRevision !== savedRevision, revision: editRevision, label: pathBaseName(path), saving, pickerOpen: editorPickerOpen }),
             decide: snapshot => decideDesktopSessionAction({ title: snapshot.title || title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expected => {
                 if (!current() || loadFailed || desktopReadonly() || saving || editRevision !== expected) return false;
@@ -33121,13 +33818,15 @@ if (appId === 'pixel') {
         if (win) win.beforeClose = () => approveEditorReplacement(id, participant);
         textarea.addEventListener('input', () => { editRevision++; });
         const current = () => host.contains(textarea);
+        const startNewDocument = () => {
+            if (!desktopReadonly() && !saving && !editorPickerOpen) renderEditor(id, 'Documents/untitled-' + crypto.randomUUID() + '.txt', '');
+        };
         textarea.readOnly = true;
         textarea.value = initialContent || '';
         if (initialContent) editRevision++;
         host.querySelector('[data-retry]').addEventListener('click', () => renderEditor(id, path, initialContent));
-        host.querySelector('[data-new]').addEventListener('click', () => {
-            if (!desktopReadonly()) renderEditor(id, 'Documents/untitled-' + crypto.randomUUID() + '.txt', '');
-        });
+        host.querySelector('[data-editor-new]').addEventListener('click', startNewDocument);
+        host.querySelector('[data-new]').addEventListener('click', startNewDocument);
         host.querySelector('[data-open]').addEventListener('click', async () => {
             const choice = await openDesktopFileDialog({ initialPath: 'Documents' });
             if (current() && choice?.path && !choice.canceled) renderEditor(id, choice.path);
@@ -33153,22 +33852,24 @@ if (appId === 'pixel') {
         textarea.readOnly = desktopReadonly() || loadFailed;
         textarea.hidden = loadFailed;
         if (!loadFailed) updateWindowContext(id, { path });
-        const saveEditor = async () => {
-            if (!current() || loadFailed || saving || desktopReadonly()) return false;
+        const writeEditor = async (targetPath, targetVersion) => {
+            if (!current() || textarea.readOnly || loadFailed || saving || desktopReadonly()) return false;
             saving = true;
+            syncEditorActions();
             const revision = editRevision;
             const content = textarea.value;
             status.textContent = t('desktop.saving');
             try {
                 const saved = await api('/api/desktop/file', {
                     method: 'PUT',
-                    headers: Object.assign({ 'Content-Type': 'application/json' }, version ? { 'If-Match': version } : { 'If-None-Match': '*' }),
-                    body: JSON.stringify({ path, content })
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, targetVersion ? { 'If-Match': targetVersion } : { 'If-None-Match': '*' }),
+                    body: JSON.stringify({ path: targetPath, content })
                 });
                 if (!current()) return;
-                path = saved.path || path;
+                path = saved.path || targetPath;
                 version = saved.version || '';
                 host.querySelector('.vd-path').textContent = path;
+                textarea.setAttribute('aria-label', `${t('desktop.app_editor')}: ${path}`);
                 const win = state.windows.get(id);
                 if (win) win.path = path;
                 updateWindowContext(id, { path });
@@ -33179,9 +33880,56 @@ if (appId === 'pixel') {
             } catch (err) {
                 if (current()) status.textContent = err.name === 'AbortError' ? '' : t('desktop.request_failed');
                 return false;
-            } finally { saving = false; }
+            } finally { saving = false; syncEditorActions(); }
         };
-        setEditorMenus(id, path, textarea, status, saveEditor);
+        const saveEditor = () => editorPickerOpen ? false : writeEditor(path, version);
+        const saveEditorAs = async () => {
+            if (!current() || textarea.readOnly || loadFailed || desktopReadonly() || saving || editorPickerOpen || typeof saveDesktopFileDialog !== 'function') return false;
+            const opener = document.activeElement;
+            editorPickerOpen = true;
+            syncEditorActions();
+            try {
+                const choice = await saveDesktopFileDialog({ app: 'editor', path, defaultName: pathBaseName(path) });
+                if (!current() || !choice || choice.canceled || !choice.path) return false;
+                const targetPath = String(choice.path);
+                if (targetPath === path) return writeEditor(path, version);
+                let targetVersion = '';
+                if (choice.overwrite) {
+                    try {
+                        const target = await api('/api/desktop/file?path=' + encodeURIComponent(targetPath));
+                        if (!current()) return false;
+                        targetVersion = target.version || '';
+                        if (!targetVersion) {
+                            status.textContent = t('desktop.request_failed');
+                            return false;
+                        }
+                    } catch (err) {
+                        if (err.status !== 404) {
+                            if (current()) status.textContent = t('desktop.request_failed');
+                            return false;
+                        }
+                    }
+                }
+                return await writeEditor(targetPath, targetVersion);
+            } finally {
+                editorPickerOpen = false;
+                syncEditorActions();
+                if (current() && state.activeWindowId === id && document.activeElement === document.body) {
+                    const target = host.contains(opener) && opener.matches('[data-editor-save-as]:enabled') ? opener : textarea;
+                    target.focus({ preventScroll: true });
+                }
+            }
+        };
+        const syncEditorActions = () => {
+            const busy = saving || editorPickerOpen;
+            const newButton = host.querySelector('[data-editor-new]');
+            const saveAsButton = host.querySelector('[data-editor-save-as]');
+            if (newButton) newButton.disabled = desktopReadonly() || busy;
+            if (saveAsButton) saveAsButton.disabled = desktopReadonly() || textarea.readOnly || loadFailed || busy;
+            setEditorMenus(id, path, textarea, status, saveEditor, saveEditorAs, startNewDocument, busy);
+        };
+        host.querySelector('[data-editor-save-as]').addEventListener('click', saveEditorAs);
+        syncEditorActions();
         attachEmailExport(id, '.vd-toolbar', () => ({
             key: textarea, disabled: !current() || loadFailed || saving,
             subject: pathBaseName(path), formats: [{id:'source',label:pathBaseName(path)}],
@@ -33193,7 +33941,7 @@ if (appId === 'pixel') {
         let snapshot;
         try { snapshot = await participant.inspect(); }
         catch (_) { return false; }
-        if (!snapshot || typeof snapshot.dirty !== 'boolean') return false;
+        if (!snapshot || typeof snapshot.dirty !== 'boolean' || snapshot.saving || snapshot.pickerOpen) return false;
         if (!snapshot.dirty) return true;
         const win = state.windows.get(id);
         let choice;
@@ -33203,7 +33951,7 @@ if (appId === 'pixel') {
         let latest;
         try { latest = await participant.inspect(); }
         catch (_) { return false; }
-        if (!latest || latest.revision !== snapshot.revision || (!snapshot.dirty && latest.dirty)) return false;
+        if (!latest || latest.revision !== snapshot.revision || latest.saving || latest.pickerOpen || (!snapshot.dirty && latest.dirty)) return false;
         // A normal autosave may have completed while the decision dialog was open.
         if (!latest.dirty) return true;
         if (choice === 'keep') return true;
@@ -33214,14 +33962,16 @@ if (appId === 'pixel') {
         } catch (_) { return false; }
     }
 
-    function setEditorMenus(id, path, textarea, status, saveEditor) {
-        const readonly = desktopReadonly() || textarea.readOnly;
+    function setEditorMenus(id, path, textarea, status, saveEditor, saveEditorAs, startNewDocument, busy = false) {
+        const readonly = desktopReadonly() || textarea.readOnly || busy;
         setWindowMenus(id, [
             {
                 id: 'file',
                 labelKey: 'desktop.menu_file',
                 items: [
-                    { id: 'save', labelKey: 'desktop.save', icon: 'save', shortcut: 'Ctrl+S', disabled: readonly, action: saveEditor }
+                    { id: 'new-file', labelKey: 'desktop.new_file', icon: 'file-plus', shortcut: 'Ctrl+N', disabled: desktopReadonly() || busy, action: startNewDocument },
+                    { id: 'save', labelKey: 'desktop.save', icon: 'save', shortcut: 'Ctrl+S', disabled: readonly, action: saveEditor },
+                    { id: 'save-as', labelKey: 'desktop.editor_save_as', icon: 'save', disabled: readonly, action: saveEditorAs }
                 ]
             },
             {
@@ -33266,6 +34016,145 @@ if (appId === 'pixel') {
                 ]
             }
         ]);
+    }
+
+;
+/* ui/js/desktop/apps/webamp-keyboard.js */
+    // Webamp renders its main window in a portal outside the AuraGo launcher.
+    function bindWebampKeyboard() {
+        const root = document.getElementById('webamp');
+        if (!root) return;
+        const labels = {
+            option: 'winamp_menu', close: 'close', previous: 'audio_player_previous',
+            play: 'audio_player_play', pause: 'audio_player_pause', stop: 'radio_stop',
+            next: 'audio_player_next', shuffle: 'winamp_shuffle', repeat: 'winamp_repeat',
+            'playlist-button': 'winamp_playlist', 'equalizer-button': 'winamp_equalizer'
+        };
+        const toggles = new Set(['playlist-button', 'equalizer-button', 'shuffle', 'repeat']);
+        let menuButton, menu;
+        const update = () => {
+            const main = root.querySelector('#main-window');
+            if (!main) return;
+            for (const [id, key] of Object.entries(labels)) {
+                const button = main.querySelector('#' + id);
+                if (!button) continue;
+                button.tabIndex = 0;
+                button.setAttribute('role', 'button');
+                button.title = t('desktop.' + key);
+                button.setAttribute('aria-label', button.title);
+                if (id === 'option') {
+                    button.setAttribute('aria-haspopup', 'menu');
+                    button.setAttribute('aria-expanded', String(!!menu?.isConnected));
+                }
+                if (toggles.has(id)) button.setAttribute('aria-pressed', String(button.classList.contains('selected')));
+            }
+            for (const [selector, key] of [['#volume input', 'audio_player_volume'], ['#balance', 'winamp_balance'], ['#position', 'audio_player_seek']]) {
+                const slider = main.querySelector(selector);
+                if (!slider) continue;
+                slider.title = t('desktop.' + key);
+                slider.setAttribute('aria-label', slider.title);
+            }
+        };
+        update();
+        const observer = new MutationObserver(changes => {
+            if (menuButton && changes.some(change => change.target === document.body)) {
+                if (menu && !menu.isConnected) {
+                    menuButton.setAttribute('aria-expanded', 'false');
+                    menuButton = menu = null;
+                } else if (!menu) {
+                    menu = document.querySelector('#webamp-context-menu .context-menu');
+                    if (menu) focusWebampMenu(menuButton, menu);
+                }
+            }
+            if (changes.some(change => change.type === 'attributes' ? toggles.has(change.target.id)
+                : Array.from(change.addedNodes).some(node => node.nodeType === 1 && (node.closest('#main-window') || node.querySelector('#main-window'))))) update();
+        });
+        observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        // The menu portal mounts directly on body, not inside the player.
+        observer.observe(document.body, { childList: true });
+        const onClick = event => {
+            const option = event.target.closest('#main-window #option');
+            if (option) menuButton = option;
+        };
+        const onKey = event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+            const button = event.target.closest('#main-window [role="button"]');
+            if (!button || !Object.hasOwn(labels, button.id) || !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.repeat) return;
+            button.click();
+        };
+        root.addEventListener('click', onClick, true);
+        root.addEventListener('keydown', onKey);
+        return () => {
+            observer.disconnect();
+            root.removeEventListener('click', onClick, true);
+            root.removeEventListener('keydown', onKey);
+        };
+    }
+
+    function focusWebampMenu(button, menu) {
+        button.setAttribute('aria-expanded', 'true');
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', button.title);
+        const control = item => item.querySelector(':scope > a') || item;
+        const items = list => Array.from(list.querySelectorAll(':scope > li:not(.hr)'));
+        for (const item of menu.querySelectorAll('li:not(.hr)')) {
+            const target = control(item);
+            target.tabIndex = 0;
+            target.setAttribute('role', 'menuitem');
+            const sub = item.querySelector(':scope > ul');
+            if (!sub) continue;
+            const label = item.lastChild.textContent.trim();
+            item.setAttribute('aria-label', label);
+            item.setAttribute('aria-haspopup', 'menu');
+            item.setAttribute('aria-expanded', 'false');
+            sub.setAttribute('role', 'menu');
+            sub.setAttribute('aria-label', label);
+            item.addEventListener('pointerenter', () => item.setAttribute('aria-expanded', 'true'));
+            item.addEventListener('pointerleave', () => {
+                if (!sub.contains(document.activeElement)) item.setAttribute('aria-expanded', 'false');
+            });
+            item.addEventListener('focusout', event => {
+                if (!item.contains(event.relatedTarget)) item.setAttribute('aria-expanded', 'false');
+            });
+        }
+        menu.addEventListener('keydown', event => {
+            const item = event.target.closest('li');
+            if (!item || event.altKey || event.ctrlKey || event.metaKey) return;
+            const key = event.key;
+            if (!['Escape', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (key === 'Escape') {
+                button.click();
+                button.focus({ preventScroll: true });
+            } else if (key === 'ArrowLeft') {
+                const parent = item.parentElement.closest('li.parent');
+                if (parent) {
+                    parent.focus();
+                    parent.setAttribute('aria-expanded', 'false');
+                }
+            } else if (['Enter', ' ', 'ArrowRight'].includes(key)) {
+                if (event.repeat) return;
+                const child = item.querySelector(':scope > ul > li:not(.hr)');
+                if (child) {
+                    for (const other of item.parentElement.querySelectorAll(':scope > li[aria-expanded="true"]')) {
+                        if (other !== item) other.setAttribute('aria-expanded', 'false');
+                    }
+                    item.setAttribute('aria-expanded', 'true');
+                    control(child).focus();
+                } else if (key !== 'ArrowRight') control(item).click();
+            } else {
+                const siblings = items(item.parentElement);
+                let index = siblings.indexOf(item) + (key === 'ArrowUp' ? -1 : 1);
+                if (key === 'Home') index = 0;
+                if (key === 'End') index = siblings.length - 1;
+                control(siblings[(index + siblings.length) % siblings.length]).focus();
+            }
+        });
+        menu.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
     }
 
 ;
@@ -34080,14 +34969,19 @@ if (appId === 'pixel') {
         const current = state.webampMusic;
         if (!current) return;
         if (windowId && current.windowId !== windowId) return;
+        current.unbindKeyboard?.();
         if (current.unsubscribeClose) {
             try { current.unsubscribeClose(); } catch (_) {}
         }
-        if (!options || !options.fromWebampClose) {
-            if (current.instance && typeof current.instance.dispose === 'function') {
-                try { current.instance.dispose(); } catch (_) {}
-            }
+        if (current.unsubscribeControls) {
+            try { current.unsubscribeControls(); } catch (_) {}
         }
+        const dispose = () => {
+            try { current.instance?.dispose?.(); } catch (_) {}
+        };
+        // Finish Webamp's own close dispatch before unmounting its portal and audio graph.
+        if (options?.fromWebampClose) queueMicrotask(dispose);
+        else dispose();
         state.webampMusic = null;
         notifyWebampMediaSessionStopped();
         const host = $('vd-webamp-host');
@@ -34135,6 +35029,8 @@ if (appId === 'pixel') {
 
         const current = state.webampMusic;
         if (current && current.instance && (!ownerWindowId || current.windowId === ownerWindowId)) {
+            if (typeof hooks.onStateChange === 'function') current.onStateChange = hooks.onStateChange;
+            if (typeof hooks.onPlayerClosed === 'function') current.onPlayerClosed = hooks.onPlayerClosed;
             if (typeof current.instance.reopen === 'function') current.instance.reopen();
             if (typeof current.instance.setTracksToPlay === 'function') {
                 current.instance.setTracksToPlay(tracks);
@@ -34148,20 +35044,37 @@ if (appId === 'pixel') {
         }
 
         const webamp = new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() });
-        state.webampMusic = { instance: webamp, windowId: ownerWindowId || '', unsubscribeClose: null };
+        state.webampMusic = {
+            instance: webamp,
+            windowId: ownerWindowId || '',
+            unsubscribeClose: null,
+            unsubscribeControls: null,
+            onStateChange: hooks.onStateChange,
+            onPlayerClosed: hooks.onPlayerClosed
+        };
+        const record = state.webampMusic;
+        if (webamp.store && typeof webamp.store.subscribe === 'function') {
+            record.unsubscribeControls = webamp.store.subscribe(() => {
+                if (state.webampMusic === record && typeof record.onStateChange === 'function') record.onStateChange();
+            });
+        }
         if (typeof webamp.onClose === 'function') {
             state.webampMusic.unsubscribeClose = webamp.onClose(() => {
+                const onPlayerClosed = record.onPlayerClosed;
                 disposeWebampMusic(ownerWindowId || '', { fromWebampClose: true });
+                if (typeof onPlayerClosed === 'function') onPlayerClosed();
                 if (ownerWindowId) closeWindow(ownerWindowId);
             });
         }
         await webamp.renderWhenReady(webampHostNode());
+        if (state.webampMusic === record) record.unbindKeyboard = bindWebampKeyboard();
         if (typeof hooks.setStatus === 'function') hooks.setStatus(t('desktop.done'));
         notifyWebampMediaSessionChanged();
         return true;
     }
 
     async function launchStandaloneWebamp(context) {
+        await window.AuraDesktopModules.loadAppAssets('music-player');
         const folder = normalizeDesktopPath((context && context.path) || 'Music') || 'Music';
         const tracks = await scanWebampTracks(folder);
         await ensureWebampMusic(tracks, '', { notifyEmpty: true });
@@ -34173,7 +35086,7 @@ if (appId === 'pixel') {
         const win = state.windows.get(id);
         if (win && win.element) {
             win.element.style.minWidth = '380px';
-            win.element.style.minHeight = '220px';
+            win.element.style.minHeight = '400px';
         }
 
         let currentFolder = 'Music';
@@ -34191,14 +35104,39 @@ if (appId === 'pixel') {
                 <span data-track-count>0 ${esc(t('desktop.winamp_tracks'))}</span>
                 <span data-folder>Music</span>
             </div>
+            <div class="vd-webamp-launcher-actions" role="group" aria-label="${esc(t('desktop.menu_playback'))}" aria-describedby="vd-webamp-keyboard-help-${esc(id)}">
+                <button class="vd-button" type="button" data-webamp-action="play" disabled>${esc(t('desktop.audio_player_play'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="pause" disabled>${esc(t('desktop.audio_player_pause'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="playlist" disabled>${esc(t('desktop.winamp_playlist'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="equalizer" disabled>${esc(t('desktop.winamp_equalizer'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="close" disabled>${esc(t('desktop.menu_close_window'))}</button>
+            </div>
+            <label class="vd-webamp-volume">
+                <span>${esc(t('desktop.audio_player_volume'))}</span>
+                <input type="range" data-webamp-volume min="0" max="100" step="1" value="50" disabled aria-label="${esc(t('desktop.audio_player_volume'))}">
+            </label>
+            <p class="vd-webamp-keyboard-help" id="vd-webamp-keyboard-help-${esc(id)}">${esc(t('desktop.winamp_keyboard_help'))}</p>
         </div>`;
 
         const statusEl = host.querySelector('[data-status]');
         const countEl = host.querySelector('[data-track-count]');
         const folderEl = host.querySelector('[data-folder]');
+        const volumeInput = host.querySelector('[data-webamp-volume]');
+        const controlButtons = host.querySelectorAll('[data-webamp-action]');
+
+        const updateControls = () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            controlButtons.forEach(button => { button.disabled = !player; });
+            volumeInput.disabled = !player;
+            const playerState = player && player.store && typeof player.store.getState === 'function' ? player.store.getState() : null;
+            const volume = playerState && playerState.media ? Number(playerState.media.volume) : NaN;
+            if (Number.isFinite(volume) && document.activeElement !== volumeInput) volumeInput.value = String(volume);
+        };
 
         const setStatus = message => {
             if (statusEl) statusEl.textContent = message;
+            updateControls();
         };
 
         const renderLauncherState = () => {
@@ -34221,8 +35159,39 @@ if (appId === 'pixel') {
             setStatus(t('desktop.loading'));
             currentTracks = await scanWebampTracks(currentFolder);
             renderLauncherState();
-            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false });
+            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false, onStateChange: updateControls, onPlayerClosed: updateControls });
         };
+
+        host.addEventListener('click', event => {
+            const button = event.target.closest && event.target.closest('button[data-webamp-action]');
+            if (!button || button.disabled) return;
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (!player) return;
+            switch (button.dataset.webampAction) {
+            case 'play':
+                if (typeof player.play === 'function') player.play();
+                break;
+            case 'pause':
+                if (typeof player.pause === 'function') player.pause();
+                break;
+            case 'playlist':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'playlist' });
+                break;
+            case 'equalizer':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'equalizer' });
+                break;
+            case 'close':
+                closeWindow(id);
+                break;
+            }
+        });
+        volumeInput.addEventListener('input', () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (player && typeof player.setVolume === 'function') player.setVolume(Number(volumeInput.value));
+        });
+        updateControls();
 
         // Central folder picker; the prompt stays only where the picker is missing (test fixtures).
         const chooseMusicFolder = async () => {
@@ -37358,14 +38327,17 @@ if (appId === 'pixel') {
                     <select class="vd-launchpad-category"><option value="">${esc(t('desktop.launchpad_all_categories'))}</option></select>
                 </div>
                 <div class="vd-launchpad-grid"></div>
-                <div class="vd-launchpad-empty" hidden>
+                <div class="vd-launchpad-empty" role="status" aria-live="polite" hidden>
                     <div class="vd-launchpad-empty-icon">${iconMarkup('launchpad', 'A', 'vd-launchpad-empty-papirus-icon', 42)}</div>
-                    <div>${esc(t('desktop.launchpad_empty'))}</div>
+                    <div data-launchpad-empty-copy>${esc(t('desktop.launchpad_empty'))}</div>
+                    <button class="vd-button vd-launchpad-empty-reset" type="button" data-launchpad-reset hidden>${esc(t('desktop.launchpad_reset_filters'))}</button>
                 </div>
             </div>`;
 
         const grid = host.querySelector('.vd-launchpad-grid');
         const empty = host.querySelector('.vd-launchpad-empty');
+        const emptyCopy = host.querySelector('[data-launchpad-empty-copy]');
+        const resetFilters = host.querySelector('[data-launchpad-reset]');
         const searchInput = host.querySelector('.vd-launchpad-search');
         const categorySelect = host.querySelector('.vd-launchpad-category');
         const showLaunchpadContextMenu = (event, linkId) => {
@@ -37383,8 +38355,7 @@ if (appId === 'pixel') {
 
         async function load() {
             try {
-                const url = selectedCategory ? '/api/desktop/integrations/launchpad/links?category=' + encodeURIComponent(selectedCategory) : '/api/desktop/integrations/launchpad/links';
-                links = await api(url);
+                links = await api('/api/desktop/integrations/launchpad/links');
                 categories = await api('/api/desktop/integrations/launchpad/categories');
                 updateCategorySelect();
                 render();
@@ -37392,18 +38363,28 @@ if (appId === 'pixel') {
         }
 
         function updateCategorySelect() {
-            const val = categorySelect.value;
             categorySelect.innerHTML = '<option value="">' + esc(t('desktop.launchpad_all_categories')) + '</option>';
             categories.forEach(c => { categorySelect.innerHTML += '<option value="' + esc(c) + '">' + esc(c) + '</option>'; });
-            categorySelect.value = val;
+            categorySelect.value = selectedCategory;
+            selectedCategory = categorySelect.value;
         }
 
         function render() {
             let filtered = links;
+            if (selectedCategory) filtered = filtered.filter(l => l.category === selectedCategory);
             const q = searchQuery.toLowerCase().trim();
             if (q) filtered = filtered.filter(l => (l.title || '').toLowerCase().includes(q) || (l.description || '').toLowerCase().includes(q));
-            if (filtered.length === 0) { grid.innerHTML = ''; empty.hidden = false; return; }
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.hidden = true;
+                emptyCopy.textContent = t(links.length ? 'desktop.launchpad_no_results' : 'desktop.launchpad_empty');
+                resetFilters.hidden = links.length === 0;
+                empty.hidden = false;
+                return;
+            }
             empty.hidden = true;
+            grid.hidden = false;
+            resetFilters.hidden = true;
             grid.innerHTML = filtered.map(link => {
                 const iconSrc = link.icon_path && /^https?:\/\//i.test(link.icon_path) ? link.icon_path : (link.icon_path ? '/files/' + link.icon_path : '');
                 const icon = iconSrc ? '<img class="vd-launchpad-tile-icon" src="' + esc(iconSrc) + '" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' : '';
@@ -37430,6 +38411,15 @@ if (appId === 'pixel') {
                 btn.addEventListener('click', (e) => { e.stopPropagation(); deleteLink(btn.closest('.vd-launchpad-tile').dataset.id); });
             });
         }
+
+        resetFilters.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            selectedCategory = '';
+            categorySelect.value = '';
+            render();
+            searchInput.focus();
+        });
 
         function openTileLink(linkId) {
             const link = links.find(l => l.id === linkId);
@@ -37568,7 +38558,7 @@ if (appId === 'pixel') {
         }
 
         searchInput.addEventListener('input', (e) => { searchQuery = e.target.value; render(); });
-        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; load(); });
+        categorySelect.addEventListener('change', (e) => { selectedCategory = e.target.value; render(); });
 
         registerWindowCleanup(id, () => {
             document.querySelectorAll('.vd-modal-backdrop').forEach(el => el.remove());
@@ -37672,6 +38662,22 @@ if (appId === 'pixel') {
             const frame = makeSandboxedFrame(frameURL, app.id, '', id, 'vd-generated-frame vd-store-app-frame', appName(app), { allowSameOrigin: true, allowDownloads: true, allowStorageAccess: true, allowTopNavigationByUserActivation: true, allowPointerLock: true, allowFullscreen: true, allowGamepad: true });
             if (storeAppId === 'gods-eye-view') {
                 frame.setAttribute('allow', frame.getAttribute('allow') + '; microphone');
+            }
+            if (storeAppId === 'node-red') {
+                // Node-RED clips its fixed-width header inside the frame.
+                host.innerHTML = `<div class="vd-node-red">
+                    <div class="vd-node-red-viewport" tabindex="0" role="region" aria-label="${esc(appName(app))}"></div>
+                    <div class="vd-node-red-pan">
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_left'))}">←</button>
+                        <button type="button" aria-label="${esc(t('desktop.node_red_scroll_right'))}">→</button>
+                    </div>
+                </div>`;
+                const viewport = host.querySelector('.vd-node-red-viewport');
+                const [left, right] = host.querySelectorAll('.vd-node-red-pan button');
+                left.onclick = () => { viewport.scrollLeft = 0; };
+                right.onclick = () => { viewport.scrollLeft = viewport.scrollWidth; };
+                viewport.append(frame);
+                return;
             }
             host.replaceChildren(frame);
         } catch (err) {
@@ -37865,6 +38871,7 @@ if (appId === 'pixel') {
         const sandboxFlags = ['allow-scripts', 'allow-forms', 'allow-modals'];
         if (options && options.allowSameOrigin) sandboxFlags.push('allow-same-origin');
         if (options && options.allowDownloads) sandboxFlags.push('allow-downloads');
+        if (options && options.allowPopups) sandboxFlags.push('allow-popups');
         if (options && options.allowStorageAccess) sandboxFlags.push('allow-storage-access-by-user-activation');
         if (options && options.allowTopNavigationByUserActivation) sandboxFlags.push('allow-top-navigation-by-user-activation');
         if (options && options.allowPointerLock) sandboxFlags.push('allow-pointer-lock');
@@ -38105,6 +39112,8 @@ if (appId === 'pixel') {
     // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
     // It closes what a click on the desktop would close.
     function closeShellMenus() {
+        closeWidgetDrawer();
+        setCompactTaskbarOverflowOpen(false);
         closeContextMenu();
         closeWindowMenu();
         closeStartMenu();
@@ -38117,8 +39126,11 @@ if (appId === 'pixel') {
 
     function shellMenuOpen() {
         const start = $('vd-start-menu');
+        const drawer = document.getElementById('vd-widget-drawer');
         return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
-            || (start && !start.hidden && start.dataset.motionState !== 'closing'));
+            || (start && !start.hidden && start.dataset.motionState !== 'closing')
+            || drawer?.classList.contains('open')
+            || document.getElementById('vd-taskbar-overflow')?.dataset.open === 'true');
     }
 
     let shellMenusReported = false;
@@ -38346,9 +39358,15 @@ if (appId === 'pixel') {
             case 'dialog:save-file':
                 requirePermission(client, ['files:write', 'filesystem:write']);
                 guard(); { const result = await saveDesktopFileDialog(sdkFileDialogOptions(client, payload, signal, 'save')); guard(); return result; }
-            case 'dialog:import-files':
+            case 'dialog:import-files': {
                 requirePermission(client, ['files:write', 'filesystem:write']);
-                guard(); { const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import')); guard(); return result; }
+                guard();
+                const result = await importHostFiles(sdkFileDialogOptions(client, payload, signal, 'import'));
+                guard();
+                // Native windows refresh partial imports. Embedded apps keep the cancellation contract.
+                if (result.canceled) return result.error ? { canceled: true, error: result.error } : { canceled: true };
+                return result;
+            }
             case 'dialog:export-file':
                 requirePermission(client, ['files:read', 'filesystem:read']);
                 guard(); { const result = await exportWorkspaceFile(payload || {}); guard(); return result; }
@@ -38793,6 +39811,8 @@ if (appId === 'pixel') {
     }
 
     function wireChrome() {
+        window.addEventListener('keydown', handleWidgetDrawerEscapeKeydown, true);
+        window.addEventListener('keyup', handleWidgetDrawerEscapeKeyup, true);
         $('vd-start-button').addEventListener('click', toggleStartMenu);
         $('vd-agent-button').addEventListener('click', () => openApp('agent-chat'));
         const liveSpeechButton = $('vd-live-speech-button');
@@ -38868,6 +39888,7 @@ if (appId === 'pixel') {
                 closeStartMenu();
             }
         });
+        wireCompactTaskbar();
         const taskbarEl = document.querySelector('.vd-taskbar');
         if (taskbarEl) {
             taskbarEl.addEventListener('contextmenu', (event) => {
@@ -38908,73 +39929,6 @@ if (appId === 'pixel') {
         window.addEventListener('message', handleSDKChannelHandshake);
     }
 
-    function toggleWidgetDrawer() {
-        const drawer = document.getElementById('vd-widget-drawer');
-        const backdrop = document.getElementById('vd-widget-drawer-backdrop');
-        if (!drawer || !backdrop) return;
-        const drawerBtn = document.getElementById('vd-widget-drawer-btn');
-
-        const closeDrawer = () => {
-            drawer.classList.remove('open');
-            backdrop.classList.remove('active');
-            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
-            window.setTimeout(() => { if (!drawer.classList.contains('open')) backdrop.hidden = true; }, 220);
-        };
-
-        if (drawer.classList.contains('open')) {
-            desktopSound('menu.close');
-            closeDrawer();
-            return;
-        }
-
-        desktopSound('menu.open');
-        drawer.classList.add('open');
-        backdrop.hidden = false;
-        if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'true');
-        window.requestAnimationFrame(() => backdrop.classList.add('active'));
-
-        if (!drawer.dataset.controlsWired) {
-            drawer.dataset.controlsWired = 'true';
-            backdrop.addEventListener('click', closeDrawer);
-            const closeBtn = document.getElementById('vd-widget-drawer-close');
-            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
-            });
-        }
-
-        renderWidgetDrawerContent(drawer);
-    }
-
-    function wireStartMenuSwipe() {
-        const menu = $('vd-start-menu');
-        if (!menu) return;
-        let swipe = null;
-        menu.addEventListener('pointerdown', event => {
-            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0) return;
-            if (event.target.closest('input, button, a')) return;
-            swipe = { pointerId: event.pointerId, y: event.clientY };
-            menu.setPointerCapture(event.pointerId);
-        });
-        menu.addEventListener('pointerup', event => {
-            if (!swipe || swipe.pointerId !== event.pointerId) return;
-            const dy = event.clientY - swipe.y;
-            if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                menu.releasePointerCapture(event.pointerId);
-            }
-            swipe = null;
-            if (dy > 60) closeStartMenu();
-        });
-        menu.addEventListener('pointercancel', event => {
-            if (swipe && swipe.pointerId === event.pointerId) {
-                swipe = null;
-                if (menu.hasPointerCapture && menu.hasPointerCapture(event.pointerId)) {
-                    menu.releasePointerCapture(event.pointerId);
-                }
-            }
-        });
-    }
-
     function showWindowSwitcher(opener) {
         windowSwitcherHold = null;
         return openDesktopWindowOverview({ mode: 'switcher', opener });
@@ -39006,10 +39960,23 @@ if (appId === 'pixel') {
 
     // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
     let escapeUsedByShell = false;
+    const shellActivationKeys = new Set();
 
     function handleDesktopKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            if (!event.repeat) shellActivationKeys.delete(event.key);
+            if (isTitlebarControl(event.target)) {
+                shellActivationKeys.add(event.key);
+            }
+            // A native click can remove its button before repeats and keyup.
+            if (shellActivationKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) return;
+        }
         if (event.key === 'Escape') {
-            if (event.repeat && escapeUsedByShell) return;
+            if (event.repeat && escapeUsedByShell) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = true;
         }
         if (event.defaultPrevented || hasOtherDesktopModal()) return;
@@ -39032,7 +39999,11 @@ if (appId === 'pixel') {
             }
         }
         if (event.key === 'Escape') {
-            if (closeTopShellLayer()) return;
+            if (closeTopShellLayer()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
             escapeUsedByShell = false;
         }
         if (relayGeneratedFrameKeyboardEvent(event)) return;
@@ -39069,7 +40040,12 @@ if (appId === 'pixel') {
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
         case 'Enter': {
-            const icon = selectedDesktopIcon();
+            const focusedIcon = event.target instanceof Element ? event.target.closest('.vd-icon') : null;
+            const icon = focusedIcon || selectedDesktopIcon();
+            if (focusedIcon) {
+                event.preventDefault();
+                selectDesktopIcon(focusedIcon);
+            }
             if (icon) activateDesktopItem(icon);
             return;
         }
@@ -39094,6 +40070,7 @@ if (appId === 'pixel') {
 
     function handleDesktopKeyup(event) {
         if (handleWindowSwitcherKeyup(event)) return;
+        if (shellActivationKeys.delete(event.key)) return;
         if (event.key === 'Escape' && escapeUsedByShell) { escapeUsedByShell = false; return; }
         relayGeneratedFrameKeyboardEvent(event);
     }

@@ -41,6 +41,10 @@
     };
     let bootstrapReloadPromise = null;
 
+    function notifyDesktopWindowOcclusionChange() {
+        window.dispatchEvent(new Event('aurago:desktop-window-occlusion-change'));
+    }
+
     const SDK_REQUEST_TYPE = 'aurago.desktop.request';
     const SDK_RESPONSE_TYPE = 'aurago.desktop.response';
     const SDK_RUNTIME = 'aura-desktop-sdk@1';
@@ -622,6 +626,18 @@
         return translated === key ? (app.name || app.id) : translated;
     }
 
+    function desktopShortcutName(shortcut, app) {
+        const storedName = typeof shortcut?.name === 'string' ? shortcut.name : '';
+        const normalizedName = storedName.trim();
+        if (app) {
+            if (!normalizedName || normalizedName === String(app.name || '').trim()) return appName(app);
+            return storedName;
+        }
+        if (shortcut?.target_type === 'directory' && shortcut.id === 'dir-Trash' && shortcut.path === 'Trash' &&
+            (!normalizedName || normalizedName === 'Trash')) return t('desktop.notes_trash');
+        return normalizedName ? storedName : String(shortcut?.path || shortcut?.target_id || '');
+    }
+
     function allApps() {
         const boot = state.bootstrap || {};
         if (state.appsCacheBootstrap === boot) return state.appsCache;
@@ -775,7 +791,24 @@
 
     function animationsEnabled() { return !(document.body && document.body.dataset.animations === 'false') && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function animateThen(element, className, fallbackMs, done) { if (!element || !className || !animationsEnabled()) { if (typeof done === 'function') done(); return; } let finished = false, timer = 0; const finish = () => { if (finished) return; finished = true; element.removeEventListener('animationend', onEnd); element.removeEventListener('transitionend', onEnd); element.classList.remove(className); if (timer) window.clearTimeout(timer); if (typeof done === 'function') done(); }; const onEnd = event => { if (event.target === element) finish(); }; element.classList.remove(className); void element.offsetWidth; element.classList.add(className); element.addEventListener('animationend', onEnd); element.addEventListener('transitionend', onEnd); timer = window.setTimeout(finish, Math.max(20, Number(fallbackMs) || 160)); }
-    function closeWindowMenu() { document.querySelectorAll('.vd-window-menu.open').forEach(menu => { const popover = menu.querySelector(':scope > .vd-window-menu-popover'); if (!animationsEnabled() || !popover) { menu.classList.remove('open', 'closing'); return; } menu.classList.add('closing'); animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => { menu.classList.remove('open', 'closing'); }); }); state.openWindowMenu = null; reportShellMenus(); }
+    function closeWindowMenu() {
+        document.querySelectorAll('.vd-window-menu.open').forEach(menu => {
+            const popover = menu.querySelector(':scope > .vd-window-menu-popover');
+            const button = menu.querySelector(':scope > .vd-window-menu-button');
+            if (popover?.contains(document.activeElement)) button.focus({ preventScroll: true });
+            menu.querySelectorAll('[aria-expanded="true"]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+            if (!animationsEnabled() || !popover) {
+                menu.classList.remove('open', 'closing');
+                return;
+            }
+            menu.classList.add('closing');
+            animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => {
+                menu.classList.remove('open', 'closing');
+            });
+        });
+        state.openWindowMenu = null;
+        reportShellMenus();
+    }
 
     function applyDesktopSettings() {
         const body = document.body;
@@ -879,6 +912,7 @@
     function bindViewportMetrics() {
         updateViewportMetrics();
         window.addEventListener('resize', updateViewportMetrics);
+        window.addEventListener('resize', syncWidgetGrid, { passive: true });
         // Orientation change can fire before visualViewport updates on some devices (esp. older iOS/Android)
         window.addEventListener('orientationchange', () => {
             // Small delay ensures visualViewport has settled after rotation
@@ -1146,6 +1180,7 @@
     async function api(url, options) {
         const requestOptions = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
         const mutation = prepareDesktopFileMutation(url, requestOptions);
+        const endpoint = String(url).split('?')[0];
         for (;;) {
             const resp = await fetch(url, requestOptions);
             const contentType = resp.headers.get('content-type') || '';
@@ -1154,10 +1189,11 @@
             if (!resp.ok) {
                 if (await resolveDesktopFileConflict(mutation, requestOptions, body)) continue;
                 const uncertain = body.code === 'file_undo_uncertain' || body.uncertain === true;
-                if (uncertain && String(url).split('?')[0] !== '/api/desktop/file-undo') {
+                if (uncertain && endpoint !== '/api/desktop/file-undo') {
                     refreshDesktopAfterFileChange().catch(() => {});
                 }
                 const message = uncertain ? t('desktop.file_history_unknown')
+                    : body.code === 'archive_destination_exists' ? t('desktop.fm.archive_destination_exists')
                     : body.code === 'file_undo_limit' ? t('desktop.file_history_limit') : body.error || body.message || ('HTTP ' + resp.status);
                 const err = new Error(message);
                 err.body = body;
@@ -1167,7 +1203,11 @@
                 throw err;
             }
             if (body && typeof body === 'object' && resp.headers.get('ETag')) body.version = resp.headers.get('ETag');
-            if (String(url).split('?')[0] === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
+            if (mutation || (requestOptions.method === 'POST' && ['/api/desktop/directory', '/api/desktop/symlink', '/api/desktop/extract'].includes(endpoint)) ||
+                (requestOptions.method === 'DELETE' && endpoint === '/api/desktop/file')) {
+                window.AuraDesktopFileHistory?.invalidateRedo?.();
+            }
+            if (endpoint === '/api/desktop/settings' && typeof reconcileDesktopSettingsResponse === 'function') {
                 reconcileDesktopSettingsResponse(body);
             }
             return body;
@@ -1313,7 +1353,7 @@
     function widgetElementBottom(card, element) { if (!card || !element) return 0; const cardRect = typeof card.getBoundingClientRect === 'function' ? card.getBoundingClientRect() : null; const elementRect = typeof element.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : null; const cardStyle = window.getComputedStyle ? window.getComputedStyle(card) : null; const paddingBottom = parseFloat(cardStyle && cardStyle.paddingBottom) || 0; const rectBottom = cardRect && elementRect ? elementRect.bottom - cardRect.top + paddingBottom : 0; const layoutBottom = (element.offsetTop || 0) + Math.max(element.scrollHeight || 0, element.offsetHeight || 0); return Math.ceil(Math.max(rectBottom, layoutBottom)); }
     function clampWidgetFrameHeight(card, height) { const available = Math.max(WIDGET_MIN_FRAME_HEIGHT, widgetAvailableHeight(card) - 32); return Math.max(WIDGET_MIN_FRAME_HEIGHT, Math.min(Math.ceil(height), available)); }
     function clampWidgetHeight(card, height, minimum) { return Math.max(minimum, Math.min(Math.ceil(height), widgetAvailableHeight(card))); }
-    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
+    function widgetAvailableHeight(card) { const workspace = $('vd-workspace'); const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight || 600; const top = card.parentElement?.hasAttribute('data-widget-grid') ? 8 : parseInt(card.style.top, 10) || card.offsetTop || 0; return Math.max(WIDGET_MIN_HEIGHT, workspaceHeight - top - WIDGET_MAX_BOTTOM_GAP); }
     function setWidgetPixelVar(element, name, value) { if (!element) return; const next = Math.ceil(value) + 'px'; if (element.style.getPropertyValue(name) !== next) element.style.setProperty(name, next); }
 
     function renderAppError(id, appId, err) {
@@ -1623,7 +1663,7 @@
                 if (!app) return null;
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || appName(app),
+                    name: desktopShortcutName(shortcut, app),
                     type: 'app',
                     app,
                     path: shortcut.path || '',
@@ -1648,7 +1688,7 @@
             if (shortcut.target_type === 'directory') {
                 return {
                     id: shortcut.id,
-                    name: shortcut.name || shortcut.path,
+                    name: desktopShortcutName(shortcut),
                     type: 'directory',
                     path: shortcut.path || shortcut.target_id || '',
                     icon: shortcut.icon || '',
@@ -1896,6 +1936,7 @@
                 card.remove();
             }
         });
+        syncWidgetGrid();
     }
 
     function activateDesktopItem(btn) {

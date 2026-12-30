@@ -29,14 +29,14 @@ function renderDevicesSection(section) {
         <table class="devices-table">
             <thead>
                 <tr class="devices-table-head-row">
-                    <th class="devices-cell">${t('config.devices.col_name')}</th>
-                    <th class="devices-cell">${t('config.devices.col_type')}</th>
-                    <th class="devices-cell">${t('config.devices.col_ip')}</th>
-                    <th class="devices-cell">${t('config.devices.col_port')}</th>
-                    <th class="devices-cell">${t('config.devices.col_user')}</th>
-                    <th class="devices-cell">${t('config.devices.col_mac')}</th>
-                    <th class="devices-cell">${t('config.devices.col_tags')}</th>
-                    <th class="devices-cell devices-cell-actions">${t('config.devices.col_actions')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_name')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_type')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_ip')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_port')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_user')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_mac')}</th>
+                    <th scope="col" class="devices-cell">${t('config.devices.col_tags')}</th>
+                    <th scope="col" class="devices-cell devices-cell-actions">${t('config.devices.col_actions')}</th>
                 </tr>
             </thead>
             <tbody id="devices-tbody"></tbody>
@@ -74,6 +74,7 @@ function devicesDialogBody() {
                     <option value="none">${t('config.devices.protocol_none')}</option>
                     <option value="ssh">${t('config.devices.protocol_ssh')}</option>
                     <option value="vnc">${t('config.devices.protocol_vnc')}</option>
+                    <option value="rdp">${t('config.devices.protocol_rdp')}</option>
                 </select>
             </div>
             <div class="field-group">
@@ -150,6 +151,7 @@ async function devicesLoad() {
 
 function devicesRenderRows(devices) {
     const tbody = document.getElementById('devices-tbody');
+    const headings = tbody.closest('table').tHead.rows[0].cells;
     tbody.innerHTML = '';
     devices.forEach(d => {
         const tags = (d.tags || []).map(tag => `<span class="devices-tag">${escapeHtml(tag)}</span>`).join('');
@@ -160,7 +162,7 @@ function devicesRenderRows(devices) {
             <td class="devices-cell devices-cell-name">${escapeHtml(d.name)}</td>
             <td class="devices-cell">${cfgBadge('idle', d.type)}</td>
             <td class="devices-cell devices-cell-mono devices-cell-ip">${escapeHtml(d.ip_address || '—')}</td>
-            <td class="devices-cell">${d.port || '—'}</td>
+            <td class="devices-cell">${d.port ?? '—'}</td>
             <td class="devices-cell">${escapeHtml(d.username || '—')}</td>
             <td class="devices-cell devices-cell-mono devices-cell-mac">${escapeHtml(d.mac_address || '—')}</td>
             <td class="devices-cell">${tags || '—'}</td>
@@ -168,6 +170,7 @@ function devicesRenderRows(devices) {
                 <button type="button" data-device-edit="${escapeAttr(d.id)}" class="btn-secondary" aria-label="${escapeAttr(t('config.devices.edit_tooltip'))}" title="${escapeAttr(t('config.devices.edit_tooltip'))}">${cfgIcon('edit')}</button>
                 ${cfgDeleteButton({ iconOnly: true, label: t('config.common.delete_item', { name: d.name }), attrs: { 'data-device-delete': d.id } })}
             </td>`;
+        Array.from(tr.cells).forEach((cell, index) => { cell.dataset.label = headings[index].textContent; });
         tr.querySelector('[data-device-edit]').addEventListener('click', () => devicesShowModal(d.id));
         tr.querySelector('[data-device-delete]').addEventListener('click', () => devicesDelete(d.id, d.name));
         tbody.appendChild(tr);
@@ -209,10 +212,10 @@ async function devicesShowModal(id) {
     if (d) {
         document.getElementById('device-edit-id').value = d.id;
         document.getElementById('device-field-name').value = d.name || '';
-        document.getElementById('device-field-type').value = d.type || 'generic';
-        document.getElementById('device-field-protocol').value = d.protocol || 'ssh';
+        devicesSetSelectValue(document.getElementById('device-field-type'), d.type || 'generic');
+        devicesSetSelectValue(document.getElementById('device-field-protocol'), d.protocol ?? '', t('config.devices.protocol_saved_empty'));
         document.getElementById('device-field-ip').value = d.ip_address || '';
-        document.getElementById('device-field-port').value = d.port || 22;
+        document.getElementById('device-field-port').value = d.port ?? 22;
         document.getElementById('device-field-username').value = d.username || '';
         document.getElementById('device-field-desc').value = d.description || '';
         document.getElementById('device-field-mac').value = d.mac_address || '';
@@ -231,6 +234,22 @@ async function devicesShowModal(id) {
 
 function devicesCloseModal() {
     closeModal(DEVICE_DIALOG);
+}
+
+function devicesSetSelectValue(select, value, emptyLabel) {
+    if (value === '' && emptyLabel && !Array.from(select.options).some(option => option.value === '')) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = emptyLabel;
+        select.appendChild(option);
+    }
+    if (value && !Array.from(select.options).some(option => option.value === value)) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+    }
+    select.value = value;
 }
 
 // devicesFindMAC queries the ARP table via the backend API and fills in the MAC field.
@@ -263,7 +282,7 @@ function devicesFindMAC() {
     });
 }
 
-function devicesSave() {
+async function devicesSave() {
     const name = document.getElementById('device-field-name').value.trim();
     cfgActionResult.show('device-form-error', '', '');
     if (!name) {
@@ -274,13 +293,27 @@ function devicesSave() {
     const tagsRaw = document.getElementById('device-field-tags').value.trim();
     const tags = tagsRaw ? tagsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
     const credentialId = (document.getElementById('device-field-credential').value || '').trim();
+    const editId = document.getElementById('device-edit-id').value;
+    const isEdit = !!editId;
+    const protocol = document.getElementById('device-field-protocol').value;
+    const existing = isEdit ? devicesCache.find(device => device.id === editId) : null;
+    const portValue = Number.parseInt(document.getElementById('device-field-port').value, 10);
+    if (existing && String(existing.protocol || '').trim().toLowerCase() === 'rdp' && protocol !== 'rdp') {
+        const answer = await showConfirmDialog({
+            title: t('config.devices.edit_device'),
+            message: t('config.devices.protocol_change_confirm'),
+            confirmText: t('config.devices.save'),
+            danger: true
+        });
+        if (!answer.confirmed) return { skipped: 'cancelled' };
+    }
 
     const payload = {
         name: name,
         type: document.getElementById('device-field-type').value,
-        protocol: document.getElementById('device-field-protocol').value || 'ssh',
+        protocol: protocol,
         ip_address: document.getElementById('device-field-ip').value.trim(),
-        port: parseInt(document.getElementById('device-field-port').value) || 22,
+        port: Number.isNaN(portValue) ? (existing ? existing.port ?? 22 : 22) : portValue,
         username: credentialId ? '' : document.getElementById('device-field-username').value.trim(),
         description: document.getElementById('device-field-desc').value.trim(),
         mac_address: document.getElementById('device-field-mac').value.trim(),
@@ -289,8 +322,6 @@ function devicesSave() {
         vault_secret_id: credentialId ? '' : (document.getElementById('device-field-vault').value || '')
     };
 
-    const editId = document.getElementById('device-edit-id').value;
-    const isEdit = !!editId;
     return cfgActionResult(document.getElementById('device-save-btn'), () => fetch(isEdit ? '/api/devices/' + editId : '/api/devices', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },

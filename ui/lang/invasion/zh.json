@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "设置中已关闭 Invasion。无法查看列表或编辑。",
+  "invasion.load_failed": "无法加载列表，编辑功能不可用。",
+  "invasion.retry": "重新加载",
   "invasion.allow_unsandboxed": "允许不隔离的 shell（还需选择 shell 工具）",
   "invasion.access_docker": "Docker API",
   "invasion.access_local": "本地",

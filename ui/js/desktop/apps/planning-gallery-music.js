@@ -808,14 +808,19 @@
         const current = state.webampMusic;
         if (!current) return;
         if (windowId && current.windowId !== windowId) return;
+        current.unbindKeyboard?.();
         if (current.unsubscribeClose) {
             try { current.unsubscribeClose(); } catch (_) {}
         }
-        if (!options || !options.fromWebampClose) {
-            if (current.instance && typeof current.instance.dispose === 'function') {
-                try { current.instance.dispose(); } catch (_) {}
-            }
+        if (current.unsubscribeControls) {
+            try { current.unsubscribeControls(); } catch (_) {}
         }
+        const dispose = () => {
+            try { current.instance?.dispose?.(); } catch (_) {}
+        };
+        // Finish Webamp's own close dispatch before unmounting its portal and audio graph.
+        if (options?.fromWebampClose) queueMicrotask(dispose);
+        else dispose();
         state.webampMusic = null;
         notifyWebampMediaSessionStopped();
         const host = $('vd-webamp-host');
@@ -863,6 +868,8 @@
 
         const current = state.webampMusic;
         if (current && current.instance && (!ownerWindowId || current.windowId === ownerWindowId)) {
+            if (typeof hooks.onStateChange === 'function') current.onStateChange = hooks.onStateChange;
+            if (typeof hooks.onPlayerClosed === 'function') current.onPlayerClosed = hooks.onPlayerClosed;
             if (typeof current.instance.reopen === 'function') current.instance.reopen();
             if (typeof current.instance.setTracksToPlay === 'function') {
                 current.instance.setTracksToPlay(tracks);
@@ -876,20 +883,37 @@
         }
 
         const webamp = new Webamp({ initialTracks: tracks, enableDoubleSizeMode: webampHasRoomForDoubleSize() });
-        state.webampMusic = { instance: webamp, windowId: ownerWindowId || '', unsubscribeClose: null };
+        state.webampMusic = {
+            instance: webamp,
+            windowId: ownerWindowId || '',
+            unsubscribeClose: null,
+            unsubscribeControls: null,
+            onStateChange: hooks.onStateChange,
+            onPlayerClosed: hooks.onPlayerClosed
+        };
+        const record = state.webampMusic;
+        if (webamp.store && typeof webamp.store.subscribe === 'function') {
+            record.unsubscribeControls = webamp.store.subscribe(() => {
+                if (state.webampMusic === record && typeof record.onStateChange === 'function') record.onStateChange();
+            });
+        }
         if (typeof webamp.onClose === 'function') {
             state.webampMusic.unsubscribeClose = webamp.onClose(() => {
+                const onPlayerClosed = record.onPlayerClosed;
                 disposeWebampMusic(ownerWindowId || '', { fromWebampClose: true });
+                if (typeof onPlayerClosed === 'function') onPlayerClosed();
                 if (ownerWindowId) closeWindow(ownerWindowId);
             });
         }
         await webamp.renderWhenReady(webampHostNode());
+        if (state.webampMusic === record) record.unbindKeyboard = bindWebampKeyboard();
         if (typeof hooks.setStatus === 'function') hooks.setStatus(t('desktop.done'));
         notifyWebampMediaSessionChanged();
         return true;
     }
 
     async function launchStandaloneWebamp(context) {
+        await window.AuraDesktopModules.loadAppAssets('music-player');
         const folder = normalizeDesktopPath((context && context.path) || 'Music') || 'Music';
         const tracks = await scanWebampTracks(folder);
         await ensureWebampMusic(tracks, '', { notifyEmpty: true });
@@ -901,7 +925,7 @@
         const win = state.windows.get(id);
         if (win && win.element) {
             win.element.style.minWidth = '380px';
-            win.element.style.minHeight = '220px';
+            win.element.style.minHeight = '400px';
         }
 
         let currentFolder = 'Music';
@@ -919,14 +943,39 @@
                 <span data-track-count>0 ${esc(t('desktop.winamp_tracks'))}</span>
                 <span data-folder>Music</span>
             </div>
+            <div class="vd-webamp-launcher-actions" role="group" aria-label="${esc(t('desktop.menu_playback'))}" aria-describedby="vd-webamp-keyboard-help-${esc(id)}">
+                <button class="vd-button" type="button" data-webamp-action="play" disabled>${esc(t('desktop.audio_player_play'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="pause" disabled>${esc(t('desktop.audio_player_pause'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="playlist" disabled>${esc(t('desktop.winamp_playlist'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="equalizer" disabled>${esc(t('desktop.winamp_equalizer'))}</button>
+                <button class="vd-button" type="button" data-webamp-action="close" disabled>${esc(t('desktop.menu_close_window'))}</button>
+            </div>
+            <label class="vd-webamp-volume">
+                <span>${esc(t('desktop.audio_player_volume'))}</span>
+                <input type="range" data-webamp-volume min="0" max="100" step="1" value="50" disabled aria-label="${esc(t('desktop.audio_player_volume'))}">
+            </label>
+            <p class="vd-webamp-keyboard-help" id="vd-webamp-keyboard-help-${esc(id)}">${esc(t('desktop.winamp_keyboard_help'))}</p>
         </div>`;
 
         const statusEl = host.querySelector('[data-status]');
         const countEl = host.querySelector('[data-track-count]');
         const folderEl = host.querySelector('[data-folder]');
+        const volumeInput = host.querySelector('[data-webamp-volume]');
+        const controlButtons = host.querySelectorAll('[data-webamp-action]');
+
+        const updateControls = () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            controlButtons.forEach(button => { button.disabled = !player; });
+            volumeInput.disabled = !player;
+            const playerState = player && player.store && typeof player.store.getState === 'function' ? player.store.getState() : null;
+            const volume = playerState && playerState.media ? Number(playerState.media.volume) : NaN;
+            if (Number.isFinite(volume) && document.activeElement !== volumeInput) volumeInput.value = String(volume);
+        };
 
         const setStatus = message => {
             if (statusEl) statusEl.textContent = message;
+            updateControls();
         };
 
         const renderLauncherState = () => {
@@ -949,8 +998,39 @@
             setStatus(t('desktop.loading'));
             currentTracks = await scanWebampTracks(currentFolder);
             renderLauncherState();
-            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false });
+            await ensureWebampMusic(currentTracks, id, { setStatus, notifyEmpty: false, onStateChange: updateControls, onPlayerClosed: updateControls });
         };
+
+        host.addEventListener('click', event => {
+            const button = event.target.closest && event.target.closest('button[data-webamp-action]');
+            if (!button || button.disabled) return;
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (!player) return;
+            switch (button.dataset.webampAction) {
+            case 'play':
+                if (typeof player.play === 'function') player.play();
+                break;
+            case 'pause':
+                if (typeof player.pause === 'function') player.pause();
+                break;
+            case 'playlist':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'playlist' });
+                break;
+            case 'equalizer':
+                if (player.store && typeof player.store.dispatch === 'function') player.store.dispatch({ type: 'TOGGLE_WINDOW', windowId: 'equalizer' });
+                break;
+            case 'close':
+                closeWindow(id);
+                break;
+            }
+        });
+        volumeInput.addEventListener('input', () => {
+            const current = state.webampMusic;
+            const player = current && current.windowId === id ? current.instance : null;
+            if (player && typeof player.setVolume === 'function') player.setVolume(Number(volumeInput.value));
+        });
+        updateControls();
 
         // Central folder picker; the prompt stays only where the picker is missing (test fixtures).
         const chooseMusicFolder = async () => {

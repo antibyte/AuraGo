@@ -1,5 +1,5 @@
 {
-  "config.music_gen.state_standby": "Připraveno na vyžádání",
+  "config.music_gen.state_standby": "Pohotovostní režim (spustí se podle potřeby)",
   "config.music_gen.vulkan_help": "Vulkan používá samostatné modely pro širší podporu GPU. Vyžaduje Docker na Linuxu s funkčním ovladačem Vulkan.",
   "config.music_gen.action_start": "Služba se spouští…",
   "config.music_gen.action_stop": "Služba se zastavuje…",
@@ -93,7 +93,7 @@
   "config.music_gen.flash_gpu": "Flash vyžaduje Vulkan na Linuxu a alespoň 5 GiB volné paměti GPU nad rámec rezervy.",
   "config.music_gen.vram_busy": "GPU je obsazené. Zkus to znovu po dokončení aktuální úlohy.",
   "config.music_gen.local_provider": "Místní hudba",
-  "config.music_gen.local_help": "Docker potřebuje oprávnění k zápisu. Tlačítko Spustit nebo první požadavek připraví model a ověří ho zvukovou ukázkou. Po zastavení soubory zůstanou uložené.",
+  "config.music_gen.local_help": "Docker potřebuje oprávnění k zápisu. Spuštění nebo první hudební úloha může stáhnout velké soubory běhového prostředí a modelu a využít GPU k ověření profilu krátkým zvukovým vzorkem. Test připojení pohotovostní službu neprobudí. Po zastavení soubory zůstanou.",
   "config.music_gen.state_disabled": "Vypnuto",
   "config.music_gen.state_probing": "Kontrola hardwaru",
   "config.music_gen.state_downloading": "Stahování",
@@ -109,5 +109,9 @@
   "config.music_gen.enabled_help": "Umožní agentovi vytvářet hudbu pomocí vybraného poskytovatele. Každé generování spotřebuje kvótu, kredit nebo místní výpočetní výkon.",
   "config.music_gen.provider_help": "Vyber místní model nebo cloudového poskytovatele.",
   "config.music_gen.reserve_help": "Paměť grafické karty v GiB, kterou místní model nechává volnou pro jiné programy (0–256, výchozí 1).",
-  "config.music_gen.timeout_help": "Po této době AuraGo zruší místní generování (30–1800 sekund, výchozí 1800)."
+  "config.music_gen.timeout_help": "Po této době AuraGo zruší místní generování (30–1800 sekund, výchozí 1800).",
+  "config.music_gen.test_standby": "Služba je v pohotovostním režimu. Test připojení ji neprobudí. Zvolte Spustit nebo spusťte hudební úlohu.",
+  "config.music_gen.test_starting": "Služba se spouští. Počkejte na kontrolu stavu a zkuste to znovu.",
+  "config.music_gen.test_busy": "Služba se právě používá. Zkuste to znovu po dokončení úlohy.",
+  "config.music_gen.test_local_unavailable": "Místní služba není připravena. Zkontrolujte její stav a chyby v části Místní hudba."
 }

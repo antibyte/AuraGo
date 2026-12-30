@@ -30,6 +30,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Ownership
 
+- Config device editing (`cfg/devices.js`) keeps stored device types and protocols visible when an older value is absent from the current options, including a stored blank protocol. A blank port retains its stored value including zero. RDP is a selectable protocol; leaving RDP explains and confirms the effect on saved file-access rules. At narrow container widths, render each device with its original column labels and both visible action targets. Port zero remains visible. Keep these messages in all sixteen `lang/config/devices/` locales and verify `TestConfigDevicesTranslationsCoverAllLocales` and `TestConfigDevicesProtectStoredChoicesBrowser`.
+- Media conversion uses the admin probe's `output_formats` for each installed converter. Keep an unavailable converter, an unknown list and no matching formats distinct in all locales. Verify `TestConfigMediaConversionFormatLabels` and `TestConfigMediaConversionFormatsBrowser`.
+
 - Forma Studio Config (`cfg/forma.js`) uses the shared provider selector and
   persists activation, read-only, main-agent grants and separate Game Maker and Storymaker
   access through the normal configuration draft. Its offline geometry self-test
@@ -37,9 +40,24 @@ New app-scoped prefixes must contain no `ad` substring; verify
   sixteen `lang/config/forma` locales. Verify `TestConfigFormaStudioBrowser`.
   The Desktop workbench and Game Maker picker follow `js/desktop/apps/AGENTS.md`.
 
-- Homelab security settings keep explicit grants and read-only priority visible in all sixteen locales. Composio's toolkit dialog saves an explicit active-account binding; empty means a single unambiguous active account. Manifest/OmniRoute help must explain interface plus browser URL for remote access. Home Assistant exposes its existing `readonly: false` default without changing stored grants. Paperless deletion uses the shared delete confirmation. Verify new grant defaults and save/reload with `TestHomelabSecurityConfigBrowser`.
+- Homelab security settings keep explicit grants and read-only priority visible in all sixteen locales. Composio's toolkit dialog saves an explicit active-account binding; empty means a single unambiguous active account. Manifest/OmniRoute help must explain interface plus browser URL for remote access. Home Assistant exposes its existing `readonly: false` default without changing stored grants. Paperless deletion uses the shared delete confirmation; connection-test failures show localized service/status feedback and never echo upstream response documents. Verify new grant defaults and save/reload with `TestHomelabSecurityConfigBrowser`, plus Paperless errors with `TestPaperlessConnectionErrorFeedbackBrowser` and `TestPaperlessErrorLocaleKeys`.
 
-- Notifications contains the metadata-only Mail delivery receipts widget (`js/config/mail-receipts.js`), loaded with the shared Config components and mounted only in that section. Its channel filter references the translated help. Show per-channel occupancy, attempt time and status; active attempts cannot be resolved. Both explicit resolutions use the native confirmation dialog and revision-bound POST, never send mail, never replay a lost mutation reply, and refresh current state. Abort reads on section leave/pagehide and keep all sixteen generic Config locales aligned. Verify `TestMailReceiptsConfigBrowser`; API/storage contracts belong to server/tools.
+- Tailscale tsnet node-key fields combine the node and field in their accessible name and describe that node's health and latest action result. Only the shared credential field uses the legacy fallback label. Save, reauthentication, removal, recovery, and key-visibility actions name the target node; visibility toggles announce their state. A displayed service URL means its Tailscale web listener is ready; distinguish that from unverified access by the user's device and an unverified target-server response. Keep the 16 Tailscale locale files aligned. Verify `TestTsNetConfigUIKeepsPerNodeLifecycleContract`, `TestTsNetHardeningTranslationsExistInEveryLanguage`, `TestConfigWave4M5DialogsBrowser`, and `TestTsNetStatusSeparatesListenerFromReachabilityBrowser`.
+
+- Browser Automation's integration switch syncs the current form into the config draft before replacing the section. Turning the integration off and on preserves pending settings and restores focus after layout unless the user has focused another control. Toggling does not save. Verify `TestBrowserAutomationTogglePreservesDraftAndFocusBrowser`.
+
+- Rule-card selection, editor data and accessible pressed state follow the latest selection request. Save, restore and delete reloads honor their initiating selection generation; a late list response preserves the current editor node and does not replace a newer rule. Ignore late success and error responses after another selection, new-rule creation or deletion. Verify `TestConfigRulesLatestSelectionWinsBrowser`, `TestConfigRulesReloadPreservesCurrentSelectionAndDraftBrowser` and `TestConfigRulesActionReloadPreservesSelectionAndEditorFocusBrowser`.
+
+- Rule metadata fields adapt to the width of their editor panel and keep the Enabled help below the switch at full field width, including after shared switch styling. Verify `TestConfigRulesMetadataAdaptsToPanelWidthBrowser`.
+- Heartbeat window controls combine the day/night heading and field label, with the matching help text. Check the browser accessibility tree with `TestConfigHeartbeatTimeWindowsBrowser`.
+
+- Integration readiness messages identify missing required fields and link to them so keyboard and pointer users can focus the exact field. Ansible local mode does not require sidecar URL or token; sidecar mode requires both. Generic integration test success uses one localized line and does not append a server message in another language. Verify `TestConfigIntegrationRequirementsNameAndFocusFieldsBrowser` and `TestConfigIntegrationSuccessStaysLocalizedBrowser`.
+
+- Config password fields accept a replacement only after trusted text input, paste, drop, dictation, IME composition, or mobile text input. Shared draft synchronization preserves stored values otherwise and clears bounded input authorization on discard, keyup, blur, or completed input so delayed autofill cannot create a draft. Provider test/save/OAuth reads and modal snapshots use the same explicit-input rule. Knowledge and Desktop Store dialogs bind `js/shared/explicit-secret-input.js` to editable secrets outside Config and read them only through that guard. Keep actual login forms outside the Config guard. The New Secret dialog needs associated labels and translated show/hide names. Verify `TestConfigStateBrowserSmoke`, `TestConfigDeviceToLDAPLateChangesPreserveIntentionalEditsBrowser`, `TestSecretsStandaloneExplicitInputBrowser`, and `TestProviderRevisionAndSavedTestsBrowser`.
+
+- Learning-mode selects preserve unknown non-empty saved values as escaped selected options, so another Config save cannot silently normalize them. A deliberate selection of a supported mode replaces the unknown value. Verify `TestConfigUnknownLearningModeRoundTripsBrowser`.
+
+- Notifications contains the metadata-only receipts for mail-event notifications (`js/config/mail-receipts.js`), loaded with the shared Config components and mounted only in that section. Explain that each channel is the notification delivery route, and keep the channel filter linked to translated help. A filter reload restores focus when the disabled select caused focus to fall to the page body, while a deliberate focus move wins. Active attempts offer no resolution; uncertain receipts can be marked delivered or not sent; delivered receipts expose only the explicit correction that removes their duplicate fence. Every resolution confirmation names the receipt, channel and attempt time and explains the effect, including the duplicate risk of reopening a sent notification. Resolution never sends mail or retries a lost reply. Abort reads on section leave/pagehide and keep all sixteen generic Config locales aligned. Verify `TestMailReceiptsConfigBrowser` and `TestConfigMailReceiptsI18NComplete`; API/storage contracts belong to server/tools.
 
 
 - Both question dialogs pass the pending payload's `question_id` through `bindAgentQuestionDialog`; never synthesize one or retry against a newer question. Rejected answers leave the dialog retryable.
@@ -71,11 +89,19 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestInvasionPermissionRevocationBrowser` and the Invasion locale tests.
   Load an applied permission snapshot only when both nest and Egg IDs match;
   reassignment starts with unchecked grants for explicit review.
+- In Missions, distinguish disabled or unavailable Invasion from an empty list.
+  Keep local independent runs available. Never widen a saved Egg or Nest filter
+  when its options arrive asynchronously or can no longer be loaded.
+- At 390 px, keep mission runner choices and the remote target reachable through
+  arrow, Tab and reverse-Tab navigation. Mission switches retain visible focus
+  and names; each trigger exposes its matching active form; filtered empty states
+  offer one distinct hint and a reset. Verify `TestOperationalMissionKeyboardAndEmptyStatesBrowser`.
 
 - Voxel Territory (`voxel-territory`, Games) loads its own WebGPU scene with WebGL 2
   fallback, module worker, audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
   resources. The optional Multiplayer action opens a separate game origin without AuraGo credentials.
-  Verify `TestDesktopVoxelTerritoryBrowser`.
+  Verify `TestDesktopVoxelTerritoryBrowser` and
+  `TestDesktopVoxelTerritoryObserverWithoutPointerLockBrowser`.
 
 <!-- pinball:start -->
 - AuraPinball (`pinball`, Games) lazily loads its isolated pinned Three.js runtime (the
@@ -137,6 +163,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   models. Verify `node scripts/test-pet-gestures.mjs`,
   `node scripts/test-desktop-pet-motion.mjs` and the native
   Rexi/Punk checks.
+
+- Model-pet and Leafy controls stay in the tab order only while a meaningful
+  part is exposed above desktop windows. Fully covered controls leave the tab
+  order and accessibility tree, then regain their original attributes when
+  exposed; keep the Leafy care launcher available. Recheck after window and
+  workspace changes without sampling every animation frame. At widths up to
+  540px, render pets fully inside the viewport when they fit, without changing
+  their saved coordinates.
 
 - Synth Studio's optional Strudel workbench uses a locally bundled runtime and
   downloadable source archive under `js/vendor/strudel/`. Its evaluator runs in
@@ -225,13 +259,19 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestDocumentCreatorLocales*` and config rerender/draft browser tests; runtime
   contract: `../documentation/document-creator.md`.
 
-- `cfg/s3.js` owns external S3 settings and optional managed RustFS. Preserve external fields on provider changes; bucket/prefix rows replace one atomic list in the shared draft. Lifecycle and probes use saved settings; polling is fenced by view and saved-generation identity and ends on navigation. Docker read-only disables lifecycle actions, not observations. Dashboard distinguishes configured from observed runtime readiness and links to `/config#s3`. Verify `TestRustFSS3SettingsBrowser`, `TestRustFSS3LocalesAreComplete` and `TestRustFSDashboardSeparatesConfiguredAndObservedState`; runtime contract: `../internal/rustfs/AGENTS.md`.
+- `cfg/s3.js` owns external S3 settings and optional managed RustFS. Preserve external fields on provider changes; bucket/prefix rows replace one atomic list in the shared draft. Lifecycle and probes use saved settings; polling is fenced by view and saved-generation identity and ends on navigation. Docker read-only disables lifecycle actions, not observations.
+  Explain runtime drift in status and preflight. Keep updates available for provisioned stores even when the runtime is unready.
+  Dashboard distinguishes configured from observed runtime readiness and links to `/config#s3`. Verify `TestRustFSS3SettingsBrowser`, `TestRustFSS3LocalesAreComplete` and `TestRustFSDashboardSeparatesConfiguredAndObservedState`; runtime contract: `../internal/rustfs/AGENTS.md`.
 
 - Provider editors own the revision and draft they opened. Save with that revision, disable duplicate saves, retain drafts on conflicts and require explicit reload. Background refresh must not lend a newer revision to an old draft. Modal close cancels/ignores its requests and picker results; model selection never mutates another settings section's budget draft.
-- Credentials have explicit removal actions; masks only retain stored values. Allow incomplete drafts and valid custom/local HTTP(S) hosts. Diagnostics are passive; metadata/generation tests use saved settings, with a separate cost confirmation for generation and no automatic generation fallback. Keep all changed copy translated across 16 locales. Verify `TestProviderRevisionAndSavedTestsBrowser`, `TestProviderSafetyLocalesComplete` and provider usage round-trip coverage.
+- Credentials have explicit removal actions; masks only retain stored values. Allow incomplete drafts and valid custom/local HTTP(S) hosts. Diagnostics are passive; metadata/generation tests use the current modal draft, while stored credentials apply only to the same target. Generation keeps its separate cost confirmation and has no automatic fallback. Disable generation tests while budget tracking is off, associate the visible budget explanation with the generation button only while blocked and keep metadata checks available. Map confirmed authentication and route failures to localized provider-named help; map confirmed rate limits to localized guidance without automatic retry. Focus editable fields in place and open managed Manifest settings separately so the provider draft stays intact. Never show raw probe messages. Budget-admission failures are explicitly untested because no model request was sent. Keep all changed copy translated across 16 locales. Verify `TestProviderRevisionAndSavedTestsBrowser`, `TestProviderDiagnosticsNamedFailuresAndBudgetAdmissionBrowser`, `TestProviderSafetyLocalesComplete` and provider usage round-trip coverage.
+- Provider role filters and chips use localized role or linked section names. Empty results identify the active search, type and role filters and provide one clear-filters action that resets all three and returns focus to search. Verify `TestConfigProviderRoleLabelsAndFilterResetBrowser` and provider translation coverage.
+- Co-agent cheat-sheet controls name their specialist role. Picker entries are native buttons; Escape returns focus to the opener, and selection/removal return focus to the updated role control. Keep the picker copy translated in all 16 locales. Verify `TestConfigCoAgentsCheatsheetKeyboardBrowser` and `TestConfigCoAgentsCheatsheetLocalesComplete`.
+- Manus test feedback stays bound to its probe sequence and draft revision while catalog refreshes finish. A section reopen or read-only toggle during a delayed catalog response cannot show an earlier test as current. Verify `TestConfigManusLateCatalogDoesNotRestoreStaleProbeResultBrowser`.
+- Translate Obsidian and printer probe codes in their section modules. Map failed status reads through `reasonText` as well as action results. Do not claim that public status verifies the Obsidian key. Verify `TestConfigLocalProbeFeedbackBrowser`.
 - Explicit credential removal survives a change of authentication type in the same modal. Verify `TestProviderClearKeySurvivesAuthTypeChangeBrowser` in addition to same-authentication removal.
 
-- Ollama config displays a derived read-only URL in managed mode. Connection tests and Recreate require saved settings; Recreate confirms interruption and polls its receipt through slow image/model downloads. Docker read-only disables lifecycle mutations, not observation. Polls end on terminal state/navigation and ignore detached or stale responses. Embeddings show managed Ollama model state. All operation labels and help remain translated in all 16 locales. Verify `TestOllamaManagedLifecycleBrowser` and `TestOllamaOperationLocalesAreComplete`.
+- Ollama config displays a derived read-only URL in managed mode. Connection tests and Recreate require saved settings; Recreate confirms interruption and polls its receipt through slow image/model downloads. Docker read-only disables lifecycle mutations, not observation. Polls end on terminal state/navigation and ignore detached or stale responses. Embeddings show managed Ollama model state. Connection model counts use the active locale's plural category. All operation labels and help remain translated in all 16 locales. Verify `TestOllamaManagedLifecycleBrowser`, `TestOllamaOperationLocalesAreComplete` and `TestOllamaConnectionPluralTranslationsCoverAllLocales`.
 
 - EasyDrag's optional resumable processing uses the existing Config flows group and native
   Boolean save path. `flows.durable_enabled` is false unless explicitly set; enabling requires
@@ -276,21 +316,96 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Replace / Keep copy / Cancel dialog. Config visibility defaults off in all
   locales. Policy updates preserve allowed listings; only changed storage grants
   cancel transfers. Drops use the destination pane's identity and permissions.
+  Local save notifications update only local listings and properties. A cloud
+  pane showing the same relative path keeps its own data and focus. Keep
+  either local pane's scroll position when refreshing file metadata. After
+  a keyboard rename, focus the visible destination, including a conflict
+  copy, unless the user has moved on.
   Verify `TestDesktopCloudStorageBrowser`, `TestDesktopCloudStorageReviewBrowser` and existing File Manager
   instance/clipboard suites; see `documentation/desktop-cloud-storage.md`.
+- File Manager selection follows the visible results: hidden rows are removed
+  from the count, toolbar and menu actions. A filtered status shows matches
+  and the full visible folder total for the active pane, independent of how
+  many rows have rendered. Loading and failed listings have no numeric total.
+  Split panes keep search, results and selection together, including after closing
+  split view. Ignore surrounding whitespace when matching in active and inactive
+  panes without rewriting the field. Place the search field in the active pane
+  header and update the tab and close labels in place.
+  Switching panes must keep the clicked row under the pointer, even at either
+  end of the list. Verify `TestFileManagerPaneNavigationLabelsBrowser`. A single tab
+  action must run once after any number of pane changes. Narrow windows collapse the navigation
+  rail, open previews as a full-width returnable view and disable split view
+  below the two-pane minimum. Closing a search returns focus to its toolbar
+  button. Toggling split view focuses its control or the adjacent preview
+  button if the split control becomes disabled. Escape dismisses only the
+  open context menu before it can affect the filter or selection. Verify
+  `TestFileManagerToolbarKeyboardAndMenuEscapeBrowser`.
+  Desktop-wide refreshes after moves, Trash or undo/redo must keep each local pane's
+  filter, visible selection and scroll position. Leave cloud panes alone. Clear
+  unreadable listings on this full refresh so stale entries cannot be acted on.
+  Keep a failed listing distinct from an empty folder in the affected pane.
+  Keep retry visible and focused across preview and split layout changes,
+  including in-flight retries. A compact preview must yield to a failed
+  listing without changing the saved preference. After recovery, do not
+  cover the list again on selection alone. Move focus out of entries
+  hidden by a full-width preview. Block writes and drops until a successful
+  read. Local retries retain the filter. Recheck the captured local destination
+  when a dialog finishes. A cloud paste waiting for a listing belongs to that
+  navigation only, even when the user leaves and returns to the same path.
+  Verify `TestFileManagerUnavailableDirectoryBrowser`,
+  `TestFileManagerCompactPreviewRetryBrowser`,
+  `TestFileManagerAsyncActionsStayWithOriginBrowser` and
+  `TestFileManagerCloudPasteWaitsForTargetBrowser`.
+  The native host picker checks its originating window before each upload.
+  Refresh the captured directory after a partial import, including fallback XHR.
+  Host drops onto the desktop require the existing Desktop folder.
+  Keep an explicit empty workspace root distinct from the default import path.
+  Canceled SDK imports return cancellation and any error. Keep partial file lists in native windows.
+  File Manager writes into selected folders send `X-AuraGo-Require-Directory: 1`
+  so the service rechecks the directory when the data arrives.
+  Keep the preview in sync with the visible selection, including clicks, filters
+  and removals. Keep focus on a surviving row. Cancel obsolete excerpts without
+  cancelling the next pane's request, and keep unchanged media playing.
+  Verify `TestFileManagerRefreshKeepsFilteredWindowsBrowser`.
+  Quick Look is a native modal. Read local text from the download route with
+  a 64 KiB range and request inline downloads for local audio and video. Only
+  images use the image preview route. Keep the selected remote file's account,
+  mount and item IDs on storage previews. Verify
+  `TestFileManagerPreviewRoutesAndQuickLookBrowser`.
+  File tabs use one roving tab stop with arrow-key
+  navigation and named close/new controls. Properties use a native modal dialog
+  that contains focus and returns it to its opener. Verify these paths with
+  `TestFileManagerSelectionPreviewTabsAndTrashBrowser`.
+- Trash restore lets the operator choose an existing workspace folder and names
+  that destination before moving the selected entries. The API validates the
+  folder and rejects Trash, Notes, traversal and symlink destinations; Notes
+  Trash still restores only to its recorded Notes path. Deleting items from
+  workspace and Trash uses separate menu, toolbar and confirmation labels.
+  Name the selected item and destination for a single restore. Permanent deletion
+  starts with Cancel focused. Keep remote storage actions provider-specific.
+  Verify destination handling in `internal/desktop` tests
+  and the File Manager browser fixture.
 
 - Desktop file mutations use the shared conflict runtime: strong ETags for
   observed versions, create-only requests for new files, and explicit Replace /
   Keep copy / Cancel after a server conflict. Each editor/SDK client owns the
   version it read; a global path cache must not grant another window an overwrite.
-  Adopt the server's returned path after a copy decision. Rebuild Desktop bundles
-  and verify `TestDesktopFileConflictBrowser` for changes to this flow.
+  Trash restore conflict retries preserve the selected destination while
+  replacing the prior copy/version choice with the current one. Adopt the
+  server's returned path after a copy decision. Rebuild Desktop bundles and
+  verify `TestDesktopFileConflictBrowser` and
+  `node scripts/test-desktop-file-producers.mjs` for changes to this flow.
   Autor keeps its own DOCX conflict actions, documented in `documentation/autor.md`:
   Save As and reopen, with create-only rename.
 
 - File Manager paste, archive, extract and batch rename retain their originating
-  instance and captured paths across dialogs and requests. Late results cannot
-  repaint another window; confirmed receipts still reach shared history after
+  instance and captured paths across dialogs and requests. After workspace folder creation,
+  packing or extraction, update open local views of the affected directory, preserving their
+  filters and selections. A failed view refresh cannot undo a successful filesystem action.
+  Other folders and remote views stay untouched. Archive creation uses the shared
+  conflict dialog with the returned version. Preserve compound tar extensions in copies.
+  Verify `TestDesktopArchiveConflictBrowser` and `TestDesktopFilePickerBrowser`.
+  Confirmed receipts still reach shared history after
   their originating window closes. Shared cut completion clears
   only the clipboard object it started with; a newer clipboard survives. Verify
   `TestFileManagerAsyncActionsStayWithOriginBrowser`,
@@ -298,8 +413,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `TestDesktopFileManagerReceiptHistoryBrowser`.
 - Generated-app keyboard relays use the existing document-bound SDK MessagePort.
   The injected receiver supports SDK-less apps and preserves normal keyboard
-  events; navigation or frame disposal revokes forwarding. Verify
+  events. A native Enter or Space activation on a focused title bar control
+  also owns repeats and release after a button disappears. Navigation or frame
+  disposal revokes forwarding. Verify `TestDesktopSDKWindowControlKeyboardBrowser` and
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
+- For a button opening a desktop context menu, pass the opener to
+  `showContextMenu(x, y, items, opener)`. The shell moves focus to the first
+  enabled item, updates `aria-expanded` and returns focus on dismissal if it
+  was still inside the menu. Leave pointer and SDK menus without an opener.
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
   shows nothing for a frame without a box. SDK requests pass `{ focusMenu: false }` to keep keyboard focus
@@ -312,11 +433,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   context, window, start and navigation menu, clock, notification centre, quick settings and window layouts. Add new
   shell popups there. The same request without the marker is the app's own `contextMenu.clear()` and closes the
   context menu only.
+- `core/compact-controls-runtime.js` owns the compact taskbar, the widget drawer's open/close and Escape handling, and the Start menu swipe.
+- The compact Standard taskbar More group is a shell popup too. Include its open
+  state in `shellMenuOpen`/`reportShellMenus` and close it in `closeShellMenus`,
+  so real input reported from app frames dismisses it and consumes Escape there.
+- The compact Standard taskbar keeps idle pins available in More, including
+  apps hidden from Start. Remove the extra buttons when the group closes.
+  Escape in a pin's context menu closes only that menu and returns focus to
+  the pin. A separate press closes More. Repeats and keyup stay in the shell.
+  Verify `TestDesktopCompactTaskbarHiddenPinBrowser`.
 - While a context, window or start menu is open, `reportShellMenus` tells every connected frame
   (`aurago.desktop.context-menu-state`), and the Escape press that closes the menu (keydown, repeats, keyup) is kept
   from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
   the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
   `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
+  Consume the initial Escape and its repeats until keyup, including during the closing animation.
+  `TestDesktopShellFileMenuEscapeBrowser` checks that the active filter, selection and row focus survive.
 - Escape in the Start menu returns focus to a visible launcher. The dock hides the classic start button,
   so use the menu bar or dock launcher there. A hidden search field must never receive the next key.
 - Shell menus opened by `showContextMenu` (`core/menus-and-routing.js`) give focus to the first enabled entry by default.
@@ -390,8 +522,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   in both the selector and its missing-provider check without adding it to
   the shared provider registry. Keep model switching draft-safe and
   constrain Flash to Auto/Vulkan. Show the speed warning for low-end and
-  integrated GPUs and the model terms link only when Flash is selected. Verify
-  `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
+  integrated GPUs and the model terms link only when Flash is selected.
+  Explain that Start or the first music job may download large runtime/model
+  files and use GPU resources. Connection Test must not wake standby or create
+  music. Show a localized warning for a standby, starting or busy worker on
+  HTTP 503. Other codes and authorization failures remain errors.
+  Verify `TestLocalMusicConfigBrowser` and `TestLocalMusicLocaleCoverage`.
 
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
 - Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
@@ -430,23 +566,31 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Homepage configuration explains local project libraries and the Tailwind container requirement in the existing permissions help. Keep the message translated in all Homepage configuration locales. The Studio preview retains its sandbox and loads public modules from preview origins that allow CORS.
 
-- Everyday shell modules are bundled from `js/desktop/core/`. `window-layouts-runtime.js` provides the same nine layout rectangles for preview and snap; minimum- or maximum-size violations disable a layout instead of changing its rectangle. Half-to-quarter keyboard transitions retain the original restore bounds. Session snapshots store the free geometry with a validated snap zone; unsupported layouts fall back to bounded free geometry after reload. A no-op or cancelled resize retains its snap state. Maximize-button context/long-press and window menus expose layouts; the partner chooser uses eligible windows on the current workspace. `closeWindow` resolves `accepted`, `cancelled` or `skipped`; snapshot batches wait sequentially and stop at cancellation.
+- Everyday shell modules are bundled from `js/desktop/core/`. `window-layouts-runtime.js` provides the same nine layout rectangles for preview and snap; minimum- or maximum-size violations disable a layout instead of changing its rectangle. Half-to-quarter keyboard transitions retain the original restore bounds. Session snapshots store the free geometry with a validated snap zone; unsupported layouts fall back to bounded free geometry after reload. The calculator also saves its registered viewport restore target separately from live bounds, so a temporary short viewport does not replace that target; other apps keep their saved free or maximized restore geometry. A no-op or cancelled resize retains its snap state. Maximize-button context/long-press and window menus expose layouts; the partner chooser uses eligible windows on the current workspace. `closeWindow` resolves `accepted`, `cancelled` or `skipped`; snapshot batches wait sequentially and stop at cancellation.
 - Desktop startup restores the saved session before opening an app named by the URL. After dispatching the launch, `openInitialDesktopApp` removes the `app` parameter from the current history entry and retains the other query parameters and hash. Verify opening, closing and reloading in `TestDesktopSessionRestoreBrowser`.
 - Operator guidance is `../documentation/desktop-shell.md`. `../scripts/AGENTS.md` lists the focused Node checks, also run by `test-ui-regressions.mjs`. Integrated acceptance includes `TestDesktopEveryday*`, `TestDesktopCustomWallpaperBrowser`, `TestDesktopPersonalizationSettingsBrowser` and the workspace/session-actions browser fixtures with browser opt-in. Browser/OS shortcut interception and real assistive technology still require client acceptance.
-- The central file picker (`js/desktop/core/file-dialog-*.js`, `css/desktop-file-dialog.css`) is the only file and folder chooser of the desktop. Native `<input type="file">` elements opt in with `data-vd-picker`; `ui/desktop_file_input_picker_test.go` fails on any other. Dialog radii come from the tokens `--vd-fd-r`, `--vd-fd-r-sm` and `--vd-fd-r-box`, which square themes override. Operator and API guide: `../documentation/desktop-file-picker.md`.
+- The central file picker (`js/desktop/core/file-dialog-*.js`, `css/desktop-file-dialog.css`) is the only file and folder chooser of the desktop. A Save caller that needs a particular initial output format passes `defaultFilterIndex`; otherwise Save opens on All files and Open selects the first filter. Native `<input type="file">` elements opt in with `data-vd-picker`; `ui/desktop_file_input_picker_test.go` fails on any other. Dialog radii come from the tokens `--vd-fd-r`, `--vd-fd-r-sm` and `--vd-fd-r-box`, which square themes override. Operator and API guide: `../documentation/desktop-file-picker.md`.
 - `settings-catalog-runtime.js` owns the Settings descriptors consumed by Settings, Start and Spotlight. `settings-runtime.js` serializes confirmed settings writes and emits `aurago:desktop-settings`; theme presets remain atomic. Search surfaces own separate abort/generation/page states and show local matches immediately. Default-app choices share `file-associations-runtime.js` with Open With, preserve unavailable mappings and expose explicit reset.
 - Notification policy is versioned browser-local `localStorage` with tab synchronization. Do Not Disturb and per-app toast/sound rules suppress delivery, not recording, and stay usable with a read-only Desktop. `notification-center-runtime.js` owns the only 40-entry history; bounded sanitized records use `sessionStorage` only after auth scope validation. Volatile records stay in memory, and auth-end/expiry/scope changes purge history. Opening the center never marks entries read; opening a record and the explicit read-all control do. An app's launch context survives only through a per-app branch in both context sanitizers — `cleanContext` (record path) and `notificationContext` (click path) — validating the exact ID shape; a context without both branches is dropped. `TestDesktopDetectiveOpensTheNotifiedCase` pins the chain for the `detective` `case_id`.
+- Desktop toast stacks stay below the tallest in-window titlebar so a paused notice cannot cover window actions; global-menu layouts start below both the global bar and window titlebar. Keep the explicit close control and pause-on-pointer/focus behavior. Exercise the SDK inside its sandboxed frame. Verify `TestDesktopToastAvoidsMaximizedWindowTitlebarBrowser`.
 - `quick-settings-runtime.js` uses shared settings writes for desktop sounds, animations and supported theme modes; browser-local DND stays usable read-only. `clock-calendar-runtime.js` reuses Calendar month/agenda helpers, owns abortable appointment loading and preserves focus across asynchronous renders. Shell popovers stay within the available viewport after theme/size changes.
 - Quick Settings and the clock calendar use each theme's existing button, title and selection materials. Keep calendar dates on one baseline when event marks appear and preserve native checkboxes in forced colors. The workspace marker, launcher sliders, switches and Start search rule follow the existing interaction states. Their CSS transitions use `--vd-shell-feedback-ease` and require both enabled window animations and OS motion permission. Verify `TestDesktopThemeTrayFeedbackBrowser` and `TestDesktopEverydayMonthCalendarBrowser`.
 - Tray popover geometry changes without CSS transitions, including reduced-motion overrides. Browser tests that require a running animation explicitly emulate `prefers-reduced-motion: no-preference`; cancellation assertions run in the same browser turn as their trigger.
 - `media-session-runtime.js` exposes cloned `snapshot`, immediate `subscribe`/unsubscribe and asynchronous `dispatch` for the selected owner, even without native MediaSession support. Preserve owner priority/activation; native callbacks absorb handler rejections while shell consumers receive them. Playback status is idle/paused/playing/buffering/ended/error, with unavailable only when no owner exists. The quick panel never creates a player.
-- `file-history-runtime.js` shares at most 20 volatile action groups between Desktop and File Manager, with opaque server receipts only. Confirmed batch members survive partial failure; ambiguous outcomes are never replayed. Clear invalidates in-flight runs and queued records; auth-end also rejects late producer records for the rest of that page's lifetime. Root shell producers record actual destination paths and refresh all live local File Manager views. Transient Undo toasts capture the action ID; callbacks never enter notification history. Editor and iframe text shortcuts retain their own scope.
+- `file-history-runtime.js` shares at most 20 volatile action groups between Desktop and File Manager, with opaque server receipts only. A confirmed new local file action clears redo, including receiptless writes, XHR uploads and local storage transfers. An in-flight batch finishes its current step first. Reads and confirmed refusals leave history alone. A missing final response to a transfer that could change local files clears redo. Verify `TestDesktopCloudStorageErrorsBrowser`. Confirmed batch members survive partial failure and ambiguous outcomes are never replayed. Verify `TestDesktopFileHistoryClearsRedoAfterWriteBrowser`. Clear invalidates in-flight runs and queued records; auth-end also rejects late producer records for the rest of that page's lifetime. Root shell producers record actual destination paths and refresh all live local File Manager views. Writer refreshes only currently matching local folder listings after a successful document write, preserving active filters and selections; for repeated refreshes of one folder, only the newest response may update a view. Transient Undo toasts capture the action ID; callbacks never enter notification history. Editor and iframe text shortcuts retain their own scope.
+- Desktop icon Enter activation follows a focused icon when one has focus and
+  updates the current selection before opening it; body-level activation keeps
+  the last desktop selection. Verify the source path in
+  `TestDesktopIconEnterUsesFocusedIcon` and both Tab directions between Files and
+  Trash with `TestDesktopIconShortcutsStayOnDesktopBrowser` on the built bundle.
 - `workspace-manager-runtime.js` owns the revisioned 1–8 workspace list and accessible manager. Stable IDs, user names, order and cumulative deleted-ID destinations come from the server. `settings-runtime.js` reconciles existing live windows in place; never restore/rebuild them on a conflict. Session saves capture live state when their write queue drains. Other queued protected writes may use a newer revision only while their original layout and overwritten values still match. Never replay an uncertain or conflicted mutation.
 - Custom backgrounds store `file:<workspace-relative path>`, with global `appearance.wallpaper_fit=cover|contain`. The image endpoint revalidates content on every load; `custom-wallpaper-runtime.js` owns abort/generation checks and object-URL release. Space changes apply/release images; missing files retain their setting and show a visible fallback. Normal file previews retain their existing contract.
 - `session-actions-runtime.js` coordinates all logout entry points. Snapshot all windows and pure app inspections, gather every decision first, then save sequentially with revision/dirty checks and revalidate before logout. Never invoke `beforeClose` as preflight, discard drafts, stop players or dispose windows during preparation. Changes, cancellation and save failure leave windows open. Unknown close guards block logout until the user resolves the window. Auth expiry bypasses dialogs; without authentication the Start logout control stays hidden. Root window disposal unregisters participants.
 - `window-overview-runtime.js` supplies the shared app-group, keyboard-switcher and snap-partner dialog. Normal lists default to the logical current workspace even on compact displays and explicitly offer all workspaces; include minimized windows and keep stable IDs/names. Taskbar grouping separately follows visible windows, preserving compact visibility. Root callbacks revalidate snap candidates and select the logical workspace before restoring focus. Standard reconciles one button per app for both pins and running windows; Fruity retains its catalog, explicit visibility and pin order. Preview close actions use existing guards and snapshot batches; cancellation keeps the card, and late completions must not focus a dismissed or reopened dialog or steal focus from a competing modal. Destroy observers/listeners on close and close on auth end. Shared accessibility selectors include the overview panel/backdrop. Browser coverage lives in `desktop_window_overview_browser_test.go`.
 
 - Taskbar and dock show the visible window count for groups of two or more. The layout menu draws its nine diagrams from `desktopWindowLayoutRect`; the drag preview immediately occupies the destination rectangle. The window overview uses the active theme's materials and equally sized preview wells. Keyboard selection updates the mounted cards and scrolls the chosen card into view. Entrance feedback obeys both motion settings. Verify `TestDesktopThemeWindowDetailsBrowser`.
+- The widget drawer starts hidden from assistive technology and inert. Opening sets it modal, moves focus to Close and makes `#main-content` inert while preserving its prior state; Tab wraps inside the visible drawer. After a successful show/hide, keep focus on that widget's replacement action. Closing restores the background and returns focus to the visible opener or, if resizing hid it, to the visible Start button before hiding the drawer from assistive technology. When Escape closes it, the shell consumes that keydown, every repeat and its keyup before generated SDK frames can receive a partial press. Verify `TestDesktopWidgetDrawerFocusBrowser`.
+- When desktop widgets would be clamped horizontally, `syncWidgetGrid` reflows them beside the icon columns without persisting the temporary layout. Grid mode disables dragging, allows vertical scrolling and keeps actions inside their cards. A narrow first render must restore the saved positions once they fit. At 820 px and below widgets stay in the drawer. Verify `TestDesktopWidgetLayoutBrowser` across the saved layout boundary and the drawer breakpoint.
 - Preview markup is generated on demand for visible cards using passive layout/text projection, with a 512-node and 32-KiB text/attribute budget. Sensitive apps, editable fields, embedded documents, live canvas/media, unsupported custom elements and oversized content receive an icon/title fallback. Skip resource/active nodes before creating preview DOM; never copy active URLs, scripts, IDs or event handlers. Text size and high contrast affect owned shell controls; embedded apps retain their own document and accessibility contracts.
 
 - Shared browser smoke cleanup closes, kills and reaps its launched browser before removing the profile or returning to test-owned directory cleanup. Preserve central browser opt-in and verify `TestBrowserSmokeCleanup` with opt-in enabled.
@@ -458,7 +602,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   local and cloud file drops onto the Desktop and app-owned import handling.
   Verify `TestDesktopFileDropsStayOnDesktopBrowser`.
 
-- Config VM regressions load the production rendering/feedback dependencies through `scripts/config-test-runtime.mjs`, model response status/body methods and await confirmed asynchronous deletions. Atomic list credentials follow the current draft entry after reorder/removal; a saved numeric index cannot restore another entry's mask. Verify `node scripts/test-ui-regressions.mjs` and the Config browser tests.
+- Config VM status distinguishes enabled/configured state, control-plane health and server-verified workspace compatibility; it states that no live guest-agent probe ran and marks the last setup result historical. Unknown setup states never become successful installation. A transient compatibility-gate response uses localized unverified feedback and does not recommend repair. Keep the Anthropic-compatible provider selector associated with its visible label and scope help. Preflight shows localized structured host facts. Config VM regressions load the production rendering/feedback dependencies through `scripts/config-test-runtime.mjs`, model response status/body methods and await confirmed asynchronous deletions. Atomic list credentials follow the current draft entry after reorder/removal; a saved numeric index cannot restore another entry's mask. Verify `TestVirtualComputersStatusSummaryBrowser`, `TestVirtualComputersAgentProviderUsesConfiguredProviderReference`, `TestVirtualComputersConfigSaveLocalizesUnverifiedCompatibility`, `TestVirtualComputersNewTranslationsExist`, `node scripts/test-ui-regressions.mjs` and the Config browser tests.
+- VM, SIP, provider and Tuya gate notices from `PUT /api/config` map only recognized codes and fixed validation strings to localized copy. Unknown error fields use the generic save feedback, which the UI assigns as text. The VM agent-control switch has a visible label and switch state. Enter and Space toggle it once, and the shared Config switch handler restores focus to a visible replacement with the same path after a synchronous rerender. Verify `TestConfigVirtualComputersAgentControlGateFeedbackBrowser`, `TestConfigVirtualComputersAgentControlToggleKeyboardKeepsFocusBrowser` and all sixteen Config VM and common locale sets.
+- Desktop workspace UI distinguishes unverified compatibility from a confirmed incompatibility: both block agent work, but only a confirmed mismatch exposes Install / Repair. Verify `TestVirtualComputersRepairDegradesAndBlocksAffectedJobsBrowser`.
 
 - Desktop phone and tablet layouts keep window controls and shell navigation
   inside the viewport. Narrow-capable apps receive the actual available width;
@@ -466,6 +612,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Only inherently wide workspaces use horizontal scrolling inside the content
   area, with the titlebar outside that scrollport. Keep mobile maximization and
   the wide-app classification consistent, including viewport/orientation changes.
+  On touch screens, plain Fruity windows reserve the full 52 px mobile titlebar
+  before the first content row. Check `TestDesktopAuroraBrowser` with
+  `AURAGO_SETTINGS_SIDEBAR_FOCUS=1` in addition to mobile layout coverage.
   Automatic mobile fullscreen retains normal pixel bounds and ends on return to
   desktop mode, including minimized windows; explicit maximization stays intact.
   Preserve touch scrolling, reachable filters/actions and existing app state;
@@ -519,7 +668,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   newer selection or edits. Insertion callbacks receive the operation's abort
   signal; closing or changing the dialog must cancel pending insertion work.
 
-- Dashboard Tools owns the self-test card (`js/dashboard/self-tests.js`): explicit Start/Stop, read/fixture/exact-binding profiles, KPI summary before a closed details table and fixed same-origin Markdown/JSON downloads. Dynamic values use `textContent`; prevent duplicate starts, discard stale requests and stop polling while hidden. Keep `dashboard.selftest_*` aligned in all 16 locales. Verify `TestSelfTestDashboard*` and `node ui/testdata/selftests.cjs`; backend/evidence contracts belong to `internal/selftest/AGENTS.md`.
+- Dashboard integration labels pair configuration with observed state and time when available. Keep untested services neutral. Distinguish GitHub authentication and access failures from an empty repository list in Config and Dashboard. Verify `TestDashboardAuditFiltersAndControlsBrowser` and `TestGitHubPermissionsBrowser`.
+- Dashboard Tools owns the self-test card (`js/dashboard/self-tests.js`): explicit Start/Stop, read/fixture/exact-binding profiles, a saved-run chooser that never submits a new job, assessed-case progress and disjoint verdict counts before a closed details table and fixed same-origin Markdown/JSON downloads. Dynamic values use `textContent`; prevent duplicate starts, discard stale requests and stop polling while hidden. Keep `dashboard.selftest_*` aligned in all 16 locales. Show selected targets before unrelated results without reordering stored data. Render known `integration:<name>` identifiers with the existing `config.section.<name>.label` localization while preserving technical selector values, stored cases and download data; unknown IDs stay verbatim. Distinguish tool and integration entries when kind metadata is available. Show enabled but non-callable targets with a localized prerequisite reason and disable only that target; keep All and other targets usable, and treat missing legacy `callable`/`status` fields as unknown rather than blocked. Keep prerequisite details in a keyboard-accessible, collapsed disclosure with a short field description; do not make the long list live or reset its open state on inventory refresh. Wrap long target names at narrow widths. Keep status codes off the DOM. Block Start until a fresh inventory loads. Keep saved runs readable during a catalog outage and refresh target availability independently of the history request. Preserve a vanished selected target as unavailable so refresh cannot silently broaden a single-target request to All. Verify `TestSelfTestDashboard*` and `node ui/testdata/selftests.cjs`; backend/evidence contracts belong to `internal/selftest/AGENTS.md`.
+- Dashboard selects use their card and column headings. Keep collapse labels, titles and ARIA state together. Disable bulk audit deletion when pending, empty or stale. Show invalid log patterns as field errors. Verify `TestDashboardAuditFiltersAndControlsBrowser` under the normal browser opt-in.
 
 - Speech Output defaults to `phonon` with automatic language/voice on fresh setup.
   The Phonon picker uses `AuraConfigState`, retains manual voices across navigation
@@ -605,18 +756,24 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `navigator.serial` and a Permissions-Policy that allows `serial`
   (`document.permissionsPolicy || document.featurePolicy`). Otherwise it shows
   `config.cyd.flash_unsupported`, disables flashing and creates no token or ESP
-  Web Tools installer. Verify `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser`.
+  Web Tools installer. Keep the device URL contained so it cannot push
+  neighboring actions outside a narrow view. Verify
+  `TestCYDFlasherDetectsPolicyBlockedWebSerialBrowser` and
+  `TestCYDLongDeviceURLKeepsActionsInViewportBrowser`.
 
 - `cfg/llm_router.js` uses the shared saved/draft config path. Empty provider
   clears its model override; missing saved providers remain visible. Preview
-  requires a clean draft and uses saved settings, with a separate explicit
-  helper action and cancellation on disposal. `common.llm_router.*` covers all
+  requires a clean draft and uses saved settings; it simulates route selection
+  without running the selected target model or task. Its local-rules, Helper and
+  Decisions rows distinguish not-run, skipped, checking, checked, timeout and
+  failure; input edits clear stale statuses. Explicit Helper/Decisions checks
+  can contact their configured classifier and may incur charges. `common.llm_router.*` covers all
   sixteen locales. Chat/Desktop `llm_route` badges use text-only, turn-scoped
   metadata. Their `AuraLLMRouteLabel`/`AuraLLMRouteBadge` helpers live in the
   production `js/shared/shared-core.js`; browser tests must use the page's
   loaded helpers without injecting them from legacy `shared.js`.
   Dashboard counters never imply unreported usage is free. Verify
-  `TestLLMRouterConfigBrowser`, `TestTaskRouter*` and canonical UI bundles.
+  `TestLLMRouterConfigBrowser`, `TestTaskRouter*`, `TestLLMRouter*` and canonical UI bundles.
   Offer Agnes chat providers and their configured models, including models newer
   than the catalog; exclude Agnes image/video generation choices.
 - Config personality/provider dropdowns (`personalities_ref`, `provider_ref`) never drop a saved value: an
@@ -637,6 +794,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
   keeping skill `tags` and the masked agent credentials), both
   `three_d_printers.*.printers` (`cfg/three_d_printers.js`). Verify the Config
   list cases in `node scripts/test-ui-regressions.mjs`.
+- Local SMB/NFS Config (`cfg/network_shares.js`) keeps allowed roots, SMB
+  principals and NFS clients as whole JSON lists. Update the hidden value
+  before notifying draft listeners. Replace rows only in the changed list
+  on Add/Remove and retain the focused field during typing. After Save,
+  refresh the visible section from the latest runtime probe. Keep share
+  actions unavailable throughout a host probe, even if a concurrent
+  status response rebuilds the table. A superseded status request
+  cancels the probe notice so it cannot contradict a newer result. Run the full `TestConfigNetworkShares`
+  group with browser tests enabled.
 
 - go2rtc Config treats both absent media enums and legacy empty strings as their
   neutral defaults in the draft and saved comparison baseline. Opening a section
@@ -665,13 +831,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - App-specific icons take precedence on shortcuts, launchers, title bars, the taskbar and the dock. Preserve app identity on refresh. `core/icon-theme-runtime.js` resolves installed Linux themes by name, size, scale and inheritance before bundled fallbacks. Keep private assets in the shell. Embedded SDK frames fall back to Papirus. Register installed FontFaces by opaque ID and drop them on removal. See `js/desktop/apps/AGENTS.md` for Icons and Fonts and `TestDesktopAppearanceBrowser` for coverage.
 - Resolve the appearance launchers by their built-in entries so a generated project can retain its original ID. Share pending index requests across the shell and picker. Recover failed layers without replacing healthy parents or applying late results to another theme. A failed FontFace needs a fresh instance. Verify `TestDesktopAppearanceRecoveryBrowser`, `TestDesktopAppearanceFontLoadingBrowser` and `node scripts/test-desktop-icon-refresh.mjs`.
 - Bundled app icon selection prefers an explicit themed app mapping, then app-owned artwork, then app-id or generic manifest aliases. App-id aliases must not replace declared artwork. WebAmp uses its own music-player logo while the native audio-player keeps its theme icon. `appLogoPaths` in `core/desktop-foundation.js` owns the original bundled artwork for Detective, Kaggle, Pet Picker, Retro Games, ByteStash and code-server. FindIt retains its metadata logo. Generic `search`, `code` or `heart` must never hide this artwork. Local logo URLs carry `BUILD_VERSION`, like theme images. Start-menu logos have no inner padding and share the themed icon size, including Fruity's 38 px tiles. Papirus/WhiteSur full-size `run` and `refresh` use a blue foreground for dark-menu visibility. Mini action icons remain separate. Verify `TestDesktopAppIdentityIconsBrowser` in both icon themes and schemes, plus the existing shortcut/store icon contracts. The Dock hover fixture declares a native fine-pointer/mouse profile. Touch profiles intentionally reserve no hover-label headroom.
+- Desktop app shortcuts use the current localized app label when the saved label still matches the app manifest default; custom shortcut and dashboard labels stay verbatim. The seeded Trash shortcut uses `desktop.notes_trash` only while its name remains `Trash`. Verify these labels and custom-name preservation in `TestDesktopAppIdentityIconsBrowser`.
 - Shared Desktop action icons use `core/mini-icons-runtime.js` aliases and `img/desktop-mini/symbols.svg` supplements when the selected theme has no artwork. Keep transport, flip, history and test glyphs available to every app's window/context menus; app-local SVG dictionaries do not supply shell menus. Verify `node scripts/test-desktop-icon-resolver.mjs` and `TestDesktopAllAppIconsBrowser` across all seven icon themes.
 - Theme manifests reference only assets inside their own theme directory; an app logo such as `img/desktop-icons/layerling.svg` stays `logo_path` metadata. Tela, Candy, Fluent and Buuf use version-2 action/scheme/folder palettes with per-use provenance; their import owner is `../assets/desktop-icon-themes/AGENTS.md`. Voxel Harbour (`img/voxel-harbour/`) is original artwork owned by `../assets/voxel-harbour/AGENTS.md`. `icon-theme-resolver.js` is shared by the shell and generated SDK; edit SDK behavior in `sdk-runtime.js`. Explicit `folder` roles distinguish folders from files, and `action` roles select small controls. Appearance updates use current document-bound MessagePorts and invalidate SDK caches/render epochs. `applyDesktopSettings()` runs on every settings echo, including each session save after a window click, so `refreshDesktopThemeIcons()` re-renders tracked `data-vd-icon-key` icons only when an input of their markup changed (icon settings, every theme's folder colour, scheme, manifest objects), and `refreshThemeIconElements()` keeps each node whose fresh markup `isEqualNode`s it after the `hidden` copy: an icon replaced between pointer down and up loses the click. Preserve readable missing-asset fallbacks. Verify `node scripts/test-desktop-icon-refresh.mjs`, `TestDesktopAdditionalIcon*`, `TestDesktopWhiteSurAssetsAreEmbedded` and the importer checks in `../documentation/desktop-icon-themes.md`.
 
 - Desktop theme system: `DESKTOP_THEMES` in `js/desktop/core/theme-runtime.js` is the only theme registry. It loads right after `desktop-foundation.js` and holds one `Object.freeze({ id: '...', ... })` descriptor per line, with the keys in the order `desktopThemeKeyOrder` lists in `ui/desktop_theme_registry_test.go`. Its ids and order must equal `desktop.DesktopThemeIDs()` (`internal/desktop/themes.go`); `light` and `dark` are reserved. Verify `TestDesktopThemeRegistryMatchesGoAndAssets`.
 - `applyDesktopThemeAttributes()`, called by `applyDesktopSettings()`, sets the `<body>` attributes `data-theme` (skin rules), `data-shell` (`taskbar` or `dock`; layout rules), `data-scheme` (`light` or `dark`; apps read and observe it) and `data-polish` (`on` or `off`; gates `desktop-polish.css`). Shell code asks `shellLayout()`, `themeUsesGlobalMenu()`, `themeScheme()`, `themeMotionMs(kind)` and `themeIconFamily()`, never a theme id; `isFruityTheme()` is a test-marker alias only.
 - An open desktop radial menu must not stay inside backdrop-filter chrome. The taskbar, dock status pill and global menu bar blur their backdrop, and overflowing descendants paint behind that blur. `placeLiftedRadialMenu()` parks a placeholder in the tray and holds `#radialMenuAnchor` on `document.body` until the menu closes. Verify `TestVirtualDesktopCreatesRadialMenuAnchorDynamically` and `TestDesktopFruityDockBrowser`.
-- Window menu popovers take the width of their text (210 to 360 px); `fitWindowMenu` keeps them in the viewport.
+- Window menu popovers fit their text (210 to 360 px). `fitWindowMenu` keeps them in the viewport. In the compact menu, expand groups inline only on activation so a flyout cannot steal the first click. Closed commands stay out of keyboard navigation. Rebuilding an open menu clears its owner's open state and returns keyboard focus to the matching trigger if it still exists. Verify pointer and keyboard input in `TestDesktopAuroraBrowser` with `AURAGO_WRITER_MATRIX=1`.
 - Skins are `css/desktop-theme-<id>.css` (underscores become dashes), bundled after `desktop-wallpaper-live.css` and before `desktop-polish.css`. The bundle ends with `desktop-accessibility.css`. Standard and Fruity have no skin file. Their core tokens live in `desktop-base.css` and their `--vd-theme-*` bridge in `desktop-shell-overrides.css`, whose `.desktop-body[data-theme]` rule resolves the legacy control tokens through `--vd-theme-*`. For `--vd-accent-contrast`, Standard uses `#0c1016` and Fruity dark `#0d0f14` on their bright accents, Fruity light uses the deeper `#0066cc` accent with white, and the accent presets carry `#0c1016`; Fruity light also sets light-scheme status colours.
 - App materials (`css/desktop-materials.css`, `css/desktop-materials-<id>.css`): the `--vd-mat-*` tokens that apps paint their regions from. `desktop-materials.css` holds the defaults on `.desktop-body` and the Standard and Fruity sets (light and dark). Every other theme has one file with its set on `.desktop-body[data-theme="<id>"]`; Minimal's dark set is a second rule in its file. The files are bundled after the last skin and before `desktop-cursors.css`, in registry order. They hold custom properties only: no `!important`, animation, transition or at-rule other than `@font-face`, `/fonts/` files and `data:image/svg+xml` URLs, at most 260 lines. `ui/desktop_app_materials_test.go` (`go test ./ui -run DesktopAppMaterials`) checks that every registry theme sets every token, the opaque base colours, the surface layering, the 4.5:1 pairs, the file rules and the bundle order, and `TestDesktopAppMaterialsAdoptedByApps` requires every app stylesheet to read the tokens or to be listed in `desktopAppMaterialsExempt`. A new theme must add `css/desktop-materials-<id>.css` with every token, or that test fails. Design: `docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md`.
 - Skin contract (`ui/desktop_theme_css_contract_test.go`): every selector starts with `.desktop-body[data-theme="<id>"]`. The first rule is that bare root rule and defines the whole token set: `color-scheme` (equal to the registry scheme), core `--vd-*`, the 17 `--vd-theme-*` bridge tokens, `--vd-chrome-*`, `--ds-*` and `--vd-accent-contrast` (text colour on the accent; required on every theme root, at least 4.5:1 on fixed accents; a user-accent skin's ink must read on the default accent and every accent preset) and the status text tokens `--ds-color-success-fg`, `--ds-color-warning-fg`, `--ds-color-danger-fg` and `--ds-color-info-fg` (root-only, opaque hex, at least 4.5:1 on `--vd-theme-app-bg` and `--vd-theme-panel-bg`). Fixed accents also define `--vd-accent`, `--vd-accent-r/-g/-b` and `--vd-accent-glow`; user-accent themes must not. `--vd-text` on the app and panel backgrounds, and `--vd-theme-muted` on the app background, reach 4.5:1. A theme with a `schemeSetting` (Minimal) also has a plain dark root rule, `.desktop-body[data-theme="<id>"][data-scheme="dark"]`, that sets `color-scheme: dark`. It may set the root-only tokens (`color-scheme`, `--vd-theme-app-bg`, `--vd-theme-panel-bg`, `--vd-text`, `--vd-theme-muted`, `--vd-accent`, `--vd-accent-contrast` and the four status colours). The contract merges it over the root and measures its contrast and scheme the same way. Those tokens set in any other rule fail the contract. The optional token `--vd-theme-overlay-blur` defaults to `blur(10px) saturate(1.08)` on `.desktop-body` and drives the backdrop blur of the app modal overlays in `desktop-app-common.css`; Amiga sets it to `none`.
@@ -693,7 +860,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Keep the Start search lens clear of text and pointer input, centre touch sheets inside the viewport limit and show running lights only for open windows. Organic uses one untiled `img/themes/organic-walnut.webp` (WebP quality 88 from `img/ha-switchboard/walnut.png`). Its skin owns the crops and minimum sizes. Consume them as full background layers in both shell and app materials. Verify with `TestDesktopThemeLauncherDetailsBrowser`.
 - XP shares `--vd-xp-title-height`/`--vd-xp-menu-height` between window tracks and titlebar tracks, including touch sizing. Keep the menubar inside those tracks. Its Start menu uses a single app list and a continuous pale-blue shortcut/category column with content-sized shortcut rows; use the canonical `desktop` icon key. Verify gaps, icon fallbacks, scrolling, touch targets and real menu/shortcut actions with `TestDesktopWindowsXPChromeBrowser`.
 - Wallpaper follow: `followThemeWallpaper()` remains available for conditional hand-over outside the explicit theme picker. Merely applying saved settings or restarting must preserve wallpaper and sound overrides.
-- Settings picker (`js/desktop/apps/settings.js`): choosing a theme deliberately applies its complete preset in one PUT: `appearance.theme`, `appearance.icon_theme`, `appearance.wallpaper`, empty `appearance.wallpaper_by_space`, enabled `appearance.theme_cursors`, and `sound.theme`. Do not enable sound or motion master switches. Subsequent individual customizations persist until another theme is selected. A failed save changes none of the preset. Verify `TestDesktopExperienceThemeAtomicSelectionBrowser`. The light/dark row shows only for themes with `schemeSetting`; the accent row only for `accent: 'user'`.
+- Settings picker (`js/desktop/apps/settings.js`): choosing a theme deliberately applies its complete preset in one PUT: `appearance.theme`, `appearance.icon_theme`, `appearance.wallpaper`, empty `appearance.wallpaper_by_space`, enabled `appearance.theme_cursors`, and `sound.theme`. Do not enable sound or motion master switches. Subsequent individual customizations persist until another theme is selected. A failed save changes none of the preset. The settings search is scoped to the active category, names that scope, keeps category navigation visible, and shows a live match count with an explicit reset on no results. Verify `TestDesktopExperienceThemeAtomicSelectionBrowser` and `TestDesktopSettingsSearchScopeBrowser`. The light/dark row shows only for themes with `schemeSetting`; the accent row only for `accent: 'user'`.
 - Thumbnails are `img/themes/<id>.svg`: schematic, at most 8192 bytes, with no script, `foreignObject`, event handler or URL except the XML namespace declarations. Every theme needs `desktop.settings_theme_<id>` and `desktop.settings_theme_<id>_desc` in all 16 `lang/desktop/*.json` files.
 - The Appearance gallery uses 544×340 WebP captures in `img/themes/previews/` with the registry SVG as fallback. Capture the fixture desktop at 1088×680, suggested background, icons, light mode where configurable, motion off and Calculator at (78,78), 418×466. Never capture live user data. Fruity suggests Aurora Glass. Amiga and Black Gloss supply artwork for their own Slate and Midnight pairings only. Preset reveals start after a successful write and skip reduced or disabled motion, instant skins and forced colors. Keep launcher and title icon feedback in `desktop-polish.css` independent of window geometry.
 - Standard/Fruity neutrality: a re-key of their shell tokens (the core tokens in `desktop-base.css` and the `--vd-theme-*` bridge in `desktop-shell-overrides.css`) must leave every `reports/desktop-audit-browser/` screenshot from `TestDesktopAuditAppearanceBrowser` pixel-identical. The app material sets in `css/desktop-materials.css` decide how app interiors look in Standard and Fruity, so a change there is a visual change: review it with the survey harness (`reports/desktop-app-materials-2026-10-31/`) instead.
@@ -769,9 +936,18 @@ New app-scoped prefixes must contain no `ad` substring; verify
   hardware profile saves, and stack activation. Deployment actions poll the status API
   for their real phase while pending, use an indeterminate progress bar because the
   deployer does not report download percentages, and report completion or failure.
-  Disable concurrent action controls. Removal uses `DELETE /api/speech-lab/deployment`.
-  Show stable ASR/TTS catalog entries even before their runtime is ready; mark those
-  choices unavailable and disable activation until the catalog reports them ready.
+  Disable concurrent action controls. Use distinct Stop and Remove prompts, label
+  the action, focus Cancel and warn that removal deletes managed containers and their
+  network. Removal uses `DELETE /api/speech-lab/deployment`.
+  Show stable ASR/TTS entries even before their runtime is ready. Label unavailable
+  models separately from service readiness and disable activation until available.
+  Show an active combination only from a ready status with both model IDs. Clear
+  stale deployment, hardware, suggestions and stack results when their requests
+  fail. Preserve unsaved GPU choices across refreshes. Update the selection and
+  pending notice on edit and undo without changing the active profile. Only an
+  applied Auto request can report a CPU fallback. A stopped service can list
+  stable models but must not accept stack activation. The experimental switch
+  follows the same lock as the editor.
   Keep `lang/config/speech_lab/` aligned across all 16 locales and verify with
   `TestConfigSpeechLabFeedbackBrowser`.
   Browser links remain relative `/speech-lab/`; external mode exposes the separate
@@ -791,6 +967,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Verify `TestConfigSpeechLabVoiceContractBrowser` and
   `TestSpeechLabDrawerRespectsAvailabilityBrowser` alongside the feedback fixture.
 
+- Homepage and Space Agent cards use the server-reported status before browser checks. Their bounded `no-cors` probe never labels an opaque response as confirmed ready: it says the server answered but the HTTP status is unknown and keeps the valid link with its settings path. Visible authentication responses keep the link and explain that access needs attention. A browser-blocked HTTPS probe keeps a valid HTTPS link marked unverified; an explicit HTTP failure offers settings without an Open action. Keep the 16 `lang/chat` translations aligned and verify `TestIntegrationsDrawerHandlesHomepageAndSpaceAgentProbeStatesBrowser`.
+
 - Fresh setup displays HTTPS enabled/mode/port and uses `window.isSecureContext`
   for browser capability guidance; support and device permission remain separate.
   HTTPS changes belong to installer/Config. Config confirms HTTPS opt-out through
@@ -805,6 +983,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - The Chat integrations drawer omits `boring_computers` from its webhost list.
   The shared webhosts API remains available to other consumers.
+- Hidden Chat menus and drawers must be inert. Route warnings through the shared
+  modal, keep technical diagnostics expandable and restore focus to the opener.
+  Check keyboard reachability with `TestOperationalChatKeyboardBrowser`.
+- Announce Skill template descriptions from a persistent status region.
+  Update Media pager offsets and move focus only after a successful response
+  for the active tab. Verify errors in `TestOperationalMediaAndKnowledgeBrowser`.
+  Scope delayed page changes and deletion responses to their original tab.
+  Preserve selections made after the request started.
 
 - Tabellen uses the local Univer OSS 1.7.0 resource set under `js/vendor/sheets/`.
   Keep its own Autor-style chrome and permanently light grid. Localized input,
@@ -835,8 +1021,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Leafy is an opt-in installation-wide plant. Its foreground runtime in
   `js/desktop/leafy/` belongs to the widget cleanup scope; never simulate biology
   from frames or client time. Mount foliage inside `vd-workspace`, above icons
-  and widgets but below the window layer. Preserve click-through foliage, the shell escape
-  control, reduced motion, context-loss fallback, and the 16-locale care UI.
+  and widgets but below the window layer on wide screens; at widths up to 820px,
+  place desktop icons above foliage so labels stay readable. Preserve
+  click-through foliage, the shell escape control, reduced motion, context-loss
+  fallback, and the 16-locale care UI.
   Server state and revisioned actions live in `internal/desktop/plant_*.go`.
   Healthy uncapped stems add a node each server hour. Scheduled snapshots must
   redraw this growth even when no care action changes the revision.
@@ -899,8 +1087,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   the camera changes. Holding a camera stops only rotation. While a stream is
   interrupted, a low-resolution analog-TV static canvas fills the stage at
   exactly the camera image's size (with the translated unavailable label over
-  it) until a frame loads again. Keep retrying once per second during the
-  outage. Disabled cameras keep the text placeholder. The static
+  it) until a frame loads again. After the first retry at one second, double
+  the delay per failed camera up to 30 seconds. A good frame or changed
+  media revision resets it, even when the camera ID stays the same.
+  The ephemeral preview ID counts recent widgets without tracking accounts.
+  Disabled cameras keep the text placeholder. The static
   timer stops on recovery, hidden tabs and disposal, and reduced motion or
   disabled animations paint one still noise frame. Camera names render as
   text only. Verify `node scripts/test-widget-network-cameras.mjs`,
@@ -923,6 +1114,16 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `app-header-lead`, `app-header-status`, `app-header-actions` (define them in the page
   template). Entry pages use `{{template "brand-lockup" .}}`. The header carries the
   logo, subtitle, density toggle, language slot and theme toggle.
+- Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales; opening a new template resets values and scroll and focuses its selector. Verify `TestSkillListLoadingAndTemplates` and `TestAgentSkillTemplateDialogBrowser`.
+- Media and Knowledge use one keyboard handler per tablist. Remove loading cards when results arrive, bring first/last/previous/next gallery pages into view and expose audio seeking as a labelled keyboard slider. Keep the unfiltered count on empty searches, name file actions per row and preserve custom device types and zero ports through edits. Verify `TestOperationalMediaLoadingPagingAndKeyboardBrowser`, `TestOperationalMediaAndKnowledgeBrowser`, and `TestOperationalFormsBrowser`.
+- Cheat-sheet filters keep both tab totals and restore the counts and search focus on reset.
+  In the editor, keep the three field labels visible after typing. Lay out the native
+  switches and labels side by side in `css/cheatsheets.css` and show keyboard focus
+  on the visible track. Check that Space and a track click both toggle each switch.
+  Removing the last attachment returns focus to the knowledge picker.
+  Verify `TestOperationalFormsBrowser`.
+- Knowledge create dialogs give Contact, Device, SSH credential, Secret, Appointment and Task fields distinct accessible names and keyboard order. The browser check uses empty synthetic records, traverses each field and exits without saving. Verify `TestKnowledgeModalInputNamesBrowser`.
+- Container cards name each action with its target, localize Docker states and elapsed times, and preserve the original status in the tooltip. Keep Invasion unavailable after a disabled or failed list request, including during search and tab changes. Enable editing only after both lists load. Verify with `TestOperationalContainersAndInvasionBrowser`.
 - Search fields on operational pages use `pw-search` (often dual-classed with
   legacy ids such as `ct-search`, `sk-search`, `kc-search`, or
   `gallery-search`). List pages expose one page-level `pw-search` in the
@@ -1096,6 +1297,17 @@ New app-scoped prefixes must contain no `ad` substring; verify
   owns account/network/trust/browser-media settings and only links to the
   telephone profile; it must not expose a second editable copy of `sip.voice`
   or the agent inbound route/delay.
+- Piper's voice catalog stays disabled while `tts.piper.enabled` is off. Show a
+  localized prerequisite beside the action. Its link focuses the existing
+  switch without changing the route or dismissing a new dialog. Also
+  guard direct browse calls. Bind catalog results and selection to the
+  enabled TTS page and latest request so delayed success or failure cannot
+  replace a newer catalog. Render Piper and Supertonic choices as native
+  keyboard-operable buttons. Keep retry available for catalog request failures
+  and all sixteen TTS locales aligned. Verify
+  `TestPiperVoiceBrowseRequiresEnabledContainerBrowser` and
+  `TestPiperVoiceBrowseRejectsStaleResponsesBrowser` and
+  `TestPiperVoiceBrowseKeyboardSelectionBrowser`.
 - Speech Lab voice upload carries a single-use turn token into the next matching
   chat submit. Without AudioWorklet, use browser SpeechRecognition when
   available; never feed MediaRecorder output to the WAV-only endpoint. Map the
@@ -1105,8 +1317,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   uses local VAD, `/api/realtime-speech/transcribe`, `aurago_execute`, and
   `/api/realtime-speech/synthesize` against the managed or external s2s
   container. It must not send `llm_id` or replace the OpenAI, xAI, or Gemini
-  streaming adapters. The app may poll `/api/speech-lab/status` and start a
-  managed container via `/api/speech-lab/deployment/start`.
+  streaming adapters. The app polls `/api/desktop/integrations/speech-lab/status`
+  and can start a managed container via
+  `/api/desktop/integrations/speech-lab/deployment/start`. The Desktop panel
+  shows checking, starting, unavailable, and ready status for the selected
+  Speech Lab profile. Webchat checks `/api/speech-lab/status` only for a
+  selected Speech Lab profile while the panel and page are visible and idle.
+  Cancel stale checks on hide, profile change, connecting or disposal.
+  Allow stopping a connection attempt before the server assigns a session ID.
+  Both surfaces require a reachable service, ASR and TTS ready or available
+  on demand, both model IDs and a voice. Keep stop available for an active
+  session even if no enabled profiles remain.
+  Shared launcher descriptions announce known session phases. Clear them when
+  idle or closed, since an idle runtime cannot confirm profile readiness.
+  Wrap status text beside the indicator within the available card width in
+  Desktop and Chat. Verify both launchers and narrow layouts with
+  `TestRealtimeSpeechProfileSelectionBrowser`.
 - Realtime Speech consumes the answer from `final_response`; `done` is a
   contentless terminator. While `aurago_execute` runs, display backend `progress`
   events as captions and play their server-synthesized audio through the active
@@ -1221,10 +1447,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Knowledge todo editor sends `due_date` only when the picked day changed (`todoDueDateForSave`), so a stored time of day survives other edits. Verify `npm run test:ui-regressions`.
 - Chat tool icons normally use the fixed 10x10 PNG sprite. A provider that needs a distinct icon after those cells are allocated may declare one embedded transparent custom asset in `tool-icons.js`; `applyIcon` must add the build-version cache key, clear custom inline background state when an element returns to a sprite icon, and UI regression tests must verify the asset is embedded.
 - The Dashboard operational-issues view uses the sanitized admin API only, renders dynamic issue data with `textContent`, and requires an inline confirmation before archival or resolution. It must never decode or display internal fingerprints, raw logs, or unredacted error text.
+- The open issue filters use the last occurrence in the past 24 hours or earlier. Preserve undated records in the full list and keep service availability separate. Use the Dashboard request gate so stale responses cannot overwrite the selected page or filter. Reset pagination when filters change and keep the pager disabled until the current response renders.
 - Dashboard `CardState` hides the live card body beside a retry panel. Preserve controls, filters and chart canvases, force a fresh read on retry and keep the last successful section timestamp on failure. Report unavailable Helper LLM and Guardian reads separately from disabled services. Failed character-note changes restore the switch and report the error. Verify `TestDashboardRecoveryBrowser`.
-- Dashboard Audit, Cronjobs and Mission History use one `createLatestRequestGate` per card. Only the newest response renders or reports an error. Commit offsets on success and serialize appends. Memory SSE updates counters without rebuilding note controls. A note save invalidates older reads because the PATCH persists both flags. Verify `npm run test:ui-regressions` and `TestDashboardRecoveryBrowser`.
+- Dashboard Audit, Cronjobs and Mission History use one `createLatestRequestGate` per card. Abort obsolete requests. Only the newest response renders or reports an error. Commit offsets on success and serialize appends. Memory SSE updates counters without rebuilding note controls. A note save invalidates older reads because the PATCH persists both flags. Verify `npm run test:ui-regressions` and `TestDashboardRecoveryBrowser`.
 - A Dashboard knowledge reload supersedes pending searches and older graph reads. Filter the current node snapshot locally and reapply selections on reload. Dispose the renderer on failed graph reads and cancel pending camera and rotation timers on teardown. Verify `TestDashboardRecoveryBrowser` and `TestDashboardKnowledgeGraphVisualBrowserSmoke`.
 - Config treats an unreadable `/api/vault/status` or `/api/runtime` as unknown, never as absent or available: runtime-gated sections (Firewall, Sandbox, Updates, Invasion Control) stay locked behind a retry banner, the master-key field is disabled, and the Knowledge Secrets tab shows `config.secrets.vault_status_unknown` with a retry instead of "No vault found". Retries never re-render over unsaved edits. Verify `TestConfigRuntimeStatusUnknownLocksSectionsBrowser` and `TestSecretsSectionShowsUnknownVaultStatusBrowser`.
+- Dashboard knowledge quality tables page each list independently with a six-row limit, direct jumps and keyboard-accessible node details. Caption partial samples with visible and total counts. Preserve the active page on errors and discard stale responses. Duplicate groups show only conflict counts. Allow merges for ID candidates only, keep both directions reachable, warn that populated target properties win and focus Cancel. Verify `TestDashboardKnowledgeGraphMergeBrowser`.
 - The Dashboard knowledge-graph visual (`js/dashboard/widgets-knowledge.js`) ships two renderers: a 3D WebGL constellation (`ui/js/vendor/3d-force-graph.min.js`, default) and an enhanced 2D canvas (`force-graph.min.js`), switched by the 2D|3D toggle persisted in `aurago.dashboard.kgview.v1` with automatic 2D fallback when WebGL or the vendor bundle is unavailable. `3d-force-graph` **1.81.9** and its loaders share the vendored Three.js **0.188.0** global through `build-browser-vendor.js`; regenerate them together. Construct renderers with `new ForceGraph3D(element, {controlType: "orbit"})` / `new ForceGraph(element)`. WebGL2 is required for 3D; preserve the 2D fallback. Node clicks keep opening the KG detail modal; effects (glow, particles, pulse, starfields, auto-rotation) live inside the canvas only, honor `prefers-reduced-motion`, pause on hidden tabs, and rebuild on `aurago:themechange`. Renderer instances, ResizeObserver, visibility listener, and 3D geometries are disposed through `destroyKnowledgeGraphVisual` on every mode switch and empty state.
 - The Dashboard personality card shows affect valence/arousal, recent sanitized affect events, and lived notes. Affect cause codes and sources are localized; chat-sourced event details never include the raw user message. Config Personality and Prompts warn when V2 mood, emotion synthesis, or inner voice need the Helper LLM; Prompts lists live notes as read-only and points management to the Dashboard. Note and event text use `textContent`.
 - Config Personality and the Dashboard share `js/shared/personality-dynamics.js` for load, familiarity, friction, trend and the short-term reset. Preserve config drafts, reject older state revisions and show reset failures without clearing current values. Keep all 16 common locale bundles complete; verify `TestPersonalityDynamicsBrowser` and `npm run check:ui`.
@@ -1307,22 +1535,29 @@ New app-scoped prefixes must contain no `ad` substring; verify
   above the taskbar. App content keeps its own scrollports; narrow layouts retain
   horizontal workspace scrolling.
 - On viewport resize, recompute maximized window workspace bounds and reachable inline minimums
-  without changing stored restore geometry; normal desktop minimums return on a wider workspace.
-  Verify `TestDesktopMaximizedWindowFollowsViewportResizeBrowser`.
+  without changing stored restore geometry. When the user restores the window in a smaller
+  workspace, clamp that geometry to the current bounds so its controls stay reachable; normal
+  desktop minimums return on a wider workspace. Verify `TestDesktopMaximizedWindowFollowsViewportResizeBrowser`
+  and `TestDesktopMaximizedWindowRestoreClampsToCurrentViewportBrowser`.
 - The start menu is categorized: `AppManifest.Category` (set for every builtin
   and copied from `CatalogEntry.Category` for Store apps,
   `desktop.DesktopAppCategories()` in display order; only apps without a known
   category, e.g. agent-generated ones, fall into `installed`) drives a rail (`#vd-start-rail`, tablist) beside
   the app pane (`#vd-start-pane-head` + `#vd-start-apps`). "Recent" appears only
   with history, "All apps" lists sections per category, search shows a flat result
-  list and dims the rail. `START_MENU_CATEGORIES` in `core/window-shell-runtime.js`
+  list and dims the rail. A completed single search result is visibly current and
+  opens with Enter only while its rendered query matches the current input;
+  stale results cannot launch during the debounced refresh or after clearing.
+  Category labels remain full on hover and keyboard focus.
+  `START_MENU_CATEGORIES` in `core/window-shell-runtime.js`
   must mirror the Go list; labels are `desktop.category_<id>` plus
   `desktop.start_*` in all sixteen desktop locales. Hover switches after a short
   intent delay (mouse only), arrows move within the rail and hand focus to the
   pane and back; the active pill slides via `--vd-rail-y`, pane switches reuse the
   open cascades, everything gated by `data-animations`/reduced motion. The
   selection persists in `aurago.desktop.startCategory.v1`. Verify
-  `TestDesktopStartMenuCategoriesStayInSync` and
+  `TestDesktopStartMenuCategoriesStayInSync`,
+  `TestDesktopEverydayStartSpotlightSettingsFocusAndPagingBrowser` and
   `TestBuiltinAppsCarryStartMenuCategories`.
 - Spotlight responses belong to a search generation and open instance. Quick
   Chat owns its AbortController/reader through widget cleanup. Shell popups
@@ -1692,7 +1927,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Work Guidance
 
-- AI Gateway tests select saved providers and distinguish local routing, non-generating metadata and explicit billable model tests. Dirty drafts block tests. Abort on provider changes; stale responses or section disposal cannot repaint another selection. Keep all sixteen gateway/help/provider locale fragments aligned. Verify `TestAIGatewaySavedProviderDiagnosticsBrowser` and the provider/config roundtrip tests.
+- AI Gateway tests select saved providers and distinguish local routing, non-generating metadata and explicit billable model tests. Dirty drafts block tests. Abort on provider changes; stale responses or section disposal cannot repaint another selection. Translate rejected credentials, missing/unavailable routes, rate limits, unsupported providers and metadata probes separately; name the selected route and let the review action focus its existing gateway setting. Never display raw upstream bodies or secret values, and never retry a rate-limited test automatically. Keep all sixteen gateway/help/provider locale fragments aligned. Verify `TestAIGatewaySavedProviderDiagnosticsBrowser` and the provider/config roundtrip tests.
 - AI Gateway metadata retains incomplete, duplicate and excessive rows as draft row pairs across rendering/navigation; only validated maps may be saved. Removing a row uses its element identity, so renaming a key cannot break removal. Verify `TestAIGatewayMetadataDraftBrowser` in both themes.
 
 - `cfg/treg.js` keeps endpoint grants in the shared draft until Save, with no
@@ -1702,12 +1937,31 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Keep the generic Config UI state/action contracts in `ui/js/config/` and
   integration-specific behavior in `ui/cfg/`.
+- Network Shares keeps backend read availability separate from mutation readiness.
+  When status reports `no_available_root`, show the existing root warning while
+  retaining readable share inventory; disable create, edit and remove actions
+  until an allowed root is available. Verify
+  `TestConfigNetworkSharesMissingRootIsReadOnlyBrowser`.
 - `/config#<section>?<data-path>` opens a section at one of its settings (`readConfigHash()` in `js/config/main.js`). A link that
   sends somebody there for one switch names it. Verify `TestConfigAddressOpensASettingBrowser`.
 - Backup restore translates the flow-key pairing refusal and skipped-key warning from stable codes. Passwordless backups do not carry the Vault keys needed to recover encrypted EasyDrag test data or checkpoints. Verify `TestBackupRestoreStaged*` and `node --check ui/cfg/backup.js`.
 - Schema-rendered integration connection tests use the shared registry in
   `ui/js/config/integration_actions.js`; keep their saved-state/Vault gating,
   inline status region, and all-locale translation coverage intact.
+- Use the translated service state for Manifest and Dograh. Keep account setup
+  instructions next to the test and in the banner even when the process runs.
+  Verify `TestSidecarProbeSetupFeedbackBrowser`.
+- Manus status is unverified until a successful connection test. A probe result
+  applies only to the same section render and accepted Config-state revision;
+  invalidate pending probes when the user edits a Manus setting or reopens the
+  section without retaining secret values in probe state. Translate access
+  rejections from the upstream status or code, never the request ID. Verify
+  `TestConfigManusUnverifiedStatusYieldsToLatestProbeBrowser` and
+  `TestConfigManusStaleProbeIsDiscardedOnRerenderAndDraftChangeBrowser`.
+- Name remote-device groups and actions, including removal confirmations, after
+  the visible device name. Disambiguate duplicates with their localized list
+  position. Keep opaque IDs private and preserve polling and focused edits.
+  Verify `TestRemoteDeviceTranslations` and `TestRemoteDevicesBrowser`.
 - Preserve lazy section loading and existing REST request shapes.
 - Prefer semantic controls, visible focus, inline validation, and live status
   regions. Do not use native `alert()`, `confirm()`, or `prompt()`.
@@ -1765,6 +2019,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The full Docker Manager browser journey owns a three-minute page context;
   the shared 30-second startup context is too short for its combined lifecycle checks.
   The initial Stacks check waits for stack rows and host statuses loaded by independent requests.
+  Hold the overwrite reply after accepting the write. Verify that pending writes block discard and
+  window closure. Wait for a clean draft and an enabled Update action
+  before starting the next operation. Save stays disabled until the next edit. Exercise a second
+  confirmation in the same frame so the previous dialog's deferred close event reaches it.
+  For file drops, wait for the named read error and both submission controls to recover
+  before checking the previous pair. Reading the first file can take multiple frames.
 - Orbit's native drag/tilt probe uses static-scene quality 3 so software GL does
   not stale its velocity samples. Scene, coverage and quality assertions retain quality 1.
 - Browser contracts (Chrome or Edge):
@@ -1885,6 +2145,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Without enabled login protection and an authenticated owner, show the translated
   prerequisite instead of requesting protected credential metadata. Watch the stable
   `#content` ancestor so removing a nested section aborts requests and prompts.
+  Use `config.auth.current_*_placeholder` for the step-up labels and verify both
+  fields with the Config page translations, including the optional TOTP field.
 - Full login and embedded recovery share `internal/server/auth_webauthn_client.js`.
   Require secure context/API capability while preserving external security-key
   support. In second-factor mode without TOTP, unsupported clients must never

@@ -101,15 +101,42 @@ export function createView(host, tr, assetURL, tables) {
         if (!rows.length) card.append(el('p', tr('no_scores'))); else card.append(olist);
         card.append(button(tr(next === 'game_over' ? 'quit' : 'back'), next === 'game_over' ? 'lobby' : 'back', true));
     }
+    function cyclePanelFocus(event) {
+        if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+        const controls = event.currentTarget.querySelectorAll('button:enabled, input:enabled, select:enabled, a[href]');
+        const first = controls[0], last = controls[controls.length - 1];
+        if (!first) { event.preventDefault(); return; }
+        if (event.shiftKey ? event.target === first || event.target.tabIndex < 0 : event.target === last) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    }
+
     function panel(next, data = {}) {
+        const previous = kind;
         kind = next; root.dataset.panel = next; overlay.replaceChildren(); overlay.hidden = !next;
         hud.show(!!data.game || next === '' || next === 'pause' || next === 'showcase');
-        chrome.hidden = next === 'loading' || next === 'error';
+        const modal = !!next && next !== 'lobby' && next !== 'showcase';
+        root.tabIndex = next ? -1 : 0;
+        chrome.hidden = modal;
+        right.querySelector('[data-action=pause]').hidden = next === 'lobby';
         if (!next) { root.focus({ preventScroll: true }); return; }
-        const card = el('div', undefined, 'pb-panel'); card.setAttribute('role', next === 'lobby' ? 'region' : 'dialog'); card.setAttribute('aria-label', heading(next)); overlay.append(card);
-        card.append(el('h1', next === 'error' ? tr(data.error || 'load_error') : heading(next)));
-        if (next === 'loading') { card.append(el('p', tr('loading'))); return; }
-        if (next === 'error') { card.append(button(tr('retry'), 'retry', true)); return; }
+        const card = el('div', undefined, 'pb-panel');
+        card.setAttribute('role', modal ? 'dialog' : 'region');
+        card.setAttribute('aria-label', heading(next));
+        if (modal) {
+            card.setAttribute('aria-modal', 'true');
+            card.addEventListener('keydown', cyclePanelFocus);
+        }
+        overlay.append(card);
+        const title = el('h1', next === 'error' ? tr(data.error || 'load_error') : heading(next));
+        card.append(title);
+        if (next === 'loading') {
+            title.tabIndex = -1;
+            title.focus({ preventScroll: true });
+            return;
+        }
+        if (next === 'error') card.append(button(tr('retry'), 'retry', true));
         if (next === 'lobby') lobby(card, data);
         else if (next === 'pause') { card.append(el('p', tr(data.reason || 'paused_hint'))); for (const key of ['resume', 'settings', 'help', 'restart', 'quit']) card.append(button(tr(key), key, key === 'resume')); }
         else if (next === 'showcase') { card.classList.add('pb-showcase'); card.append(el('p', tr('showcase_hint')), button(tr('resume'), 'resume', true)); }
@@ -118,7 +145,14 @@ export function createView(host, tr, assetURL, tables) {
         else if (next === 'binding') card.append(el('p', tr(data.device === 'keys' ? 'press_key' : 'press_pad')), button(tr('cancel'), 'cancel_binding'));
         else if (next === 'scores' || next === 'game_over') scoresPanel(card, next, data);
         else if (next === 'confirm_exit') card.append(el('p', tr('exit_text')), button(tr('cancel'), 'back'), button(tr(data.restart ? 'restart' : 'quit'), data.restart ? 'confirm_restart' : 'lobby', true));
-        requestAnimationFrame(() => { if (overlay.contains(card)) card.querySelector('button,input,select')?.focus({ preventScroll: true }); });
+        if (next === 'help') title.tabIndex = -1;
+        requestAnimationFrame(() => {
+            if (!overlay.contains(card)) return;
+            const opener = (next === 'pause' || next === 'lobby') && ['help', 'settings', 'scores'].includes(previous)
+                ? card.querySelector(`[data-action="${previous}"]`) : null;
+            const target = next === 'help' ? title : opener || card.querySelector('button:enabled,input:enabled,select:enabled');
+            target?.focus();
+        });
     }
     return {
         root, stage, dmdHost: hud.dmdHost, hud, panel,

@@ -101,6 +101,28 @@ func TestPixelDrawPanelHasGridLayout(t *testing.T) {
 	}
 }
 
+func TestPixelMobileWorkspaceContracts(t *testing.T) {
+	css := normalizePixelAsset(readDesktopAssetText(t, "css/pixel.css"))
+	shell := normalizePixelAsset(readDesktopAssetText(t, "js/desktop/core/window-shell-runtime.js"))
+	if !strings.Contains(shell, "pixel: { width: 360, height: 420 }") {
+		t.Fatal("Pixel window minimum should fit a phone-sized viewport")
+	}
+	for selector, want := range map[string]string{
+		".pixel-app": "width: 100%",
+		".pixel-workspace": "min-width: 0",
+		".pixel-canvas-area": "min-width: 0",
+		".pixel-mobile-toggle": "display: inline-flex",
+		".pixel-mobile-panels-open .pixel-panel": "position: absolute",
+	} {
+		if !pixelCSSRuleContains(css, selector, want) {
+			t.Fatalf("%s should contain %q for the mobile Pixel layout", selector, want)
+		}
+	}
+	if !pixelCSSRuleContains(css, ".pixel-app", "min-width: 0") || !pixelCSSRuleContains(css, ".pixel-app", "min-height: 0") {
+		t.Fatal("Pixel app must be allowed to shrink inside the desktop window")
+	}
+}
+
 func TestPixelOverlayCanvasPositionedAbsolute(t *testing.T) {
 	css := normalizePixelAsset(readDesktopAssetText(t, "css/pixel.css"))
 

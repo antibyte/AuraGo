@@ -185,7 +185,25 @@ func executeProviderProbeNetwork(w http.ResponseWriter, s *Server, parent contex
 			if errors.As(err, &apiError) {
 				upstreamStatus = apiError.HTTPStatusCode
 			}
-			if errors.Is(err, budget.ErrCompletionBudgetBlocked) {
+			var requestError *openai.RequestError
+			if errors.As(err, &requestError) && requestError.HTTPStatusCode != 0 {
+				upstreamStatus = requestError.HTTPStatusCode
+			}
+			var rateLimit *llm.RateLimitError
+			if errors.As(err, &rateLimit) {
+				code = "gateway_rate_limited"
+				upstreamStatus = http.StatusTooManyRequests
+			} else {
+				switch upstreamStatus {
+				case http.StatusUnauthorized, http.StatusForbidden:
+					code = "gateway_auth_failed"
+				case http.StatusTooManyRequests:
+					code = "gateway_rate_limited"
+				}
+			}
+			if errors.Is(err, budget.ErrCompletionBudgetUnavailable) {
+				code = "budget_unavailable"
+			} else if errors.Is(err, budget.ErrCompletionBudgetBlocked) {
 				code = "budget_blocked"
 			} else if ctx.Err() != nil {
 				code = "probe_cancelled"
@@ -224,10 +242,16 @@ func executeProviderProbeNetwork(w http.ResponseWriter, s *Server, parent contex
 	resp, err := client.Do(req)
 	if err != nil {
 		code := "probe_failed"
+		upstreamStatus := 0
+		var rateLimit *llm.RateLimitError
+		if errors.As(err, &rateLimit) {
+			code = "gateway_rate_limited"
+			upstreamStatus = http.StatusTooManyRequests
+		}
 		if ctx.Err() != nil {
 			code = "probe_cancelled"
 		}
-		writeAIGatewayError(w, result, code, http.StatusServiceUnavailable, 0)
+		writeAIGatewayError(w, result, code, http.StatusServiceUnavailable, upstreamStatus)
 		return
 	}
 	defer resp.Body.Close()

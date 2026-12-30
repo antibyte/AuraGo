@@ -1,4 +1,7 @@
 {
+  "invasion.disabled": "Invasion est désactivé dans les paramètres. Les listes et la modification sont indisponibles.",
+  "invasion.load_failed": "Impossible de charger les listes. La modification est indisponible.",
+  "invasion.retry": "Recharger",
   "invasion.allow_unsandboxed": "Autoriser le shell sans isolation (nécessite aussi le choix du shell)",
   "invasion.access_docker": "API Docker",
   "invasion.access_local": "Local",

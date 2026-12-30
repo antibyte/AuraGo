@@ -83,6 +83,8 @@ func TestCodeStudioSSHBackendExecGitSearch(t *testing.T) {
 		switch {
 		case strings.Contains(s, "uname"):
 			return "os=Linux\narch=aarch64\nshell=/bin/zsh\nhas=git\nhas=grep\nhas=clangd\n", 0
+		case strings.Contains(s, "'grep'") && strings.Contains(s, "partial"):
+			return "/home/dev/proj/src/main.go\x001:partial\n", 2
 		case strings.Contains(s, "'grep'"):
 			return "/home/dev/proj/src/main.go\x0012:func main() {\n/home/dev/proj/README.md\x003:main\n", 0
 		case strings.Contains(s, "'gofmt'"):
@@ -118,6 +120,10 @@ func TestCodeStudioSSHBackendExecGitSearch(t *testing.T) {
 	}
 	if got := unwrapShC(f.lastExec()); !strings.Contains(got, "'--null'") || !strings.Contains(got, "'--' '/home/dev/proj'") {
 		t.Fatalf("%q", got)
+	}
+	results, truncated, err = b.Search(ctx, codeStudioSearchOptions{Query: "partial", Path: "/workspace"})
+	if err != nil || !truncated || len(results) != 1 || results[0].Path != "/workspace/src/main.go" {
+		t.Fatalf("grep failed after one match: %+v %v %v", results, truncated, err)
 	}
 	caps, err := b.probeCapabilities(ctx)
 	if err != nil || caps.Arch != "aarch64" || !caps.Git || !caps.LSP.CPP || caps.LSP.Go {

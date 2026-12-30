@@ -1482,7 +1482,8 @@ class ChatAudioPlayer {
 
     init() {
         this.audio.addEventListener('loadedmetadata', () => {
-            this.duration = this.audio.duration;
+            this.duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+            this.updateProgress();
             this.updateTimeDisplay();
         });
 
@@ -1490,6 +1491,8 @@ class ChatAudioPlayer {
             this.isPlaying = false;
             this.currentTime = 0;
             this.updatePlayButton();
+            this.updateProgress();
+            this.updateTimeDisplay();
             this.stopProgressUpdate();
         });
 
@@ -1504,6 +1507,7 @@ class ChatAudioPlayer {
         ['pause', 'ended', 'error', 'emptied'].forEach(name => this.audio.addEventListener(name, () => report('end')));
 
         this.element = this.createElement();
+        this.updateProgress();
     }
 
     createElement() {
@@ -1516,7 +1520,7 @@ class ChatAudioPlayer {
                 <span class="audio-emoji-icon pause-icon is-hidden" aria-hidden="true">⏸️</span>
             </button>
             <div class="audio-progress-container">
-                <div class="audio-progress-bar">
+                <div class="audio-progress-bar" role="slider" tabindex="0" aria-valuemin="0">
                     <div class="audio-progress-fill"></div>
                     <div class="audio-progress-handle"></div>
                 </div>
@@ -1535,6 +1539,7 @@ class ChatAudioPlayer {
         playBtn.addEventListener('click', () => this.togglePlay());
 
         const progressBar = container.querySelector('.audio-progress-bar');
+        progressBar.setAttribute('aria-label', t('chat.audio_seek'));
         progressBar.addEventListener('click', (e) => this.seek(e));
 
         const speedBtn = container.querySelector('.audio-speed-btn');
@@ -1545,7 +1550,15 @@ class ChatAudioPlayer {
 
         // Keyboard shortcuts
         container.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target === progressBar && ['Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === 'Home') this.seekTo(0);
+                else if (e.key === 'End') this.seekTo(this.duration);
+                else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') this.seekForward(1);
+                else this.seekBackward(1);
+            } else if (e.code === 'Space' && !e.target.closest('button')) {
                 e.preventDefault();
                 this.togglePlay();
             } else if (e.code === 'ArrowLeft') {
@@ -1589,20 +1602,23 @@ class ChatAudioPlayer {
 
     seek(e) {
         const rect = e.currentTarget.getBoundingClientRect();
-        const percent = (e.clientX - rect.left) / rect.width;
-        const time = percent * this.duration;
+        if (rect.width > 0) this.seekTo((e.clientX - rect.left) / rect.width * this.duration);
+    }
 
-        this.audio.currentTime = time;
-        this.currentTime = time;
+    seekTo(seconds) {
+        if (!this.audio || !Number.isFinite(seconds) || !(this.duration > 0)) return;
+        this.currentTime = Math.max(0, Math.min(this.duration, seconds));
+        this.audio.currentTime = this.currentTime;
         this.updateProgress();
+        this.updateTimeDisplay();
     }
 
     seekForward(seconds = 10) {
-        this.audio.currentTime = Math.min(this.audio.currentTime + seconds, this.duration);
+        this.seekTo(this.audio.currentTime + seconds);
     }
 
     seekBackward(seconds = 10) {
-        this.audio.currentTime = Math.max(this.audio.currentTime - seconds, 0);
+        this.seekTo(this.audio.currentTime - seconds);
     }
 
     cycleSpeed() {
@@ -1634,6 +1650,15 @@ class ChatAudioPlayer {
     }
 
     updateProgress() {
+        const slider = this.element.querySelector('.audio-progress-bar');
+        if (slider) {
+            slider.setAttribute('aria-disabled', String(!(this.duration > 0)));
+            slider.setAttribute('aria-valuemax', String(this.duration));
+            slider.setAttribute('aria-valuenow', String(Math.min(this.duration, this.currentTime)));
+            slider.setAttribute('aria-valuetext', t('chat.audio_position', {
+                current: this.formatTime(this.currentTime), total: this.formatTime(this.duration)
+            }));
+        }
         const percent = this.duration > 0 ? (this.currentTime / this.duration) * 100 : 0;
         const fill = this.element.querySelector('.audio-progress-fill');
         const handle = this.element.querySelector('.audio-progress-handle');
@@ -4164,6 +4189,10 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // ── Render ────────────────────────────────────────────────
     function renderWarnings() {
+        const focus = document.activeElement;
+        const focusedId = listEl.contains(focus) && focus.closest('.warnings-item')?.dataset.id;
+        const expanded = new Set([...listEl.querySelectorAll('details[open]')].map(el => el.closest('.warnings-item').dataset.id));
+        if (focusedId) closeBtn.focus({ preventScroll: true });
         listEl.innerHTML = '';
         if (warningsData.length === 0) {
             const empty = document.createElement('div');
@@ -4195,7 +4224,10 @@ if (typeof module !== 'undefined' && module.exports) {
             header.className = 'warnings-item-header';
 
             const left = document.createElement('span');
-            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(w.title) + '</strong>';
+            const copy = w.id === 'sec_agentmail_relay_no_senders' ? 'chat.warning_agentmail'
+                : w.id === 'sec_fritzbox_plaintext_sessions' ? 'chat.warning_fritzbox' : '';
+            const title = copy ? t(copy + '_title') : w.title;
+            left.innerHTML = severityIcon(w.severity) + ' <strong>' + escapeHtml(title) + '</strong>';
 
             const right = document.createElement('span');
             right.className = 'warnings-item-meta';
@@ -4211,13 +4243,25 @@ if (typeof module !== 'undefined' && module.exports) {
 
             const desc = document.createElement('div');
             desc.className = 'warnings-item-desc';
-            desc.textContent = w.description;
+            desc.textContent = copy ? t(copy + '_help') : w.description;
             item.appendChild(desc);
+            if (copy) {
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = t('chat.warning_details');
+                const code = document.createElement('code');
+                code.textContent = w.id;
+                details.open = expanded.has(w.id);
+                details.className = 'warnings-item-desc';
+                details.append(summary, code, document.createElement('br'), w.description);
+                item.appendChild(details);
+            }
 
             if (!isLocallyAcked) {
                 const ackBtn = document.createElement('button');
                 ackBtn.className = 'btn-small warnings-ack-btn';
                 ackBtn.textContent = typeof t === 'function' ? t('chat.warnings_acknowledge') : 'Acknowledge';
+                ackBtn.setAttribute('aria-label', ackBtn.textContent + ' · ' + title);
                 ackBtn.addEventListener('click', function () {
                     acknowledgeWarning(w.id);
                 });
@@ -4225,6 +4269,7 @@ if (typeof module !== 'undefined' && module.exports) {
             }
 
             listEl.appendChild(item);
+            if (w.id === focusedId) item.querySelector(focus.matches('summary') ? 'summary' : 'button')?.focus({ preventScroll: true });
         });
     }
 
@@ -4285,11 +4330,11 @@ if (typeof module !== 'undefined' && module.exports) {
     // ── Modal toggle ──────────────────────────────────────────
     function openWarnings() {
         renderWarnings();
-        overlay.classList.add('active');
+        openModal(overlay.id, { initialFocus: closeBtn });
     }
 
     function closeWarnings() {
-        overlay.classList.remove('active');
+        closeModal(overlay.id);
     }
 
     btn.addEventListener('click', function () {
@@ -4303,10 +4348,6 @@ if (typeof module !== 'undefined' && module.exports) {
 
     closeBtn.addEventListener('click', closeWarnings);
     ackAllBtn.addEventListener('click', acknowledgeAll);
-
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeWarnings();
-    });
 
     // ── SSE listener ──────────────────────────────────────────
     if (typeof AuraSSE !== 'undefined') {
@@ -4572,7 +4613,9 @@ window.SessionDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         fetchSessions().then(renderList);
@@ -4580,7 +4623,9 @@ window.SessionDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -4615,6 +4660,9 @@ window.SessionDrawer = (function () {
 
     // ── Init ──
     function init() {
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+        }, true);
         if (toggleBtn) {
             toggleBtn.addEventListener('click', toggle);
         }
@@ -4660,6 +4708,9 @@ window.IntegrationsDrawer = (function () {
     let webhostsLoadedAt = 0;
     let lastFetchFailed = false;
     const WEBHOSTS_CACHE_TTL_MS = 30000;
+    const WEBHOST_PROBE_TTL_MS = 10000;
+    const WEBHOST_PROBE_TIMEOUT_MS = 2500;
+    const webhostProbes = new Map();
 
     const drawer = document.getElementById('integrations-drawer');
     const backdrop = document.getElementById('integrations-backdrop');
@@ -4690,6 +4741,58 @@ window.IntegrationsDrawer = (function () {
         if (!entry || entry.message_key) return '';
         if ((entry.status || 'starting') !== 'running') return '';
         return '/speech-lab/';
+    }
+
+    function webhostSettingsHref(item) {
+        if (item.id === 'homepage') return '/config#homepage';
+        if (item.id === 'space_agent') return '/config#space_agent';
+        return '';
+    }
+
+    function webhostProbeKey(item) {
+        return String(item.id || '') + '\n' + String(item.url || '');
+    }
+
+    function validHttpsWebhostURL(raw) {
+        try {
+            const parsedUrl = new URL(String(raw || ''), window.location.href);
+            return parsedUrl.protocol === 'https:' && !!parsedUrl.hostname && !parsedUrl.username && !parsedUrl.password;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function checkWebhostReachability(item) {
+        const key = webhostProbeKey(item);
+        const previous = webhostProbes.get(key);
+        if (previous && previous.pending) return 'checking';
+        if (previous && Date.now() - previous.checkedAt < WEBHOST_PROBE_TTL_MS) {
+            return previous.state;
+        }
+
+        const controller = new AbortController();
+        const probe = { pending: true, checkedAt: Date.now(), state: 'checking' };
+        webhostProbes.set(key, probe);
+        const timeout = window.setTimeout(() => controller.abort(), WEBHOST_PROBE_TIMEOUT_MS);
+        fetch(item.url, {
+            method: 'GET',
+            mode: 'no-cors',
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: controller.signal
+        }).then(response => {
+            probe.state = response.type === 'opaque' ? 'status-unknown'
+                : (response.status === 401 || response.status === 403 ? 'access-required'
+                    : (response.ok ? 'ready' : 'unavailable'));
+        }).catch(() => {
+            probe.state = validHttpsWebhostURL(item.url) ? 'unverified' : 'unavailable';
+        }).finally(() => {
+            window.clearTimeout(timeout);
+            probe.pending = false;
+            probe.checkedAt = Date.now();
+            if (isOpen) renderList();
+        });
+        return 'checking';
     }
 
     function hasFreshWebhosts() {
@@ -4753,17 +4856,35 @@ window.IntegrationsDrawer = (function () {
         listEl.innerHTML = webhosts.map(item => {
             const status = item.status || 'starting';
             const isSpeechLab = item.id === 'speech_lab';
+            const settingsHref = webhostSettingsHref(item);
             const requestedURL = item.url || (item.id === 'speech_lab' ? speechLabBrowserURL() : '');
-            const url = isSpeechLab ? (requestedURL === '/speech-lab/' ? requestedURL : '') : requestedURL;
-            const needsSettings = isSpeechLab && (status !== 'running' || !url || !!item.message_key);
-            const meta = item.message_key ? t(item.message_key) : (needsSettings ? t('chat.speech_lab_not_ready_settings') : (url || item.description || ''));
+            const browserURL = isSpeechLab ? (requestedURL === '/speech-lab/' ? requestedURL : '') : requestedURL;
+            const needsSpeechLabSettings = isSpeechLab && (status !== 'running' || !browserURL || !!item.message_key);
+            const webhostProbeState = settingsHref
+                ? (status === 'running' && browserURL ? checkWebhostReachability(item) : 'unavailable')
+                : 'ready';
+            const url = settingsHref && ['checking', 'unavailable'].includes(webhostProbeState) ? '' : browserURL;
+            const needsWebhostSettings = !!settingsHref && ['unavailable', 'unverified', 'status-unknown', 'access-required'].includes(webhostProbeState);
+            const needsSettings = needsSpeechLabSettings || needsWebhostSettings;
+            const webhostProbeDetail = webhostProbeState === 'checking' ? t('chat.integration_checking')
+                : webhostProbeState === 'status-unknown' ? t('chat.integration_status_unknown')
+                    : webhostProbeState === 'unverified' ? t('chat.integration_unverified')
+                        : webhostProbeState === 'access-required' ? t('chat.integration_access_required')
+                        : webhostProbeState === 'unavailable' ? t('chat.integration_not_reachable_settings') : '';
+            const hint = item.message_key && t(item.message_key);
+            const meta = hint && hint !== item.message_key ? hint :
+                (needsSpeechLabSettings ? t('chat.speech_lab_not_ready_settings') : (webhostProbeDetail || url || t('chat.integrations_no_url')));
+            const displayedStatus = settingsHref && webhostProbeState !== 'ready'
+                ? (webhostProbeState === 'unavailable' ? 'offline' : 'starting')
+                : status;
             let action = '';
             if (url) {
-                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('chat.integrations_open'))}</a>`;
+                action = `<a class="integration-open" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('chat.integrations_open') + ' · ' + (item.name || item.id))}">${escapeHtml(t('chat.integrations_open'))}</a>`;
             }
             if (needsSettings) {
-                const settingsLabel = escapeAttr(t('chat.speech_lab_settings'));
-                action += `<a class="integration-open" href="/config#speech_lab" aria-label="${settingsLabel}" title="${settingsLabel}">${escapeHtml(t('chat.speech_lab_settings'))}</a>`;
+                const settingsURL = settingsHref || '/config#speech_lab';
+                const settingsLabel = t(settingsHref ? 'chat.integrations_settings' : 'chat.speech_lab_settings');
+                action += `<a class="integration-open" href="${settingsURL}" aria-label="${escapeAttr(settingsLabel)}" title="${escapeAttr(settingsLabel)}">${escapeHtml(settingsLabel)}</a>`;
             }
             if (needsSettings) action = `<div class="integration-actions">${action}</div>`;
             return `
@@ -4772,7 +4893,7 @@ window.IntegrationsDrawer = (function () {
                     <div class="integration-main">
                         <div class="integration-name">${escapeHtml(item.name || item.id)}</div>
                         <div class="integration-meta">
-                            <span class="integration-status ${escapeAttr(status)}" aria-hidden="true"></span>
+                            <span class="integration-status ${escapeAttr(displayedStatus)}" aria-hidden="true"></span>
                             <span class="integration-url${needsSettings ? ' integration-hint' : ''}">${escapeHtml(meta)}</span>
                         </div>
                     </div>
@@ -4784,7 +4905,9 @@ window.IntegrationsDrawer = (function () {
     function open() {
         if (!drawer) return;
         isOpen = true;
+        drawer.inert = false;
         drawer.classList.add('open');
+        closeBtn?.focus({ preventScroll: true });
         if (backdrop) backdrop.classList.add('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         if (hasFreshWebhosts()) {
@@ -4798,7 +4921,9 @@ window.IntegrationsDrawer = (function () {
 
     function close() {
         if (!drawer) return;
+        if (isOpen) toggleBtn?.focus({ preventScroll: true });
         isOpen = false;
+        drawer.inert = true;
         drawer.classList.remove('open');
         if (backdrop) backdrop.classList.remove('active');
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
@@ -4813,8 +4938,8 @@ window.IntegrationsDrawer = (function () {
     if (closeBtn) closeBtn.addEventListener('click', close);
     if (backdrop) backdrop.addEventListener('click', close);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isOpen) close();
-    });
+        if (e.key === 'Escape' && isOpen && !window.AuraModalController?.top()) close();
+    }, true);
 
     function prefetchWebhosts() {
         fetchWebhosts({ showLoading: false });

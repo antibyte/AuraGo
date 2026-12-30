@@ -221,7 +221,7 @@ async function dograhRefreshStatus() {
 function dograhStatusState(body) {
     const status = String(body && body.status ? body.status : '').toLowerCase();
     if (body && body.admin_setup_required) return 'degraded';
-    if (body && body.setup_required) return 'degraded';
+    if ((body && body.setup_required) || status === 'setup_required') return 'degraded';
     if (status === 'running' || status === 'ok' || status === 'connected') return 'connected';
     if (status === 'error' || status === 'failed') return 'error';
     if (status === 'disabled') return 'off';
@@ -230,9 +230,12 @@ function dograhStatusState(body) {
 }
 
 function dograhRenderStatus(body) {
-    const parts = [dograhText('config.dograh.status_prefix') + ' ' + ((body && body.status) || 'unknown')];
-    if (body && body.admin_setup_required) parts.push(dograhText('config.dograh.admin_setup_required'));
-    if (body && body.setup_required && body.message) parts.push(body.message);
+    const parts = [cfgStatusBanner.serviceLabel(body && body.status)].filter(Boolean);
+    if (body && body.admin_setup_required) {
+        parts.push(dograhText('config.dograh.admin_setup_required'));
+    } else if (body && (body.setup_required || String(body.status || '').toLowerCase() === 'setup_required')) {
+        parts.push(dograhText('config.dograh.setup_required'));
+    }
     const links = [];
     if (body && body.api_url) links.push({ href: body.api_url, label: 'API' });
     if (body && body.ui_url) links.push({ href: body.ui_url, label: 'UI' });
@@ -241,6 +244,14 @@ function dograhRenderStatus(body) {
 
 const dograhActionButtons = { registerMCP: 'dograh-mcp-btn', provisionWebhook: 'dograh-webhook-btn' };
 const dograhActionResults = { registerMCP: 'dograh-mcp-result', provisionWebhook: 'dograh-webhook-result' };
+
+function dograhActionPayload(action) {
+    if (action === 'test') {
+        const draft = cfgDraftPatch(['dograh']);
+        return { dograh: draft.dograh || {} };
+    }
+    return { dograh: configData.dograh || {} };
+}
 
 async function dograhAction(action) {
     if (action === 'recreate' && !(await showConfirm(t('config.dograh.confirm_recreate_title'), t('config.dograh.confirm_recreate_message')))) return;
@@ -254,11 +265,13 @@ async function dograhAction(action) {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dograh: configData.dograh || {} })
+            body: JSON.stringify(dograhActionPayload(action))
         });
     }, {
         target: dograhActionResults[action] || 'dograh-test-result',
         pending: loadingText,
+        reasonText: body => action === 'test' && body && body.status === 'setup_required'
+            ? dograhText('config.dograh.admin_setup_required') : '',
         success: o => o.reason || t('config.feedback.done'),
         failure: dograhText('config.dograh.status_error'),
         lock: '.cfg-actions-row button'
@@ -272,6 +285,10 @@ async function dograhAction(action) {
     if (body.token) {
         dograhShowWebhookToken(body.token);
         dograhRefreshStatus();
+        return;
+    }
+    if (action === 'test' && body.status === 'setup_required') {
+        dograhSetBanner('degraded', outcome.reason);
         return;
     }
     dograhRenderStatus(body);

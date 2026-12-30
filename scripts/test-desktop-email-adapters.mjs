@@ -86,7 +86,17 @@ await check('apps/rtl-sdr.js',{s:{id:'fixture',abort:life},box:{querySelector:()
 await check('apps/video-studio-jobs.js',{s:{id:'fixture',projectEpoch:8,abort:life,project:{name:'Movie'}},visibleJobs:()=>[
   {id:'render-1',kind:'render',status:'succeeded',artifact:{download_url:'/api/desktop/video-studio/jobs/render-1/artifact'}},
   {id:'still-2',kind:'still',status:'succeeded',artifact:{download_url:'/api/desktop/video-studio/jobs/still-2/frame.png'}}],safeSameOrigin:()=>true,exportName:()=> 'Movie.mp4'},['render-1','still-2']);
-await check('apps/openscad.js',{state:{result:{job_id:'revision-8',files:[{name:'model.stl',download_url:'/api/openscad/jobs/revision-8/model.stl'}]},editor:{getValue:()=> 'cube(8);'},source:'cube(1);'}},['source','model.stl'],async(format,files)=>{if(format==='source')assert.equal(await files[0].text(),'cube(8);');else assert((await files[0].text()).includes('revision-8'));});
+// Use the app's real URL policy and duplicate-name handling in the isolated callback.
+const scadWindow={};
+vm.runInNewContext(fs.readFileSync(root+'apps/openscad.js','utf8').replace('window.OpenSCADApp = {','window.OpenSCADApp = {resultFiles, outputLabel, openSCADTrustedPreviewURL,'),{window:scadWindow});
+const models=['revision-8','revision-9'].map(id=>({name:'model.stl',download_url:'/api/openscad/jobs/oscad-'+id+'/files/model.stl?download=1'}));
+const scad={...scadWindow.OpenSCADApp,state:{result:{job_id:'oscad-revision-9',files:[models[0],{name:'unavailable.stl',download_url:'/unrelated'},models[1]]},editor:{getValue:()=> 'cube(8);'},source:'cube(1);'}};
+assert.deepEqual(Array.from(binding('apps/openscad.js',scad).options().formats,f=>f.label),['SCAD','model.stl · 1/2','model.stl · 2/2']);
+await check('apps/openscad.js',scad,['source','0','1'],async(format,files)=>{
+  assert.equal(files.length,1);
+  if(format==='source')assert.equal(await files[0].text(),'cube(8);');
+  else assert.equal(await files[0].text(),models[format].download_url);
+});
 const nasscad={ready:true,formats:['project','stl'],createFiles:async format=>[file('Scene.'+format)]};
 await check('apps/nasscad.js',{frame:{contentWindow:{AuraNasscadEmail:nasscad}},state:{}},['project','stl']);
 await check('apps/layerling.js',{s:{queue:{},path:'Documents/Shape.lyl',port:{},request:async(action,params)=>({bytes:new TextEncoder().encode('current '+action),name:'Shape.'+params.format,type:mime[params.format]})},life},['stl','obj','3mf','step','png','lyl']);
