@@ -108,6 +108,7 @@
         // ---- arming ---------------------------------------------------------------------------
         function arm(e, kind, extra) {
             const touch = e.pointerType === 'touch';
+            cv().settle();
             const p0 = cv().toPaper(e.clientX, e.clientY);
             g = Object.assign({
                 kind, phase: 'armed', id: e.pointerId, x0: e.clientX, y0: e.clientY, p0, touch,

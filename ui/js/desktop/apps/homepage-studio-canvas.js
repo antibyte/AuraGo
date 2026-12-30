@@ -94,8 +94,10 @@
             return { x: (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0),
                 y: (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) };
         }
+        let laidWidth = 0, laidHeight = 0;
         function layout() {
             if (!state.page || !stage.clientWidth) return;
+            laidWidth = stage.clientWidth; laidHeight = stage.clientHeight;
             const pad = padding();
             const avail = Math.max(160, stage.clientWidth - pad.x);
             const device = state.device || 'fluid';
@@ -123,6 +125,14 @@
         }
         function schedule() {
             if (!frame && !disposed) frame = requestAnimationFrame(() => { frame = 0; layout(); emit('layout', {}); });
+        }
+        // A gesture reads paper coordinates, so it cannot wait for the frame that lays out a resized stage.
+        function settle() {
+            if (stage.clientWidth === laidWidth && stage.clientHeight === laidHeight) return;
+            cancelAnimationFrame(frame);
+            frame = 0;
+            layout();
+            emit('layout', {});
         }
         const resizer = new ResizeObserver(schedule);
         resizer.observe(stage);
@@ -817,7 +827,7 @@
             draw, invalidate, highlight, device, zoom, scale: () => scale, paperWidth: () => cw, bp: () => curBp,
             k, toPaper, toOverlay, pictureAt, refreshOpen, sectionBox, field, itemBox, blockBox, measureItems, el: elAt, sectionEl, hit,
             measureOffscreen, preview, lift, translate, place, rotate, ghost, startEdit, endEdit, editing: editingNow,
-            imageURL, reveal, focus, dispose
+            imageURL, reveal, focus, settle, dispose
         };
     }
 
