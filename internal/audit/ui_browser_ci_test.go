@@ -94,6 +94,8 @@ func TestUIBrowserCIShardsCoverEveryTest(t *testing.T) {
 		"TestPinballAudioRender":                     "Pinball",
 		"TestDesktopPinballSurvey":                   "Pinball",
 		"TestDesktopOrbitPosterBrowser":              "Orbit",
+		"TestDesktopSoundBrowser":                    "Desktop S",
+		"TestDesktopWriterAppBrowser":                "Desktop T-Z",
 		"TestDesktopVoxelTerritoryBrowser":           "Voxel Territory",
 	}
 	var selections []selection

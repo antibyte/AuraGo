@@ -236,9 +236,12 @@ jobs:
           - name: Desktop H-R
             run: '^TestDesktop[H-R]'
             skip: '^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)'
-          - name: Desktop S-Z
-            run: '^TestDesktop[S-Z]'
-            skip: '^Test(Desktop)?(AuraDrift|Pinball)|^TestDesktop(Leafy|Minigolf|Orbit)|^TestDesktopVoxelTerritoryBrowser$'
+          - name: Desktop S
+            run: '^TestDesktopS'
+            skip: '^$'
+          - name: Desktop T-Z
+            run: '^TestDesktop[T-Z]'
+            skip: '^TestDesktopVoxelTerritoryBrowser$'
           - name: Voxel Territory
             run: '^TestDesktopVoxelTerritoryBrowser$'
             skip: '^$'
@@ -314,7 +317,7 @@ jobs:
         if: matrix.name == 'Desktop H-R'
         run: go test ./internal/server -v -p 1 -count=1 -timeout=15m -run '^TestDesktopHomeDashLiveHABrowser$'
       - name: Run RTL-SDR receiver browser test
-        if: matrix.name == 'Desktop S-Z'
+        if: matrix.name == 'Desktop S'
         run: go test ./internal/server -v -p 1 -count=1 -timeout=15m -run '^TestRTLSDRDesktopBrowser$'
 
   go-race:
