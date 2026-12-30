@@ -370,3 +370,88 @@ func abs(v float64) float64 {
 	}
 	return v
 }
+
+// dragAfterResizeLib drives one mouse gesture with synthetic events. With resize, the stage gets its new width and
+// the pointerdown and first pointermove follow in the same stretch of script, before the canvas has laid out again.
+const dragAfterResizeLib = `()=>{
+	T.resize=w=>{document.getElementById('hp-host').style.width=w+'px'};
+	T.settled=async w=>{T.resize(w);await T.raf();await T.wait(200)};
+	T.drag=async(el,dx,dy,resize)=>{
+		if(resize)T.resize(resize);
+		const [x,y]=T.centre(el);
+		const fire=(type,x,y,buttons)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,composed:true,cancelable:true,
+			isPrimary:true,pointerId:1,pointerType:'mouse',button:type==='pointermove'?-1:0,buttons,clientX:x,clientY:y}));
+		fire('pointerdown',x,y,1);
+		fire('pointermove',x+dx/8,y+dy/8,1);
+		await T.raf();
+		fire('pointermove',x+dx/2,y+dy/2,1);await T.raf();
+		fire('pointermove',x+dx,y+dy,1);await T.raf();
+		fire('pointerup',x+dx,y+dy,0);await T.wait(200);
+	};
+}`
+
+// A drag that starts before the canvas has laid out a resized stage must neither be cancelled nor jump.
+func TestHomepageStudioDragAfterResizeBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	noErrors := func(t *testing.T, page *rod.Page) {
+		t.Helper()
+		if errs := page.MustEval(`()=>T.errors.join(' | ')`).Str(); errs != "" {
+			t.Errorf("console errors or uncaught exceptions: %s", errs)
+		}
+	}
+	t.Run("palette tile", func(t *testing.T) {
+		page := newFreeEditorPage(t)
+		page.MustEval(dragAfterResizeLib)
+		dropped := page.MustEval(`async()=>{
+			const tile=T.q('.hpb-palette [data-type=hero]');
+			tile.scrollIntoView({block:'center'});
+			const [x,y]=T.centre(tile),r=T.host().getBoundingClientRect();
+			// The paper stays centred in the narrower stage; this point is on it before and after.
+			await T.drag(tile,r.x+r.width/2-100-x,r.y+60-y,1300);
+			return !!T.sh().querySelector('.hero');
+		}`).Bool()
+		if !dropped {
+			t.Error("the palette drag after a resize added no hero block")
+		}
+		noErrors(t, page)
+	})
+	t.Run("item in a free section", func(t *testing.T) {
+		page := newFreeEditorPage(t)
+		page.MustEval(dragAfterResizeLib)
+		res := page.MustEval(`async()=>{
+			T.q('[data-type=free]').click();await T.wait(100);
+			T.q('[data-type=shape]').click();await T.wait(200);
+			const item=()=>T.item('0.0.0'),show=async()=>{item().scrollIntoView({block:'center'});await T.raf()};
+			const drag=async resize=>{await show();await T.drag(item(),90,70,resize);return T.rect(item())};
+			await T.settled(1300);
+			const before=T.rect(item()),settled=await drag();
+			T.q('[data-do=undo]').click();await T.wait(200);
+			const undone=T.rect(item());
+			await T.settled(1500);
+			const pending=await drag(1300);
+			return {before,settled,undone,pending};
+		}`)
+		rect := func(key string) (r [4]float64) {
+			for i, v := range res.Get(key).Arr() {
+				r[i] = v.Num()
+			}
+			return r
+		}
+		before, settled, undone, pending := rect("before"), rect("settled"), rect("undone"), rect("pending")
+		if abs(settled[0]-before[0]) < 20 || abs(settled[1]-before[1]) < 20 {
+			t.Fatalf("the settled drag did not move the item: %v -> %v", before, settled)
+		}
+		for i := range before {
+			if abs(undone[i]-before[i]) > .5 {
+				t.Fatalf("undo did not restore the item: %v -> %v", before, undone)
+			}
+		}
+		for i := range settled {
+			if abs(pending[i]-settled[i]) > 2 {
+				t.Errorf("drag with a pending re-layout ended at %v, the settled drag at %v (start %v)", pending, settled, before)
+				break
+			}
+		}
+		noErrors(t, page)
+	})
+}

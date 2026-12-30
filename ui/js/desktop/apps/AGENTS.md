@@ -7498,7 +7498,10 @@ Verification (System World):
   touch, 350 ms hold, 6 screen px snapping. Escape, pointercancel, a lost
   pointer capture and a hidden tab cancel the gesture and restore the
   previews. A window losing focus only releases the modifier keys and does
-  not cancel; this is deliberate. Rotation snaps within 4 degrees of 0, 90,
+  not cancel; this is deliberate. A gesture first finishes a pending canvas
+  layout (`canvas.settle()` before the start point is read); a size change
+  during a running drag still cancels it. Verify
+  `TestHomepageStudioDragAfterResizeBrowser`. Rotation snaps within 4 degrees of 0, 90,
   180 and 270, and in 15 degree steps with Shift. A locked item is not dragged. Live
   preview equals drop: an element's rectangle before the drop equals its
   rectangle after the redraw, and a drop moves no other element.
