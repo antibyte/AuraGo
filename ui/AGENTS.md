@@ -1325,7 +1325,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   ready. Keep stop available for an active session if readiness later changes.
   Shared launcher descriptions announce known session phases. Clear them when
   idle or closed, since an idle runtime cannot confirm profile readiness.
-  Verify both launchers with `TestRealtimeSpeechProfileSelectionBrowser`.
+  Wrap status text beside the indicator within the available card width in
+  Desktop and Chat. Verify both launchers and narrow layouts with
+  `TestRealtimeSpeechProfileSelectionBrowser`.
 - Realtime Speech consumes the answer from `final_response`; `done` is a
   contentless terminator. While `aurago_execute` runs, display backend `progress`
   events as captions and play their server-synthesized audio through the active

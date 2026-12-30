@@ -20,7 +20,8 @@ func TestRealtimeSpeechProfileSelectionBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<!doctype html><html><body>
+		fmt.Fprint(w, `<!doctype html><html><head>
+<link rel="stylesheet" href="/css/realtime-speech.css"></head><body>
 <button data-realtime-speech-launcher>Live speech</button>
 <button data-realtime-speech-launcher>Chat speech</button>
 <div id="panel"></div><script>
@@ -41,7 +42,22 @@ window.runtime=window.AuraRealtimeSpeech=Object.assign(new EventTarget(),{
 </script><script src="/js/realtime-speech/panel.js"></script><script src="/js/desktop/apps/live-speech.js"></script><script>
 window.root=document.getElementById('panel');
 window.speechLabReadiness={state:params.get('readiness')||'checking'};
-window.remount=()=>AuraRealtimeSpeechUI.mount(root,Object.assign({surface:params.get('surface')||'webchat'},params.get('surface')==='desktop'?{speechLabReadiness}:{}));
+window.remount=()=>AuraRealtimeSpeechUI.mount(root,Object.assign({surface:params.get('surface')||'webchat'},params.get('surface')==='desktop'?{compact:true,speechLabReadiness}:{}));
+window.checkStatusFits=()=>{
+    const panel=root.querySelector('.realtime-speech-panel');
+    const state=panel.querySelector('[data-realtime-state]');
+    const row=state.parentElement;
+    const dot=row.querySelector('.realtime-speech-state-dot');
+    for(const width of [280,300,340,520]) {
+        root.style.width=width+'px';
+        const text=state.getBoundingClientRect(), box=row.getBoundingClientRect();
+        if(!text.width || !text.height || text.left<dot.getBoundingClientRect().right ||
+            text.right>box.right+1 || text.bottom>box.bottom+1 || state.scrollHeight>state.clientHeight+1 ||
+            row.scrollWidth>row.clientWidth+1 || panel.scrollWidth>panel.clientWidth+1)
+            throw Error('Clipped speech status at '+width+'px: '+state.textContent);
+    }
+    root.style.removeProperty('width');
+};
 window.selected=()=>root.querySelector('[data-realtime-profile]').value;
 remount();
 </script></body></html>`)
@@ -55,7 +71,13 @@ remount();
 	page := browser.MustPage(srv.URL + "/fixture")
 	defer page.Close()
 	page.MustWaitLoad()
-	page.MustEval(`()=>{if(selected()!=='primary')throw Error('Initial default missing');}`)
+	page.MustEval(`()=>{
+        if(selected()!=='primary')throw Error('Initial default missing');
+        const state=root.querySelector('[data-realtime-state]');
+        state.textContent='Verbindungsbereitschaftsprüfung';
+        checkStatusFits();
+        AuraRealtimeSpeechUI.refresh();
+    }`)
 	page.MustElement("[data-realtime-profile]").MustSelect("Local")
 	page.MustElement("[data-realtime-start]").MustClick()
 	page.MustEval(`async()=>{if(runtime.profile.id!=='local')throw Error('Started wrong profile');await runtime.stop();remount();if(selected()!=='local')throw Error('Last active profile lost on reopen');}`)
@@ -78,11 +100,15 @@ remount();
         if(!start.disabled||state.textContent!=='Checking Speech Lab profile…')throw Error('Desktop readiness mismatch: disabled='+start.disabled+', state='+state.textContent+', selected='+selected()+', readiness='+speechLabReadiness.state);
         speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
         if(!start.disabled||!state.textContent.includes('Speech Lab is not ready'))throw Error('Unavailable Speech Lab profile looks ready or can start');
+        checkStatusFits();
         checkLaunchers(null);
         start.dispatchEvent(new MouseEvent('click',{bubbles:true}));
         if(runtime.sessionId)throw Error('Programmatic click started an unavailable Speech Lab profile');
         speechLabReadiness.state='ready';AuraRealtimeSpeechUI.refresh();
         if(start.disabled||!state.textContent.includes('Speech Lab profile is ready'))throw Error('Ready Speech Lab profile remained blocked or unclear');
+        state.textContent='Speech-Lab-Profil ist bereit.';
+        checkStatusFits();
+        AuraRealtimeSpeechUI.refresh();
         start.click();
         if(!runtime.sessionId)throw Error('Ready Speech Lab profile did not start');
         checkLaunchers('Listening',true);
