@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 func operationalFixture(t *testing.T, browser *rod.Browser, route, template, section string, replies map[string]string) *rod.Page {
@@ -461,16 +462,70 @@ func TestOperationalFormsBrowser(t *testing.T) {
 	})
 	t.Run("filtered sheets and final attachment focus", func(t *testing.T) {
 		page := operationalFixture(t, browser, "/cheatsheets", "cheatsheets.html", "cheatsheets", map[string]string{
-			"/api/cheatsheets":          `[{"id":"1","name":"Example","content":"Text","created_by":"user"}]`,
+			"/api/cheatsheets":          `[{"id":"1","name":"Example","content":"Text","created_by":"user"},{"id":"2","name":"Alpha","created_by":"agent"},{"id":"3","name":"Beta","created_by":"agent"}]`,
 			"/api/knowledge":            `[{"name":"sample.txt","extension":"txt","size":4},{"name":"notes.md","extension":"md","size":8}]`,
 			"/api/knowledge/sample.txt": "Test",
 			"/api/knowledge/notes.md":   "More notes",
 		})
-		page.MustWait(`() => document.querySelector('#sheets-count-user').textContent === '1'`)
+		page.MustWait(`() => document.querySelector('#sheets-count-user').textContent === '1' && document.querySelector('#sheets-count-agent').textContent === '2'`)
+		page.MustElement("#tab-agent").MustClick()
 		page.MustElement("#cheatsheets-search").MustInput("missing")
+		page.MustWait(`() => document.querySelector('#sheets-count-agent').textContent === '0 / 2' && document.querySelector('#sheets-empty-agent h3').textContent.includes('missing')`)
+		page.MustElement("#tab-user").MustClick()
 		page.MustWait(`() => document.querySelector('#sheets-count-user').textContent === '0 / 1' && document.querySelector('#sheets-empty-user h3').textContent.includes('missing')`)
 		page.MustElement("#sheets-empty-user [data-clear-search]").MustClick()
+		page.MustWait(`() => document.activeElement.id === 'cheatsheets-search' && !document.activeElement.value &&
+			document.querySelector('#sheets-count-user').textContent === '1' && document.querySelector('#sheets-count-agent').textContent === '2'`)
 		page.MustElement("#btn-create").MustClick()
+		if err := (proto.AccessibilityEnable{}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range []struct{ id, name string }{
+			{"sheet-name", "Name"}, {"sheet-content", "Inhalt (Markdown)"}, {"sheet-abstract", "Kurzbeschreibung"},
+		} {
+			el := page.MustElement("#" + field.id)
+			el.MustInput("Probe")
+			if !el.MustEval(`function(name) {
+				const label = this.labels[0];
+				return this.value === 'Probe' && label?.getClientRects().length && label.innerText.trim() === name;
+			}`, field.name).Bool() {
+				t.Errorf("%s lost its visible label after input", field.id)
+			}
+			tree, err := (proto.AccessibilityGetPartialAXTree{ObjectID: el.Object.ObjectID, FetchRelatives: false}).Call(page)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(tree.Nodes) == 0 || tree.Nodes[0].Ignored || tree.Nodes[0].Name == nil || tree.Nodes[0].Name.Value.Str() != field.name {
+				t.Errorf("%s does not expose %q as its accessible name", field.id, field.name)
+			}
+		}
+		for _, width := range []int{390, 1280, 320} {
+			page.MustSetViewport(width, 780, 1, false)
+			page.MustElement("#sheet-abstract").MustFocus()
+			for _, id := range []string{"sheet-active", "sheet-delete-locked"} {
+				page.Keyboard.MustType(input.Tab)
+				if !page.MustEval(`id => {
+					const input = document.getElementById(id);
+					const slider = input.nextElementSibling;
+					const box = slider.getBoundingClientRect();
+					const text = input.labels[0].querySelector('.toggle-label').getBoundingClientRect();
+					return document.activeElement === input && getComputedStyle(slider).outlineStyle !== 'none' &&
+						box.width >= 46 && box.height >= 24 && box.right < text.left && text.right <= innerWidth;
+				}`, id).Bool() {
+					t.Errorf("%s at %d px needs a full track, separate label and visible keyboard focus", id, width)
+				}
+				checkbox := page.MustElement("#" + id)
+				before := checkbox.MustProperty("checked").Bool()
+				page.Keyboard.MustType(input.Space)
+				if checkbox.MustProperty("checked").Bool() == before {
+					t.Errorf("Space did not toggle %s at %d px", id, width)
+				}
+				page.MustElement("#" + id + " + .slider").MustClick()
+				if checkbox.MustProperty("checked").Bool() != before {
+					t.Errorf("clicking the track did not restore %s at %d px", id, width)
+				}
+			}
+		}
 		page.MustElement("#attachment-knowledge").MustClick()
 		page.MustElement(".knowledge-picker-item input").MustClick()
 		page.MustElement("#btn-knowledge-confirm").MustClick()
