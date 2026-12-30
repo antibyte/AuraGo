@@ -532,9 +532,10 @@
         // Launching: with the hull below half the captain is asked first (what the repair costs), then the ship starts and the
         // result of the last trip is cleared. The core launch (ctx.actions.launch) is unchanged.
         let launchAsking = false;
-        function launchShip(follow) {
+        function launchShip(follow, beforeLaunch) {
             const world = ctx.world();
             const go = () => {
+                if (beforeLaunch && !beforeLaunch()) return false;
                 if (world) safe(() => ST.player.clearTrip(world), null);
                 if (world && ST.guide && typeof ST.guide.onLaunch === 'function') safe(() => ST.guide.onLaunch(world), null);
                 return ctx.actions.launch(follow === true);
@@ -635,18 +636,17 @@
             tabId = avail[requested] ? requested : 'market';
             if (!footer) buildFooter();
             buildTabs();
-            renderAll();
-            if (!d) {
+            if (d) {
+                starting = true;
+                try {
+                    switchTab(tabId, p.params);
+                } finally {
+                    starting = false;
+                }
+            } else {
                 content.replaceChildren(el('p', { className: 'stt-empty', text: t('startrader.hub.closed') }));
-                return;
             }
-            starting = true;
-            try {
-                switchTab(tabId, p.params);
-            } finally {
-                starting = false;
-            }
-            if (guideUi) part(() => { guideUi.update(); syncChip(); }, 'guide');
+            renderAll();
         }
 
         function hide() {

@@ -4018,7 +4018,10 @@
         const original = key;
         const track = markup => trackedIconMarkup(markup, original, fallback, className, px, usage);
         const app = typeof key === 'string' && key.startsWith('app:') && appById(key.slice(4));
-        if (app) key = appIconOverride(app) || (linuxIconPath(app.id, usage, px) && app.id) || defaultAppIconKey(app);
+        if (app) {
+            const name = appearanceAppKind(app) || app.id;
+            key = appIconOverride(app) || (linuxIconPath(name, usage, px) && name) || defaultAppIconKey(app);
+        }
         if (usage === 'action') {
             const miniature = miniIconMarkup(key, className, px);
             if (miniature) return track(miniature);
@@ -4091,8 +4094,21 @@
         return launchpadCategoryIconKeys[normalized] || launchpadCategoryIconKeys[normalized.replaceAll('-', '_')] || 'globe';
     }
 
+    // An older project can own the short ID. Only the trusted built-in entry
+    // selects an appearance module, even when its launcher has an alias.
+    function appearanceAppKind(app) {
+        if (!app?.builtin) return '';
+        return app.entry === 'builtin://icons' ? 'icons' : app.entry === 'builtin://fonts' ? 'fonts' : '';
+    }
+
+    function openAppIconPicker(targetApp) {
+        const launcher = state.bootstrap?.builtin_apps?.find(app => appearanceAppKind(app) === 'icons');
+        if (launcher) openApp(launcher.id, { targetApp });
+    }
+
     function appName(app) {
-        const key = 'desktop.app_' + String(app.id || '').replaceAll('-', '_');
+        if (!app.builtin && (app.id === 'icons' || app.id === 'fonts')) return app.name || app.id;
+        const key = 'desktop.app_' + String(appearanceAppKind(app) || app.id || '').replaceAll('-', '_');
         const translated = t(key);
         return translated === key ? (app.name || app.id) : translated;
     }
@@ -4146,6 +4162,7 @@
     }
 
     function appGlobalName(appId) {
+        if (appearanceAppKind(appById(appId))) return 'DesktopAppearanceApp';
         return {
             'personal-radio': 'PersonalRadioApp',
             'synth-studio': 'SynthStudioApp',
@@ -4211,8 +4228,6 @@
             'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
-            icons: 'DesktopAppearanceApp',
-            fonts: 'DesktopAppearanceApp',
             calculator: 'CalculatorApp',
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
@@ -6332,7 +6347,25 @@
         return desktopFonts.get(id)?.family || (Object.hasOwn(desktopFontFamilies, id) ? desktopFontFamilies[id] : '');
     }
 
-    let activeDesktopFamily = '';
+    let activeDesktopFamily = '', fontRetry = 0;
+    function registerDesktopFont(pack) {
+        const previous = desktopFonts.get(pack.id);
+        if (previous && previous.status !== 'error') return previous;
+        if (previous) document.fonts.delete(previous);
+        // A failed FontFace cannot be loaded again, even after connectivity returns.
+        const url = appearanceURL(pack.id, pack.format) + (previous ? '&retry=' + (++fontRetry) : '');
+        const face = new FontFace('Aura_' + pack.id, 'url("' + url + '")', { display: 'swap' });
+        document.fonts.add(face);
+        desktopFonts.set(pack.id, face);
+        return face;
+    }
+
+    async function loadDesktopFont(id) {
+        const pack = state.bootstrap?.appearance?.packs?.find(p => p.id === id && p.kind === 'font');
+        if (!pack || !desktopFonts.has(id)) throw new Error(t('desktop.look_failed'));
+        await registerDesktopFont(pack).load();
+    }
+
     function syncDesktopFonts(packs, selected) {
         if (!document.fonts || !window.FontFace) return;
         for (const [id, face] of desktopFonts) {
@@ -6341,10 +6374,7 @@
             desktopFonts.delete(id);
         }
         for (const pack of packs) {
-            if (!/^font_[a-f0-9]{32}$/.test(pack.id) || desktopFonts.has(pack.id)) continue;
-            const face = new FontFace('Aura_' + pack.id, 'url("' + appearanceURL(pack.id, pack.format) + '")', { display: 'swap' });
-            document.fonts.add(face);
-            desktopFonts.set(pack.id, face);
+            if (/^font_[a-f0-9]{32}$/.test(pack.id) && (!desktopFonts.has(pack.id) || selected === pack.id)) registerDesktopFont(pack);
         }
         const family = desktopFontFamily(selected);
         if (family === activeDesktopFamily) return;
@@ -6404,12 +6434,44 @@
         return result;
     }
 
+    const iconRequests = new Map();
+    let activeIconIDs = [], iconRetryTimer, previewIndex;
     async function desktopIconIndex(id) {
         const layer = state.linuxIcons?.find(entry => entry.id === id);
-        return layer?.index || api(appearanceURL(id, 'index'));
+        if (layer) return layer.index;
+        if (previewIndex?.id === id && !activeIconIDs.includes(id)) return previewIndex.index;
+        if (!iconRequests.has(id)) {
+            const request = api(appearanceURL(id, 'index')).then(index => {
+                if (!index?.icons || !Array.isArray(index.dirs)) throw new Error(t('desktop.look_failed'));
+                if (activeIconIDs.includes(id)) {
+                    // A successful picker retry must also repair the active shell.
+                    state.linuxIcons = [...state.linuxIcons, { id, index }].sort((a, b) =>
+                        activeIconIDs.indexOf(a.id) - activeIconIDs.indexOf(b.id));
+                    refreshDesktopThemeIcons();
+                } else if (state.bootstrap?.appearance?.packs?.some(pack => pack.id === id)) {
+                    previewIndex = { id, index };
+                }
+                return index;
+            }).finally(() => iconRequests.delete(id));
+            iconRequests.set(id, request);
+        }
+        return iconRequests.get(id);
     }
 
-    let appearanceSignature = '', installedResources = '';
+    // Keep successful parents visible. Stop automatic retries after three
+    // attempts, and allow a fresh bootstrap or preview to try again.
+    function loadActiveIconIndexes(attempt = 0) {
+        clearTimeout(iconRetryTimer);
+        const ids = activeIconIDs;
+        if (state.linuxIcons.length === ids.length) return;
+        Promise.allSettled(ids.map(desktopIconIndex)).then(() => {
+            if (ids !== activeIconIDs || state.linuxIcons.length === ids.length || attempt >= 3) return;
+            clearTimeout(iconRetryTimer);
+            iconRetryTimer = setTimeout(() => loadActiveIconIndexes(attempt + 1), 1000 * 4 ** attempt);
+        });
+    }
+
+    let appearanceSignature = '', installedResources = '', appearanceBoot;
     function syncDesktopAppearance() {
         const library = state.bootstrap?.appearance || {};
         const packs = library.packs || [];
@@ -6417,25 +6479,29 @@
         const active = settingValue('appearance.icon_theme');
         const resources = packs.map(p => p.id).join(',');
         const signature = JSON.stringify([selected, active, resources, library.app_icons]);
-        if (signature === appearanceSignature) return;
+        const fresh = appearanceBoot !== state.bootstrap;
+        if (fresh) {
+            appearanceBoot = state.bootstrap;
+            window.dispatchEvent(new CustomEvent('aurago:desktop-apps'));
+        }
+        if (signature === appearanceSignature) {
+            if (fresh) {
+                loadActiveIconIndexes();
+                if (desktopFonts.get(selected)?.status === 'error') syncDesktopFonts(packs, selected);
+            }
+            return;
+        }
         appearanceSignature = signature;
         syncDesktopFonts(packs, selected);
-        const order = iconPackOrder(packs, active);
-        const ids = order.map(pack => pack.id).join(',');
-        if (state.linuxOrder !== ids) {
-            state.linuxOrder = ids;
-            state.linuxIcons = [];
-            if (order.length) {
-                Promise.all(order.map(async pack => {
-                    try { return { id: pack.id, index: await desktopIconIndex(pack.id) }; }
-                    catch (_) { return null; }
-                })).then(layers => {
-                    if (state.linuxOrder !== ids) return;
-                    state.linuxIcons = layers.filter(Boolean);
-                    refreshDesktopThemeIcons();
-                });
-            }
+        const ids = iconPackOrder(packs, active).map(pack => pack.id);
+        if (state.linuxOrder !== ids.join(',')) {
+            activeIconIDs = ids;
+            state.linuxOrder = ids.join(',');
+            const ready = [...(state.linuxIcons || []), previewIndex];
+            state.linuxIcons = ids.map(id => ready.find(layer => layer?.id === id)).filter(Boolean);
+            loadActiveIconIndexes();
         }
+        if (previewIndex && !packs.some(pack => pack.id === previewIndex.id)) previewIndex = null;
         if (installedResources !== resources) {
             installedResources = resources;
             window.dispatchEvent(new CustomEvent('aurago:desktop-settings', {
@@ -14378,6 +14444,7 @@ void main(){
     }
 
     function appWindowSize(appId) {
+        if (appearanceAppKind(appById(appId))) return { width: 920, height: 676 };
         const presets = {
             kaggle: { width: 1180, height: 780 },
             'ha-switchboard': { width: 1300, height: 820 },
@@ -14419,8 +14486,6 @@ void main(){
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
-            icons: { width: 920, height: 676 },
-            fonts: { width: 920, height: 676 },
             'disk-management': { width: 850, height: 620 },
             'svg-magic': { width: 860, height: 600 },
             'agent-chat': { width: 800, height: 620 },
@@ -14741,7 +14806,7 @@ void main(){
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
-            if (appId === 'icons' && context?.targetApp) {
+            if (context?.targetApp && appearanceAppKind(appById(appId)) === 'icons') {
                 existing.context.targetApp = context.targetApp;
                 window.DesktopAppearanceApp?.selectApp(existing.id, context.targetApp);
             }
@@ -31468,7 +31533,7 @@ function renderNetworkCamerasWidget(container, widget) {
         }
         if (appId) {
             const appIsBuiltin = isBuiltinApp(appId);
-            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) });
+            items.push({ label: t('desktop.look_change_icon'), icon: 'image', action: () => openAppIconPicker(appId) });
             items.push({ id: 'delete-app', label: t('desktop.context_delete_app'), icon: 'trash', fallback: 'X', disabled: appIsBuiltin, danger: true, action: () => deleteDesktopApps(desktopBatchAppIds(btn)) });
         }
         if (kind !== 'dashboard') {
@@ -31493,7 +31558,7 @@ function renderNetworkCamerasWidget(container, widget) {
             { id: 'app-windows', label: t('desktop.window_app_list'), icon: 'grid', fallback: 'W', disabled: !hasWindows,
                 action: () => openDesktopWindowOverview({ mode: 'app-group', appId, opener: overviewOpener }) },
             { label: t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', action: () => addDesktopShortcut(appId) },
-            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openApp('icons', { targetApp: appId }) },
+            { label: t('desktop.look_change_icon'), icon: 'image', action: () => openAppIconPicker(appId) },
             { separator: true },
             pinned
                 ? { label: t('desktop.unpin_from_dock'), icon: 'pin', fallback: '-', disabled: desktopReadonly(), action: () => toggleDockPin(appId) }
@@ -32545,11 +32610,14 @@ function renderNetworkCamerasWidget(container, widget) {
         clearDesktopFileWindowDropState(id);
         wireDesktopFileWindowDrop(id);
         try {
+        const appearance = appearanceAppKind(appById(appId));
+        if (!appearance && (appId === 'icons' || appId === 'fonts')) return renderGeneratedApp(id, appId);
+        const assets = appearance || appId;
         const modules = window.AuraDesktopModules;
-        if (modules && typeof modules.appAssetsReady === 'function' && !modules.appAssetsReady(appId)) {
+        if (modules && typeof modules.appAssetsReady === 'function' && !modules.appAssetsReady(assets)) {
             const host = contentEl(id);
             if (host) host.innerHTML = `<div class="vd-empty">${esc(t('desktop.loading'))}</div>`;
-            modules.loadAppAssets(appId)
+            modules.loadAppAssets(assets)
                 .then(() => renderAppContent(id, appId, context))
                 .catch(err => renderAppError(id, appId, err));
             return;
@@ -32586,11 +32654,11 @@ function renderNetworkCamerasWidget(container, widget) {
         if (appId === 'sheets' && window.SheetsApp && typeof window.SheetsApp.render === 'function') {
             return window.SheetsApp.render(contentEl(id), id, officeAppContext(context));
         }
-        if (appId === 'icons' || appId === 'fonts') {
+        if (appearance) {
             return window.DesktopAppearanceApp.render(contentEl(id), id, appId, {
-                api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
+                appearance, api, esc, t, state, fmtBytes, settingValue, saveDesktopPreference, loadBootstrap, desktopReadonly,
                 iconMarkup, iconForApp, appName, userFacingApps, appearanceURL, desktopIconIndex, linuxIconFile,
-                desktopFontFamily, confirmDialog, openApp, targetApp: context.targetApp
+                desktopFontFamily, loadDesktopFont, confirmDialog, openApp, targetApp: context.targetApp
             });
         }
         if (appId === 'settings') {

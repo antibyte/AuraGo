@@ -1382,6 +1382,7 @@
     }
 
     function appWindowSize(appId) {
+        if (appearanceAppKind(appById(appId))) return { width: 920, height: 676 };
         const presets = {
             kaggle: { width: 1180, height: 780 },
             'ha-switchboard': { width: 1300, height: 820 },
@@ -1423,8 +1424,6 @@
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
-            icons: { width: 920, height: 676 },
-            fonts: { width: 920, height: 676 },
             'disk-management': { width: 850, height: 620 },
             'svg-magic': { width: 860, height: 600 },
             'agent-chat': { width: 800, height: 620 },
@@ -1745,7 +1744,7 @@
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
-            if (appId === 'icons' && context?.targetApp) {
+            if (context?.targetApp && appearanceAppKind(appById(appId)) === 'icons') {
                 existing.context.targetApp = context.targetApp;
                 window.DesktopAppearanceApp?.selectApp(existing.id, context.targetApp);
             }

@@ -1729,6 +1729,99 @@ await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () =>
     ctx.abort();
 });
 
+function openDealHub(H, world) {
+    const ST = H.ST;
+    const dock = ST.world.dock(world);
+    H.sandbox.performance = { now: () => 1 };
+    const ctx = screenCtx(H, world, dock);
+    ctx.actions.nextHop = () => ST.course.nextHop(world);
+    ctx.actions.course = () => world.course;
+    const strip = ST.screens.marketDeals.create(ctx, { world: ctx.world, dock: ctx.dock, done() {} });
+    ctx.screen = () => ({ root: strip.root, show: strip.refresh, refresh: strip.refresh, hide() {} });
+    const hub = ST.screens.hub.create(ctx);
+    hub.show({ tab: 'market' });
+    return { ctx, strip, hub };
+}
+
+await gate('market-coach-only-recommends-an-available-freight-plan', CORE.concat(['screens-market-deals', 'screens-guide', 'screens-hub']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-guide', 'screens-hub']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: 'starter22', name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const { ctx, strip, hub } = openDealHub(H, world);
+    const welcome = hub.root.querySelector('.stt-guide-card--welcome');
+    assert.ok(welcome.querySelector('.stt-btn--secondary'), 'the welcome card sees the first market');
+    hub.key({ key: 'Enter' });
+    const coach = hub.root.querySelector('.stt-guide-coach');
+    world.player.credits = 125;
+    assert.ok(ST.deals.best(world, dock).rows.length && !ST.deals.plans(world, dock).length);
+    strip.refresh();
+    hub.frame(1);
+    assert.ok(coach.textContent.includes(dict['startrader.guide.sub.buy_deal']));
+    world.player.credits = 2000;
+    strip.refresh();
+    hub.frame(1);
+    assert.ok(coach.textContent.includes(dict['startrader.guide.plan_buy']));
+    hub.dispose();
+    ctx.abort();
+});
+
+await gate('market-empty-budget-discards-the-previous-quote', CORE.concat(['screens-market-deals']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-market-deals', 'screens-hub']), dict);
+    H.sandbox.performance = { now: () => 1 };
+    const world = H.ST.world.create({ seed: 'trade', name: 'Tester', scenario: 'trader' });
+    const ctx = screenCtx(H, world, H.ST.world.dock(world));
+    world.player.credits = 180;
+    let panel, close;
+    ctx.kit.modal = (o) => new Promise((resolve) => { panel = o.body; close = resolve; });
+    const strip = H.ST.screens.marketDeals.create(ctx, { world: ctx.world, dock: ctx.dock, done() {} });
+    strip.root.querySelector('.stt-deals__title').click();
+    const buttons = panel.querySelector('.stt-freight__budget').querySelectorAll('button');
+    assert.ok(panel.querySelector('.stt-freight__port'));
+    buttons[0].click();
+    assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+    assert.ok(panel.textContent.includes(dict['startrader.deals.low_budget']));
+    assert.ok(!panel.querySelector('.stt-freight__port'));
+    buttons[2].click();
+    assert.ok(panel.querySelector('.stt-freight__port'), 'raising the budget restores a fresh offer');
+    buttons[1].click();
+    close(true);
+    await new Promise(setImmediate);
+    assert.equal(world.player.credits, 180, 'even a late submit cannot spend the old budget');
+    assert.equal(Object.keys(world.player.cargo).length, 0);
+    ctx.abort();
+});
+
+await gate('market-launch-targets-the-displayed-buyer', CORE.concat(['screens-market-deals', 'screens-hub']), async () => {
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-hub']), loadKeys().dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: 'trade', name: 'Tester', scenario: 'trader' });
+    const dock = ST.world.dock(world);
+    const plan = ST.deals.plans(world, dock)[0];
+    assert.ok(ST.deals.execute(world, dock, plan).ok);
+    const other = ST.galaxy.dockables(ST.world.system(world)).find((p) => p.id !== dock.id && p.id !== plan.dockId);
+    assert.ok(ST.course.plot(world, other.id));
+    const buyer = ST.deals.best(world, dock).rows[0];
+    assert.notEqual(buyer.dockId, other.id);
+    world.player.ship.hp = 5;
+    const { ctx, strip, hub } = openDealHub(H, world);
+    let launched, approval = false;
+    ctx.actions.launch = () => { launched = world.course.target; };
+    ctx.kit.confirm = async () => approval;
+    const button = strip.root.querySelector('.stt-deal');
+    button.click();
+    await new Promise(setImmediate);
+    assert.ok(!launched && world.course.target === other.id, 'cancelling the damaged hull warning keeps the previous route');
+    approval = true;
+    button.click();
+    await new Promise(setImmediate);
+    assert.equal(launched, buyer.dockId);
+    hub.dispose();
+    ctx.abort();
+});
+
 // H2/H3: price memory without a Trade Computer, the margin hint and the cheapest-seen line, locked controls that explain themselves.
 await gate('market-memory-and-locked-controls', CORE.concat(['screens-market']), async () => {
     const { dict } = loadKeys();

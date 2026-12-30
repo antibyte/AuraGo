@@ -157,8 +157,65 @@ func parseIconPack(ctx context.Context, data []byte, theme string, pack *Appeara
 		}
 	}
 	index.Icons = make(map[string][]iconVariant)
-	candidates := 0
+	type candidate struct {
+		key, ext string
+		dir      int
+		file     *themeFile
+	}
+	var large []candidate
 	var pixels int64
+	collect := func(icon candidate, optional bool) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		variants := index.Icons[icon.key]
+		if len(variants) > 0 && variants[len(variants)-1].Directory == icon.dir {
+			return nil
+		}
+		file, ext := icon.file, icon.ext
+		if !file.checked {
+			file.checked = true
+			switch ext {
+			case ".svg":
+				if !staticIconSVG(file.data) {
+					return nil
+				}
+			case ".xpm":
+				encoded, count := iconXPM(file.data)
+				if encoded == nil {
+					return nil
+				}
+				pixels += count
+				if pixels > 256<<20 {
+					return ErrAppearanceLimit
+				}
+				file.data, ext = encoded, ".png"
+			case ".png":
+				cfg, err := png.DecodeConfig(bytes.NewReader(file.data))
+				if err != nil || cfg.Width > 2048 || cfg.Height > 2048 {
+					return nil
+				}
+				count := int64(cfg.Width) * int64(cfg.Height)
+				if pixels+count > 256<<20 {
+					if optional {
+						return nil
+					}
+					return ErrAppearanceLimit
+				}
+				pixels += count
+				if _, err := png.Decode(bytes.NewReader(file.data)); err != nil {
+					return nil
+				}
+			}
+			file.item = strconv.Itoa(len(files)) + ext
+			files[file.item] = file.data
+		}
+		if file.item != "" {
+			index.Icons[icon.key] = append(variants, iconVariant{Directory: icon.dir, File: file.item})
+		}
+		return nil
+	}
+	candidates := 0
 	for n, dir := range index.Directories {
 		folder := archive.resolve(root, root+dir.name)
 		names := byDir[folder]
@@ -176,55 +233,38 @@ func parseIconPack(ctx context.Context, data []byte, theme string, pack *Appeara
 			if key == "" || len(key) > 192 || !utf8.ValidString(key) || key != appearanceLabel(key) {
 				continue
 			}
-			variants := index.Icons[key]
-			if len(variants) > 0 && variants[len(variants)-1].Directory == n {
-				continue
-			}
-			// Desktop launchers never need a second bitmap above 256 physical pixels.
-			if ext == ".png" && dir.size*dir.Scale > 256 && len(variants) > 0 {
-				continue
-			}
 			target := archive.resolve(root, folder+"/"+name)
 			file := archive.files[target]
 			if file == nil || path.Ext(target) != ext {
 				continue
 			}
-			if !file.checked {
-				file.checked = true
-				if ext == ".svg" {
-					if !staticIconSVG(file.data) {
-						continue
-					}
-				} else if ext == ".xpm" {
-					encoded, count := iconXPM(file.data)
-					if encoded == nil {
-						continue
-					}
-					pixels += count
-					if pixels > 256<<20 {
-						return ErrAppearanceLimit
-					}
-					file.data, ext = encoded, ".png"
-				} else {
-					cfg, err := png.DecodeConfig(bytes.NewReader(file.data))
-					if err != nil || cfg.Width > 2048 || cfg.Height > 2048 {
-						continue
-					}
-					pixels += int64(cfg.Width) * int64(cfg.Height)
-					if pixels > 256<<20 {
-						return ErrAppearanceLimit
-					}
-					if _, err := png.Decode(bytes.NewReader(file.data)); err != nil {
-						continue
-					}
-				}
-				file.item = strconv.Itoa(len(files)) + ext
-				files[file.item] = file.data
-			}
-			if file.item != "" {
-				index.Icons[key] = append(variants, iconVariant{Directory: n, File: file.item})
+			icon := candidate{key, ext, n, file}
+			// Keep PNG, SVG and XPM siblings together in lookup order.
+			if dir.size*dir.Scale > 256 {
+				large = append(large, icon)
+			} else if err := collect(icon, false); err != nil {
+				return err
 			}
 		}
+	}
+
+	// Reserve the decode budget for coverage first. Even a very large PNG
+	// can be the best match for a launcher in a scalable or HiDPI directory.
+	extra := large[:0]
+	for _, icon := range large {
+		if len(index.Icons[icon.key]) > 0 {
+			extra = append(extra, icon)
+		} else if err := collect(icon, false); err != nil {
+			return err
+		}
+	}
+	for _, icon := range extra {
+		if err := collect(icon, true); err != nil {
+			return err
+		}
+	}
+	for _, choices := range index.Icons {
+		slices.SortFunc(choices, func(a, b iconVariant) int { return a.Directory - b.Directory })
 	}
 	pack.Count = len(index.Icons)
 	if pack.Count == 0 {

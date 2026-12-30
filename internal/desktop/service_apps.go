@@ -41,6 +41,9 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 	if err != nil {
 		return err
 	}
+	if s.isBuiltinApp(manifest.ID) {
+		return ErrAppExists
+	}
 	normalizedFiles := make(map[string][]byte, len(files))
 	fileRels := make([]string, 0, len(files))
 	maxBytes := int64(cfg.MaxFileSizeMB) * 1024 * 1024
@@ -268,10 +271,8 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	if !desktopIDPattern.MatchString(id) {
 		return fmt.Errorf("invalid desktop app id")
 	}
-	for _, app := range BuiltinApps() {
-		if app.ID == id {
-			return fmt.Errorf("built-in desktop apps cannot be deleted")
-		}
+	if s.isBuiltinApp(id) {
+		return fmt.Errorf("built-in desktop apps cannot be deleted")
 	}
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
@@ -471,8 +472,27 @@ func (s *Service) validateGeneratedAppEntry(ctx context.Context, app AppManifest
 	return app
 }
 
+func (s *Service) builtinApps() []AppManifest {
+	apps := BuiltinApps()
+	for i := range apps {
+		if alias := s.appearanceAppIDs[apps[i].ID]; alias != "" {
+			apps[i].ID = alias
+		}
+	}
+	return apps
+}
+
+func (s *Service) isBuiltinApp(id string) bool {
+	for _, app := range s.builtinApps() {
+		if app.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) findApp(ctx context.Context, id string) (AppManifest, bool, error) {
-	for _, app := range BuiltinApps() {
+	for _, app := range s.builtinApps() {
 		if app.ID == id {
 			if !AppRequirementsMet(app, s.capabilityProvider()) {
 				return AppManifest{}, false, nil

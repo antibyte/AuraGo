@@ -83,37 +83,31 @@
             }, 'nav');
         }
 
-        async function gateConfirm() {
+        // Approval lasts only for this attempt, including the approach if the ship is still too far away.
+        async function gateAction() {
+            const sim = S.sim;
             const world = S.world;
+            if (!sim || S.holds || sim.travel || sim.jump || sim.flags.routeFlight) return false;
+            const nav = sim.nav;
+            if (sim.autopilot && nav.kind === 'gate') return false;
             const gate = ST.routes && ST.world ? ST.routes.gateOf(ST.world.galaxy(world), world.loc.s) : null;
             if (!gate) return hudMsg({ key: 'startrader.flow.noGate', params: {} }, 'warn') || null;
             const fee = world.player.passes && world.player.passes.gate ? 0 : ST.routes.gateFee(world.seed, world.loc.g, gate.toG);
             if (world.player.credits < fee) return hudMsg({ key: 'startrader.flow.noFee', params: { cr: { cr: fee } } }, 'warn') || null;
-            if (S.gateOk !== world.loc.s) {
-                const galaxies = ST.galaxy.universe(world.seed).galaxies;
-                S.holds += 1;
+            const galaxies = ST.galaxy.universe(world.seed).galaxies;
+            S.holds += 1;
+            env.syncInput();
+            let ok = false;
+            try {
+                ok = await S.kit.confirm({
+                    titleKey: 'startrader.flow.gateTitle',
+                    message: { key: 'startrader.flow.gateFee', params: { cr: { cr: fee }, galaxy: galaxies[gate.toG] ? galaxies[gate.toG].name : '' } }
+                });
+            } finally {
+                S.holds -= 1;
                 env.syncInput();
-                let ok = false;
-                try {
-                    ok = await S.kit.confirm({
-                        titleKey: 'startrader.flow.gateTitle',
-                        message: { key: 'startrader.flow.gateFee', params: { cr: { cr: fee }, galaxy: galaxies[gate.toG] ? galaxies[gate.toG].name : '' } }
-                    });
-                } finally {
-                    S.holds -= 1;
-                    env.syncInput();
-                }
-                if (!ok || S.disposed) return null;
-                S.gateOk = world.loc.s;
             }
-            return gate;
-        }
-
-        async function gateAction() {
-            const sim = S.sim;
-            const gate = await gateConfirm();
-            const world = S.world;
-            if (!gate || !sim || sim !== S.sim || S.state !== 'space') return false;
+            if (!ok || S.disposed || S.state !== 'space' || S.sim !== sim || S.world !== world || sim.nav !== nav || sim.end) return false;
             const gc = (ST.sim && ST.sim.C) || {};
             const body = (sim.bodies || []).find((b) => b.kind === 'gate');
             const p = playerEnt(sim);
@@ -182,12 +176,6 @@
 
         function setNav(nav) {
             if (!S.sim || S.state !== 'space') return Promise.resolve(false);
-            if (nav && nav.kind === 'gate') {
-                return gateConfirm().then((gate) => {
-                    if (!gate || !S.sim) return false;
-                    return !!ST.sim.setNav(S.sim, nav);
-                });
-            }
             return Promise.resolve(!!ST.sim.setNav(S.sim, nav));
         }
 
@@ -488,6 +476,11 @@
             dock() { report('dock', ST.sim.requestDock(S.sim, S.world)); },
             jump() {
                 const sim = S.sim;
+                if (sim.jump) {
+                    if (sim.flags.routeFlight) ST.simTravel.stopRoute(sim);
+                    else ST.simFlight.cancelJump(sim, 'manual');
+                    return;
+                }
                 const hop = currentHop();
                 if ((sim.nav && sim.nav.kind === 'gate') || (hop && hop.kind === 'gate')) {
                     S.track(gateAction());
@@ -513,7 +506,7 @@
                     report('autopilot', ST.sim.setAutopilot(sim, false));
                     return;
                 }
-                if (sim.nav.kind === 'gate' && S.gateOk !== sim.s) {
+                if (sim.nav.kind === 'gate') {
                     S.track(gateAction());
                     return;
                 }

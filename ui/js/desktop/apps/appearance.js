@@ -13,7 +13,7 @@
     function render(host, windowId, appId, ctx) {
         dispose(windowId);
         const { esc, t, state, iconMarkup, fmtBytes, appName, desktopFontFamily, appearanceURL } = ctx;
-        const fonts = appId === 'fonts';
+        const fonts = ctx.appearance === 'fonts';
         const kind = fonts ? 'font' : 'icons';
         const setting = fonts ? 'appearance.font' : 'appearance.icon_theme';
         const controller = new AbortController();
@@ -34,7 +34,16 @@
         let filter = '', iconQuery = '', sample = t('desktop.look_sample'), size = 38;
         let busy = false, catalog = null, catalogError = false, generation = 0, visible = 60;
         let installation;
-        let cachedIndex, indexID, icons = [];
+        let icons = [], listedApps = '';
+        const appListSignature = items => JSON.stringify(items.map(app => [app.id, app.name, app.icon, app.metadata?.logo_path, app.updated_at]));
+        const fontObserver = fonts && window.IntersectionObserver ? new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting || !entry.target.isConnected || signal.aborted) continue;
+                entry.target.style.fontFamily = family(entry.target.dataset.face);
+                fontObserver.unobserve(entry.target);
+            }
+        }) : null;
+        signal.addEventListener('abort', () => fontObserver?.disconnect(), { once: true });
         const root = document.createElement('section');
         root.className = 'look-app';
         host.replaceChildren(root);
@@ -100,6 +109,7 @@
 
         function listIcon(item) {
             if (section === 'apps') return appIcon(item, 30);
+            if (fonts && item.kind && fontObserver) return `<span class="look-aa" data-face="${esc(item.id)}" aria-hidden="true">Aa</span>`;
             if (fonts) return `<span class="look-aa" style="font-family:${esc(family(item.id))}" aria-hidden="true">Aa</span>`;
             if (!item.kind) return builtIcon(item.id, 'folder', 34);
             return item.preview ? picture(appearanceURL(item.id, item.preview), 34) : mini('apps');
@@ -107,6 +117,8 @@
 
         function drawList() {
             const items = section === 'apps' ? apps() : choices();
+            if (section === 'apps') listedApps = appListSignature(items);
+            fontObserver?.disconnect();
             const current = section === 'apps' ? target : selected;
             const list = find('.look-items');
             const scroll = list.scrollTop;
@@ -119,6 +131,7 @@
                 </button>`;
             }).join('') || `<p class="look-empty">${esc(t('desktop.look_empty'))}</p>`;
             list.scrollTop = scroll;
+            if (fontObserver) list.querySelectorAll('[data-face]').forEach(node => fontObserver.observe(node));
             const mobile = find('[data-jump]');
             mobile.innerHTML = options(items.map(p => ({ id: p.id, name: cardName(p) })), current);
         }
@@ -145,6 +158,11 @@
             if (!well) return;
             if (fonts) {
                 well.innerHTML = fontPreview(pack);
+                if (pack.kind) ctx.loadDesktopFont(pack.id).catch(() => {
+                    if (signal.aborted || !well.isConnected || busy) return;
+                    well.innerHTML = `<button type="button" data-op="retry">${esc(t('desktop.look_retry'))}</button>`;
+                    status(t('desktop.look_failed'), true);
+                });
                 return;
             }
             const list = index ? iconChoices(index, pack.id, '', 12, linuxExamples) :
@@ -192,10 +210,8 @@
         async function loadIndex(id, paint) {
             const turn = ++generation;
             try {
-                const index = id === indexID ? cachedIndex : await ctx.desktopIconIndex(id);
+                const index = await ctx.desktopIconIndex(id);
                 if (signal.aborted || turn !== generation) return;
-                cachedIndex = index;
-                indexID = id;
                 paint(index);
             } catch (_) {
                 if (signal.aborted || turn !== generation) return;
@@ -297,6 +313,7 @@
 
         function draw() {
             if (signal.aborted) return;
+            fontObserver?.disconnect();
             generation++;
             const main = find('.look-main');
             const oldScroll = find('.look-items')?.scrollTop || 0;
@@ -396,14 +413,14 @@
             return file;
         }
 
-        function errorText(error) {
+        function errorText(error, op) {
             const code = error.body?.code;
             if (error.status === 429) return t('desktop.look_busy');
             if (error.status === 403 || code === 'desktop_readonly') return t('desktop.look_readonly');
             if (code === 'appearance_limit') return t('desktop.look_limit');
             if (code === 'appearance_integrity') return t('desktop.look_integrity');
             if (code === 'appearance_download') return t('desktop.look_download_failed');
-            if (code === 'appearance_invalid') return t(section === 'apps' ? 'desktop.look_bad_image' :
+            if (code === 'appearance_invalid') return t(op === 'image' ? 'desktop.look_bad_image' :
                 fonts ? 'desktop.look_bad_font' : 'desktop.look_bad_pack');
             if (!error.status && error instanceof Error && !(error instanceof TypeError)) return error.message;
             return t('desktop.look_failed');
@@ -424,10 +441,8 @@
             try {
                 let body, path, method = 'POST';
                 if (op === 'apply') {
-                    if (fonts && pack.kind) {
-                        const loaded = await document.fonts.load('16px ' + family(pack.id)).catch(() => []);
-                        if (!loaded.length) throw new Error(t('desktop.look_bad_font'));
-                    }
+                    if (pack.kind === 'font') await ctx.loadDesktopFont(pack.id);
+                    if (pack.kind === 'icons') await ctx.desktopIconIndex(pack.id);
                     if (signal.aborted) return;
                     await ctx.saveDesktopPreference(setting, pack.id);
                     note = t('desktop.look_applied', { name: pack.name });
@@ -466,14 +481,13 @@
                         note = t('desktop.look_installed');
                     } else if (op === 'remove') {
                         selected = active();
-                        cachedIndex = indexID = null;
                         note = t('desktop.look_removed');
                     } else note = t('desktop.look_icon_saved');
                 }
             } catch (error) {
                 if (error.name === 'AbortError') return;
                 failed = true;
-                note = errorText(error);
+                note = errorText(error, op);
             } finally {
                 stopProgress?.();
                 busy = false;
@@ -552,6 +566,10 @@
             if (!busy) draw();
         };
         window.addEventListener('aurago:appearance', sync, { signal });
+        window.addEventListener('aurago:desktop-apps', () => {
+            if (busy || section !== 'apps') return;
+            if (listedApps !== appListSignature(apps())) draw();
+        }, { signal });
         document.addEventListener('aurago:desktop-policy', sync, { signal });
         if (section === 'apps') selectApp(target);
         else draw();

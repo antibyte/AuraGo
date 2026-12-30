@@ -30,10 +30,9 @@
         const fill = ctx.fill;
         const fmt = ctx.fmt;
         const list = el('div', { className: 'stt-deals__list' });
-        const rootEl = el('section', { className: 'stt-deals', attrs: { 'aria-label': t(KEY + 'title') } }, [
-            el('button', { className: 'stt-deals__title', attrs: { type: 'button' }, on: { click: preview }, signal: ctx.signal },
-                [el('span', { text: t(KEY + 'planner') }), el('i', { text: '↗', attrs: { 'aria-hidden': 'true' } })]), list
-        ]);
+        const planner = el('button', { className: 'stt-deals__title', attrs: { type: 'button' }, on: { click: preview }, signal: ctx.signal },
+            [el('span', { text: t(KEY + 'planner') }), el('i', { text: '↗', attrs: { 'aria-hidden': 'true' } })]);
+        const rootEl = el('section', { className: 'stt-deals', attrs: { 'aria-label': t(KEY + 'title') } }, [planner, list]);
         let shown = '';
         let lockUntil = 0;
 
@@ -97,10 +96,19 @@
             let picks;
             function choose(index) {
                 plan = options[index];
+                picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+                choices.hidden = !picks.length || (picks.length === 1 && !!plan);
+                const box = panel.closest('.stt-modal__box');
+                const submit = box && box.querySelector('.stt-modal__actions .stt-btn--primary');
+                if (submit) submit.disabled = !plan;
+                if (!plan) {
+                    amount.textContent = '';
+                    panel.replaceChildren(el('p', { className: 'stt-freight__note', text: t(KEY + 'low_budget') }));
+                    return;
+                }
                 const buy = plan.kind === 'buy';
                 amount.textContent = t(buy ? 'startrader.ui.buy' : 'startrader.ui.sell') + '  ·  ' +
                     fmt.qty(plan.qty) + ' t  ·  ' + fmt.credits(buy ? plan.cost + plan.topUp : plan.revenue);
-                picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
                 panel.replaceChildren(...details(world, plan));
             }
             const shares = [25, 50, 100];
@@ -108,12 +116,7 @@
                 text: share + '%', attrs: { type: 'button' }, on: { click: () => compare(share) }
             }));
             function compare(share) {
-                const next = share ? ST.deals.plans(world, dock, share) : options;
-                if (share && !next.some((p) => p.kind === 'buy')) {
-                    kit.toast({ key: KEY + 'low_budget', params: {} }, 'info');
-                    return;
-                }
-                options = next;
+                if (share) options = ST.deals.plans(world, dock, share);
                 buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(shares[i] === (share || 100))));
                 picks = options.map((p, i) => el('button', {
                     attrs: { type: 'button', title: p.name }, data: { side: p.kind }, on: { click: () => choose(i) }
@@ -122,8 +125,7 @@
                     el('b', { className: 'stt-num', text: gain(p) })
                 ]));
                 choices.replaceChildren(...picks);
-                choices.hidden = picks.length < 2;
-                const keep = options.findIndex((p) => p.dockId === plan.dockId && p.kind === 'buy');
+                const keep = options.findIndex((p) => plan && p.dockId === plan.dockId && p.kind === 'buy');
                 choose(share ? (keep >= 0 ? keep : options.findIndex((p) => p.kind === 'buy')) : 0);
             }
             compare();
@@ -131,7 +133,7 @@
                 className: 'stt-freight__budget', attrs: { role: 'group', 'aria-label': t(KEY + 'budget') }
             }, [el('span', { text: t(KEY + 'budget') }), ...buttons]) : null;
             const off = ST.propArt && ST.propArt.onChange ? ST.propArt.onChange(() => {
-                const body = ST.galaxy.body(world.seed, plan.dockId);
+                const body = plan && ST.galaxy.body(world.seed, plan.dockId);
                 if (!body || body.kind !== 'station') return;
                 const port = panel.querySelector('.stt-freight__port');
                 if (!port || port.querySelector('canvas')) return;
@@ -149,7 +151,7 @@
                 ]
             });
             if (off) off();
-            if (!ok || (ctx.signal && ctx.signal.aborted) || world !== env.world()) return;
+            if (!ok || !plan || (ctx.signal && ctx.signal.aborted) || world !== env.world()) return;
             const r = ST.deals.execute(world, dock, plan);
             lockUntil = now() + PAUSE_MS;
             play(r.ok ? 'deal' : 'error');
@@ -167,23 +169,28 @@
             else kit.toast({ key: 'startrader.reason.' + ((r && r.reason) || 'no_credits'), params: {} }, 'warn');
         }
 
+        function take(world, dock, row) {
+            const r = ST.deals.take(world, dock, row);
+            lockUntil = now() + PAUSE_MS;
+            if (r.ok) return r;
+            play('error');
+            kit.toast(r.text, 'warn');
+            refresh();
+            return null;
+        }
+
         function press(row) {
             const world = env.world();
             const dock = env.dock();
             if (!world || !dock || now() < lockUntil) return;
             const action = actionOf(row);
             if (action === 'launch') {
-                (ctx.hubLaunch || ctx.actions.launch)();
+                if (ctx.hubLaunch) ctx.hubLaunch(false, () => take(world, dock, row));
+                else if (take(world, dock, row)) ctx.actions.launch();
                 return;
             }
-            const r = ST.deals.take(world, dock, row);
-            lockUntil = now() + PAUSE_MS;
-            if (!r.ok) {
-                play('error');
-                kit.toast(r.text, 'warn');
-                refresh();
-                return;
-            }
+            const r = take(world, dock, row);
+            if (!r) return;
             play(action === 'course' ? 'click' : 'deal');
             kit.toast(r.text, 'good');
             if (r.course) fuelUp(world, dock, r.refuel);
@@ -227,6 +234,11 @@
             let best = null;
             try { best = world && dock ? ST.deals.best(world, dock) : null; } catch (e) { best = null; }
             rootEl.hidden = !best || (!best.rows.length && !best.note);
+            // A single deal can qualify when a freight plan cannot. Check on market refresh, not on each coach tick.
+            if (ST.guide && ST.guide.flightOn(world)) {
+                const first = best && best.rows.length && ST.deals.plans(world, dock)[0];
+                planner.dataset.guide = String(!!first && first.kind === best.rows[0].kind);
+            }
             const key = rootEl.hidden ? '' : JSON.stringify(best);
             if (key === shown) return;
             shown = key;

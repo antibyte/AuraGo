@@ -91,7 +91,7 @@ func (s *Service) CheckNewAppProject(ctx context.Context, id string) error {
 	if err := s.ensureReady(ctx); err != nil {
 		return err
 	}
-	if err := checkAppProjectID(id); err != nil {
+	if err := s.checkAppProjectID(id); err != nil {
 		return err
 	}
 	if _, registered, err := s.findApp(ctx, id); err != nil {
@@ -111,13 +111,12 @@ func (s *Service) CheckNewAppProject(ctx context.Context, id string) error {
 	return nil
 }
 
-func checkAppProjectID(id string) error {
+func (s *Service) checkAppProjectID(id string) error {
 	if !desktopIDPattern.MatchString(id) {
 		return AppProjectError{Reason: "id_invalid"}.says("An app ID has 2 to 64 lowercase letters, digits, hyphens or underscores.")
 	}
 	// Built-in apps count even if they are switched off.
-	builtin := slices.ContainsFunc(BuiltinApps(), func(app AppManifest) bool { return app.ID == id })
-	if builtin || wasBasID.MatchString(id) {
+	if s.isBuiltinApp(id) || wasBasID.MatchString(id) {
 		return ErrAppExists
 	}
 	return nil
@@ -309,7 +308,7 @@ func (s *Service) registerAppProject(ctx context.Context, project appProject, so
 
 // openAppProject opens the folder Apps/<id> of the workspace. No link leads there.
 func (s *Service) openAppProject(id string) (*os.Root, error) {
-	if err := checkAppProjectID(id); err != nil {
+	if err := s.checkAppProjectID(id); err != nil {
 		return nil, err
 	}
 	noFolder := func(err error) error {

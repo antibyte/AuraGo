@@ -44,7 +44,25 @@
         return desktopFonts.get(id)?.family || (Object.hasOwn(desktopFontFamilies, id) ? desktopFontFamilies[id] : '');
     }
 
-    let activeDesktopFamily = '';
+    let activeDesktopFamily = '', fontRetry = 0;
+    function registerDesktopFont(pack) {
+        const previous = desktopFonts.get(pack.id);
+        if (previous && previous.status !== 'error') return previous;
+        if (previous) document.fonts.delete(previous);
+        // A failed FontFace cannot be loaded again, even after connectivity returns.
+        const url = appearanceURL(pack.id, pack.format) + (previous ? '&retry=' + (++fontRetry) : '');
+        const face = new FontFace('Aura_' + pack.id, 'url("' + url + '")', { display: 'swap' });
+        document.fonts.add(face);
+        desktopFonts.set(pack.id, face);
+        return face;
+    }
+
+    async function loadDesktopFont(id) {
+        const pack = state.bootstrap?.appearance?.packs?.find(p => p.id === id && p.kind === 'font');
+        if (!pack || !desktopFonts.has(id)) throw new Error(t('desktop.look_failed'));
+        await registerDesktopFont(pack).load();
+    }
+
     function syncDesktopFonts(packs, selected) {
         if (!document.fonts || !window.FontFace) return;
         for (const [id, face] of desktopFonts) {
@@ -53,10 +71,7 @@
             desktopFonts.delete(id);
         }
         for (const pack of packs) {
-            if (!/^font_[a-f0-9]{32}$/.test(pack.id) || desktopFonts.has(pack.id)) continue;
-            const face = new FontFace('Aura_' + pack.id, 'url("' + appearanceURL(pack.id, pack.format) + '")', { display: 'swap' });
-            document.fonts.add(face);
-            desktopFonts.set(pack.id, face);
+            if (/^font_[a-f0-9]{32}$/.test(pack.id) && (!desktopFonts.has(pack.id) || selected === pack.id)) registerDesktopFont(pack);
         }
         const family = desktopFontFamily(selected);
         if (family === activeDesktopFamily) return;
@@ -116,12 +131,44 @@
         return result;
     }
 
+    const iconRequests = new Map();
+    let activeIconIDs = [], iconRetryTimer, previewIndex;
     async function desktopIconIndex(id) {
         const layer = state.linuxIcons?.find(entry => entry.id === id);
-        return layer?.index || api(appearanceURL(id, 'index'));
+        if (layer) return layer.index;
+        if (previewIndex?.id === id && !activeIconIDs.includes(id)) return previewIndex.index;
+        if (!iconRequests.has(id)) {
+            const request = api(appearanceURL(id, 'index')).then(index => {
+                if (!index?.icons || !Array.isArray(index.dirs)) throw new Error(t('desktop.look_failed'));
+                if (activeIconIDs.includes(id)) {
+                    // A successful picker retry must also repair the active shell.
+                    state.linuxIcons = [...state.linuxIcons, { id, index }].sort((a, b) =>
+                        activeIconIDs.indexOf(a.id) - activeIconIDs.indexOf(b.id));
+                    refreshDesktopThemeIcons();
+                } else if (state.bootstrap?.appearance?.packs?.some(pack => pack.id === id)) {
+                    previewIndex = { id, index };
+                }
+                return index;
+            }).finally(() => iconRequests.delete(id));
+            iconRequests.set(id, request);
+        }
+        return iconRequests.get(id);
     }
 
-    let appearanceSignature = '', installedResources = '';
+    // Keep successful parents visible. Stop automatic retries after three
+    // attempts, and allow a fresh bootstrap or preview to try again.
+    function loadActiveIconIndexes(attempt = 0) {
+        clearTimeout(iconRetryTimer);
+        const ids = activeIconIDs;
+        if (state.linuxIcons.length === ids.length) return;
+        Promise.allSettled(ids.map(desktopIconIndex)).then(() => {
+            if (ids !== activeIconIDs || state.linuxIcons.length === ids.length || attempt >= 3) return;
+            clearTimeout(iconRetryTimer);
+            iconRetryTimer = setTimeout(() => loadActiveIconIndexes(attempt + 1), 1000 * 4 ** attempt);
+        });
+    }
+
+    let appearanceSignature = '', installedResources = '', appearanceBoot;
     function syncDesktopAppearance() {
         const library = state.bootstrap?.appearance || {};
         const packs = library.packs || [];
@@ -129,25 +176,29 @@
         const active = settingValue('appearance.icon_theme');
         const resources = packs.map(p => p.id).join(',');
         const signature = JSON.stringify([selected, active, resources, library.app_icons]);
-        if (signature === appearanceSignature) return;
+        const fresh = appearanceBoot !== state.bootstrap;
+        if (fresh) {
+            appearanceBoot = state.bootstrap;
+            window.dispatchEvent(new CustomEvent('aurago:desktop-apps'));
+        }
+        if (signature === appearanceSignature) {
+            if (fresh) {
+                loadActiveIconIndexes();
+                if (desktopFonts.get(selected)?.status === 'error') syncDesktopFonts(packs, selected);
+            }
+            return;
+        }
         appearanceSignature = signature;
         syncDesktopFonts(packs, selected);
-        const order = iconPackOrder(packs, active);
-        const ids = order.map(pack => pack.id).join(',');
-        if (state.linuxOrder !== ids) {
-            state.linuxOrder = ids;
-            state.linuxIcons = [];
-            if (order.length) {
-                Promise.all(order.map(async pack => {
-                    try { return { id: pack.id, index: await desktopIconIndex(pack.id) }; }
-                    catch (_) { return null; }
-                })).then(layers => {
-                    if (state.linuxOrder !== ids) return;
-                    state.linuxIcons = layers.filter(Boolean);
-                    refreshDesktopThemeIcons();
-                });
-            }
+        const ids = iconPackOrder(packs, active).map(pack => pack.id);
+        if (state.linuxOrder !== ids.join(',')) {
+            activeIconIDs = ids;
+            state.linuxOrder = ids.join(',');
+            const ready = [...(state.linuxIcons || []), previewIndex];
+            state.linuxIcons = ids.map(id => ready.find(layer => layer?.id === id)).filter(Boolean);
+            loadActiveIconIndexes();
         }
+        if (previewIndex && !packs.some(pack => pack.id === previewIndex.id)) previewIndex = null;
         if (installedResources !== resources) {
             installedResources = resources;
             window.dispatchEvent(new CustomEvent('aurago:desktop-settings', {

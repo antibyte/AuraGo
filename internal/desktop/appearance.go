@@ -11,6 +11,7 @@ import (
 	"image"
 	"image/png"
 	"regexp"
+	"slices"
 	"strings"
 
 	"aurago/internal/fileutil"
@@ -77,6 +78,15 @@ func (s *Service) appearanceLibrary(ctx context.Context) (*AppearanceLibrary, er
 		}
 		var pack AppearancePack
 		if json.Unmarshal(data, &pack) == nil && pack.ID == id && appearanceID.MatchString(id) {
+			// Older local imports have no catalog tag. Their content ID is stable.
+			if pack.Catalog == "" {
+				for _, entry := range appearanceCatalog {
+					if entry.packID() == id {
+						pack.Catalog = entry.ID
+						break
+					}
+				}
+			}
 			lib.Packs = append(lib.Packs, pack)
 		}
 	}
@@ -180,7 +190,18 @@ func (s *Service) InstallAppearance(ctx context.Context, kind, name, catalog str
 		if !ok || len(data) != 0 {
 			return pack, ErrAppearanceInvalid
 		}
-		var err error
+		var existing []byte
+		err := s.getDB().QueryRowContext(ctx, `SELECT data FROM desktop_appearance WHERE pack=? AND item='info'`, entry.packID()).Scan(&existing)
+		if err == nil {
+			if err := json.Unmarshal(existing, &pack); err != nil {
+				return AppearancePack{}, err
+			}
+			pack.Catalog = entry.ID
+			return pack, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return pack, err
+		}
 		data, err = entry.download(ctx)
 		if err != nil {
 			return pack, err
@@ -194,6 +215,15 @@ func (s *Service) InstallAppearance(ctx context.Context, kind, name, catalog str
 		return pack, ErrAppearanceLimit
 	}
 	sum := sha256.Sum256(data)
+	if catalog == "" {
+		hash := fmt.Sprintf("%x", sum)
+		for _, entry := range appearanceCatalog {
+			if kind == entry.Kind && hash == entry.hash {
+				catalog, name, theme = entry.ID, entry.Name, entry.theme
+				break
+			}
+		}
+	}
 	pack = AppearancePack{ID: fmt.Sprintf("%s_%x", kind, sum[:16]), Kind: kind, Catalog: catalog}
 	files := make(map[string][]byte)
 	if kind == "icons" {
@@ -324,7 +354,7 @@ func (s *Service) SetAppIcon(ctx context.Context, appID, icon string, image []by
 			if !packIconItem.MatchString(key) {
 				return ErrAppearanceInvalid
 			}
-		} else if !desktopIconTokenPattern.MatchString(key) {
+		} else if !slices.Contains(desktopPreferredIconNames, key) {
 			return ErrAppearanceInvalid
 		}
 	}

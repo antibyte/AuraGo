@@ -11,10 +11,13 @@ Registry version 6 adds installed resources with a pre-migration backup.
 Open **Icons** or **Fonts** from the Desktop app list. Installation is scoped
 to this AuraGo Desktop registry. Nothing is written to the operating system's
 font folders, icon directories or other users' browser profiles.
+If a project already uses the ID `icons` or `fonts`, it keeps its files,
+shortcuts and ID. AuraGo assigns a separate, stable ID to the built-in launcher.
 
 - **Library** lists the installed and bundled choices. Preview a set or type
   your own sample and adjust its size. **Apply** changes the Desktop setting.
-  You can also select installed entries in **Settings → Appearance**.
+  You can also select installed entries in **Settings → Appearance**. Font
+  samples load as you scroll. If a preview fails, choose **Retry** to load it again.
 - **Icons → By app** lets you select any user-facing built-in or installed
   app, search a set by icon name, then click the artwork to save it. Right-click
   a Start menu entry or an app shortcut and choose **Change icon** to go
@@ -49,6 +52,10 @@ The shell maps familiar Linux names such as `system-file-manager` and
 `utilities-terminal` to Desktop apps. It prefers a directory with matching
 size and scale, then the closest physical size. Missing icons fall through to
 installed parents, an installed `hicolor` theme and the bundled artwork.
+The desktop retries failed index loads while keeping available parent icons.
+Opening the set's preview also retries a missing index. For large themes,
+the importer prioritizes coverage before storing extra high-resolution PNGs
+within the pixel limit.
 A manually selected icon pins the chosen file even when the global set changes.
 
 **Add font** accepts individual TTF, OTF, WOFF or WOFF2 faces. The browser
@@ -62,7 +69,9 @@ The Desktop registry stores the library, icon indexes, app choices and resource
 bytes in `desktop_appearance`. Bootstrap includes only descriptors and choices.
 The admin-only `/api/desktop/appearance` endpoint serves the index, fonts and
 artwork by opaque IDs. A package and its index are committed together.
-Identical file content reuses the installed entry. The library accepts up to
+Identical file content reuses the installed entry. A local file matching
+a pinned release also appears as installed in **Discover**, even if you
+renamed the file before import. The library accepts up to
 128 packages and 384 MiB of stored resource data. The upload limits are
 80 MiB per archive and 16 MiB per font. Expanded archives, entry counts,
 individual images and decoded pixel counts have separate bounds.

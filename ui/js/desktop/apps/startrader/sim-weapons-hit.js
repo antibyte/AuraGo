@@ -483,19 +483,22 @@
 
     function collide(sim, world) {
         const ents = sim.ents;
-        for (let i = 0; i < ents.length; i++) {
+        // Between spool and drop-out the player's coordinates still point at the departure site.
+        const first = sim.travel && sim.travel.phase === 'travel' ? 1 : 0;
+        for (let i = first; i < ents.length; i++) {
             if (ents[i].hp <= 0) continue;
             for (let k = i + 1; k < ents.length; k++) {
                 if (ents[k].hp > 0 && !ents[i].flags.remove && !ents[k].flags.remove) shipPair(sim, world, ents[i], ents[k]);
             }
         }
-        for (let i = 0; i < ents.length; i++) {
+        for (let i = first; i < ents.length; i++) {
             const e = ents[i];
             if (e.hp <= 0 || e.flags.docking) continue;
             for (let b = 0; b < sim.bodies.length; b++) {
                 if (sim.bodies[b].kind !== 'gate') shipBody(sim, world, e, sim.bodies[b]);
             }
         }
+        if (first) return;
         const p = ents[0];
         const star = sim.bodies[0];
         if (p.stats.scoop > 0 && p.hp > 0 && Math.hypot(p.x - star.x, p.y - star.y) <= 2.5 * star.r) {

@@ -125,7 +125,9 @@
                 cj = { ok: true };
             }
             const system = hop.kind === 'gate' ? gateName(world, sim) : systemName(world, sim, hop.s);
-            if (cj && cj.ok) return { id: 'jump', params: { key: k.jump || '', system: system } };
+            if (cj && (cj.ok || (hop.kind === 'gate' && cj.reason === 'near_body'))) {
+                return { id: 'jump', params: { key: k.jump || '', system: system } };
+            }
             if (cj && cj.reason === 'near_body') {
                 // the autopilot flies to the jump point of the nav target and jumps there by itself
                 return onIt ? { id: 'clear', params: { key: k.jump || '', auto: k.auto || '' } } : { id: 'to_jump', params: { auto: k.auto || '', map: k.map || '' } };
@@ -201,11 +203,11 @@
 
         function keysFor() {
             const B = (ST.input && ST.input.BINDINGS) || {};
-            const f = (a) => label((B[a] && B[a][0]) || '');
             const layer = o.host && o.host.parentNode;
             const touch = layer && layer.querySelector && layer.querySelector('.stt-touch:not([hidden])');
+            const f = (a) => touch ? t('startrader.input.' + a) : label((B[a] && B[a][0]) || '');
             return { land: f('dock'), jump: f('jump'), auto: f('autopilot'), map: f('map'), sos: f('sos'),
-                pulse: touch ? t('startrader.input.pulse') : f('pulse'), next: f('next_step') };
+                pulse: f('pulse'), next: touch ? '' : f('next_step') };
         }
 
         function writeGoal(obj) {

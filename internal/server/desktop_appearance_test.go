@@ -43,6 +43,7 @@ func TestDesktopAppearanceHTTP(t *testing.T) {
 	request(admin, "POST", "?kind=font", []byte("not a font"), http.StatusBadRequest)
 	request(admin, "POST", "?app_id=files", make([]byte, desktop.AppIconLimit+1), http.StatusRequestEntityTooLarge)
 	request(admin, "PUT", "?app_id=files", []byte(`{"icon":"papirus:folder"}`), http.StatusOK)
+	request(admin, "PUT", "?app_id=files", []byte(`{"icon":"papirus:no-such-icon"}`), http.StatusBadRequest)
 	request(admin, "PUT", "?app_id=files", []byte(`{}`), http.StatusBadRequest)
 	request(admin, "PUT", "?app_id=files", []byte(`{"icon":"logo:https://invalid"}`), http.StatusBadRequest)
 	font := request(admin, "POST", "?kind=font&name=Go.ttf", goregular.TTF, http.StatusOK)
