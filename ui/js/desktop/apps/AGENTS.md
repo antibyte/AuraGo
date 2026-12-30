@@ -993,6 +993,12 @@ after the built-in installers and before the markup exists. DOM work belongs in 
   placement when positioning them absolutely. Keep 44 px tabs for coarse pointers. In short windows allow scrolling
   through the details and the Inspect panel down to the JSON view. Verify both panels with
   `TestDesktopDockerManagerResponsiveControlsBrowser`.
+- Keep a visible stack list below the scrollable navigation, toolbar and warnings. In short windows
+  compact the navigation and let the whole new-stack form scroll when its middle row would collapse.
+  Keep the operations bar and focused output controls clear of transient messages. Keyboard activation
+  opens the selected detail tab. Escape from CodeMirror returns to the visible source tab.
+  Leaving a pane restores the visible launcher.
+  Verify `TestDesktopDockerManagerShortStacksBrowser` with mouse and touch layouts.
 - Host colours are the eight `data-host-color` values mapped to theme tokens in the stylesheet; no literal colours, no
   uppercase labels, motion only inside `prefers-reduced-motion: no-preference` on `body:not([data-animations="false"])` (the
   Node test guards this like the Infra test). A modal `<dialog>` sits in the top layer, so toasts raised while it is open are

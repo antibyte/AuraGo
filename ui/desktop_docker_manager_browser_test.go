@@ -581,6 +581,146 @@ func TestDesktopDockerManagerResponsiveControlsBrowser(t *testing.T) {
 	}
 }
 
+func TestDesktopDockerManagerShortStacksBrowser(t *testing.T) {
+	fixture := newDockerManagerFixture()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/docker-manager/hosts/local/stacks/blog" || r.Method != http.MethodGet {
+			fixture.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(`{"status":"error","code":"host_unreachable","reason":"timeout"}`))
+	})
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": handler}).CancelTimeout().Timeout(2 * time.Minute)
+	page.MustSetViewport(568, 320, 1, false)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
+	page.MustWait(`()=>!!document.querySelector('.dm-srow-main[data-stack-key="local/shop"]')`)
+	for _, size := range []struct {
+		w, h  int
+		touch bool
+	}{
+		{568, 320, false}, {667, 375, false}, {740, 360, false}, {844, 390, false}, {390, 844, false},
+		{568, 320, true}, {320, 410, true}, {1024, 365, true},
+	} {
+		page.MustSetViewport(size.w, size.h, 1, false)
+		if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: size.touch}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+		if issue := page.MustEval(`async () => {
+			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+			const app=document.querySelector('[data-dm-app]'), list=app.querySelector('[data-stack-scroll]');
+			const controls=app.querySelector('.dm-main');
+			// A compact row needs 48px even with an unreachable host banner.
+			if (list.clientHeight>=48 && controls.scrollWidth<=controls.clientWidth+1 && controls.scrollHeight<=controls.clientHeight+1) return '';
+			return JSON.stringify([app.clientWidth,app.clientHeight,list.clientHeight,controls.scrollHeight]);
+		}`).Str(); issue != "" {
+			t.Fatalf("%dx%d touch=%v: stack list or controls clipped: %s", size.w, size.h, size.touch, issue)
+		}
+		check := func(want string) {
+			t.Helper()
+			if issue := page.MustEval(`async sel => {
+				await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+				const el=document.activeElement, box=el.getBoundingClientRect();
+				// Probe the name or first line of a tall card or editor, not its offscreen midpoint.
+				const hit=document.elementFromPoint(box.x+box.width/2, box.y+Math.min(box.height/2,16));
+				const app=document.querySelector('[data-dm-app]'), body=app.querySelector('.dm-ns-body');
+				if(el.matches(sel) && el.contains(hit) && box.width>0 && box.height>0) return '';
+				return JSON.stringify([el.nodeName,el.className,box.y,box.height,hit?.className,app.clientHeight,body?.clientHeight,body?.scrollTop]);
+			}`, want).Str(); issue != "" {
+				t.Fatalf("%dx%d touch=%v: focus on %s is missing or clipped: %s", size.w, size.h, size.touch, want, issue)
+			}
+		}
+		page.MustElement(`.dm-srow-main[data-stack-key="local/blog"]`).MustFocus()
+		page.Keyboard.MustType(input.ArrowDown)
+		check(`.dm-srow-main[data-stack-key="local/shop"]`)
+		page.Keyboard.MustType(input.Enter)
+		page.Timeout(6 * time.Second).MustElement("[data-stack-pane] .dm-svc").MustWaitVisible()
+		check(`[data-stack-pane] [role="tab"][aria-selected="true"]`)
+		for range 3 {
+			page.Keyboard.MustType(input.ArrowRight)
+			page.MustEval(`async ()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}`)
+		}
+		check(`[data-stack-pane] [data-tab="env"][aria-selected="true"]`)
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+		check(`.dm-srow-main[data-stack-key="local/shop"]`)
+		if size.w == 568 || size.w == 320 {
+			page.Keyboard.MustType(input.ArrowUp, input.Enter)
+			page.Timeout(5 * time.Second).MustElement(`[data-stack-pane] [role="alert"]`).MustWaitVisible()
+			check(`[data-stack-pane] [data-action="close-stack"]`)
+			page.Keyboard.MustType(input.Escape)
+			page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+			check(`.dm-srow-main[data-stack-key="local/blog"]`)
+			for _, route := range [][2]string{
+				{`[data-action="open-project"][data-project="legacy"]`, "[data-stack-pane]"},
+				{`[data-action="open-container"][data-row-key*="localtools"]`, "[data-drawer]"},
+			} {
+				page.Timeout(5 * time.Second).MustElement(route[0]).MustFocus()
+				page.Keyboard.MustType(input.Enter)
+				page.Timeout(5 * time.Second).MustElement(route[1]).MustWaitVisible()
+				check(route[1] + ` [role="tab"][aria-selected="true"]`)
+				page.Keyboard.MustType(input.Escape)
+				page.Timeout(5*time.Second).MustWait(`sel=>document.querySelector(sel).hidden`, route[1])
+				check(route[0])
+			}
+		}
+		page.Timeout(6 * time.Second).MustElement("[data-new-stack]").MustClick()
+		page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+		check(`[data-newstack] input[name="name"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-newstack] select[name="host"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-ns-tab="paste"]`)
+		page.Keyboard.MustType(input.ArrowRight)
+		check(`[data-ns-tab="convert"][aria-selected="true"]`)
+		page.Keyboard.MustType(input.ArrowLeft, input.Tab)
+		check(`[data-ns-compose] .cm-content`)
+		page.Keyboard.MustType(input.Escape)
+		check(`[data-ns-tab="paste"]`)
+		page.MustElement(`[data-ns="save"]`).MustFocus()
+		check(`[data-ns="save"]`)
+		page.Keyboard.MustType(input.Tab)
+		check(`[data-ns="deploy"]`)
+		page.Keyboard.MustType(input.Escape)
+		page.Timeout(6 * time.Second).MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+		check("[data-new-stack]")
+		if size.w == 568 {
+			page.Keyboard.MustType(input.Enter)
+			page.Timeout(6 * time.Second).MustWait(`()=>!!document.querySelector('[data-ns-compose] .cm-content')`)
+			page.KeyActions().Press(input.ShiftLeft).Type(input.Tab).MustDo()
+			check(`[data-ns="cancel"]`)
+			page.Keyboard.MustType(input.Enter)
+			page.Timeout(6 * time.Second).MustWait(`()=>document.querySelector('[data-newstack]').hidden`)
+			check("[data-new-stack]")
+		}
+	}
+
+	// Keep the launcher, list and progress usable together with a host warning.
+	page.MustSetViewport(568, 320, 1, false)
+	page.MustElement(`.dm-srow-main[data-stack-key="local/shop"]`).MustClick()
+	page.Timeout(5 * time.Second).MustElement(`[data-stack-pane] [data-action="stack-op"][data-op="restart"]`).MustClick()
+	page.Timeout(5 * time.Second).MustElement("li.dm-op")
+	page.MustElement(`[data-stack-pane] [data-action="close-stack"]`).MustClick()
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('[data-stack-pane]').hidden`)
+	if !page.MustEval(`() => {
+		const app=document.querySelector('[data-dm-app]'), bar=app.querySelector('.dm-ops-bar');
+		return bar.getAttribute('aria-expanded')==='true' && bar.clientHeight>=40 &&
+			app.querySelector('.dm-controls').clientHeight>=44 && app.querySelector('[data-stack-scroll]').clientHeight>=48;
+	}`).Bool() {
+		t.Error("stack list, navigation or progress collapsed when the operation started")
+	}
+
+	page.MustElement(".dm-ops-bar").MustFocus()
+	page.Keyboard.MustType(input.Tab)
+	if !page.MustEval(`() => {
+		const el=document.activeElement, box=el.getBoundingClientRect();
+		return !!el.closest('.dm-ops-body') && el.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+	}`).Bool() {
+		t.Error("operation details or notification covered the next keyboard target")
+	}
+}
+
 func TestDesktopDockerManagerBrowser(t *testing.T) {
 	fixture := newDockerManagerFixture()
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(3 * time.Minute)

@@ -171,7 +171,7 @@
 
         function mountEditors() {
             // Escape in a CodeMirror editor (where Tab indents) hands the focus to the selected source tab above it.
-            const leaveEditor = () => q('[data-ns-tab][tabindex="0"]')?.focus({ preventScroll: true });
+            const leaveEditor = () => q('[data-ns-tab][tabindex="0"]')?.focus();
             compose = editor.mount(q('[data-ns-compose]'), {
                 label: t('editor_compose_label'), text: '', language: 'yaml', readOnly: !deps.canMutate(),
                 onChange: text => { s.lint = text.trim() ? s.lint : null; linter.schedule(); suggestName(sm.firstServiceName(text)); paintPreview(); },
@@ -353,7 +353,7 @@
             if (o.name) { q('[name="name"]').value = sm.sanitizeName(o.name); nameProblem(); }
             s.initial = snapshot();
             if (o.compose != null || o.env != null) linter.schedule();
-            q('[name="name"]').focus({ preventScroll: true });
+            q('[name="name"]').focus();
         }
 
         function close(force) {

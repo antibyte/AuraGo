@@ -57,7 +57,7 @@
             return '<div class="dm-app" data-dm-app data-drawer-state="closed" data-section="' + esc(section) + '"><div class="dm-shell">'
                 + '<aside class="dm-rail" aria-label="' + esc(t('rail_label')) + '"><div class="dm-rail-body" data-rail></div><div class="dm-rail-gauges" data-rail-gauges></div></aside>'
                 + '<section class="dm-main" aria-label="' + esc(t('nav_stacks')) + '" data-main>'
-                + '<div class="dm-narrow" data-narrow></div>'
+                + '<div class="dm-controls"><div class="dm-narrow" data-narrow></div>'
                 + '<div class="dm-toolbar"><div class="dm-search">' + views.glyph('search') + '<input type="search" class="dm-search-input" data-search autocomplete="off" spellcheck="false" placeholder="' + esc(t('search_placeholder')) + '" aria-label="' + esc(t('search_label')) + '"></div>'
                 + '<button type="button" class="dm-btn is-primary" data-action="new-stack" data-new-stack data-focus-id="new-stack" aria-label="' + esc(t('new_stack')) + '" title="' + esc(t('new_stack')) + '">' + views.glyph('plus') + '<span>' + esc(t('new_stack')) + '</span></button>'
                 + '<button type="button" class="dm-btn" data-action="cleanup" data-focus-id="cleanup" aria-label="' + esc(t('cleanup_title')) + '" title="' + esc(t('cleanup_title')) + '">' + views.glyph('trash') + '<span>' + esc(t('cleanup_title')) + '</span></button>'
@@ -65,7 +65,7 @@
                 + '<span class="dm-result-count" data-result-count></span><span class="dm-readonly-chip" data-readonly-chip hidden>' + esc(t('readonly_chip')) + '</span>'
                 + '<button type="button" class="dm-icon-btn" data-action="palette" data-focus-id="palette" aria-label="' + esc(t('palette_button')) + '" title="' + esc(t('palette_button')) + ' (Ctrl+K)">' + views.glyph('command') + '</button>'
                 + '<button type="button" class="dm-icon-btn" data-action="refresh" data-refresh aria-label="' + esc(t('refresh')) + '" title="' + esc(t('refresh')) + '">' + views.glyph('refresh') + '</button></div>'
-                + '<div class="dm-banners" data-banners></div>'
+                + '<div class="dm-banners" data-banners></div></div>'
                 + '<div class="dm-content"><div class="dm-table-scroll" data-table-scroll>'
                 + '<table class="dm-table" role="treegrid" aria-label="' + esc(t('nav_containers')) + '" data-table hidden>' + colgroup + '<thead><tr role="row">' + columns + '</tr></thead><tbody data-tbody></tbody></table>'
                 + '<div class="dm-empty" data-empty hidden></div></div>'
@@ -338,7 +338,7 @@
                     if (to === undefined) return;
                     event.preventDefault();
                     setTab(tabs[to].dataset.tab);
-                    requestAnimationFrame(() => container.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
+                    requestAnimationFrame(() => container.querySelector('[role="tab"][aria-selected="true"]')?.focus());
                 }, { signal });
             }
             tabKeys(drawerEl, go.detailTab);

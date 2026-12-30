@@ -262,7 +262,7 @@
             drawerEl.hidden = !!newStack.isOpen();
             panes.drawer(drawerLiveEl, Object.assign({}, detail, { tab: parts.live && !drawerEl.hidden && state.visible ? detail.tab : '' }), ui.focusDrawer && parts.live === 'terminal');
             if (opening || ui.focusDrawer) {
-                if (ui.focusDrawer && parts.live !== 'terminal') drawerTopEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true });
+                if (ui.focusDrawer && parts.live !== 'terminal') drawerTopEl.querySelector('[role="tab"][tabindex="0"]')?.focus();
                 ui.focusDrawer = false;
             }
         }
@@ -308,7 +308,12 @@
                 panes.stack(shellEl, stack, false, false);
                 if (ui.shellKey) { workbench.close(); ui.shellKey = ''; shellEl.replaceChildren(); ui.overview = ''; }
                 const problem = stacks.problem(snap);
-                if (problem !== ui.top) { ui.top = problem; keepFocus(topEl, () => { topEl.innerHTML = problem; }); }
+                if (problem !== ui.top) {
+                    ui.top = problem;
+                    keepFocus(topEl, () => { topEl.innerHTML = problem; });
+                    if (show && ui.focusStack) topEl.querySelector('[data-action="close-stack"]')?.focus();
+                }
+                if (stack.status !== 'loading') ui.focusStack = false;
                 return;
             }
             if (ui.shellKey !== stack.key) {
@@ -331,7 +336,7 @@
                 workbench.markLine(ui.mark.line, ui.mark.message);
                 ui.mark = null;
             }
-            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }); ui.focusStack = false; }
+            if (show && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = false; }
         }
 
         // The pane of an external compose project: header and tabs, the overview (its containers) and the logs.
@@ -350,7 +355,7 @@
             if (overviewEl && overviewHtml !== ui.overview) { ui.overview = overviewHtml; keepFocus(overviewEl, () => { overviewEl.innerHTML = overviewHtml; }); panes.patchLoads(overviewEl); }
             for (const panel of shellEl.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== project.tab;
             panes.project(shellEl, project, shown);
-            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus({ preventScroll: true }); ui.focusStack = false; }
+            if (shown && ui.focusStack) { topEl.querySelector('[role="tab"][tabindex="0"]')?.focus(); ui.focusStack = false; }
         }
 
         // The rail is rebuilt when its structure changes (hosts, scope, section, health); when only the numbers changed they are written
@@ -569,7 +574,7 @@
             if (!state.detail) return;
             const key = ui.opener || state.detail.key;
             store.closeDetail();
-            requestAnimationFrame(() => { if (!disposed) closeTarget(key).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) closeTarget(key).focus(); });
         }
 
         // ---- containers ------------------------------------------------------------------------------------------
@@ -676,13 +681,13 @@
             schedulePaint();
         }
         // An external compose project opens a pane of its own. It replaces the open stack, so unsaved drafts are left only when the admin agrees.
-        async function openProject(hostId, name) {
+        async function openProject(hostId, name, focus) {
             if (state.stack && !await leaveStack()) return;
             if (disposed) return;
             if (newStack.isOpen() && !await closeNewStack()) return;
             if (state.detail) store.closeDetail();
             ui.stackOpener = 'x:' + hostId + '/' + name;
-            ui.focusStack = false;
+            ui.focusStack = focus;
             store.openProject(hostId, name);
             schedulePaint();
         }
@@ -690,13 +695,13 @@
             if (!state.project) return;
             const key = ui.stackOpener || state.project.key;
             store.closeProject();
-            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus(); });
         }
         async function closeStackPane() {
             if (!state.stack || !await leaveStack() || disposed) return;
             const key = ui.stackOpener || state.stack.key;
             store.closeStack();
-            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) (stackListEl.querySelector('[data-snav="' + CSS.escape(key) + '"]') || searchEl).focus(); });
         }
 
         // action: deploy | update | restart | stop | pull | down | down_volumes | delete. Destructive ones ask first; deploy and
@@ -750,7 +755,7 @@
             if (newStack.isDirty() && !await dialogs.confirm({ title: t('discard_title'), message: t('discard_new_body'), confirmLabel: t('discard_confirm'), danger: true })) return false;
             newStack.close();
             schedulePaint();
-            requestAnimationFrame(() => { if (!disposed) newStackBtn.focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { if (!disposed) newStackBtn.focus(); });
             return true;
         }
 
@@ -817,10 +822,10 @@
                 case 'open-settings': window.open('/config#docker', '_blank', 'noopener'); break;
                 case 'new-stack': void openNewStack(); break;
                 case 'palette': openPalette(); break;
-                case 'open-stack': void openStack(el.dataset.stackKey, 'overview', false); break;
-                case 'open-container': openDetail(key, 'overview', false); break;
+                case 'open-stack': void openStack(el.dataset.stackKey, 'overview', event.detail === 0); break;
+                case 'open-container': openDetail(key, 'overview', event.detail === 0); break;
                 case 'show-project': store.closeProject(); ui.query = el.dataset.project; searchEl.value = ui.query; setSection('containers'); break;
-                case 'open-project': void openProject(el.dataset.hostId, el.dataset.project); break;
+                case 'open-project': void openProject(el.dataset.hostId, el.dataset.project, event.detail === 0); break;
                 case 'close-project': closeProjectPane(); break;
                 case 'project-tab': store.setProjectTab(el.dataset.tab); break;
                 case 'refresh-df': void store.loadDf(el.dataset.hostId, { refresh: true }); break;
@@ -897,6 +902,8 @@
         stackListEl.addEventListener('focusin', event => {
             const nav = event.target.closest('[data-snav]');
             if (nav && nav.dataset.snav !== ui.stackNav) { ui.stackNav = nav.dataset.snav; applyStackRoving(); }
+            // Keep the name visible when a stack card is taller than the list.
+            if (nav?.matches(':focus-visible') && nav.offsetHeight > stackScrollEl.clientHeight) nav.scrollIntoView({ block: 'start', inline: 'nearest' });
         }, { signal });
 
         shell.wireKeys({
