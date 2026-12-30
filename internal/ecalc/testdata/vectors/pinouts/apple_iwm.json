@@ -1,0 +1,78 @@
+{
+  "pinout": "apple_iwm",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "io": 4,
+        "data": 10,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "PHASE0",
+          "type": "signal",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "3",
+          "name": "A0",
+          "type": "io",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "8",
+          "name": "WRDATA",
+          "type": "data",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "15",
+          "name": "D4",
+          "type": "data",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "22",
+          "name": "RDDATA",
+          "type": "data",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "26",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "number": "28",
+          "name": "PHASE1",
+          "type": "signal",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Integrated floppy disk controller",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        },
+        {
+          "param": "interface",
+          "text": "Apple II · Macintosh",
+          "ref": "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4"
+        }
+      ]
+    }
+  ]
+}

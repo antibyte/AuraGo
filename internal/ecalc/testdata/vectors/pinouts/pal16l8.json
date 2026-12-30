@@ -1,0 +1,113 @@
+{
+  "pinout": "pal16l8",
+  "variants": [
+    {
+      "variant": "v_pal16l8cn",
+      "counts": {
+        "io": 16,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "I",
+          "type": "io",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        },
+        {
+          "number": "11",
+          "name": "I",
+          "type": "io",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        },
+        {
+          "number": "12",
+          "name": "/O",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Bipolar programmable array logic",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        },
+        {
+          "param": "interface",
+          "text": "PAL · TTL",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=76"
+        }
+      ]
+    },
+    {
+      "variant": "v_pal16r8cn",
+      "counts": {
+        "signal": 10,
+        "io": 8,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        },
+        {
+          "number": "2",
+          "name": "I",
+          "type": "io",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        },
+        {
+          "number": "11",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Bipolar programmable array logic",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        },
+        {
+          "param": "interface",
+          "text": "PAL · TTL",
+          "ref": "https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1980_MMI_Bipolar_LSI_Databook_2ed.pdf#page=77"
+        }
+      ]
+    }
+  ]
+}

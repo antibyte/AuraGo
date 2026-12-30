@@ -1,0 +1,210 @@
+{
+  "pinout": "ricoh_2a03",
+  "variants": [
+    {
+      "variant": "v_rp2a03g",
+      "counts": {
+        "signal": 11,
+        "data": 27,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AD1",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "11",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "21",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "31",
+          "name": "M2",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CPU and audio processor",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        },
+        {
+          "param": "interface",
+          "text": "NES · Famicom",
+          "ref": "https://www.nesdev.org/wiki/CPU_pin_out_and_signal_description"
+        }
+      ]
+    },
+    {
+      "variant": "v_rp2a03",
+      "counts": {
+        "signal": 10,
+        "data": 27,
+        "ground": 1,
+        "nc": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AD1",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "11",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "21",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "30",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "31",
+          "name": "M2",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CPU and audio processor",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "param": "interface",
+          "text": "NES · Famicom",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        }
+      ]
+    },
+    {
+      "variant": "v_rp2a03e",
+      "counts": {
+        "signal": 11,
+        "data": 27,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "AD1",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "11",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "21",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "31",
+          "name": "M2",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "CPU and audio processor",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        },
+        {
+          "param": "interface",
+          "text": "NES · Famicom",
+          "ref": "https://www.nesdev.org/wiki/CPU_variants"
+        }
+      ]
+    }
+  ]
+}

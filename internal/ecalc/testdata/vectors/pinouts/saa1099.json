@@ -1,0 +1,53 @@
+{
+  "pinout": "saa1099",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 8,
+        "ground": 1,
+        "data": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/WR",
+          "type": "signal",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        },
+        {
+          "number": "10",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        },
+        {
+          "number": "18",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Stereo sound generator",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "SAM Coupé · Creative Music System",
+          "ref": "https://sam.speccy.cz/systech/saa-1099_data_sheet.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

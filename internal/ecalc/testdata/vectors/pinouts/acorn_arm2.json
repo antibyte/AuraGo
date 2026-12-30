@@ -1,0 +1,83 @@
+{
+  "pinout": "acorn_arm2",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 20,
+        "power": 3,
+        "data": 58,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Φ2",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "11",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "17",
+          "name": "A25",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "22",
+          "name": "A20",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "33",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "42",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "43",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "64",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "number": "84",
+          "name": "/B-W",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit RISC processor",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        },
+        {
+          "param": "interface",
+          "text": "Acorn Archimedes · MEMC",
+          "ref": "https://www.bitsavers.org/components/vti/1990_Acorn_RISC_Machine_Family_Data_Manual.pdf#page=27"
+        }
+      ]
+    }
+  ]
+}

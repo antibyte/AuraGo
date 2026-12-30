@@ -1,0 +1,59 @@
+{
+  "pinout": "intel8212",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 6,
+        "data": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/DS1",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        },
+        {
+          "number": "3",
+          "name": "DI1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        },
+        {
+          "number": "13",
+          "name": "DS2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit I/O port with latch",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-80 · MCS-85 · S-100",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=29"
+        }
+      ]
+    }
+  ]
+}

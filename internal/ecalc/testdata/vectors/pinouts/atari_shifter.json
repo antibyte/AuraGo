@@ -1,0 +1,137 @@
+{
+  "pinout": "atari_shifter",
+  "variants": [
+    {
+      "variant": "v_c025914_38a",
+      "counts": {
+        "signal": 8,
+        "data": 30,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "XTL0",
+          "type": "signal",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "3",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "11",
+          "name": "/LOAD",
+          "type": "signal",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "21",
+          "name": "B2",
+          "type": "data",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "31",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video shift register and palette",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        },
+        {
+          "param": "interface",
+          "text": "Atari ST · RGB",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=24"
+        }
+      ]
+    },
+    {
+      "variant": "v_c070713",
+      "counts": {
+        "signal": 8,
+        "data": 30,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/BLANK",
+          "type": "signal",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "3",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "11",
+          "name": "/LOAD",
+          "type": "signal",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "21",
+          "name": "B2",
+          "type": "data",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "31",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video shift register and palette",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        },
+        {
+          "param": "interface",
+          "text": "Atari ST · RGB",
+          "ref": "https://ftp.pigwa.net/stuff/collections/AtariSTarchive/unpacked/Atari%20Document%20Archive/Mega_ST_Schematic_1986_Atari_text.pdf#page=6"
+        }
+      ]
+    }
+  ]
+}

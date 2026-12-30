@@ -1,0 +1,77 @@
+{
+  "pinout": "mc6844",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 14,
+        "data": 24,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "2",
+          "name": "/CS/TXAKB",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "4",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "11",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "21",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "31",
+          "name": "TXRQ1",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "number": "40",
+          "name": "E",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Four-channel DMA controller",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · M6809",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=510"
+        }
+      ]
+    }
+  ]
+}

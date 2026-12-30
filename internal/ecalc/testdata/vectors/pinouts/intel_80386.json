@@ -1,0 +1,90 @@
+{
+  "pinout": "intel_80386",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 20,
+        "ground": 21,
+        "data": 62,
+        "nc": 8,
+        "signal": 21
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "A2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "A3",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "A4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "A8",
+          "name": "/ERROR",
+          "type": "signal",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "C6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "G14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "H1",
+          "name": "A17",
+          "type": "data",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "M10",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "number": "P14",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit microprocessors",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        },
+        {
+          "param": "interface",
+          "text": "i386 · x86",
+          "ref": "https://files.tholin.dev/Public/Datasheets/CPUs/80386.pdf#page=5"
+        }
+      ]
+    }
+  ]
+}

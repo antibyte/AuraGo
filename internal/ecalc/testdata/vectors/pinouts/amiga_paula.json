@@ -1,0 +1,90 @@
+{
+  "pinout": "amiga_paula",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 28,
+        "ground": 2,
+        "signal": 13,
+        "power": 1,
+        "io": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D8",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "11",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "13",
+          "name": "/IPL0",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "24",
+          "name": "RGA3",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "25",
+          "name": "RGA2",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "27",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "32",
+          "name": "P0X",
+          "type": "io",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "37",
+          "name": "/DKRD",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "number": "48",
+          "name": "D9",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Audio and I/O controller",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · PCM · UART · Disk",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=25"
+        }
+      ]
+    }
+  ]
+}

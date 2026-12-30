@@ -1,0 +1,77 @@
+{
+  "pinout": "atari_glue",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "data": 25,
+        "signal": 41,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "2",
+          "name": "A14",
+          "type": "data",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "12",
+          "name": "/AS",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "18",
+          "name": "/ROM3",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "34",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "35",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "52",
+          "name": "TEST",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "number": "68",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "System logic and address decoder",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "Atari ST · 68000",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Atari-1040STf-Schematic-1986.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

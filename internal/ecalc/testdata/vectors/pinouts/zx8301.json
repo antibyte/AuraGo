@@ -1,0 +1,83 @@
+{
+  "pinout": "zx8301",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 20,
+        "data": 18,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/DTACK",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "2",
+          "name": "A17",
+          "type": "data",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "11",
+          "name": "VSYNC",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "20",
+          "name": "DA3",
+          "type": "data",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "21",
+          "name": "DB3",
+          "type": "data",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "31",
+          "name": "GREEN",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "number": "40",
+          "name": "/WE",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and memory controller",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        },
+        {
+          "param": "interface",
+          "text": "68008 · DRAM · RGB",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=82"
+        }
+      ]
+    }
+  ]
+}

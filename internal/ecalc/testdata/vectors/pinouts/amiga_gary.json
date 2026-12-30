@@ -1,0 +1,83 @@
+{
+  "pinout": "amiga_gary",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 3,
+        "signal": 33,
+        "power": 3,
+        "data": 9
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "2",
+          "name": "/VPA",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "9",
+          "name": "/DKWD",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "13",
+          "name": "/AS",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "24",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "25",
+          "name": "/LATCH",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "37",
+          "name": "A21",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "number": "48",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Bus and address decoder",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        },
+        {
+          "param": "interface",
+          "text": "68000 · Amiga",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=26"
+        }
+      ]
+    }
+  ]
+}

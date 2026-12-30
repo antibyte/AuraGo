@@ -1,0 +1,65 @@
+{
+  "pinout": "ym2612",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 3,
+        "data": 8,
+        "signal": 11,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "number": "2",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "number": "10",
+          "name": "/TEST",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "number": "13",
+          "name": "/IRQ",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "number": "22",
+          "name": "AVCC",
+          "type": "power",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "number": "24",
+          "name": "ΦM",
+          "type": "signal",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Six-channel FM synthesizer",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        },
+        {
+          "param": "interface",
+          "text": "Sega Mega Drive · FM Towns",
+          "ref": "https://markfixesstuff.com/wp-content/uploads/2026/11/Sega-Genesis-Mega-Drive-Mega-CD-IC-Specifications-Service-Manual-010-1994.pdf#page=19"
+        }
+      ]
+    }
+  ]
+}

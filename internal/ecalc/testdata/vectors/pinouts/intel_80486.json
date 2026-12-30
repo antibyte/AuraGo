@@ -1,0 +1,770 @@
+{
+  "pinout": "intel_80486",
+  "variants": [
+    {
+      "variant": "v_i486dx",
+      "counts": {
+        "data": 68,
+        "signal": 40,
+        "ground": 28,
+        "nc": 8,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A10",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486dx_early",
+      "counts": {
+        "data": 66,
+        "nc": 17,
+        "ground": 28,
+        "signal": 33,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A15",
+          "name": "/IGNNE",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486dx_50",
+      "counts": {
+        "data": 68,
+        "signal": 35,
+        "ground": 28,
+        "nc": 13,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A10",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486dx2_early",
+      "counts": {
+        "data": 68,
+        "signal": 36,
+        "ground": 28,
+        "nc": 12,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A10",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486dx2_wb",
+      "counts": {
+        "data": 68,
+        "signal": 44,
+        "ground": 28,
+        "nc": 4,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "A13",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=36"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486sx",
+      "counts": {
+        "data": 66,
+        "nc": 14,
+        "ground": 28,
+        "signal": 36,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A15",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486sx_early",
+      "counts": {
+        "data": 66,
+        "nc": 19,
+        "ground": 28,
+        "signal": 31,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A15",
+          "name": "NMI",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_i486sx2",
+      "counts": {
+        "data": 68,
+        "signal": 38,
+        "ground": 28,
+        "nc": 10,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "A10",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=35"
+        }
+      ]
+    },
+    {
+      "variant": "v_inteldx4",
+      "counts": {
+        "data": 68,
+        "signal": 42,
+        "ground": 28,
+        "nc": 6,
+        "power": 24
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D20",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "A3",
+          "name": "TCK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "A7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "A10",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "B7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "C9",
+          "name": "D30",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "J3",
+          "name": "D16",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "J15",
+          "name": "/BE2",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "Q10",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "number": "S17",
+          "name": "/ADS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processors with on-chip cache",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        },
+        {
+          "param": "interface",
+          "text": "i486 · x86",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/80486/241731-002_Intel486_Microprocessors_and_Related_Products_1995.pdf#page=37"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "atari_st_dma",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 10,
+        "data": 27,
+        "ground": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "2",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "11",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "21",
+          "name": "FDRQ",
+          "type": "signal",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "31",
+          "name": "CD5",
+          "type": "data",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Direct memory access controller",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        },
+        {
+          "param": "interface",
+          "text": "Atari ST · ACSI · FDC",
+          "ref": "https://www.atarimania.com/documents/Atari-ST-Internals.pdf#page=26"
+        }
+      ]
+    }
+  ]
+}

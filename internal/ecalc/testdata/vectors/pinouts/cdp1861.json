@@ -1,0 +1,53 @@
+{
+  "pinout": "cdp1861",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 1,
+        "data": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CLK",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        },
+        {
+          "number": "13",
+          "name": "DI0",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        },
+        {
+          "number": "24",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Monochrome video controller",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        },
+        {
+          "param": "interface",
+          "text": "COSMAC · CDP1802",
+          "ref": "https://www.bitsavers.org/components/rca/_dataBooks/1982_RCA_CMOS_Microprocessors_Memories_and_Peripherals.pdf#page=259"
+        }
+      ]
+    }
+  ]
+}

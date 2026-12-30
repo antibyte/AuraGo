@@ -1,0 +1,59 @@
+{
+  "pinout": "intel_2102",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 12,
+        "signal": 2,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A6",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        },
+        {
+          "number": "3",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        },
+        {
+          "number": "10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        },
+        {
+          "number": "16",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "1K × 1 static RAM",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        },
+        {
+          "param": "interface",
+          "text": "SRAM · 5 V",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1976_Intel_Data_Catalog.pdf#page=48"
+        }
+      ]
+    }
+  ]
+}

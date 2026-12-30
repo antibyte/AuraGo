@@ -1,0 +1,84 @@
+{
+  "pinout": "zx81_ula",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 19,
+        "signal": 14,
+        "io": 5,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7′",
+          "type": "data",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "6",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "A14",
+          "type": "data",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "TAPE-IN",
+          "type": "signal",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "D6",
+          "type": "data",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "25",
+          "name": "KB4",
+          "type": "io",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "KB1",
+          "type": "io",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "34",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and system logic",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 · TV · Tape",
+          "ref": "https://www.spectrumforeveryone.com/wp-content/uploads/2023/11/ZX81_Issue_1_-Layout.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

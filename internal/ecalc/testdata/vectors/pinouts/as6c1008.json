@@ -1,0 +1,78 @@
+{
+  "pinout": "as6c1008",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 1,
+        "data": 25,
+        "ground": 1,
+        "signal": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "2",
+          "name": "A16",
+          "type": "data",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "9",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "16",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "17",
+          "name": "DQ3",
+          "type": "data",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "22",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "25",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "128K × 8 low-power SRAM",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "SRAM · 2.7–5.5 V",
+          "ref": "https://www.alliancememory.com/wp-content/uploads/AS6C1008_Mar_2023V1.2.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "pinout": "tms9901",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 11,
+        "data": 6,
+        "ground": 1,
+        "io": 21,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/RST1",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "2",
+          "name": "CRUOUT",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "11",
+          "name": "/INTREQ",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "16",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "19",
+          "name": "P6",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "20",
+          "name": "P5",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "21",
+          "name": "P4",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "31",
+          "name": "/INT10-P12",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable system interface",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        },
+        {
+          "param": "interface",
+          "text": "CRU · TI-99/4A",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9901_Programmable_Systems_Interface_Jul78.pdf#page=15"
+        }
+      ]
+    }
+  ]
+}

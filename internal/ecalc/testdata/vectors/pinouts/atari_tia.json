@@ -1,0 +1,163 @@
+{
+  "pinout": "atari_tia",
+  "variants": [
+    {
+      "variant": "v_c010444",
+      "counts": {
+        "ground": 1,
+        "signal": 18,
+        "data": 14,
+        "power": 1,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "2",
+          "name": "/SYNC",
+          "type": "signal",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "11",
+          "name": "OSC",
+          "type": "signal",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "14",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "21",
+          "name": "/CS3",
+          "type": "signal",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "31",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "35",
+          "name": "I5",
+          "type": "io",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "number": "40",
+          "name": "I0",
+          "type": "io",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Television interface and audio",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        },
+        {
+          "param": "interface",
+          "text": "Atari 2600 · 6507",
+          "ref": "https://www.valoroso.it/file-share/documenti-manuali/Atari-2600-service-manual.pdf#page=158"
+        }
+      ]
+    },
+    {
+      "variant": "v_c011903",
+      "counts": {
+        "ground": 1,
+        "signal": 18,
+        "data": 14,
+        "power": 1,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "2",
+          "name": "/SYNC",
+          "type": "signal",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "11",
+          "name": "OSC",
+          "type": "signal",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "14",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "21",
+          "name": "/CS3",
+          "type": "signal",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "31",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "35",
+          "name": "I5",
+          "type": "io",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "number": "40",
+          "name": "I0",
+          "type": "io",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Television interface and audio",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        },
+        {
+          "param": "interface",
+          "text": "Atari 2600 · 6507",
+          "ref": "https://oldcrap.org/document/atari-console-7800-schematics-pal/"
+        }
+      ]
+    }
+  ]
+}

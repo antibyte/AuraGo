@@ -1,0 +1,84 @@
+{
+  "pinout": "ym2203",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "data": 9,
+        "io": 16,
+        "signal": 12,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "2",
+          "name": "D1",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "9",
+          "name": "IOA7",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "11",
+          "name": "IOA5",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "18",
+          "name": "SSG-C",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "20",
+          "name": "SSG-A",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "21",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "31",
+          "name": "IOB5",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "number": "40",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FM and square-wave sound processor",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "NEC PC-8801 · YM3014",
+          "ref": "https://www.bitsavers.org/components/yamaha/YM2203_198911.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "pinout": "zx8302",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 18,
+        "data": 19,
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ERASE",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "4",
+          "name": "NETOUT",
+          "type": "data",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "11",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "21",
+          "name": "RAW1",
+          "type": "data",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "31",
+          "name": "XTAL2",
+          "type": "signal",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Peripheral controller",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        },
+        {
+          "param": "interface",
+          "text": "68008 · Microdrive · QLAN",
+          "ref": "https://sinclairql.speccy.org/archivo/docs/hard/QL_ServiceManual.pdf#page=79"
+        }
+      ]
+    }
+  ]
+}

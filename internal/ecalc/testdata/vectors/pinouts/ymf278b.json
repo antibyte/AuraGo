@@ -1,0 +1,90 @@
+{
+  "pinout": "ymf278b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 43,
+        "signal": 25,
+        "power": 4,
+        "ground": 4,
+        "nc": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "4",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "18",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "21",
+          "name": "LRO",
+          "type": "signal",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "31",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "40",
+          "name": "/MCS9",
+          "type": "signal",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "41",
+          "name": "MD4",
+          "type": "data",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "61",
+          "name": "MA4",
+          "type": "data",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "number": "80",
+          "name": "/TST2",
+          "type": "signal",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FM and wavetable sound generator",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "OPL4 · MSX",
+          "ref": "https://www.quarter-dev.info/archives/yamaha/YMF278B.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

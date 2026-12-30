@@ -1,0 +1,161 @@
+{
+  "pinout": "p82c206",
+  "variants": [
+    {
+      "variant": "v_p82c206",
+      "counts": {
+        "signal": 53,
+        "data": 26,
+        "ground": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IRQ5",
+          "type": "signal",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "5",
+          "name": "A23",
+          "type": "data",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "22",
+          "name": "GATE2",
+          "type": "signal",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "42",
+          "name": "XA1",
+          "type": "data",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "43",
+          "name": "XA0",
+          "type": "data",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "64",
+          "name": "/AEN16",
+          "type": "signal",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "number": "84",
+          "name": "IRQ6",
+          "type": "signal",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PC/AT peripheral controller",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "ISA · X-Bus",
+          "ref": "https://www.ardent-tool.com/datasheets/CHIPs_82C206.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "variant": "v_opti_82c206",
+      "counts": {
+        "signal": 53,
+        "data": 26,
+        "ground": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IRQ5",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "5",
+          "name": "A23",
+          "type": "data",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "22",
+          "name": "GATE2",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "42",
+          "name": "XA1",
+          "type": "data",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "43",
+          "name": "XA0",
+          "type": "data",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "64",
+          "name": "/AEN16",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "number": "84",
+          "name": "IRQ6",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "PC/AT peripheral controller",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        },
+        {
+          "param": "interface",
+          "text": "ISA · X-Bus",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/components/opti/dataSheets/82C206.pdf#page=13"
+        }
+      ]
+    }
+  ]
+}

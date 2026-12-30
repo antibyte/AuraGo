@@ -1,0 +1,59 @@
+{
+  "pinout": "mcm6810",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "data": 15,
+        "signal": 7,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        },
+        {
+          "number": "2",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        },
+        {
+          "number": "10",
+          "name": "CS0",
+          "type": "signal",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        },
+        {
+          "number": "13",
+          "name": "CS3",
+          "type": "signal",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "128 × 8 static RAM",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · SRAM",
+          "ref": "https://w140.com/tekwiki/images/e/e2/MCM6810_data_sheet.pdf#page=5"
+        }
+      ]
+    }
+  ]
+}

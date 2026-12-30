@@ -1,0 +1,60 @@
+{
+  "pinout": "tms9902",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "data": 4,
+        "ground": 1,
+        "io": 5,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/INT",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        },
+        {
+          "number": "2",
+          "name": "XOUT",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        },
+        {
+          "number": "10",
+          "name": "S4",
+          "type": "io",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        },
+        {
+          "number": "18",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Asynchronous communications controller",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        },
+        {
+          "param": "interface",
+          "text": "CRU · TI-99/4A",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS_9902_Asynchronous_Communications_Controller_Jan77.pdf#page=28"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "pinout": "rtl8019as",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 36,
+        "data": 52,
+        "power": 6,
+        "ground": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "INT3/IRQ5",
+          "type": "signal",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "5",
+          "name": "SA0",
+          "type": "data",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "6",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "26",
+          "name": "SA18",
+          "type": "data",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "50",
+          "name": "X1",
+          "type": "signal",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "51",
+          "name": "X2",
+          "type": "signal",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "76",
+          "name": "EECS",
+          "type": "signal",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "number": "100",
+          "name": "INT4/IRQ10",
+          "type": "signal",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "ISA Ethernet controller",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        },
+        {
+          "param": "interface",
+          "text": "ISA · NE2000 · 10BASE-T",
+          "ref": "https://ftp1.digi.com/support/documentation/8019asds.pdf#page=5"
+        }
+      ]
+    }
+  ]
+}

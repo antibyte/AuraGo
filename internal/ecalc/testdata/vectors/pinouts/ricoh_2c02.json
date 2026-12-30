@@ -1,0 +1,143 @@
+{
+  "pinout": "ricoh_2c02",
+  "variants": [
+    {
+      "variant": "v_rp2c02g_0",
+      "counts": {
+        "signal": 9,
+        "data": 29,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "2",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "11",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "21",
+          "name": "VOUT",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "31",
+          "name": "AD7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Picture processing unit",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        },
+        {
+          "param": "interface",
+          "text": "NES · Famicom · VS. System",
+          "ref": "https://www.nesdev.org/wiki/PPU_pinout"
+        }
+      ]
+    },
+    {
+      "variant": "v_rc2c03",
+      "counts": {
+        "signal": 12,
+        "data": 25,
+        "ground": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "2",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "11",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "17",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "21",
+          "name": "CSYNC",
+          "type": "signal",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "31",
+          "name": "AD7",
+          "type": "data",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Picture processing unit",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        },
+        {
+          "param": "interface",
+          "text": "NES · Famicom · VS. System",
+          "ref": "https://www.nesdev.org/wiki/PPU_variants"
+        }
+      ]
+    }
+  ]
+}

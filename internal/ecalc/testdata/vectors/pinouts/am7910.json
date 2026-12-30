@@ -1,0 +1,83 @@
+{
+  "pinout": "am7910",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 20,
+        "power": 2,
+        "ground": 2,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/RING",
+          "type": "signal",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "8",
+          "name": "TC",
+          "type": "signal",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "9",
+          "name": "AGND",
+          "type": "ground",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "10",
+          "name": "TD",
+          "type": "data",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "14",
+          "name": "/BCTS",
+          "type": "signal",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "15",
+          "name": "BRD",
+          "type": "data",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "22",
+          "name": "DGND",
+          "type": "ground",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "number": "28",
+          "name": "BTD",
+          "type": "data",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "FSK modem",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        },
+        {
+          "param": "interface",
+          "text": "Bell · V.21 · V.23",
+          "ref": "https://www.syntax.com.tw/upload/pdf/IC-AM7910.pdf#page=4"
+        }
+      ]
+    }
+  ]
+}

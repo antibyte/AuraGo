@@ -1,0 +1,83 @@
+{
+  "pinout": "dsp56001",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 55,
+        "signal": 21,
+        "ground": 7,
+        "power": 5
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "D19",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "A4",
+          "name": "NMI/MODB/IRQB",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "B7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "B12",
+          "name": "H4",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "C6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "G3",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "G11",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "M2",
+          "name": "D1",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "number": "N13",
+          "name": "X/Y",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "24-bit digital signal processor",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        },
+        {
+          "param": "interface",
+          "text": "Atari Falcon030 · NeXT",
+          "ref": "https://www.bitsavers.org/components/motorola/56000/56000/DSP56001_Data_Sheet_1991.pdf#page=54"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "pinout": "mc6875",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "X1",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        },
+        {
+          "number": "9",
+          "name": "MEM-CLK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Two-phase clock generator",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        },
+        {
+          "param": "interface",
+          "text": "Motorola M6800",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=681"
+        }
+      ]
+    }
+  ]
+}

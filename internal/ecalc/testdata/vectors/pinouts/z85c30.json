@@ -1,0 +1,77 @@
+{
+  "pinout": "z85c30",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 12,
+        "signal": 26,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D1",
+          "type": "data",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "5",
+          "name": "/INT",
+          "type": "signal",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "11",
+          "name": "/SYNCA",
+          "type": "signal",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "20",
+          "name": "PCLK",
+          "type": "signal",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "21",
+          "name": "/DCDB",
+          "type": "signal",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "31",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "number": "40",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Dual serial communications controller",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "Macintosh · LocalTalk · SDLC",
+          "ref": "https://docs.rs-online.com/0396/0900766b8002671f.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "pinout": "mm74c922",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 8,
+        "signal": 4,
+        "ground": 1,
+        "data": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Y1",
+          "type": "io",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "number": "5",
+          "name": "OSC",
+          "type": "signal",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "number": "10",
+          "name": "X2",
+          "type": "io",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "number": "14",
+          "name": "D",
+          "type": "data",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "number": "18",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16- and 20-key encoders",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "CMOS · 74C",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/74C922.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

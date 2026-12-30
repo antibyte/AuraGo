@@ -1,0 +1,168 @@
+{
+  "pinout": "mc6847",
+  "variants": [
+    {
+      "variant": "v_mc6847p",
+      "counts": {
+        "ground": 1,
+        "data": 21,
+        "signal": 17,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "2",
+          "name": "DD6",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "9",
+          "name": "CHB",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "11",
+          "name": "ΦA",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "17",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "20",
+          "name": "DA11",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "21",
+          "name": "DA12",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "31",
+          "name": "INT/EXT",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "number": "40",
+          "name": "DD7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video display generator",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        },
+        {
+          "param": "interface",
+          "text": "TRS-80 Color Computer · Dragon 32/64 · VZ-200",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=568"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc6847t1p",
+      "counts": {
+        "ground": 1,
+        "data": 17,
+        "signal": 19,
+        "power": 1,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "DD6",
+          "type": "data",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "9",
+          "name": "CHB",
+          "type": "signal",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "ΦA",
+          "type": "signal",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "17",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "DIO2",
+          "type": "data",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "DIO1",
+          "type": "data",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "INT/EXT",
+          "type": "signal",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "32",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "DD7",
+          "type": "data",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video display generator",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "TRS-80 Color Computer · Dragon 32/64 · VZ-200",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847T1%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

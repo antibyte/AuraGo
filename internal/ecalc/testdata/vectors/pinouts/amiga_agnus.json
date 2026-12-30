@@ -1,0 +1,449 @@
+{
+  "pinout": "amiga_agnus",
+  "variants": [
+    {
+      "variant": "v_8371",
+      "counts": {
+        "data": 52,
+        "power": 1,
+        "signal": 28,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "42",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "43",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=23"
+        }
+      ]
+    },
+    {
+      "variant": "v_8372a",
+      "counts": {
+        "data": 52,
+        "power": 1,
+        "signal": 28,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "42",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "43",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://amigawiki.org/dnl/schematics/A500_R6.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "variant": "v_8372b",
+      "counts": {
+        "data": 54,
+        "power": 1,
+        "signal": 26,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "42",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "43",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A3000.pdf#page=5"
+        }
+      ]
+    },
+    {
+      "variant": "v_8375_318069_10",
+      "counts": {
+        "data": 54,
+        "power": 2,
+        "signal": 25,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "41",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "42",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "43",
+          "name": "DRA1",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "variant": "v_8375_318069_12",
+      "counts": {
+        "data": 54,
+        "power": 1,
+        "signal": 26,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "41",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "42",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "43",
+          "name": "DRA1",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Aagnus-history.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "variant": "v_8375_318069_16",
+      "counts": {
+        "data": 52,
+        "power": 2,
+        "signal": 27,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "42",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "43",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "DMA, Blitter and Copper",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga · Chip RAM",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga_Agnus_replacement_ocr.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

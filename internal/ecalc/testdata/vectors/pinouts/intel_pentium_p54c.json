@@ -1,0 +1,90 @@
+{
+  "pinout": "intel_pentium_p54c",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "nc": 15,
+        "data": 106,
+        "power": 53,
+        "ground": 53,
+        "signal": 69
+      },
+      "pins": [
+        {
+          "number": "A3",
+          "name": "INC",
+          "type": "nc",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "A5",
+          "name": "D41",
+          "type": "data",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "A7",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "B6",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "E3",
+          "name": "D52",
+          "type": "data",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "H34",
+          "name": "PICCLK",
+          "type": "signal",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "U3",
+          "name": "/CACHE",
+          "type": "signal",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "U5",
+          "name": "INV",
+          "type": "signal",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "AK2",
+          "name": "AP",
+          "type": "data",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "number": "AN37",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Superscalar x86 processor",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        },
+        {
+          "param": "interface",
+          "text": "Pentium · Socket 5 / 7",
+          "ref": "https://mark-ogden.uk/files/intel/publications/241997-010%20Pentium%20Processor%2075-200MHz-Jun97.pdf#page=8"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "pinout": "mos8722",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "signal": 16,
+        "data": 30,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "2",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "3",
+          "name": "TA15",
+          "type": "data",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "13",
+          "name": "I/OSEL",
+          "type": "signal",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "24",
+          "name": "A8",
+          "type": "data",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "25",
+          "name": "A9",
+          "type": "data",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "34",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "37",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "number": "48",
+          "name": "SENSE40",
+          "type": "signal",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Memory management unit",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        },
+        {
+          "param": "interface",
+          "text": "C128 · 8502 / Z80",
+          "ref": "https://www.rdeanm.com/manuals/manuals/C128/Commodore_128_Troubleshooting_and_Repair.pdf#page=141"
+        }
+      ]
+    }
+  ]
+}

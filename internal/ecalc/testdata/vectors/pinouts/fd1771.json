@@ -1,0 +1,77 @@
+{
+  "pinout": "fd1771",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 24,
+        "data": 12,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBB",
+          "type": "power",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "/WE",
+          "type": "signal",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "/DAL4",
+          "type": "data",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "WD",
+          "type": "data",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Single-density floppy disk controller",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "FM · TRS-80",
+          "ref": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Western%20Digital/177X/FD1771Mar1978.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

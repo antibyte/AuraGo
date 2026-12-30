@@ -1,0 +1,77 @@
+{
+  "pinout": "pc87332",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 64,
+        "ground": 4,
+        "data": 30,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IRQ3",
+          "type": "signal",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "9",
+          "name": "VSSC",
+          "type": "ground",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "10",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "26",
+          "name": "A4",
+          "type": "data",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "50",
+          "name": "VDDB",
+          "type": "power",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "51",
+          "name": "DRATE1/MSEN1",
+          "type": "signal",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "76",
+          "name": "/DSR1",
+          "type": "signal",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "number": "100",
+          "name": "IRQ4",
+          "type": "signal",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Super I/O controller",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        },
+        {
+          "param": "interface",
+          "text": "ISA · IDE · UART · IEEE 1284",
+          "ref": "https://ardent-tool.com/datasheets/NS_PC87332VLJ.pdf#page=8"
+        }
+      ]
+    }
+  ]
+}

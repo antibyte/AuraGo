@@ -1,0 +1,60 @@
+{
+  "pinout": "mos6529",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "io": 8,
+        "ground": 1,
+        "data": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        },
+        {
+          "number": "2",
+          "name": "P0",
+          "type": "io",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        },
+        {
+          "number": "10",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        },
+        {
+          "number": "11",
+          "name": "DB7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        },
+        {
+          "number": "20",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Single parallel port",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        },
+        {
+          "param": "interface",
+          "text": "6500 · 8 bit",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=103"
+        }
+      ]
+    }
+  ]
+}

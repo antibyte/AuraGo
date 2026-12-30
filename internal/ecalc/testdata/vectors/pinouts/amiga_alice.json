@@ -1,0 +1,84 @@
+{
+  "pinout": "amiga_alice",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 54,
+        "power": 3,
+        "signal": 22,
+        "nc": 2,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DRD13",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "16",
+          "name": "/RST",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "22",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "24",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "42",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "43",
+          "name": "DRA0",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "64",
+          "name": "A5",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "number": "84",
+          "name": "DRD14",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "AGA DMA and display timing",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga AGA · Chip RAM",
+          "ref": "https://www.amigawiki.org/dnl/schematics/A1200_R1.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

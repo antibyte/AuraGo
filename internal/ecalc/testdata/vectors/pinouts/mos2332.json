@@ -1,0 +1,221 @@
+{
+  "pinout": "mos2332",
+  "variants": [
+    {
+      "variant": "v_901225_01",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "13",
+          "name": "D3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "20",
+          "name": "/CS1",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mask ROM",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "param": "interface",
+          "text": "8 bit · 4/8 KiB",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        }
+      ]
+    },
+    {
+      "variant": "v_901226_01",
+      "counts": {
+        "data": 21,
+        "ground": 1,
+        "signal": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "13",
+          "name": "D3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "20",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mask ROM",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "param": "interface",
+          "text": "8 bit · 4/8 KiB",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        }
+      ]
+    },
+    {
+      "variant": "v_mcs2332",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "13",
+          "name": "D3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "20",
+          "name": "CS1*",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mask ROM",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        },
+        {
+          "param": "interface",
+          "text": "8 bit · 4/8 KiB",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=152"
+        }
+      ]
+    },
+    {
+      "variant": "v_mcs2364",
+      "counts": {
+        "data": 21,
+        "ground": 1,
+        "signal": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "13",
+          "name": "D3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "20",
+          "name": "CS1*",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Mask ROM",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        },
+        {
+          "param": "interface",
+          "text": "8 bit · 4/8 KiB",
+          "ref": "https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=160"
+        }
+      ]
+    }
+  ]
+}

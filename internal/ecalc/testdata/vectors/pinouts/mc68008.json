@@ -1,0 +1,77 @@
+{
+  "pinout": "mc68008",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 31,
+        "power": 1,
+        "ground": 2,
+        "signal": 14
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "13",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "24",
+          "name": "D3",
+          "type": "data",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "25",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "28",
+          "name": "/AS",
+          "type": "signal",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "37",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "number": "48",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Microprocessor with 8-bit external bus",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        },
+        {
+          "param": "interface",
+          "text": "M68000 · Sinclair QL",
+          "ref": "https://cdn.hackaday.io/files/1805367724052224/M68000UM_AD_M68000_Microprocessor_Users_Manual_Rev8_1993.pdf#page=187"
+        }
+      ]
+    }
+  ]
+}

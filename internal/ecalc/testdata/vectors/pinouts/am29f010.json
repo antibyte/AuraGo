@@ -1,0 +1,151 @@
+{
+  "pinout": "am29f010",
+  "variants": [
+    {
+      "variant": "v_am29f010_70pc",
+      "counts": {
+        "nc": 2,
+        "data": 25,
+        "ground": 1,
+        "signal": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "2",
+          "name": "A16",
+          "type": "data",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "9",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "16",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "17",
+          "name": "DQ3",
+          "type": "data",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "22",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "25",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "128K × 8 flash memory",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        },
+        {
+          "param": "interface",
+          "text": "Parallel · BIOS",
+          "ref": "https://www.komponenten.es.aau.dk/fileadmin/komponenten/Data_Sheet/Memory/29F010.pdf#page=4"
+        }
+      ]
+    },
+    {
+      "variant": "v_at29c010_90pc",
+      "counts": {
+        "nc": 2,
+        "data": 25,
+        "ground": 1,
+        "signal": 3,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "A16",
+          "type": "data",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "9",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "16",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "17",
+          "name": "I/O3",
+          "type": "data",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "22",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "25",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "number": "32",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "128K × 8 flash memory",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "Parallel · BIOS",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1126/AT29C010.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

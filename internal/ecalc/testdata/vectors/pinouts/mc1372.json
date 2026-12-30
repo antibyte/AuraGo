@@ -1,0 +1,58 @@
+{
+  "pinout": "mc1372",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLKout",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        },
+        {
+          "number": "8",
+          "name": "CHROMAout",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        },
+        {
+          "number": "11",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        },
+        {
+          "number": "14",
+          "name": "RF-TANK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Color television modulator",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        },
+        {
+          "param": "interface",
+          "text": "Video · MC6847",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=74"
+        }
+      ]
+    }
+  ]
+}

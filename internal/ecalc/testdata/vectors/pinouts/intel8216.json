@@ -1,0 +1,59 @@
+{
+  "pinout": "intel8216",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "data": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        },
+        {
+          "number": "2",
+          "name": "DO0",
+          "type": "data",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        },
+        {
+          "number": "9",
+          "name": "DI2",
+          "type": "data",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Four-bit bidirectional bus driver",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-80 · S-100",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=273"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "pinout": "eprom_2716",
+  "variants": [
+    {
+      "variant": "v_d2716",
+      "counts": {
+        "data": 19,
+        "ground": 1,
+        "signal": 2,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "13",
+          "name": "O3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "18",
+          "name": "/CE-PGM",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "21",
+          "name": "VPP",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2–16 KB parallel EPROMs",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "param": "interface",
+          "text": "EPROM · 8-bit",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        }
+      ]
+    },
+    {
+      "variant": "v_tms2716jl",
+      "counts": {
+        "data": 19,
+        "ground": 1,
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "number": "13",
+          "name": "Q4",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "number": "18",
+          "name": "/S-PGM",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "number": "19",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "number": "24",
+          "name": "VCC-PE",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2–16 KB parallel EPROMs",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        },
+        {
+          "param": "interface",
+          "text": "EPROM · 8-bit",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=237"
+        }
+      ]
+    },
+    {
+      "variant": "v_d2732",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "13",
+          "name": "O3",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "18",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2–16 KB parallel EPROMs",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        },
+        {
+          "param": "interface",
+          "text": "EPROM · 8-bit",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf#page=236"
+        }
+      ]
+    },
+    {
+      "variant": "v_tms2732ajl",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        },
+        {
+          "number": "13",
+          "name": "Q4",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        },
+        {
+          "number": "18",
+          "name": "/E",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "2–16 KB parallel EPROMs",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        },
+        {
+          "param": "interface",
+          "text": "EPROM · 8-bit",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=243"
+        }
+      ]
+    }
+  ]
+}

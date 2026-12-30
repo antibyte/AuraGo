@@ -1,0 +1,331 @@
+{
+  "pinout": "ay_5_1013a",
+  "variants": [
+    {
+      "variant": "v_ay_5_1013a",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 19,
+        "data": 18
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "4",
+          "name": "/RDE",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "5",
+          "name": "RD8",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "RD2",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "SI",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "XR",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "DB6",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "TCP",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel-configured UART",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "UART · S-100",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_ay_3_1014a",
+      "counts": {
+        "power": 1,
+        "nc": 1,
+        "ground": 1,
+        "signal": 19,
+        "data": 18
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "4",
+          "name": "/RDE",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "5",
+          "name": "RD8",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "RD2",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "SI",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "XR",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "DB6",
+          "type": "data",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "TCP",
+          "type": "signal",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel-configured UART",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "UART · S-100",
+          "ref": "https://faculty.cs.niu.edu/~winans/CS463/notes/AY-3-1013A.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_im6402_1ipl",
+      "counts": {
+        "power": 1,
+        "nc": 1,
+        "ground": 1,
+        "signal": 19,
+        "data": 18
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "4",
+          "name": "RRD",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "5",
+          "name": "RBR8",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "RBR2",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "RRI",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "MR",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "TBR6",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "TRC",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel-configured UART",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "UART · S-100",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_im6403_1ipl",
+      "counts": {
+        "power": 1,
+        "signal": 20,
+        "ground": 1,
+        "data": 18
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "DIV",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "5",
+          "name": "RBR8",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "RBR2",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "RRI",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "MR",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "TBR6",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "XTAL2/GND",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Parallel-configured UART",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "UART · S-100",
+          "ref": "https://bitsavers.trailing-edge.com/pdf/dec/pdp8/cmos8/_dataSheets/IM6402.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

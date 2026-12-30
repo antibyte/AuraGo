@@ -1,0 +1,65 @@
+{
+  "pinout": "intel8257",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 22,
+        "ground": 1,
+        "data": 16,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/IOR",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "number": "11",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "number": "21",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "number": "31",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "number": "40",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Four-channel DMA controller",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-80 · MCS-85",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=78"
+        }
+      ]
+    }
+  ]
+}

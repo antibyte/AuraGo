@@ -1,0 +1,175 @@
+{
+  "pinout": "sharp_dmg_cpu",
+  "variants": [
+    {
+      "variant": "v_dmg_cpu_b",
+      "counts": {
+        "data": 49,
+        "ground": 2,
+        "signal": 22,
+        "power": 1,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "21",
+          "name": "D4",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "32",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "40",
+          "name": "MA6",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "41",
+          "name": "MA7",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "43",
+          "name": "/MCS",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "58",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "61",
+          "name": "VIN",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "62",
+          "name": "P15",
+          "type": "io",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "80",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Handheld console system chip",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "param": "interface",
+          "text": "Game Boy · Game Boy Pocket",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        }
+      ]
+    },
+    {
+      "variant": "v_mgb",
+      "counts": {
+        "data": 49,
+        "signal": 22,
+        "ground": 2,
+        "power": 1,
+        "io": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "21",
+          "name": "D4",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "25",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "32",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "40",
+          "name": "SIN",
+          "type": "data",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "41",
+          "name": "CPG",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "53",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "61",
+          "name": "/MRD",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "68",
+          "name": "P15",
+          "type": "io",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "number": "80",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Handheld console system chip",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        },
+        {
+          "param": "interface",
+          "text": "Game Boy · Game Boy Pocket",
+          "ref": "https://gekkio.fi/files/gb-docs/gbctr.pdf#page=175"
+        }
+      ]
+    }
+  ]
+}

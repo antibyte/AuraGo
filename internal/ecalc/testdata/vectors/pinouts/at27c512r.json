@@ -1,0 +1,71 @@
+{
+  "pinout": "at27c512r",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "ground": 1,
+        "signal": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A15",
+          "type": "data",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "8",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "14",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "15",
+          "name": "O3",
+          "type": "data",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "20",
+          "name": "/CE",
+          "type": "signal",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "22",
+          "name": "/OE-VPP",
+          "type": "signal",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "64K × 8 OTP EPROM",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "OTP · 64 KB",
+          "ref": "https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/AT27C512R-512-Kbit-OTP-ROM-Data-Sheet-DS20006752.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

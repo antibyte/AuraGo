@@ -1,0 +1,113 @@
+{
+  "pinout": "dram_4464",
+  "variants": [
+    {
+      "variant": "v_tms4464_12n",
+      "counts": {
+        "signal": 4,
+        "data": 12,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/G",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        },
+        {
+          "number": "2",
+          "name": "DQ1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        },
+        {
+          "number": "9",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        },
+        {
+          "number": "10",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        },
+        {
+          "number": "18",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "64K × 4 dynamic RAM",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        },
+        {
+          "param": "interface",
+          "text": "DRAM · 5 V",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=119"
+        }
+      ]
+    },
+    {
+      "variant": "v_km41464ap_12",
+      "counts": {
+        "signal": 4,
+        "data": 12,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/OE",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        },
+        {
+          "number": "2",
+          "name": "DQ1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        },
+        {
+          "number": "10",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        },
+        {
+          "number": "18",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "64K × 4 dynamic RAM",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        },
+        {
+          "param": "interface",
+          "text": "DRAM · 5 V",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=87"
+        }
+      ]
+    }
+  ]
+}

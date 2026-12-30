@@ -1,0 +1,84 @@
+{
+  "pinout": "zx_spectrum_ula",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 14,
+        "data": 17,
+        "power": 2,
+        "io": 6,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CAS",
+          "type": "signal",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "5",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "11",
+          "name": "A6",
+          "type": "data",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "13",
+          "name": "VCC-Logic",
+          "type": "power",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "19",
+          "name": "KB0",
+          "type": "io",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "20",
+          "name": "KB1",
+          "type": "io",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "21",
+          "name": "D1",
+          "type": "data",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "31",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "number": "40",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and system logic",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 · DRAM · YUV",
+          "ref": "https://sinclair.wiki.zxnet.co.uk/wiki/ZX_Spectrum_ULA"
+        }
+      ]
+    }
+  ]
+}

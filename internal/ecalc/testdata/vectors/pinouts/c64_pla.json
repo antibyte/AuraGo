@@ -1,0 +1,144 @@
+{
+  "pinout": "c64_pla",
+  "variants": [
+    {
+      "variant": "v_906114_01",
+      "counts": {
+        "nc": 1,
+        "data": 6,
+        "signal": 19,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "2",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "5",
+          "name": "/VA14",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "8",
+          "name": "/LORAM",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "14",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "15",
+          "name": "/CHAROM",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "22",
+          "name": "/GAME",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable logic array",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "param": "interface",
+          "text": "C64 · 16 × 8",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        }
+      ]
+    },
+    {
+      "variant": "v_n82s100n",
+      "counts": {
+        "signal": 20,
+        "data": 6,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "FE",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "2",
+          "name": "A13",
+          "type": "data",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "8",
+          "name": "/LORAM",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "14",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "15",
+          "name": "/CHAROM",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "22",
+          "name": "/GAME",
+          "type": "signal",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "number": "28",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable logic array",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        },
+        {
+          "param": "interface",
+          "text": "C64 · 16 × 8",
+          "ref": "https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17"
+        }
+      ]
+    }
+  ]
+}

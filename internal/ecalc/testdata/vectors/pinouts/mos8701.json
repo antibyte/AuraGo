@@ -1,0 +1,118 @@
+{
+  "pinout": "mos8701",
+  "variants": [
+    {
+      "variant": "v_8701",
+      "counts": {
+        "nc": 6,
+        "ground": 2,
+        "signal": 6,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "number": "5",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "number": "9",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "number": "12",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "number": "16",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video clock generator",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "VIC-II · PAL / NTSC",
+          "ref": "https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "variant": "v_8702",
+      "counts": {
+        "signal": 12,
+        "ground": 2,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/RSTBTN",
+          "type": "signal",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        },
+        {
+          "number": "9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        },
+        {
+          "number": "12",
+          "name": "+5V",
+          "type": "power",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        },
+        {
+          "number": "16",
+          "name": "/RESETOUT",
+          "type": "signal",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video clock generator",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "VIC-II · PAL / NTSC",
+          "ref": "https://www.freepascal.org/~daniel/8702/8702_manual.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

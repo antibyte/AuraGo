@@ -1,0 +1,324 @@
+{
+  "pinout": "mc6800",
+  "variants": [
+    {
+      "variant": "v_mc6800p",
+      "counts": {
+        "ground": 2,
+        "signal": 11,
+        "power": 1,
+        "data": 24,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "2",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "35",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "number": "40",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit microprocessor",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · SWTPC · Altair 680",
+          "ref": "https://bitsavers.trailing-edge.com/components/motorola/_dataBooks/1981_Motorola_Microprocessors_Data_Manual.pdf#page=124"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc6802p",
+      "counts": {
+        "ground": 2,
+        "signal": 12,
+        "power": 2,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "2",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "40",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit microprocessor",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · SWTPC · Altair 680",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc6802nsp",
+      "counts": {
+        "ground": 2,
+        "signal": 12,
+        "power": 2,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "2",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "40",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit microprocessor",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · SWTPC · Altair 680",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc6808p",
+      "counts": {
+        "ground": 3,
+        "signal": 11,
+        "power": 2,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "2",
+          "name": "/HALT",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "number": "40",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit microprocessor",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "M6800 · SWTPC · Altair 680",
+          "ref": "https://pccomponents.com/datasheets/MOTO-MC6802.PDF#page=1"
+        }
+      ]
+    }
+  ]
+}

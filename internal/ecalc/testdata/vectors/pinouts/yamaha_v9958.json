@@ -1,0 +1,83 @@
+{
+  "pinout": "yamaha_v9958",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 28,
+        "data": 32,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "2",
+          "name": "/DHCLK",
+          "type": "signal",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "12",
+          "name": "C7",
+          "type": "data",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "17",
+          "name": "C2",
+          "type": "data",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "21",
+          "name": "VDD-DAC",
+          "type": "power",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "32",
+          "name": "CD7",
+          "type": "data",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "33",
+          "name": "VBB",
+          "type": "signal",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "49",
+          "name": "AD0",
+          "type": "data",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "number": "64",
+          "name": "XTAL2",
+          "type": "signal",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video display processor",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        },
+        {
+          "param": "interface",
+          "text": "MSX2+ · MSX turbo R",
+          "ref": "https://map.grauw.nl/resources/video/yamaha_v9958.pdf#page=6"
+        }
+      ]
+    }
+  ]
+}

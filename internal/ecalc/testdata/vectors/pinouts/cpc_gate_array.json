@@ -1,0 +1,155 @@
+{
+  "pinout": "cpc_gate_array",
+  "variants": [
+    {
+      "variant": "v_40007",
+      "counts": {
+        "signal": 25,
+        "power": 4,
+        "data": 10,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/CPUADDR",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "9",
+          "name": "VCC2",
+          "type": "power",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "11",
+          "name": "/SYNC",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "20",
+          "name": "A15",
+          "type": "data",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "21",
+          "name": "A14",
+          "type": "data",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "31",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "35",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "40",
+          "name": "MA0/CCLK",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and system logic",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 · 6845 · DRAM · RGB",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        }
+      ]
+    },
+    {
+      "variant": "v_40010",
+      "counts": {
+        "data": 10,
+        "signal": 25,
+        "power": 2,
+        "ground": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D5",
+          "type": "data",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "4",
+          "name": "CCLK",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "11",
+          "name": "HSYNC",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "20",
+          "name": "/M1",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "21",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "31",
+          "name": "/CASADDR",
+          "type": "signal",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "number": "40",
+          "name": "D4",
+          "type": "data",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and system logic",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 · 6845 · DRAM · RGB",
+          "ref": "https://oldwiki.cpcwiki.eu/index.php/Gate_Array_and_ASIC_Pin-Outs"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "pinout": "intel8224",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 13,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RESET",
+          "type": "signal",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        },
+        {
+          "number": "9",
+          "name": "VDD12",
+          "type": "power",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8080 clock and system control",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        },
+        {
+          "param": "interface",
+          "text": "MCS-80 · Intel 8080A",
+          "ref": "https://ftpmirror.your.org/pub/misc/bitsavers/pdf/intel/MCS80/98-153D__MCS-80_Users_Manual_Oct77.pdf#page=107"
+        }
+      ]
+    }
+  ]
+}

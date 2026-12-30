@@ -1,0 +1,77 @@
+{
+  "pinout": "z8470",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 12,
+        "signal": 26,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "5",
+          "name": "/INT",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "9",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "11",
+          "name": "/RIA",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "20",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "21",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "31",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "number": "40",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Dual asynchronous serial controller",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        },
+        {
+          "param": "interface",
+          "text": "Z80 · CP/M",
+          "ref": "https://bitsavers.trailing-edge.com/components/zilog/z80/Z80_Family_Product_Specifications_Handbook_Feb84.pdf#page=92"
+        }
+      ]
+    }
+  ]
+}

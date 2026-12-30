@@ -1,0 +1,209 @@
+{
+  "pinout": "ins8060",
+  "variants": [
+    {
+      "variant": "v_ins8060n",
+      "counts": {
+        "signal": 18,
+        "data": 20,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NWDS",
+          "type": "signal",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "9",
+          "name": "DB7",
+          "type": "data",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "11",
+          "name": "DB5",
+          "type": "data",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "21",
+          "name": "FLAG1",
+          "type": "signal",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "31",
+          "name": "AD6",
+          "type": "data",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processors",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        },
+        {
+          "param": "interface",
+          "text": "SC/MP · MCS-48",
+          "ref": "https://www.8bity.cz/files/MK14/mk14ManualV1_OCR.pdf#page=91"
+        }
+      ]
+    },
+    {
+      "variant": "v_isp_8a_500d",
+      "counts": {
+        "signal": 18,
+        "data": 20,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "NWDS",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "9",
+          "name": "DB7",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "11",
+          "name": "DB5",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "20",
+          "name": "VSS+5",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "21",
+          "name": "FLAG1",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "31",
+          "name": "AD6",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "number": "40",
+          "name": "VGG-7",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processors",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        },
+        {
+          "param": "interface",
+          "text": "SC/MP · MCS-48",
+          "ref": "https://www.bitsavers.org/components/national/scmp/420305239-001A_SCMP_Applications_Handbook-Feb77.pdf#page=14"
+        }
+      ]
+    },
+    {
+      "variant": "v_ins8050",
+      "counts": {
+        "signal": 13,
+        "data": 8,
+        "ground": 1,
+        "io": 16,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T0",
+          "type": "signal",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "ALE",
+          "type": "signal",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "12",
+          "name": "DB0",
+          "type": "data",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "P20",
+          "type": "io",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "26",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "P14",
+          "type": "io",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processors",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "SC/MP · MCS-48",
+          "ref": "https://www.ersinelektronik.com/class/INNOVAEditor/assets/Datasheets/INS8050.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "pinout": "mos6525",
+  "variants": [
+    {
+      "variant": "v_mps6525",
+      "counts": {
+        "ground": 1,
+        "io": 24,
+        "signal": 6,
+        "power": 1,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "PA0",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "PB1",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "18",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "PC6/CA",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "33",
+          "name": "DB0",
+          "type": "data",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "DB7",
+          "type": "data",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Three-port I/O interface",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "6500 · TPI",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6525_tpi.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_mps6523",
+      "counts": {
+        "ground": 1,
+        "io": 24,
+        "signal": 6,
+        "power": 1,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "PA0",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "PB1",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "18",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "PC6",
+          "type": "io",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "33",
+          "name": "DB0",
+          "type": "data",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "DB7",
+          "type": "data",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Three-port I/O interface",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "6500 · TPI",
+          "ref": "https://myoldcomputer.nl/Files/Datasheet/mos_6523_tpi_preliminary_nov_1980.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

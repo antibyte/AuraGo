@@ -1,0 +1,59 @@
+{
+  "pinout": "mos6550",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 14,
+        "signal": 6,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        },
+        {
+          "number": "7",
+          "name": "φ2",
+          "type": "signal",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        },
+        {
+          "number": "12",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        },
+        {
+          "number": "17",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        },
+        {
+          "number": "22",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Static RAM",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "1K × 4 · φ2",
+          "ref": "https://retro-bobbel.de/zimmers/cbm/documents/chipdata/6550-datasheet.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

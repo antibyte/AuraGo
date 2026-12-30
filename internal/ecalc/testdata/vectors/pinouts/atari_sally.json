@@ -1,0 +1,260 @@
+{
+  "pinout": "atari_sally",
+  "variants": [
+    {
+      "variant": "v_c014806",
+      "counts": {
+        "ground": 2,
+        "signal": 12,
+        "nc": 1,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "2",
+          "name": "RDY",
+          "type": "signal",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "number": "40",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor with DMA halt",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        },
+        {
+          "param": "interface",
+          "text": "Atari XL / XE · 6502",
+          "ref": "https://seriouscomputerist.atariverse.com/media/pdf/book/Atari%208-Bit%20FAQ%20%28A4%29.pdf#page=46"
+        }
+      ]
+    },
+    {
+      "variant": "v_c014806_800xl",
+      "counts": {
+        "ground": 2,
+        "signal": 10,
+        "nc": 3,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "2",
+          "name": "RDY",
+          "type": "signal",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "number": "40",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor with DMA halt",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        },
+        {
+          "param": "interface",
+          "text": "Atari XL / XE · 6502",
+          "ref": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Atari%20800XL%20-%20Service%20%28Rev.%202%29.pdf#page=13"
+        }
+      ]
+    },
+    {
+      "variant": "v_c014806_130xe",
+      "counts": {
+        "ground": 2,
+        "signal": 11,
+        "nc": 2,
+        "power": 1,
+        "data": 24
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "2",
+          "name": "RDY",
+          "type": "signal",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "9",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "11",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "20",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "21",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "31",
+          "name": "D2",
+          "type": "data",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "number": "40",
+          "name": "/RES",
+          "type": "signal",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit processor with DMA halt",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        },
+        {
+          "param": "interface",
+          "text": "Atari XL / XE · 6502",
+          "ref": "https://blog.3b2.sk/igi/Data/Atari/800XE/xefsm.pdf#page=11"
+        }
+      ]
+    }
+  ]
+}

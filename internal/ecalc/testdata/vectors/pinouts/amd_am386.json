@@ -1,0 +1,90 @@
+{
+  "pinout": "amd_am386",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 20,
+        "ground": 21,
+        "data": 62,
+        "nc": 8,
+        "signal": 21
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "A2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "A3",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "A4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "A8",
+          "name": "/ERROR",
+          "type": "signal",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "C6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "G14",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "H1",
+          "name": "A17",
+          "type": "data",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "M10",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "number": "P14",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "x86 microprocessors",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        },
+        {
+          "param": "interface",
+          "text": "Am386 · Am486",
+          "ref": "https://www.ardent-tool.com/CPU/docs/AMD/386/386DX/15484a.pdf#page=6"
+        }
+      ]
+    }
+  ]
+}

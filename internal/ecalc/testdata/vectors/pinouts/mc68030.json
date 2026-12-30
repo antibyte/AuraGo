@@ -1,0 +1,90 @@
+{
+  "pinout": "mc68030",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 30,
+        "data": 69,
+        "ground": 14,
+        "power": 10,
+        "nc": 5
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "/BR",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "A2",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "C5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "C6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "C7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "D5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "G2",
+          "name": "/DSACK1",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "G3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "L8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "number": "N13",
+          "name": "D8",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit processor with MMU",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga 3000 · Macintosh SE/30",
+          "ref": "https://www.bitsavers.org/components/motorola/68000/68030/MC68030_Users_Manual_3ed_1990.pdf#page=576"
+        }
+      ]
+    }
+  ]
+}

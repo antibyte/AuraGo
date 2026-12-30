@@ -1,0 +1,84 @@
+{
+  "pinout": "mos8360",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "power": 1,
+        "signal": 14,
+        "io": 8,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "5",
+          "name": "/CS0",
+          "type": "signal",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "13",
+          "name": "COLOR",
+          "type": "signal",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "15",
+          "name": "K0",
+          "type": "io",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "24",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "25",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "37",
+          "name": "A14",
+          "type": "data",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "number": "48",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video, sound and DRAM controller",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        },
+        {
+          "param": "interface",
+          "text": "264 · 7501 / 8501",
+          "ref": "https://www.historybit.it/wp-content/uploads/2024/03/Commodore-Plus-4-Service-Manual.pdf#page=10"
+        }
+      ]
+    }
+  ]
+}

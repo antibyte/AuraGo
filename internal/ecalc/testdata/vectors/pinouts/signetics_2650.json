@@ -1,0 +1,149 @@
+{
+  "pinout": "signetics_2650",
+  "variants": [
+    {
+      "variant": "v_2650an",
+      "counts": {
+        "signal": 15,
+        "data": 23,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SENSE",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "ADR12",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "ADR3",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "M/IO",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "DBUS2",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "39",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "FLAG",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit microprocessor",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "2650 · Instructor 50",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        }
+      ]
+    },
+    {
+      "variant": "v_2650bn",
+      "counts": {
+        "signal": 15,
+        "data": 23,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SENSE",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "2",
+          "name": "ADR12",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "ADR3",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "M/IO",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "DBUS2",
+          "type": "data",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "39",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "FLAG",
+          "type": "signal",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "8-bit microprocessor",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "2650 · Instructor 50",
+          "ref": "https://frank.pocnet.net/sheets/084/2/2650.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

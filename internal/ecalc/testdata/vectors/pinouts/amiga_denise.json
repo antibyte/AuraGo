@@ -1,0 +1,170 @@
+{
+  "pinout": "amiga_denise",
+  "variants": [
+    {
+      "variant": "v_8362r8",
+      "counts": {
+        "data": 36,
+        "io": 4,
+        "signal": 4,
+        "power": 1,
+        "nc": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D6",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "8",
+          "name": "M1H",
+          "type": "io",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "13",
+          "name": "RGA5",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "18",
+          "name": "/BURST",
+          "type": "signal",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "19",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "24",
+          "name": "B0",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "25",
+          "name": "B1",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "32",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "37",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "number": "48",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and sprite controller",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        },
+        {
+          "param": "interface",
+          "text": "OCS / ECS · RGB",
+          "ref": "https://amiga.net.au/files/Tech_Amiga/Commodore_Amiga500_Service_Kursus_%28da%29.pdf#page=24"
+        }
+      ]
+    },
+    {
+      "variant": "v_8373r4",
+      "counts": {
+        "data": 36,
+        "io": 4,
+        "signal": 6,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D6",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "8",
+          "name": "M1H",
+          "type": "io",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "13",
+          "name": "RGA5",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "18",
+          "name": "/BURST",
+          "type": "signal",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "19",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "24",
+          "name": "B0",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "25",
+          "name": "B1",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "37",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "number": "48",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Video and sprite controller",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "OCS / ECS · RGB",
+          "ref": "https://www.amigawiki.org/lib/exe/fetch.php?media=de%3Aparts%3Adenise_specs.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

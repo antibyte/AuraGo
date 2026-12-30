@@ -1,0 +1,71 @@
+{
+  "pinout": "intel8271",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 26,
+        "data": 12,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "FAULT-RST/OP0",
+          "type": "signal",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "INT",
+          "type": "signal",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "12",
+          "name": "DB0",
+          "type": "data",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "20",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "21",
+          "name": "A0",
+          "type": "data",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "31",
+          "name": "/TRK0",
+          "type": "signal",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Programmable floppy disk controller",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "FDC · BBC Micro",
+          "ref": "https://www.theoddys.com/acorn/semiconductor_datasheets/D8271.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

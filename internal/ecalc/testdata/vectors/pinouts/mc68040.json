@@ -1,0 +1,239 @@
+{
+  "pinout": "mc68040",
+  "variants": [
+    {
+      "variant": "v_mc68040rc25",
+      "counts": {
+        "data": 83,
+        "ground": 40,
+        "power": 27,
+        "signal": 29
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "A31",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "B2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "B5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "C9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "J17",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "J18",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "N16",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "R9",
+          "name": "PCLK",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "number": "T18",
+          "name": "/BR",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit microprocessor",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga 4000 · Macintosh Quadra",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=352"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc68lc040rc25b",
+      "counts": {
+        "data": 83,
+        "ground": 40,
+        "power": 27,
+        "signal": 29
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "A31",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "B2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "B5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "C9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "J17",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "J18",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "N16",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "R9",
+          "name": "PCLK",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "number": "T18",
+          "name": "/BR",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit microprocessor",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga 4000 · Macintosh Quadra",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=353"
+        }
+      ]
+    },
+    {
+      "variant": "v_mc68ec040rc25b",
+      "counts": {
+        "data": 83,
+        "ground": 40,
+        "power": 27,
+        "signal": 29
+      },
+      "pins": [
+        {
+          "number": "A1",
+          "name": "A31",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "B2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "B5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "C9",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "J17",
+          "name": "A2",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "J18",
+          "name": "A3",
+          "type": "data",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "N16",
+          "name": "R/W",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "R9",
+          "name": "PCLK",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "number": "T18",
+          "name": "/BR",
+          "type": "signal",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "32-bit microprocessor",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        },
+        {
+          "param": "interface",
+          "text": "Amiga 4000 · Macintosh Quadra",
+          "ref": "https://www.rxelectronics.nz/datasheet/05/MC68040RC40A.pdf#page=354"
+        }
+      ]
+    }
+  ]
+}

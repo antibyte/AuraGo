@@ -1,0 +1,59 @@
+{
+  "pinout": "mc14411",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 21,
+        "nc": 1,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "F1",
+          "type": "signal",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "11",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "13",
+          "name": "F13",
+          "type": "signal",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "number": "24",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Bit rate generator",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        },
+        {
+          "param": "interface",
+          "text": "UART · CMOS",
+          "ref": "https://colorcomputerarchive.com/repo/Documents/Datasheets/MC14411%20Bit%20Rate%20Generator%20Rev.%202%20%28Motorola%29.pdf#page=1"
+        }
+      ]
+    }
+  ]
+}

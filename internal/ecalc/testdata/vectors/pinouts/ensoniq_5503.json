@@ -1,0 +1,83 @@
+{
+  "pinout": "ensoniq_5503",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 18,
+        "data": 20,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK",
+          "type": "signal",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "7",
+          "name": "CA0",
+          "type": "data",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "11",
+          "name": "VVREF",
+          "type": "signal",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "19",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "20",
+          "name": "/RESET",
+          "type": "signal",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "21",
+          "name": "/CS",
+          "type": "signal",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "31",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "39",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "number": "40",
+          "name": "BS",
+          "type": "signal",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Wavetable sound processor",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        },
+        {
+          "param": "interface",
+          "text": "Apple IIGS · ESQ-1 · SQ-80",
+          "ref": "https://storage.googleapis.com/apple2gs-downloads/library/Apple_IIgs_1MB_Schematic.pdf#page=8"
+        }
+      ]
+    }
+  ]
+}

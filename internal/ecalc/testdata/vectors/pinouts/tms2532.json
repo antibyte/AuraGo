@@ -1,0 +1,65 @@
+{
+  "pinout": "tms2532",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 20,
+        "ground": 1,
+        "signal": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A7",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "number": "12",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "number": "13",
+          "name": "Q4",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "number": "20",
+          "name": "PD-/PGM",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "number": "21",
+          "name": "VPP",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "4K × 8 UV EPROM",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        },
+        {
+          "param": "interface",
+          "text": "EPROM · 4 KB",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1984_TI_MOS_Memory_Data_Book.pdf#page=207"
+        }
+      ]
+    }
+  ]
+}

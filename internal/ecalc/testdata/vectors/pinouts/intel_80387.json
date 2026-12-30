@@ -1,0 +1,90 @@
+{
+  "pinout": "intel_80387",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 32,
+        "power": 11,
+        "ground": 9,
+        "signal": 15,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "A2",
+          "name": "D9",
+          "type": "data",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "A6",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "B2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "B9",
+          "name": "D19",
+          "type": "data",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "F2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "F10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "J11",
+          "name": "CKM",
+          "type": "signal",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "K4",
+          "name": "W/R",
+          "type": "signal",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "K9",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "number": "L10",
+          "name": "RESETIN",
+          "type": "signal",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Floating-point coprocessors",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        },
+        {
+          "param": "interface",
+          "text": "i387 · x87",
+          "ref": "https://datasheets.chipdb.org/Intel/x86/387/datashts/24044805.PDF#page=19"
+        }
+      ]
+    }
+  ]
+}

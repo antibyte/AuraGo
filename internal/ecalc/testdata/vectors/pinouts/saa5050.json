@@ -1,0 +1,90 @@
+{
+  "pinout": "saa5050",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 17,
+        "data": 8,
+        "nc": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "2",
+          "name": "/SI",
+          "type": "signal",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "3",
+          "name": "/DATA",
+          "type": "data",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "8",
+          "name": "D5",
+          "type": "data",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "14",
+          "name": "CRS",
+          "type": "signal",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "15",
+          "name": "/BCS",
+          "type": "signal",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "17",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "18",
+          "name": "VDD",
+          "type": "power",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "22",
+          "name": "B",
+          "type": "signal",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "number": "28",
+          "name": "DE",
+          "type": "signal",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Teletext character generator",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "BBC Micro · MODE 7 · Teletext",
+          "ref": "https://www.ecbazis.hu/pdf/saa5050.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "pinout": "dram_44256",
+  "variants": [
+    {
+      "variant": "v_tms44c256_10n",
+      "counts": {
+        "data": 13,
+        "signal": 5,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DQ1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        },
+        {
+          "number": "3",
+          "name": "/W",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        },
+        {
+          "number": "10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        },
+        {
+          "number": "11",
+          "name": "A4",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "256K × 4 dynamic RAM",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        },
+        {
+          "param": "interface",
+          "text": "DRAM · 1 Mbit",
+          "ref": "https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1989_TI_MOS_Memory_Data_Book.pdf#page=179"
+        }
+      ]
+    },
+    {
+      "variant": "v_km44c256p_10",
+      "counts": {
+        "data": 13,
+        "signal": 4,
+        "nc": 1,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DQ1",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "number": "3",
+          "name": "/W",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "number": "10",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "number": "11",
+          "name": "A4",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "256K × 4 dynamic RAM",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        },
+        {
+          "param": "interface",
+          "text": "DRAM · 1 Mbit",
+          "ref": "https://bitsavers.trailing-edge.com/components/samsung/_Databooks/1988_Samsung_Semiconductor_Product_Guide.pdf#page=91"
+        }
+      ]
+    }
+  ]
+}

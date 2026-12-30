@@ -1,0 +1,59 @@
+{
+  "pinout": "gal16v8",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "io": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "I/CLK",
+          "type": "signal",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        },
+        {
+          "number": "2",
+          "name": "I",
+          "type": "io",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        },
+        {
+          "number": "10",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        },
+        {
+          "number": "11",
+          "name": "I-/OE",
+          "type": "signal",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        },
+        {
+          "number": "20",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Reprogrammable array logic",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        },
+        {
+          "param": "interface",
+          "text": "GAL · E²CMOS",
+          "ref": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1029/GAL16V8.pdf#page=3"
+        }
+      ]
+    }
+  ]
+}

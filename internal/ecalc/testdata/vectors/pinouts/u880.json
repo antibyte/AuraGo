@@ -1,0 +1,77 @@
+{
+  "pinout": "u880",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 24,
+        "signal": 14,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A11",
+          "type": "data",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "6",
+          "name": "C",
+          "type": "signal",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "11",
+          "name": "UCC",
+          "type": "power",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "20",
+          "name": "/IORQ",
+          "type": "signal",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "21",
+          "name": "/RD",
+          "type": "signal",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "29",
+          "name": "USS",
+          "type": "ground",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "31",
+          "name": "A1",
+          "type": "data",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "number": "40",
+          "name": "A10",
+          "type": "data",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Eight-bit NMOS processor",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "Robotron Z 1013 · KC 85 · KC 87",
+          "ref": "https://datenblatt.weithclan.de/Daten/U880.pdf#page=2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "pinout": "intel8291a",
+  "variants": [
+    {
+      "variant": "v_p8291a",
+      "counts": {
+        "signal": 22,
+        "data": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T/R1",
+          "type": "signal",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "11",
+          "name": "INT",
+          "type": "signal",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "12",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "21",
+          "name": "RS0",
+          "type": "signal",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "31",
+          "name": "/DIO4",
+          "type": "data",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "IEEE-488 interface and controller",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        },
+        {
+          "param": "interface",
+          "text": "GPIB · IEEE-488",
+          "ref": "https://datasheet.octopart.com/P8291A-Intel-datasheet-38173573.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "variant": "v_p8292",
+      "counts": {
+        "signal": 24,
+        "nc": 5,
+        "ground": 2,
+        "data": 8,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/IFCR",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "7",
+          "name": "GND",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "11",
+          "name": "SYNC",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "12",
+          "name": "D0",
+          "type": "data",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "21",
+          "name": "/SRQ",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "31",
+          "name": "/CIC",
+          "type": "signal",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "IEEE-488 interface and controller",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        },
+        {
+          "param": "interface",
+          "text": "GPIB · IEEE-488",
+          "ref": "https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=239"
+        }
+      ]
+    },
+    {
+      "variant": "v_tms9914anl",
+      "counts": {
+        "signal": 22,
+        "data": 16,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "/ACCRQ",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "10",
+          "name": "D7",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "11",
+          "name": "D6",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "20",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "21",
+          "name": "TE",
+          "type": "signal",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "31",
+          "name": "DIO8",
+          "type": "data",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "number": "40",
+          "name": "VCC",
+          "type": "power",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "IEEE-488 interface and controller",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        },
+        {
+          "param": "interface",
+          "text": "GPIB · IEEE-488",
+          "ref": "https://www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf#page=20"
+        }
+      ]
+    }
+  ]
+}
