@@ -6,12 +6,13 @@ Top view, notch at the top. Pin 1 is at the upper left, with numbering countercl
 
 ## Evidence
 
-Checked 2026-12-30. Apple Computer, Integrated Woz Machine device specification, packaging, pin assignments and soft switches. Apple controller inventory for package markings.
+Checked 2026-12-30. Apple Computer, Integrated Woz Machine device specification, packaging, pin assignments and soft switches. The iFixit Macintosh 128K teardown identifies the Simtek 344-0041-A. The UniDisk 3.5 schematic identifies IC105 as 344-0041-B.
 
 - <https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=4>
 - <https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=8>
 - <https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Chips/IWM/Documentation/apple2_IWM_INFO_19840228.pdf#page=9>
-- <https://www.retro.co.za/ccc/apple2/disks-and-controllers/>
+- <https://ifixit-guide-pdfs.s3.amazonaws.com/pdf/ifixit/guide_21422_en.pdf#page=14>
+- <https://www.applefritter.com/files/2025/04/01/Apple%20UniDisk%203.5_SCH.pdf#page=1>
 
 ## Contacts
 

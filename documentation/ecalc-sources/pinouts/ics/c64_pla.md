@@ -6,12 +6,13 @@ Top view, notch at the top. Pin 1 is at the upper left, with numbering countercl
 
 ## Evidence
 
-Checked 2026-12-30. Thomas Giesel, The C64 PLA Dissected, chapters 2 and 3. Commodore IC pinouts, 906114-01.
+Checked 2026-12-30. Thomas Giesel, The C64 PLA Dissected, chapters 2 and 3. Commodore IC pinouts, 906114-01. The Signetics PLS100N and PLS100A have the same numbered functions. The PLCC requires an adapter for the DIP socket. On the board, the enable at pin 19 is /OE.
 
 - <https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=17>
 - <https://myoldcomputer.nl/Files/Pinout/ICs_Commodore.pdf#page=2>
 - <https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Signetics-Philips/82S100%20FPGA.pdf#page=1>
-- <https://dfs.uib.es/GTE/education/industrial/sis_ele_digitals/Problemes/PLS100.pdf>
+- <https://datasheet.octopart.com/PLS100N-NXP-Semiconductors-datasheet-180989342.pdf#page=1>
+- <https://datasheet.octopart.com/N82S100-Signetics-datasheet-7280132.pdf#page=2>
 - <https://skoe.de/docs/c64-dissected/pla/c64_pla_dissected_a4ss.pdf#page=18>
 
 ## Pin-compatible positions
