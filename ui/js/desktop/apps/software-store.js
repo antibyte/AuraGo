@@ -40,7 +40,7 @@
         const integrationStates = new Map();
         const operationErrors = new Map();
         const pollingOperations = new Set();
-        const instance = { disposed: false, onDesktopEvent: null, pollingOperations, loadDebounceTimer: null, overlays: new Set() };
+        const instance = { disposed: false, onDesktopEvent: null, pollingOperations, loadDebounceTimer: null, overlays: new Set(), closeOverlay };
         let dockerAvailable = true;
         let mutationsAllowed = true;
         let mutationDisabledReason = '';
@@ -1408,7 +1408,7 @@
         if (!instance) return;
         instance.disposed = true;
         if (instance.closeConfig) instance.closeConfig();
-        for (const overlay of instance.overlays) closeOverlay(overlay);
+        for (const overlay of instance.overlays) instance.closeOverlay(overlay);
         instance.overlays.clear();
         if (instance.loadDebounceTimer) {
             clearTimeout(instance.loadDebounceTimer);

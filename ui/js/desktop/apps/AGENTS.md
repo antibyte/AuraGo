@@ -6418,6 +6418,10 @@ registration lives in `internal/desktop/types.go`.
   openCreateModal, formatRelativeShort }`; every desktop window instance owns
   its own save debounce timer, preview debounce timer, polling timer, and
   AbortController for in-flight saves.
+- Cheater create dialog: Enter creates the sheet only from the title or
+  description field; in the tag field it only adds the tag, on a button it keeps
+  that button's action, and IME composition ignores Enter/Escape. Verify
+  `TestDesktopCheaterCreateEnterBrowser`.
 - Cheater editor uses a stable `<textarea>` source (NOT `contenteditable`) so
   cursor, selection, and native undo stay intact. Live preview is rendered into
   a separate `.cheater-preview` panel via `window.marked`, sanitized with

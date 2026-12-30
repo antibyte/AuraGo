@@ -820,6 +820,7 @@
 
         titleInput.addEventListener('input', refreshSubmit);
         tagInput.addEventListener('keydown', (e) => {
+            if (e.isComposing) return;
             if (e.key === 'Enter' || e.key === ',') {
                 e.preventDefault();
                 addTag(tagInput.value);
@@ -839,12 +840,16 @@
         cancelBtn.addEventListener('click', close);
         backdrop.addEventListener('click', close);
         modal.addEventListener('keydown', (e) => {
+            if (e.isComposing) return;
             if (e.key === 'Escape') close();
-            else if (e.key === 'Enter' && !(e.target instanceof HTMLTextArea)) {
+            else if (e.key === 'Enter' && (e.target === titleInput || e.target === abstractInput)) {
+                e.preventDefault();
                 if (!submitBtn.disabled) submit();
             }
         });
 
+        // A prefilled title fires no input event; enable without showing the "required" message.
+        submitBtn.disabled = !titleInput.value.trim();
         titleInput.focus();
 
         async function submit() {

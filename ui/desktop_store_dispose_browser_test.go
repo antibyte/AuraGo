@@ -22,6 +22,7 @@ func TestSoftwareStoreDisposesSensitiveDialogsBrowser(t *testing.T) {
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><body><div id="host"></div>
+<script>window.sseListeners=new Set();window.AuraSSE={on:(_,fn)=>window.sseListeners.add(fn),off:(_,fn)=>window.sseListeners.delete(fn)};</script>
 <script src="/js/shared/explicit-secret-input.js"></script><script src="/js/desktop/apps/software-store.js"></script><script>
 window.holdCredential=false;window.holdConfig=false;window.resolveCredential=null;window.resolveConfig=null;
 const catalog={catalog:[
@@ -89,6 +90,16 @@ window.mountStore=()=>SoftwareStoreApp.render(document.getElementById('host'),'a
  await new Promise(r=>setTimeout(r,100));
  if(document.querySelector('[data-ig-status]').textContent.includes('undefined'))throw Error('Ziro save failed');
  SoftwareStoreApp.dispose('audit');
+ for(const [action,field] of [['credentials','.vd-store-credential input'],['uninstall','input[name=delete-data]']]){
+  mountStore();await until(()=>!!document.querySelector('[data-action='+action+']'));
+  document.querySelector('[data-action='+action+']').click();await until(()=>!!document.querySelector(field));
+  const open=document.querySelector(field);
+  if(window.sseListeners.size!==1)throw Error('store listener missing');
+  SoftwareStoreApp.dispose('audit');
+  if(open.isConnected||document.querySelector('.vd-modal-backdrop'))throw Error(action+' dialog survived disposal');
+  if(action==='credentials'&&(open.value||open.getAttribute('value')))throw Error('open credential retained after disposal');
+  if(window.sseListeners.size)throw Error('disposal stopped before removing the store listener');
+ }
  mountStore();await until(()=>!!document.querySelector('[data-action=credentials]'));
  window.holdCredential=true;document.querySelector('[data-action=credentials]').click();await until(()=>!!window.resolveCredential);
  SoftwareStoreApp.dispose('audit');window.resolveCredential({credentials:[{label:'Key',value:'late-secret'}]});
