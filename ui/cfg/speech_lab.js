@@ -183,7 +183,24 @@ function speechLabActionLabel(action) {
     return t(action === 'stack' ? 'config.speech_lab.apply_stack' : 'config.speech_lab.deployment_' + action);
 }
 
+function speechLabBeginStatusCheck() {
+    const status = document.getElementById('speech-lab-status');
+    if (!status) return;
+    status.className = 'cfg-note-banner';
+    status.textContent = t('config.speech_lab.checking');
+    document.getElementById('speech-lab-active')?.remove();
+    document.getElementById('speech-lab-deployment-state')?.remove();
+    document.querySelector('#speech-lab-deployment .speech-lab-hardware-status')?.remove();
+}
+
+function speechLabActiveCombination() {
+    const status = speechLabStatus;
+    if (!status?.enabled || !status.ready || !status.asr_id || !status.tts_id || speechLabPendingAction) return '';
+    return [status.asr_id, status.tts_id, status.voice].filter(Boolean).join(' + ');
+}
+
 function speechLabRunningFeedback(operation, deployment) {
+    if (!deployment) speechLabBeginStatusCheck();
     const state = String(deployment?.state || '');
     const phase = ['pulling', 'starting', 'stopping', 'removing', 'checking'].includes(state)
         ? t('config.speech_lab.phase_' + state) : '';
@@ -230,8 +247,8 @@ async function speechLabRefresh(announce = true) {
         refreshButton.setAttribute('aria-busy', 'true');
     }
     if (announce) speechLabFeedback(t('config.speech_lab.checking'), 'info', true);
-    statusNode.className = 'cfg-note-banner';
-    statusNode.textContent = t('config.speech_lab.checking');
+    speechLabBeginStatusCheck();
+    speechLabLockActions();
     let results;
     try {
         const urls = [
@@ -265,8 +282,8 @@ async function speechLabRefresh(announce = true) {
         statusNode.textContent = t(speechLabStatus.ready ? 'config.speech_lab.ready' :
             onDemand ? 'config.speech_lab.on_demand' : 'config.speech_lab.not_ready') +
             (speechLabStatus.environment_managed ? ' · ' + t('config.speech_lab.env_managed') : '');
-        const activeParts = [speechLabStatus.asr_id, speechLabStatus.tts_id, speechLabStatus.voice].filter(Boolean);
-        if (activeParts.length) statusNode.textContent += ' · ' + t('config.speech_lab.active_combination') + ': ' + activeParts.join(' + ');
+        const active = speechLabActiveCombination();
+        if (active) statusNode.textContent += ' · ' + t('config.speech_lab.active_combination') + ': ' + active;
     }
 	const warnings = speechLabStatus && Array.isArray(speechLabStatus.warnings)
 		? speechLabStatus.warnings.map(speechLabWarningText).filter(Boolean)
@@ -318,7 +335,8 @@ async function speechLabJSON(response) {
 
 function speechLabRenderCapability() {
     const node = document.getElementById('speech-lab-capability');
-    if (!node || !speechLabCapability) return;
+    if (!node) return;
+    if (!speechLabCapability) return node.replaceChildren();
     const legacy = speechLabCapability.gpu || speechLabCapability.hardware || {};
     const value = key => speechLabCapability[key] ?? legacy[key];
     const tier = value('tier') || t('config.speech_lab.unknown');
@@ -360,7 +378,8 @@ function speechLabRenderCapability() {
 
 function speechLabRenderDeployment() {
 	const node = document.getElementById('speech-lab-deployment');
-	if (!node || !speechLabStatus) return;
+	if (!node) return;
+	if (!speechLabStatus) return node.replaceChildren();
 	const data = speechLabEnsureData();
 	const deployment = speechLabStatus.deployment || {};
 	const cleanupAvailable = deployment.cleanup_available === true;
@@ -377,7 +396,7 @@ function speechLabRenderDeployment() {
 	const installedBundle = String(deployment.bundle || '');
 	const requestedBundle = String(deployment.requested_bundle || '');
 	let html = '<div class="cfg-card"><div class="cfg-card-title">' + escapeHtml(managed ? t('config.speech_lab.deployment_managed') : t('config.speech_lab.external_hardware_title')) + '</div>';
-	html += '<p>' + escapeHtml(state) + (installedBundle ? ' · ' + cfgIcon('check') + ' ' + escapeHtml(installedBundle) : '') + (deployment.digest ? ' · ' + escapeHtml(deployment.digest.slice(0, 20)) : '') + '</p>';
+	html += '<p id="speech-lab-deployment-state">' + escapeHtml(state) + (installedBundle ? ' · ' + cfgIcon('check') + ' ' + escapeHtml(installedBundle) : '') + (deployment.digest ? ' · ' + escapeHtml(deployment.digest.slice(0, 20)) : '') + '</p>';
 	if (managed && requestedBundle && requestedBundle !== installedBundle) {
 		html += '<p class="field-help">' + cfgIcon('check') + ' ' + escapeHtml(installedBundle || '—') + ' ' + cfgIcon('arrow-right') + ' ' + escapeHtml(requestedBundle) + '</p>';
 	}
@@ -391,8 +410,10 @@ function speechLabRenderDeployment() {
 		return;
 	}
 	const busy = speechLabDeploymentBusy(deployment);
-	const requestedGPU = speechLabHardwareBackend(deployment.requested_gpu_backend || data.deployment.gpu_backend);
-	const activeRaw = String(deployment.active_gpu_backend || '').trim();
+	const gpuPath = 'speech_lab.deployment.gpu_backend';
+	const draftGPU = window.AuraConfigState?.dirtyPaths().includes(gpuPath) ? window.AuraConfigState.get(gpuPath) : '';
+	const requestedGPU = speechLabHardwareBackend(draftGPU || deployment.requested_gpu_backend || data.deployment.gpu_backend);
+	const activeRaw = ['stopped', 'disabled'].includes(state) ? '' : String(deployment.active_gpu_backend || '').trim();
 	const activeGPU = activeRaw ? speechLabHardwareBackend(activeRaw) : '';
 	html += speechLabHardwareProfileField(requestedGPU, busy);
 	html += '<div class="speech-lab-hardware-status">' + escapeHtml(t('config.speech_lab.hardware_selected')) + ': <strong>' + escapeHtml(speechLabHardwareLabel(requestedGPU)) + '</strong>';
@@ -463,8 +484,6 @@ async function speechLabDeploymentAction(action) {
         clearInterval(timer);
         speechLabPendingAction = null;
         await speechLabRefresh(false);
-        speechLabRenderDeployment();
-        speechLabRenderStack();
     }
     return succeeded;
 }
@@ -515,7 +534,8 @@ async function speechLabApplyHardwareProfile() {
 
 function speechLabRenderSuggestions() {
     const node = document.getElementById('speech-lab-suggestions');
-    if (!node || !speechLabSuggestions) return;
+    if (!node) return;
+    if (!speechLabSuggestions) return node.replaceChildren();
     const pairs = speechLabSuggestions.suggested_pairs || speechLabSuggestions.suggested_presets || [];
     let html = '<div class="cfg-card"><div class="cfg-card-title">' + escapeHtml(t('config.speech_lab.suggestions')) + '</div>';
     html += '<div class="field-help">' + escapeHtml(t('config.speech_lab.heuristic')) + '</div>';
@@ -570,18 +590,26 @@ function speechLabUseSuggestion(pair) {
 
 function speechLabRenderStack() {
     const node = document.getElementById('speech-lab-stack');
-    if (!node || !speechLabCatalog) return;
+    if (!node) return;
+    if (!speechLabCatalog) return node.replaceChildren();
     const backends = (speechLabCatalog.backends || []).filter(speechLabBackendVisible);
     const tts = backends.filter(speechLabIsTTS);
     const asr = backends.filter(speechLabIsASR);
     let html = '<div class="cfg-card speech-lab-stack-editor"><div class="cfg-card-title">' + escapeHtml(t('config.speech_lab.stack')) + '</div>';
-    const activeParts = [speechLabStatus?.asr_id || '—', speechLabStatus?.tts_id || '—', speechLabStatus?.voice || '—'];
-    html += '<div class="cfg-note-banner cfg-note-banner-info"><strong>' + escapeHtml(t('config.speech_lab.active_combination')) + ':</strong> ' + escapeHtml(activeParts.join(' + ')) + '</div>';
+    const active = speechLabActiveCombination();
+    if (active) {
+        html += '<div id="speech-lab-active" class="cfg-note-banner cfg-note-banner-info"><strong>' + escapeHtml(t('config.speech_lab.active_combination')) + ':</strong> ' + escapeHtml(active) + '</div>';
+    }
     html += '<div class="field-group speech-lab-stack-field"><label class="field-label" for="speech-lab-asr">ASR</label><select id="speech-lab-asr" class="field-select" onchange="speechLabUpdateStackAction()">' + speechLabOptions(asr, speechLabStatus && speechLabStatus.asr_id) + '</select></div>';
     html += '<div class="field-group speech-lab-stack-field"><label class="field-label" for="speech-lab-tts">TTS</label><select id="speech-lab-tts" class="field-select" onchange="speechLabUpdateVoices()">' + speechLabOptions(tts, speechLabStatus && speechLabStatus.tts_id) + '</select></div>';
     html += '<div class="field-group speech-lab-stack-field"><label class="field-label" for="speech-lab-voice">' + escapeHtml(t('config.speech_lab.voice')) + '</label><span class="field-help" id="speech-lab-voice-help"></span><select id="speech-lab-voice" class="field-select" aria-describedby="speech-lab-voice-help" onchange="speechLabUpdateStackAction()"></select></div>';
-    html += '<div class="speech-lab-experimental-row"><div id="speech-lab-experimental" class="toggle' + (speechLabShowExperimental ? ' on' : '') + '" aria-labelledby="speech-lab-experimental-label" onclick="speechLabToggleExperimental(!this.classList.contains(\'on\'))"></div><span id="speech-lab-experimental-label">' + escapeHtml(t('config.speech_lab.show_experimental')) + '</span></div>';
-    html += '<div class="speech-lab-stack-actions"><button type="button" class="btn-save" ' + (!speechLabStatus || speechLabDeploymentBusy(speechLabStatus.deployment || {}) ? 'disabled' : '') + ' onclick="speechLabApplyStack()">' + escapeHtml(t('config.speech_lab.apply_stack')) + '</button></div></div>';
+    const disabled = !speechLabStatus || speechLabDeploymentBusy(speechLabStatus.deployment || {}) ? ' disabled' : '';
+    html += '<div class="speech-lab-experimental-row"><button type="button" id="speech-lab-experimental" class="toggle' +
+        (speechLabShowExperimental ? ' on' : '') + '" aria-labelledby="speech-lab-experimental-label"' + disabled +
+        ' onclick="speechLabToggleExperimental(!this.classList.contains(\'on\'))"></button>' +
+        '<label id="speech-lab-experimental-label" for="speech-lab-experimental">' + escapeHtml(t('config.speech_lab.show_experimental')) + '</label></div>';
+    html += '<div class="speech-lab-stack-actions"><button type="button" class="btn-save"' + disabled +
+        ' onclick="speechLabApplyStack()">' + escapeHtml(t('config.speech_lab.apply_stack')) + '</button></div></div>';
     node.innerHTML = html;
     // Role, aria-checked and Space/Enter for the experimental switch.
     if (typeof enhanceConfigControls === 'function') enhanceConfigControls(node);
@@ -635,6 +663,8 @@ function speechLabUpdateVoices(preferredVoice) {
 }
 
 function speechLabStackSelectionValid() {
+    const deployment = speechLabStatus?.deployment;
+    if (!speechLabStatus?.enabled || (deployment?.managed && ['stopped', 'disabled'].includes(deployment.state))) return false;
     const pair = { asr_id: document.getElementById('speech-lab-asr')?.value, tts_id: document.getElementById('speech-lab-tts')?.value };
     const backend = (speechLabCatalog?.backends || []).find(item => item.id === pair.tts_id) || {};
     return speechLabSuggestionAvailable(pair) && speechLabVoiceChoices(backend).voices.includes(document.getElementById('speech-lab-voice')?.value);
@@ -688,8 +718,6 @@ async function speechLabApplyStack() {
     } finally {
         speechLabPendingAction = null;
         await speechLabRefresh(false);
-        speechLabRenderDeployment();
-        speechLabRenderStack();
     }
 }
 

@@ -21,7 +21,9 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
             status, headers: {'Content-Type': 'application/json'}
         });
         window.speechRequests = [];
-        window.speechDeployment = {managed:true, state:'ready', bundle:'stable', requested_bundle:'stable', progress:100};
+        window.activeSpeechLabels = () => [...document.querySelectorAll('#speech-lab-status, #speech-lab-stack')]
+            .filter(node => node.innerText.includes(t('config.speech_lab.active_combination'))).length;
+        window.speechDeployment = {managed:true, state:'ready', bundle:'stable', requested_bundle:'stable', requested_gpu_backend:'auto', progress:100};
         window.speechAction = action => [...document.querySelectorAll('#speech-lab-deployment button')]
             .find(button => button.textContent === t('config.speech_lab.deployment_' + action));
         window.fetch = (url, options = {}) => {
@@ -33,6 +35,13 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
             speechRequests.push({path, method:options.method || 'GET', confirmed:options.body && JSON.parse(options.body).confirm});
             if (path === '/api/speech-lab/status') {
                 if (window.speechStatusFails) return Promise.resolve(json({message:'status unavailable'}, 503));
+                if (window.speechOnDemand) {
+                    return Promise.resolve(json({enabled:true, ready:false, asr_on_demand:true, tts_ok:true,
+                        asr_id:'asr', tts_id:'tts', voice:'voice', deployment:{managed:false, state:'disabled'}}));
+                }
+                if (['stopped', 'disabled'].includes(speechDeployment.state)) {
+                    return Promise.resolve(json({enabled:true, ready:false, asr_id:'asr', tts_id:'tts', voice:'voice', deployment:speechDeployment}));
+                }
                 if (window.speechHoldStatus) {
                     return new Promise(resolve => {window.releaseSpeechStatus = () => {
                         window.speechHoldStatus = false;
@@ -44,6 +53,9 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
             if (path === '/api/speech-lab/capability') {
                 return Promise.resolve(window.speechCapabilityFails ? json({message:'capability unavailable'}, 503) : json({tier:'local'}));
             }
+            if (window.speechCatalogFails && (path.endsWith('/catalog') || path.includes('/suggestions'))) {
+                return Promise.resolve(json({message:'service stopped'}, 503));
+            }
             if (path === '/api/speech-lab/catalog') return Promise.resolve(json({backends:[
                 {id:'asr', name:'ASR', stage:'asr', available:true, stable:true},
                 {id:'confucius4-r2t2', name:'Confucius4-R2T2 GGUF', stage:'asr', available:false,
@@ -53,6 +65,8 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
             ]}));
             if (path.startsWith('/api/speech-lab/suggestions')) return Promise.resolve(json({suggested_pairs:[]}));
             if (path === '/api/speech-lab/deployment/stop' && options.method === 'POST') {
+                speechDeployment.state = 'stopped';
+                window.speechCatalogFails = true;
                 return Promise.resolve(json({ok:true, deployment:speechDeployment}));
             }
             if (path === '/api/speech-lab/deployment/update') {
@@ -115,19 +129,63 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
 	page.MustEval(`() => speechAction('stop').click()`)
 	page.MustElement(confirmButton).MustClick()
 	waitForJSBool(t, page, `() => speechRequests.some(r => r.path === '/api/speech-lab/deployment/stop' && r.method === 'POST' && r.confirmed === true) &&
-        document.getElementById('speech-lab-action-status').textContent.includes(t('config.speech_lab.deployment_stop')) &&
+        document.getElementById('speech-lab-action-status').textContent === t('config.speech_lab.action_done').replace('{action}', t('config.speech_lab.deployment_stop')) &&
         !document.getElementById('speech-lab-refresh').disabled`)
+	if !page.MustEval(`() => activeSpeechLabels() === 0 &&
+        document.getElementById('speech-lab-status').innerText.includes(t('config.speech_lab.not_ready')) &&
+        !document.querySelector('#speech-lab-stack select, #speech-lab-suggestions .cfg-card')`).Bool() {
+		t.Error("stopping Speech Lab left an active stack or stale catalog results")
+	}
+	page.MustEval(`async () => { window.speechCatalogFails = false; await speechLabRefresh(); }`)
+	if !page.MustEval(`() => activeSpeechLabels() === 0 &&
+        document.querySelectorAll('#speech-lab-asr option').length === 2 &&
+        document.querySelector('.speech-lab-stack-actions button').disabled`).Bool() {
+		t.Error("a stopped service with a catalog must retain stable entries without claiming or enabling an active stack")
+	}
+	page.MustEval(`async () => { window.speechOnDemand = true; await speechLabRefresh(false); }`)
+	if !page.MustEval(`() => activeSpeechLabels() === 0 &&
+        document.getElementById('speech-lab-status').innerText.includes(t('config.speech_lab.on_demand')) &&
+        !!document.querySelector('.speech-lab-external-card') && !document.querySelector('.speech-lab-stack-actions button').disabled`).Bool() {
+		t.Error("on-demand external deployments must keep available models selectable without claiming readiness")
+	}
+	page.MustEval(`async () => { window.speechOnDemand = false; speechDeployment.state = 'ready'; await speechLabRefresh(false); }`)
 	page.MustSetViewport(1280, 800, 1, false)
 
 	page.MustEval(`() => {window.speechHoldStatus = true; document.getElementById('speech-lab-refresh').click();}`)
 	waitForJSBool(t, page, `() => !!window.releaseSpeechStatus && document.getElementById('speech-lab-refresh').disabled && !!document.querySelector('#speech-lab-action-status progress')`)
+	if !page.MustEval(`() => {
+        const toggle = document.getElementById('speech-lab-experimental');
+        toggle.click();
+        return activeSpeechLabels() === 0 && !document.getElementById('speech-lab-experimental').classList.contains('on') &&
+            document.getElementById('speech-lab-asr').disabled && document.querySelector('.speech-lab-stack-actions button').disabled;
+    }`).Bool() {
+		t.Error("experimental toggle restored stale results or unlocked the editor during refresh")
+	}
 	page.MustEval(`() => releaseSpeechStatus()`)
 	waitForJSBool(t, page, `() => {const status=document.getElementById('speech-lab-action-status');return !document.getElementById('speech-lab-refresh').disabled && status.textContent===t('config.speech_lab.refresh_done') && !status.querySelector('progress');}`)
 
+	if !page.MustEval(`() => activeSpeechLabels() === 2 && !document.querySelector('.speech-lab-stack-actions button').disabled`).Bool() {
+		t.Error("the active stack and its controls did not recover after a successful refresh")
+	}
+	page.MustEval(`() => document.getElementById('speech-lab-experimental').focus()`)
+	page.Keyboard.MustType(input.Space)
+	if !page.MustEval(`() => document.activeElement.id === 'speech-lab-experimental' && document.activeElement.getAttribute('aria-checked') === 'true'`).Bool() {
+		t.Error("experimental switch must support the keyboard and retain focus after refresh")
+	}
 	page.MustEval(`() => {window.speechCapabilityFails=true; document.getElementById('speech-lab-refresh').click();}`)
 	waitForJSBool(t, page, `() => document.getElementById('speech-lab-action-status').textContent===t('config.speech_lab.refresh_partial') && !document.getElementById('speech-lab-refresh').disabled`)
+	if page.MustEval(`() => !!document.querySelector('#speech-lab-capability .cfg-card')`).Bool() {
+		t.Error("failed capability refresh left stale hardware data")
+	}
 	page.MustEval(`() => {window.speechStatusFails=true; document.getElementById('speech-lab-refresh').click();}`)
 	waitForJSBool(t, page, `() => document.getElementById('speech-lab-action-status').textContent===t('config.speech_lab.unreachable') && document.getElementById('speech-lab-refresh').disabled===false && [...document.querySelectorAll('#speech-lab-deployment button')].every(button=>button.disabled)`)
+	if page.MustEval(`() => activeSpeechLabels() !== 0 || !document.querySelector('.speech-lab-stack-actions button').disabled`).Bool() {
+		t.Error("missing status must not present an active combination or an enabled stack action")
+	}
+	if page.MustEval(`() => /\bready\b/.test(document.getElementById('speech-lab-deployment').innerText) ||
+        !!document.querySelector('#speech-lab-deployment .speech-lab-hardware-status')`).Bool() {
+		t.Error("failed status refresh left stale deployment or active hardware information")
+	}
 	page.MustEval(`() => {window.speechStatusFails=false; document.getElementById('speech-lab-refresh').click();}`)
 	waitForJSBool(t, page, `() => document.getElementById('speech-lab-action-status').textContent===t('config.speech_lab.refresh_partial') && [...document.querySelectorAll('#speech-lab-deployment button')].some(button=>!button.disabled)`)
 	page.MustSetViewport(390, 800, 1, true)
@@ -136,6 +194,9 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !!window.finishSpeechUpdate && !!document.querySelector('#speech-lab-action-status progress') && [...document.querySelectorAll('#speech-lab-deployment button')].every(button=>button.disabled)`)
 	if page.MustEval(`() => document.documentElement.scrollWidth>innerWidth+1 || document.getElementById('content').scrollWidth>document.getElementById('content').clientWidth+1`).Bool() {
 		t.Fatal("pending Speech Lab action overflows the narrow viewport")
+	}
+	if page.MustEval(`() => activeSpeechLabels() !== 0 || document.getElementById('speech-lab-status').innerText.includes(t('config.speech_lab.ready'))`).Bool() {
+		t.Error("pending deployment kept the previous readiness or active combination")
 	}
 	waitForJSBool(t, page, `() => document.getElementById('speech-lab-action-status').textContent.includes(t('config.speech_lab.phase_pulling'))`)
 	page.MustEval(`() => {speechDeployment.state='starting'}`)
@@ -180,4 +241,14 @@ func TestConfigSpeechLabFeedbackBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !!window.failSpeechConfig && document.getElementById('speech-lab-action-status').textContent===t('config.speech_lab.hardware_saving') && document.querySelector('.btn-speech-lab-apply').disabled`)
 	page.MustEval(`() => failSpeechConfig(new Error('offline'))`)
 	waitForJSBool(t, page, `() => document.getElementById('speech-lab-action-status').textContent===t('config.speech_lab.hardware_save_failed') && !document.getElementById('speech-lab-refresh').disabled && document.querySelector('#speech-lab-deployment select[data-path="speech_lab.deployment.gpu_backend"]').value==='cpu' && AuraConfigState.dirtyPaths().includes('speech_lab.deployment.gpu_backend')`)
+	if !page.MustEval(`async () => {
+        window.speechStatusFails = true;
+        await speechLabRefresh();
+        window.speechStatusFails = false;
+        await speechLabRefresh();
+        return document.querySelector('#speech-lab-deployment select[data-path="speech_lab.deployment.gpu_backend"]').value === 'cpu' &&
+            AuraConfigState.dirtyPaths().includes('speech_lab.deployment.gpu_backend');
+    }`).Bool() {
+		t.Error("refresh must preserve an unsaved hardware selection after losing and recovering status")
+	}
 }

@@ -941,6 +941,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   network. Removal uses `DELETE /api/speech-lab/deployment`.
   Show stable ASR/TTS entries even before their runtime is ready. Label unavailable
   models separately from service readiness and disable activation until available.
+  Show an active combination only from a ready status with both model IDs. Clear
+  stale deployment, hardware, suggestions and stack results when their requests
+  fail. Preserve an unsaved GPU profile across refreshes. A stopped service can
+  list stable models but must not accept stack activation. The experimental
+  switch follows the same lock as the editor.
   Keep `lang/config/speech_lab/` aligned across all 16 locales and verify with
   `TestConfigSpeechLabFeedbackBrowser`.
   Browser links remain relative `/speech-lab/`; external mode exposes the separate
