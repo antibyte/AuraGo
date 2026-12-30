@@ -140,6 +140,10 @@
     box-shadow: var(--vd-mat-side-edge, none);
 }
 
+.vd-todo-main {
+    container: todo-main / inline-size;
+}
+
 .vd-todo-add,
 .vd-todo-item-add {
     display: grid;
@@ -148,7 +152,7 @@
     margin-bottom: 12px;
 }
 
-@container todo (max-width: 460px) {
+@container todo-main (max-width: 460px) {
     .vd-todo-add {
         grid-template-columns: minmax(0, 1fr) auto;
     }

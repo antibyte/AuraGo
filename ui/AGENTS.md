@@ -1521,6 +1521,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   focus independently of always-on-top stacking and suppress restore sounds.
   Compact mode preserves the logical active space. Resize/snap share clamped
   app minimums, with reachable viewport bounds taking precedence.
+- Keep the window grid column shrinkable so a long title cannot widen the app
+  content beyond the frame. Check title bars, controls and content at 320 px
+  and the Todo quick-add pane in a three-column window at 768 px with
+  `TestDesktopCompactControlsBrowser`.
 - Maximized windows end above the taskbar or dock shell (`data-shell`) at every width via
   `--vd-maximized-window-reserve` (`desktop-windows.css`); keep it, the narrow
   overrides and `--vd-fruity-dock-reserve` in step with the bar/dock geometry.

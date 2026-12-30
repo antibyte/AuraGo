@@ -61,6 +61,14 @@ func TestDesktopCompactControlsBrowser(t *testing.T) {
 					const errors=[], controls=[...document.querySelectorAll(selector)];
 					const required={calendar:10,todo:3,cheater:2,gallery:2,unkernel:1};
 					if (controls.length!==required[app]) errors.push(['missing controls',controls.length]);
+					if (!controls.length) return errors;
+					const win=controls[0].closest('.vd-window'), bounds=win.getBoundingClientRect();
+					for (const part of win.querySelectorAll(':scope > .vd-window-titlebar, :scope > .vd-window-content, :scope > .vd-window-titlebar .vd-window-button')) {
+						const r=part.getBoundingClientRect();
+						if (r.width && (r.left<bounds.left-1 || r.right>bounds.right+1)) {
+							errors.push(['outside window',part.className,Math.round(r.left),Math.round(r.right),Math.round(bounds.width)]);
+						}
+					}
 					for (const el of controls) {
 						const r=el.getBoundingClientRect();
 						let left=0, right=innerWidth;
