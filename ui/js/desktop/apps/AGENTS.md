@@ -6105,9 +6105,9 @@ buttons and menu popovers remain excluded from those gestures.
   container through `/api/desktop/integrations/speech-lab/deployment/start`.
   Load the `chat` translation section with `live-speech` for the shared
   panel and audio controls even when the chat has never opened.
-  Pass the ASR/TTS readiness result to the shared panel; keep a selected cold,
-  starting, or unverified Speech Lab profile visible but disable session start
-  until the service reports ready. Keep stop available for an active session.
+  Use the shared panel's `speechLabCanStart` for the status response, including
+  models available on demand. Keep a selected starting or unverified profile
+  visible with session start disabled. Always allow stopping an active session.
   Reject older status responses after decoding their body and on disposal.
   `live-speech-fx.js` loads before `live-speech.js` and renders the
   audio-reactive background canvas (`window.LiveSpeechFX.create`, per-window

@@ -146,7 +146,7 @@
                     if (activate) activate.hidden = true;
                     return;
                 }
-                if (data.ready && data.asr_ok && data.tts_ok) {
+                if (window.AuraRealtimeSpeechUI.speechLabCanStart(data)) {
                     setReadiness(configurationUnavailable ? 'unavailable' : 'ready');
                     const voice = data.voice ? ' · ' + data.voice : '';
                     status.textContent = text('desktop.live_speech_lab_ready', 'Speech Lab container is ready') + voice + configurationNotice;

@@ -77,10 +77,59 @@
         });
     }
 
+    function speechLabCanStart(data) {
+        return data.enabled === true && data.reachable === true &&
+            (data.asr_ok === true || data.asr_on_demand === true) &&
+            (data.tts_ok === true || data.tts_on_demand === true) &&
+            [data.asr_id, data.tts_id, data.voice].every(value => typeof value === 'string' && value.trim());
+    }
+
+    function canStopSession() {
+        return !!runtime.sessionId || runtime.state === 'connecting';
+    }
+
+    function syncWebchatSpeechLab(options, profile) {
+        const id = profile?.provider === 'speech_lab' && options.visible !== false && !document.hidden ? profile.id : '';
+        if (options.speechLabReadiness?.id === id) return;
+        options.speechLabReadiness?.dispose?.();
+        const probe = { id, state: 'checking' };
+        options.speechLabReadiness = probe;
+        if (!id) return;
+
+        let timer, request;
+        probe.dispose = () => {
+            clearTimeout(timer);
+            request.abort();
+            options.speechLabReadiness = null;
+        };
+        async function poll() {
+            request = new AbortController();
+            timer = setTimeout(() => request.abort(), 8000);
+            let state = 'unavailable';
+            try {
+                const response = await fetch('/api/speech-lab/status', {
+                    credentials: 'same-origin', cache: 'no-store', signal: request.signal
+                });
+                if (response.ok) state = speechLabCanStart(await response.json()) ? 'ready' : 'not_ready';
+            } catch (_) { /* Keep start disabled until a successful check. */ }
+            clearTimeout(timer);
+            if (options.speechLabReadiness !== probe) return;
+            probe.state = request.signal.aborted ? 'unavailable' : state;
+            timer = setTimeout(poll, 8000);
+            refreshAll();
+        }
+        void poll();
+    }
+
     function speechLabReadiness(profile, options) {
         if (!profile || profile.provider !== 'speech_lab' || !options.speechLabReadiness) return null;
         const state = String(options.speechLabReadiness.state || 'checking');
-        const labels = {
+        const labels = options.surface === 'webchat' ? {
+            checking: ['chat.integration_checking', 'Checking availability…'],
+            not_ready: ['chat.speech_lab_not_ready_settings', 'Speech Lab is not ready. Open settings and check the connection.'],
+            unavailable: ['chat.realtime_profile_unavailable', 'The selected live speech profile is unavailable.'],
+            ready: stateLabels.idle
+        } : {
             checking: ['desktop.live_speech_profile_checking', 'Checking Speech Lab profile…'],
             starting: ['desktop.live_speech_lab_starting', 'Starting the Speech Lab container…'],
             not_ready: ['desktop.live_speech_lab_not_ready', 'Speech Lab is not ready. Start the container or check Speech & telephony → Speech Lab.'],
@@ -99,9 +148,11 @@
         const selected = [runtime.profile && runtime.profile.id, preferredProfile,
             runtime.config && runtime.config.default_profile].find(id => profiles.some(profile => profile.id === id)) ||
             (profiles[0] && profiles[0].id) || '';
-        const selectedProfile = profiles.find(item => item.id === selected) || null;
-        const readiness = speechLabReadiness(selectedProfile, options);
-        const profileBlocked = !!(readiness && !readiness.ready && !active);
+        const stoppable = canStopSession();
+        const idleProfile = stoppable ? null : profiles.find(item => item.id === selected);
+        if (options.surface === 'webchat') syncWebchatSpeechLab(options, idleProfile);
+        const readiness = speechLabReadiness(idleProfile, options);
+        const profileBlocked = !!(readiness && !readiness.ready);
         const errorMessage = currentState === 'error' ? String(runtime.lastErrorMessage || '') : '';
         const panel = root.querySelector('[data-realtime-panel]');
         if (!panel) return;
@@ -115,7 +166,7 @@
                 : text('chat.realtime_privacy_idle', 'Audio stays local until a live session is started.');
         }
         const state = root.querySelector('[data-realtime-state]');
-        if (state) state.textContent = readiness && !active ? readiness.label : stateText(currentState);
+        if (state) state.textContent = readiness ? readiness.label : stateText(currentState);
 
         const profile = root.querySelector('[data-realtime-profile]');
         if (profile) {
@@ -127,7 +178,7 @@
                 profile.dataset.signature = signature;
             }
             profile.value = selected;
-            profile.disabled = active;
+            profile.disabled = stoppable;
         }
 
         const audioField = root.querySelector('[data-realtime-audio-field]');
@@ -166,11 +217,11 @@
 
         const start = root.querySelector('[data-realtime-start]');
         if (start) {
-            start.disabled = profiles.length === 0 || (!active && !!(readiness && !readiness.ready));
+            start.disabled = !stoppable && (profiles.length === 0 || profileBlocked);
             const icon = start.querySelector('[data-realtime-start-icon]');
             const label = start.querySelector('[data-realtime-start-label]');
-            if (icon) icon.textContent = active ? '■' : '●';
-            if (label) label.textContent = active
+            if (icon) icon.textContent = stoppable ? '■' : '●';
+            if (label) label.textContent = stoppable
                 ? text('chat.realtime_stop', 'Stop')
                 : text('chat.realtime_start', 'Start');
         }
@@ -290,7 +341,7 @@
         start.addEventListener('click', async () => {
             start.disabled = true;
             try {
-                if (runtime.sessionId) await runtime.stop();
+                if (canStopSession()) await runtime.stop();
                 else {
                     const selectedProfile = enabledProfiles().find(item => item.id === profile.value);
                     const readiness = speechLabReadiness(selectedProfile, options);
@@ -373,6 +424,10 @@
         const unmount = () => {
             if (disposed) return;
             disposed = true;
+            if (mounted.surface === 'webchat') {
+                document.removeEventListener('visibilitychange', mounted.onVisibilityChange);
+                mounted.speechLabReadiness?.dispose?.();
+            }
             if (mounted.disposeAudio) mounted.disposeAudio();
             if (mounted.avatar) mounted.avatar.dispose();
             mounts.delete(root);
@@ -380,13 +435,16 @@
         };
         mounted.unmount = unmount;
         mounts.set(root, mounted);
+        if (mounted.surface === 'webchat') {
+            mounted.onVisibilityChange = () => updatePanel(root, mounted);
+            document.addEventListener('visibilitychange', mounted.onVisibilityChange);
+        }
         render(root, mounted);
         if (window.AuraRealtimeSpeechAvatar) mounted.avatar = window.AuraRealtimeSpeechAvatar.mount(
             root.querySelector('[data-realtime-avatar]'), { runtime, visible: mounted.visible });
         void runtime.initialize().catch(error => {
             if (disposed) return;
-            if (mounted.disposeAudio) mounted.disposeAudio();
-            if (mounted.avatar) mounted.avatar.dispose();
+            unmount();
             root.innerHTML = `<div class="realtime-speech-load-error">${escapeHTML(error.message)}</div>`;
         }).finally(() => {
             refreshAll();
@@ -397,7 +455,10 @@
 
     function setVisible(root, visible) {
         const mounted = mounts.get(root);
-        if (mounted && mounted.avatar) mounted.avatar.setVisible(visible);
+        if (!mounted) return;
+        mounted.visible = !!visible;
+        if (mounted.avatar) mounted.avatar.setVisible(visible);
+        updatePanel(root, mounted);
     }
 
     runtime.addEventListener('state', refreshAll);
@@ -421,5 +482,5 @@
         });
     });
 
-    window.AuraRealtimeSpeechUI = { mount, setVisible, refresh: refreshAll, stateText, sessionActivity };
+    window.AuraRealtimeSpeechUI = { mount, setVisible, refresh: refreshAll, stateText, sessionActivity, speechLabCanStart };
 })();

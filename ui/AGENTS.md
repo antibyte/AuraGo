@@ -1321,8 +1321,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   and can start a managed container via
   `/api/desktop/integrations/speech-lab/deployment/start`. The Desktop panel
   shows checking, starting, unavailable, and ready status for the selected
-  Speech Lab profile, and enables session start only after ASR and TTS report
-  ready. Keep stop available for an active session if readiness later changes.
+  Speech Lab profile. Webchat checks `/api/speech-lab/status` only for a
+  selected Speech Lab profile while the panel and page are visible and idle.
+  Cancel stale checks on hide, profile change, connecting or disposal.
+  Allow stopping a connection attempt before the server assigns a session ID.
+  Both surfaces require a reachable service, ASR and TTS ready or available
+  on demand, both model IDs and a voice. Keep stop available for an active
+  session even if no enabled profiles remain.
   Shared launcher descriptions announce known session phases. Clear them when
   idle or closed, since an idle runtime cannot confirm profile readiness.
   Wrap status text beside the indicator within the available card width in

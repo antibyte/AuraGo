@@ -71,12 +71,58 @@ remount();
 	page := browser.MustPage(srv.URL + "/fixture")
 	defer page.Close()
 	page.MustWaitLoad()
-	page.MustEval(`()=>{
+	page.MustEval(`async()=>{
         if(selected()!=='primary')throw Error('Initial default missing');
         const state=root.querySelector('[data-realtime-state]');
         state.textContent='Verbindungsbereitschaftsprüfung';
         checkStatusFits();
         AuraRealtimeSpeechUI.refresh();
+        const profile=root.querySelector('[data-realtime-profile]'), start=root.querySelector('[data-realtime-start]');
+        const choose=id=>{profile.value=id;profile.dispatchEvent(new Event('change'));};
+        const show=value=>AuraRealtimeSpeechUI.setVisible(root,value);
+        const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+        const ready={enabled:true,reachable:true,asr_id:'asr',tts_id:'tts',voice:'voice',ready:true,asr_ok:true,tts_ok:true};
+        let next={enabled:true,ready:false}, calls=0, signal;
+        window.fetch=async(path,options)=>{
+            if(path!=='/api/speech-lab/status')throw Error('Unexpected request');
+            calls++;
+            signal=options.signal;
+            const data=next;
+            return {ok:data!==null,json:async()=>data};
+        };
+        choose('local');await tick();
+        if(!start.disabled||!state.textContent.includes('Speech Lab is not ready'))throw Error('Stopped webchat profile: '+state.textContent);
+        start.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        if(runtime.sessionId)throw Error('Stopped webchat profile started');
+        checkStatusFits();
+        show(false);AuraRealtimeSpeechUI.refresh();
+        if(calls!==1)throw Error('Polling while hidden or duplicated on refresh');
+        let deliver;
+        next=new Promise(resolve=>{deliver=resolve;});
+        show(true);await tick();
+        const stale=signal;
+        if(!start.disabled||!state.textContent.includes('Checking'))throw Error('Premature readiness on reopen');
+        show(false);next={...ready,tts_ok:false};show(true);await tick();
+        deliver(ready);await tick();
+        if(!stale.aborted||!start.disabled)throw Error('Old webchat probe overrode partial readiness');
+        for(const data of [null,{...ready,voice:' '},{...ready,asr_id:''},{...ready,tts_id:''},{...ready,reachable:false}]){
+            show(false);next=data;show(true);await tick();
+            if(!start.disabled)throw Error('Missing, unavailable or incomplete status allowed start');
+        }
+        show(false);next={...ready,ready:false,asr_ok:false,tts_ok:false,asr_on_demand:true,tts_on_demand:true};
+        show(true);await tick();
+        if(start.disabled||state.textContent!=='Ready')throw Error('On-demand speech blocked');
+        const pending=signal;
+        const beforeConnect=calls;
+        runtime.state='connecting';runtime.dispatchEvent(new Event('state'));
+        if(!pending.aborted||calls!==beforeConnect||start.disabled||!profile.disabled||state.textContent!=='Connecting'||
+            start.querySelector('[data-realtime-start-label]').textContent!=='Stop')throw Error('Webchat probe or start active while connecting');
+        start.click();await tick();
+        if(runtime.sessionId||runtime.state!=='idle'||start.disabled||calls!==beforeConnect+1)throw Error('Failed to cancel pending start and recheck');
+        const count=calls;
+        choose('primary');await tick();
+        if(start.disabled||!signal.aborted||calls!==count)throw Error('Probe leaked to cloud profile');
+        next=ready;
     }`)
 	page.MustElement("[data-realtime-profile]").MustSelect("Local")
 	page.MustElement("[data-realtime-start]").MustClick()
@@ -114,7 +160,11 @@ remount();
         checkLaunchers('Listening',true);
         speechLabReadiness.state='not_ready';AuraRealtimeSpeechUI.refresh();
         if(start.disabled)throw Error('Speech Lab readiness loss hid the active session stop control');
+        const profiles=runtime.config.profiles;
+        runtime.config.profiles=[];AuraRealtimeSpeechUI.refresh();
+        if(start.disabled)throw Error('No profiles hid active session stop');
         start.click();
+        runtime.config.profiles=profiles;AuraRealtimeSpeechUI.refresh();
         if(runtime.sessionId)throw Error('Stop control failed after Speech Lab readiness changed');
         checkLaunchers(null);
         for(const [phase,label] of [['connecting','Connecting'],['error','Error'],['closed',null],['idle',null]]) {
@@ -135,9 +185,16 @@ remount();
         // Deliver an old successful response body after a later poll, then after disposal.
         let tick, readiness, deliver, notify;
         window.setInterval=fn=>{tick=fn; return 0;};
-        window.AuraRealtimeSpeechUI={mount(el, options){readiness=options.speechLabReadiness; return ()=>{};},refresh(){}};
+        window.AuraRealtimeSpeechUI={...AuraRealtimeSpeechUI,mount(el, options){readiness=options.speechLabReadiness; return ()=>{};},refresh(){}};
         const host=document.createElement('div');
-        const ready={enabled:true,ready:true,asr_ok:true,tts_ok:true};
+        const ready={enabled:true,reachable:true,asr_id:'asr',tts_id:'tts',voice:'voice',ready:true,asr_ok:true,tts_ok:true};
+        for(const [data,expected] of [[{...ready,voice:''},'not_ready'],[{...ready,ready:false,asr_ok:false,asr_on_demand:true},'ready']]){
+            window.fetch=async()=>({ok:true,json:async()=>data});
+            LiveSpeechApp.render('availability',{__desktopRuntime:{contentEl:()=>host}});
+            await new Promise(resolve=>setTimeout(resolve,0));
+            if(readiness.state!==expected)throw Error('Desktop speech status: '+readiness.state);
+            LiveSpeechApp.dispose('availability');
+        }
         for(const dispose of [false,true]){
             const reading=new Promise(resolve=>{notify=resolve;});
             window.fetch=async()=>({ok:true,json:()=>new Promise(resolve=>{deliver=resolve;notify();})});
