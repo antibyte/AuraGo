@@ -51,6 +51,10 @@ Run `python scripts/build-voxel-harbour-icons.py --check`,
 `node scripts/test-desktop-icon-resolver.mjs`, `node scripts/test-ui-regressions.mjs` and
 `go test ./ui -run 'DesktopAdditionalIcon|DesktopTheme'`.
 
+After changing a colour of the theme also run
+`go test ./ui -run 'CodeStudio(Tokens|Color)|EasyDragCategoryColour|DesktopAppMaterials'`: the page is
+darker than white, so inks that other light themes use can miss 4.5:1 here.
+
 ## Child DOX Index
 
 None.

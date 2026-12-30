@@ -987,6 +987,10 @@ select.cs-field,
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="amiga"] [data-cs-colors="desktop"] { --cs-syn-comment: #667080; }
 
+/* The limestone page of the harbour is darker than white: the types need a deeper green on the line of a caller. */
+.desktop-body[data-theme="voxel_world"],
+.desktop-body[data-theme="voxel_world"] [data-cs-colors="desktop"] { --cs-syn-type: #08735f; }
+
 /* Operators, brackets and commas step back behind the words. */
 .desktop-body,
 .desktop-body [data-cs-colors] { --cs-syn-punct: color-mix(in srgb, var(--cs-syn-plain) 68%, var(--cs-muted)); }
