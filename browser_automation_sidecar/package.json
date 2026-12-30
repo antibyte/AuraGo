@@ -12,6 +12,6 @@
     "playwright-core": "1.65.2"
   },
   "overrides": {
-    "tar": "8.1.8"
+    "tar": "8.2.3"
   }
 }
