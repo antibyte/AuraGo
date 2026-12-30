@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Team chat",
   "voxel_territory.sendChat": "Send message",
   "voxel_territory.highPing": "Very poor connection",
-  "voxel_territory.excessivePing": "Disconnected. Your ping stayed above 150 ms for about 20 seconds. The delay is too high for smooth play on this server.",
+  "voxel_territory.excessivePing": "Disconnected. Your ping stayed above 175 ms for about 20 seconds. The delay is too high for smooth play on this server.",
   "voxel_territory.reconnecting": "Reconnecting…",
   "desktop.chess_legal_target": "Legal destination",
   "desktop.chess_king": "King",

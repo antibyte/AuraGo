@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Lagchatt",
   "voxel_territory.sendChat": "Skicka meddelande",
   "voxel_territory.highPing": "Mycket dålig anslutning",
-  "voxel_territory.excessivePing": "Anslutningen bröts. Din ping låg över 150 ms i ungefär 20 sekunder. Fördröjningen är för stor för att du ska kunna spela utan störningar på den här servern.",
+  "voxel_territory.excessivePing": "Anslutningen bröts. Din ping låg över 175 ms i ungefär 20 sekunder. Fördröjningen är för stor för att du ska kunna spela utan störningar på den här servern.",
   "voxel_territory.reconnecting": "Återansluter…",
   "desktop.chess_legal_target": "Möjlig målruta",
   "desktop.chess_king": "Kung",

@@ -846,7 +846,9 @@ export async function mountGame(host, ctx) {
                 reel.ready = true;
             }
         }
-        if (visible && (mode === 'menu' || mode === 'roster') && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
+        // A cold flyover can block the main thread past the lobby's HTTP deadline.
+        const preview = mode === 'menu' || (mode === 'roster' && !multiplayerServer);
+        if (visible && preview && view.ready() && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
             menuFrame = now;
             view.draw(m, opts, now / 1000, [], true);
         }

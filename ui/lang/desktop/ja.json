@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "チームチャット",
   "voxel_territory.sendChat": "メッセージを送信",
   "voxel_territory.highPing": "通信状態が非常に悪くなっています",
-  "voxel_territory.excessivePing": "接続を解除しました。約20秒間にわたってPingが150ミリ秒を超えていました。遅延が大きすぎるため、このサーバーでは快適にプレイできません。",
+  "voxel_territory.excessivePing": "接続を解除しました。約20秒間にわたってPingが175ミリ秒を超えていました。遅延が大きすぎるため、このサーバーでは快適にプレイできません。",
   "voxel_territory.reconnecting": "再接続中…",
   "desktop.chess_legal_target": "移動できるマス",
   "desktop.chess_king": "キング",

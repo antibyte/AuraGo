@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Teamchat",
   "voxel_territory.sendChat": "Bericht verzenden",
   "voxel_territory.highPing": "Zeer slechte verbinding",
-  "voxel_territory.excessivePing": "Verbinding verbroken. Je ping bleef ongeveer 20 seconden boven de 150 ms. De vertraging is te groot om op deze server soepel te spelen.",
+  "voxel_territory.excessivePing": "Verbinding verbroken. Je ping bleef ongeveer 20 seconden boven de 175 ms. De vertraging is te groot om op deze server soepel te spelen.",
   "voxel_territory.reconnecting": "Opnieuw verbinden…",
   "desktop.chess_legal_target": "Geldig doelveld",
   "desktop.chess_king": "Koning",

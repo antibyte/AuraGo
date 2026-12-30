@@ -12,6 +12,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Pin Germany to `https://auragobot.de` and Dallas to `https://us.auragobot.de`.
   Standalone uses `location.origin` as `ctx.multiplayerServer` and changes sites on
   region switch. OpenGame starts with Germany and switches in place without navigation.
+  Pause the menu flyover in a connected lobby so cold rendering cannot block
+  server discovery or profile requests. Keep the offline region picker animated.
   Other standalone hosts keep their single local server. Offline play never contacts either region.
   Profiles, ranks, XP and recovery codes are local to each server. Lock the region
   while saving credentials and until the player acknowledges the new recovery code.
@@ -792,6 +794,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   runs bots, resolves damage and awards XP. Never restore local progress to an online
   slot. Predict only unacknowledged movement for up to 500 ms. Reconcile visual
   motion without delaying aim, moving through cover or masking a life change.
+  Keep all 16 disconnect messages aligned with the server (ten consecutive samples above 175 ms).
   Only pure spectators are exempt from the server's sustained latency limits.
   Never auto-reconnect after a deliberate high-ping disconnect.
   Spectator controls must respect the server's view and round restrictions. Keep

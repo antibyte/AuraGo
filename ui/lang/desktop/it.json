@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Chat di squadra",
   "voxel_territory.sendChat": "Invia messaggio",
   "voxel_territory.highPing": "Connessione molto scarsa",
-  "voxel_territory.excessivePing": "Connessione interrotta. Il tuo ping è rimasto sopra i 150 ms per circa 20 secondi. Il ritardo è troppo elevato per giocare in modo fluido su questo server.",
+  "voxel_territory.excessivePing": "Connessione interrotta. Il tuo ping è rimasto sopra i 175 ms per circa 20 secondi. Il ritardo è troppo elevato per giocare in modo fluido su questo server.",
   "voxel_territory.reconnecting": "Riconnessione…",
   "desktop.chess_legal_target": "Casa di destinazione valida",
   "desktop.chess_king": "Re",

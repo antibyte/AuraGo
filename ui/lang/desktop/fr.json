@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Discussion d’équipe",
   "voxel_territory.sendChat": "Envoyer le message",
   "voxel_territory.highPing": "Très mauvaise connexion",
-  "voxel_territory.excessivePing": "Déconnexion. Ton ping a dépassé 150 ms pendant environ 20 secondes. Ce délai ne permet pas de jouer de façon fluide sur ce serveur.",
+  "voxel_territory.excessivePing": "Déconnexion. Ton ping a dépassé 175 ms pendant environ 20 secondes. Ce délai ne permet pas de jouer de façon fluide sur ce serveur.",
   "voxel_territory.reconnecting": "Reconnexion…",
   "desktop.chess_legal_target": "Case d’arrivée autorisée",
   "desktop.chess_king": "Roi",

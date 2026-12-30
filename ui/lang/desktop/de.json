@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Teamchat",
   "voxel_territory.sendChat": "Nachricht senden",
   "voxel_territory.highPing": "Sehr schlechte Verbindung",
-  "voxel_territory.excessivePing": "Verbindung getrennt. Dein Ping lag rund 20 Sekunden über 150 ms. Die Verzögerung ist zu hoch, um auf diesem Server flüssig zu spielen.",
+  "voxel_territory.excessivePing": "Verbindung getrennt. Dein Ping lag rund 20 Sekunden über 175 ms. Die Verzögerung ist zu hoch, um auf diesem Server flüssig zu spielen.",
   "voxel_territory.reconnecting": "Verbindung wird wiederhergestellt …",
   "desktop.chess_legal_target": "Mögliches Zielfeld",
   "desktop.chess_king": "König",

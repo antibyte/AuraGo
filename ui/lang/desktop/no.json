@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Lagprat",
   "voxel_territory.sendChat": "Send melding",
   "voxel_territory.highPing": "Svært dårlig forbindelse",
-  "voxel_territory.excessivePing": "Tilkoblingen ble brutt. Du hadde en ping på over 150 ms i rundt 20 sekunder. Forsinkelsen er for stor til at du kan spille jevnt på denne serveren.",
+  "voxel_territory.excessivePing": "Tilkoblingen ble brutt. Du hadde en ping på over 175 ms i rundt 20 sekunder. Forsinkelsen er for stor til at du kan spille jevnt på denne serveren.",
   "voxel_territory.reconnecting": "Kobler til på nytt…",
   "desktop.chess_legal_target": "Mulig målfelt",
   "desktop.chess_king": "Konge",

@@ -25,7 +25,7 @@ Choose a preferred team and class, then select **Deploy**. When play is full, yo
 
 Press **Enter** to write to active teammates, **Enter** again to send, or **Esc** to cancel. The match continues in menus. After a short interruption the game tries to reconnect automatically. Your character remains vulnerable while disconnected. Reload the page if a server update has changed the game version.
 
-The server measures round-trip delay every two seconds. Three readings in a row over 100 ms show a warning. Two readings at or below 100 ms clear it. Ten readings in a row over 150 ms end the connection and return you to the multiplayer menu. Choose **Deploy** again when the connection improves. Only **Spectate** without a request to play is exempt. The limits apply while queuing for a slot, waiting for a respawn or requesting the next round.
+The server measures round-trip delay every two seconds. Three readings in a row over 100 ms show a warning. Two readings at or below 100 ms clear it. Ten readings in a row over 175 ms end the connection and return you to the multiplayer menu. Choose **Deploy** again when the connection improves. Only **Spectate** without a request to play is exempt. The limits apply while queuing for a slot, waiting for a respawn or requesting the next round.
 
 ## Choose a mission
 

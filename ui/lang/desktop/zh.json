@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "队伍聊天",
   "voxel_territory.sendChat": "发送消息",
   "voxel_territory.highPing": "网络连接很差",
-  "voxel_territory.excessivePing": "已断开连接。你的网络延迟连续约 20 秒超过 150 毫秒，无法在此服务器上流畅游玩。",
+  "voxel_territory.excessivePing": "已断开连接。你的网络延迟连续约 20 秒超过 175 毫秒，无法在此服务器上流畅游玩。",
   "voxel_territory.reconnecting": "正在重新连接…",
   "desktop.chess_legal_target": "可移动到此格",
   "desktop.chess_king": "王",

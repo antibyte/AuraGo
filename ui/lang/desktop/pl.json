@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Czat drużynowy",
   "voxel_territory.sendChat": "Wyślij wiadomość",
   "voxel_territory.highPing": "Bardzo słabe połączenie",
-  "voxel_territory.excessivePing": "Rozłączono. Twój ping przekraczał 150 ms przez około 20 sekund. Opóźnienie jest zbyt duże, by płynnie grać na tym serwerze.",
+  "voxel_territory.excessivePing": "Rozłączono. Twój ping przekraczał 175 ms przez około 20 sekund. Opóźnienie jest zbyt duże, by płynnie grać na tym serwerze.",
   "voxel_territory.reconnecting": "Ponowne łączenie…",
   "desktop.chess_legal_target": "Dozwolone pole docelowe",
   "desktop.chess_king": "Król",

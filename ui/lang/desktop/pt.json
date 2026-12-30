@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Conversa da equipa",
   "voxel_territory.sendChat": "Enviar mensagem",
   "voxel_territory.highPing": "Conexão muito ruim",
-  "voxel_territory.excessivePing": "Conexão encerrada. Seu ping ficou acima de 150 ms por cerca de 20 segundos. Esse atraso impede que você jogue com fluidez neste servidor.",
+  "voxel_territory.excessivePing": "Conexão encerrada. Seu ping ficou acima de 175 ms por cerca de 20 segundos. Esse atraso impede que você jogue com fluidez neste servidor.",
   "voxel_territory.reconnecting": "A restabelecer a ligação…",
   "desktop.chess_legal_target": "Casa de destino válida",
   "desktop.chess_king": "Rei",

@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "Συνομιλία ομάδας",
   "voxel_territory.sendChat": "Αποστολή μηνύματος",
   "voxel_territory.highPing": "Πολύ κακή σύνδεση",
-  "voxel_territory.excessivePing": "Η σύνδεση διακόπηκε. Το ping σου ξεπερνούσε τα 150 ms για περίπου 20 δευτερόλεπτα. Η καθυστέρηση δεν επιτρέπει ομαλό παιχνίδι σε αυτόν τον διακομιστή.",
+  "voxel_territory.excessivePing": "Η σύνδεση διακόπηκε. Το ping σου ξεπερνούσε τα 175 ms για περίπου 20 δευτερόλεπτα. Η καθυστέρηση δεν επιτρέπει ομαλό παιχνίδι σε αυτόν τον διακομιστή.",
   "voxel_territory.reconnecting": "Επανασύνδεση…",
   "desktop.chess_legal_target": "Επιτρεπτό τετράγωνο προορισμού",
   "desktop.chess_king": "Βασιλιάς",

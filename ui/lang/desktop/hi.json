@@ -41,7 +41,7 @@
   "voxel_territory.teamChat": "टीम चैट",
   "voxel_territory.sendChat": "संदेश भेजें",
   "voxel_territory.highPing": "कनेक्शन बहुत खराब है",
-  "voxel_territory.excessivePing": "कनेक्शन टूट गया। आपका पिंग करीब 20 सेकंड तक 150 मिलीसेकंड से ज़्यादा रहा। इतनी देरी के कारण इस सर्वर पर खेल बार-बार अटकेगा।",
+  "voxel_territory.excessivePing": "कनेक्शन टूट गया। आपका पिंग करीब 20 सेकंड तक 175 मिलीसेकंड से ज़्यादा रहा। इतनी देरी के कारण इस सर्वर पर खेल बार-बार अटकेगा।",
   "voxel_territory.reconnecting": "फिर से जुड़ रहे हैं…",
   "desktop.chess_legal_target": "चाल के लिए मान्य खाना",
   "desktop.chess_king": "राजा",
