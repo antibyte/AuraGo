@@ -29,7 +29,6 @@ export function captions(log, dialogue, el, tr) {
         }
         if (e.command) messages = messages.filter(m => m.from < from);
         const aside = e.code.startsWith('aside_');
-        if (!aside) messages = messages.filter(m => !m.aside || m.end <= from);
         const end = from + (e.duration || 2.35);
         messages.push({ ...e, from, end, aside, until: end + 4.5 });
     }
