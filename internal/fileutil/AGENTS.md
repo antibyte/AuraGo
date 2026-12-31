@@ -6,7 +6,7 @@ Publish prepared files with bounded, context-aware platform replacement retries,
 
 ## Ownership
 
-`Rename`, `RenameContext` and `RenameRootContext` own replacement retries. `FreeDiskBytes` owns the platform free-space probe. `FinalPath` owns the real-location probe. Callers own path authorization,
+`Rename`, `RenameContext` and `RenameRootContext` own replacement retries. `FreeDiskBytes` owns the platform free-space probe. `FinalPath` owns the real-location probe. `SyncTree` makes a written tree durable. Callers own path authorization,
 temporary file creation, permissions, syncing, serialization, cleanup, publication
 acknowledgements and free-space thresholds. This package does not grant filesystem access.
 
@@ -33,6 +33,8 @@ acknowledgements and free-space thresholds. This package does not grant filesyst
   creates directories. It walks up only past missing paths, paths below a non-directory
   and non-directory entries; any other `os.Stat` error is returned. Local LLM's swappable `availableDiskBytes` and Local
   Wikipedia's `localwiki.Deps.FreeDiskBytes` default to it; tests replace those hooks.
+- `SyncTree(root)` calls `syncfs` on Linux and syncs every regular file (and folder, except on Windows) elsewhere.
+  It follows no links; on Windows the files must be writable.
 - `IsWindowsDeviceName` is the single rule for Windows device names (desktop paths and backup names).
 
 ## Work Guidance

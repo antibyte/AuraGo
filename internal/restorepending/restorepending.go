@@ -3,6 +3,9 @@
 // a single pending directory; the next process start publishes them before any
 // database is opened, with a rollback copy of everything that is replaced.
 //
+// Desktop files travel as a payload that is extracted and swapped by renaming
+// (package desktoprestore).
+//
 // The pending directory is NOT trusted: Apply recomputes every destination from
 // the current instance root, re-runs the restore allowlist and refuses symlinked
 // parents or escaping paths.
@@ -24,7 +27,10 @@ import (
 	"time"
 
 	"aurago/internal/config"
+	"aurago/internal/desktopbackup"
+	"aurago/internal/desktoprestore"
 	"aurago/internal/fileutil"
+	"aurago/internal/restoreguard"
 	"aurago/internal/security"
 )
 
@@ -77,11 +83,13 @@ type Manifest struct {
 	// non-empty list means Apply waits until Confirmed is true.
 	SecurityChanges *SecurityChanges `json:"security_changes,omitempty"`
 	Confirmed       bool             `json:"confirmed"`
+	// Desktop is the desktop payload next to the files tree (nil: none).
+	Desktop *DesktopPayload `json:"desktop,omitempty"`
 }
 
 // FileChange summarizes new or changed files below one restored directory.
 type FileChange struct {
-	Category string   `json:"category"` // prompts | skills | agent_skills | tools | crontab | databases
+	Category string   `json:"category"` // prompts | skills | agent_skills | tools | crontab | databases | desktop_apps
 	New      int      `json:"new"`
 	Changed  int      `json:"changed"`
 	Examples []string `json:"examples,omitempty"` // capped list of relative paths
@@ -122,6 +130,8 @@ type Result struct {
 	AppliedAt string `json:"applied_at"`
 	Status    string `json:"status"`
 	Message   string `json:"message"`
+	// Desktop reports the desktop files and the kept or unknown app data.
+	Desktop *desktoprestore.Summary `json:"desktop,omitempty"`
 }
 
 // State is what the status endpoint reports.
@@ -157,6 +167,10 @@ type Options struct {
 	// trusted) config. It is only called when mapped entries exist. A directory
 	// value from the archive's own config.yaml is never used.
 	ResolveDirs func() (Dirs, error)
+	// ResolveDesktopRoots returns the desktop folders of the ACTIVE config. It
+	// is required for a restore with a desktop payload and, without it, the CYD
+	// Creator and Game Maker data folders are not protected.
+	ResolveDesktopRoots func() (desktopbackup.Roots, error)
 	// afterPublish is a test hook; an error simulates a failure mid-way.
 	afterPublish func(index int, e Entry) error
 	// simulateCrash makes Apply return right after the given number of published
@@ -255,10 +269,20 @@ func IsAllowedRestorePath(clean string) bool {
 }
 
 // IsReservedPath reports whether a restore-relative path points into the
-// bookkeeping files of this package (they must never be restored).
+// bookkeeping of a restore (also the one inside a desktop folder and the restore
+// guard, wherever they lie) or the server's backup temp folder. Such paths must
+// never be restored.
 func IsReservedPath(clean string) bool {
-	slash := filepath.ToSlash(filepath.Clean(clean))
-	return strings.HasPrefix(slash, "data/.restore-")
+	slash := strings.ToLower(filepath.ToSlash(filepath.Clean(clean)))
+	for _, part := range strings.Split(slash, "/") {
+		// Windows opens "name. " and "name::$DATA" as name.
+		part, _, _ = strings.Cut(part, ":")
+		part = strings.TrimRight(part, ". ")
+		if part == desktopbackup.RestoreDirName || part == restoreguard.FileName {
+			return true
+		}
+	}
+	return strings.HasPrefix(slash, "data/.restore-") || slash == "data/.backup-tmp" || strings.HasPrefix(slash, "data/.backup-tmp/")
 }
 
 // StageFilePath returns where a staged file with the given relative path lives
@@ -286,8 +310,9 @@ func Stage(configRoot, stagingRoot string, entries []Entry) (string, error) {
 }
 
 // StageWithChanges is Stage plus a security summary. A non-empty summary makes
-// the restore wait for Confirm before the next start applies it.
-func StageWithChanges(configRoot, stagingRoot string, entries []Entry, changes *SecurityChanges) (string, error) {
+// the restore wait for Confirm before the next start applies it. An optional
+// desktop payload file is moved into the pending directory and consumed.
+func StageWithChanges(configRoot, stagingRoot string, entries []Entry, changes *SecurityChanges, desktop ...*DesktopPayload) (string, error) {
 	if err := os.MkdirAll(dataDir(configRoot), 0o750); err != nil {
 		return "", err
 	}
@@ -305,10 +330,16 @@ func StageWithChanges(configRoot, stagingRoot string, entries []Entry, changes *
 	if err := fileutil.RestrictToOwner(next); err != nil {
 		return "", err
 	}
+	m := Manifest{ID: id, CreatedAt: time.Now().UTC().Format(time.RFC3339), Entries: entries}
+	// Before the staging tree moves, so that the payload may lie inside it.
+	if len(desktop) > 0 && desktop[0] != nil {
+		if m.Desktop, err = movePayload(next, *desktop[0]); err != nil {
+			return "", err
+		}
+	}
 	if err := fileutil.Rename(stagingRoot, filepath.Join(next, filesDirName)); err != nil {
 		return "", fmt.Errorf("move staging tree: %w", err)
 	}
-	m := Manifest{ID: id, CreatedAt: time.Now().UTC().Format(time.RFC3339), Entries: entries}
 	if !changes.Empty() {
 		m.SecurityChanges = changes
 	}
@@ -595,17 +626,33 @@ func Apply(configRoot string, opts Options) (*Result, error) {
 		return nil, nil
 	}
 	targets, err := resolve(configRoot, pending, m, opts)
+	var desktop *desktopRun
+	if err == nil {
+		desktop, err = planDesktop(configRoot, pending, m, targets, opts)
+	}
+	rollbackRoot := filepath.Join(dataDir(configRoot), rollbackDirName)
+	rbDir := filepath.Join(rollbackRoot, m.ID)
 	if err != nil {
+		desktopErr := abortDesktop(pending, m.ID, opts)
+		if errors.Is(desktopErr, ErrDesktopRootsChanged) {
+			return keepForRetry(configRoot, rbDir, m.ID, desktopErr)
+		}
+		if desktopErr != nil {
+			log.Error("[Restore] Desktop rollback incomplete", "id", m.ID, "error", desktopErr)
+		}
 		log.Error("[Restore] Pending restore rejected", "id", m.ID, "error", err)
 		res := finish(configRoot, pending, Result{ID: m.ID, Status: StatusFailed,
 			Message: "Die vorgemerkte Wiederherstellung wurde abgelehnt: " + err.Error() + ". Es wurde nichts übernommen (auch keine Vault-Secrets)."})
 		return res, err
 	}
-	rollbackRoot := filepath.Join(dataDir(configRoot), rollbackDirName)
-	rbDir := filepath.Join(rollbackRoot, m.ID)
-
-	records, err := loadJournal(rbDir)
-	if err != nil {
+	records, journalErr := loadJournal(rbDir)
+	if desktop != nil {
+		err = desktop.prepare()
+	}
+	if errors.Is(err, ErrDesktopRootsChanged) {
+		return keepForRetry(configRoot, rbDir, m.ID, err)
+	}
+	if err == nil && journalErr != nil {
 		// No sealed journal: (re)build it. Nothing has been replaced yet,
 		// because publishing only starts once the journal is sealed.
 		records, err = backupExisting(rbDir, targets)
@@ -613,12 +660,19 @@ func Apply(configRoot string, opts Options) (*Result, error) {
 	if err == nil {
 		err = publish(targets, opts)
 	}
+	if err == nil && desktop != nil {
+		err = desktop.swap()
+	}
 	if errors.Is(err, errSimulatedCrash) {
 		return nil, err
 	}
 	if err != nil {
 		log.Error("[Restore] Applying pending restore failed, rolling back", "id", m.ID, "error", err)
-		if rbErr := rollback(records); rbErr != nil {
+		var desktopErr error
+		if desktop != nil {
+			desktopErr = desktop.rollback()
+		}
+		if rbErr := errors.Join(desktopErr, rollback(records)); rbErr != nil {
 			log.Error("[Restore] Rollback incomplete", "id", m.ID, "error", rbErr)
 			res := finish(configRoot, pending, Result{ID: m.ID, Status: StatusFailed,
 				Message: fmt.Sprintf("Die Wiederherstellung ist fehlgeschlagen (%v) und das Zurückrollen war unvollständig (%v); Sicherungskopien liegen in %s. Vault-Secrets wurden nicht übernommen.", err, rbErr, rbDir)})
@@ -635,11 +689,35 @@ func Apply(configRoot string, opts Options) (*Result, error) {
 			log.Error("[Restore] Could not keep staged vault secrets", "id", m.ID, "error", mvErr)
 		}
 	}
-	res := finish(configRoot, pending, Result{ID: m.ID, Status: StatusApplied,
-		Message: fmt.Sprintf("%d Einträge wiederhergestellt.", len(m.Entries))})
+	applied := Result{ID: m.ID, Status: StatusApplied, Message: fmt.Sprintf("%d Einträge wiederhergestellt.", len(m.Entries))}
+	if desktop != nil {
+		// Read before finish removes the staged databases.
+		applied.Desktop = desktop.summary()
+		if m.Desktop != nil && applied.Desktop != nil {
+			applied.Message += fmt.Sprintf(" Desktop: %d neue und %d ersetzte Dateien.", applied.Desktop.New, applied.Desktop.Replaced)
+		}
+	}
+	res := finish(configRoot, pending, applied)
+	if desktop != nil {
+		desktop.finish()
+	}
 	pruneRollbacks(rollbackRoot, m.ID)
 	log.Info("[Restore] Pending restore applied", "id", m.ID, "entries", len(m.Entries))
 	return res, nil
+}
+
+// keepForRetry handles a desktop swap that began with other folders than the
+// active configuration names. It restores the previous files, which brings the
+// previous configuration back, and keeps the restore pending so that applying it
+// again can complete it.
+func keepForRetry(configRoot, rbDir, id string, cause error) (*Result, error) {
+	// Without a sealed journal nothing was replaced.
+	records, _ := loadJournal(rbDir)
+	rbErr := rollback(records)
+	res := Result{ID: id, AppliedAt: time.Now().UTC().Format(time.RFC3339), Status: StatusFailed,
+		Message: "Die Wiederherstellung wurde unterbrochen: " + cause.Error() + ". Sie bleibt vorgemerkt und wird fortgesetzt."}
+	_ = writeJSON(lastPath(configRoot), res)
+	return &res, errors.Join(cause, rbErr)
 }
 
 // ApplyStagedVault merges staged vault secrets into the (already opened) main

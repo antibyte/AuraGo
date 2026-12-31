@@ -31,6 +31,14 @@ restored configuration already in place; rollback copies remain available. All
 locks acquired so far stay held until process exit. The
 `--restore-flows-purge-backup` command uses the same directory-lock implementation.
 
+Desktop files of a backup are restored in the same start. AuraGo first extracts them next to the live files
+(in `.aurago-restore/<id>/` of each folder) and checks the free space, then replaces the databases, and only then
+swaps the files by renaming. Replaced files stay in `.aurago-restore/<id>/old` until the next successful restore.
+A crash is completed or rolled back at the next start. These user folders get no lock file; the CYD Creator and
+Game Maker data folders are locked. If the desktop folders differ from those the restore started with, AuraGo
+puts the previous files back, reloads the previous configuration and applies the restore once more. If that fails
+too, the restore stays pending.
+
 Normal restore validation and rollback continue to apply. A malformed restored
 configuration rolls back without creating a diagnostic `.corrupted.*` copy during
 preflight. Ordinary configuration loading retains its existing diagnostic behavior.

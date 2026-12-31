@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"aurago/internal/config"
+	"aurago/internal/desktopbackup"
 	"aurago/internal/restorepending"
 	"github.com/gofrs/flock"
 )
@@ -91,16 +93,7 @@ func prepareStartupRestore(configFile string, apply bool, locks dataDirectoryLoc
 		return "", err
 	}
 	cfg, _ := config.LoadReadOnly(configFile)
-	opts := restorepending.Options{
-		Logger:   log,
-		Validate: func() error { _, err := config.LoadReadOnly(configFile); return err },
-		ResolveDirs: func() (restorepending.Dirs, error) {
-			if cfg == nil {
-				return restorepending.Dirs{}, nil
-			}
-			return restorepending.Dirs{VectorDB: cfg.Directories.VectorDBDir, Prompts: cfg.Directories.PromptsDir, Skills: cfg.Directories.SkillsDir, AgentSkills: cfg.Directories.AgentSkillsDir, Tools: cfg.Directories.ToolsDir, Workspace: cfg.Directories.WorkspaceDir, SQLite: config.SQLiteArchivePaths(cfg)}, nil
-		},
-	}
+	opts := startupRestoreOptions(configFile, cfg, log)
 	dirs := append(configuredDataDirectories(cfg), filepath.Join(root, "data"))
 	if apply {
 		affected, resolveErr := restorepending.AffectedDataDirectories(root, opts)
@@ -115,7 +108,25 @@ func prepareStartupRestore(configFile string, apply bool, locks dataDirectoryLoc
 	if !apply {
 		return "", nil
 	}
-	if res, err := restorepending.Apply(root, opts); err != nil {
+	res, err := restorepending.Apply(root, opts)
+	if errors.Is(err, restorepending.ErrDesktopRootsChanged) {
+		// The previous configuration is back: apply once more with its folders
+		// instead of starting with half-swapped desktop folders.
+		log.Warn("Interrupted restore met other desktop folders; retrying with the restored previous configuration", "error", err)
+		cfg, _ = config.LoadReadOnly(configFile)
+		opts = startupRestoreOptions(configFile, cfg, log)
+		affected, resolveErr := restorepending.AffectedDataDirectories(root, opts)
+		if resolveErr != nil {
+			log.Warn("Pending restore validation failed before the retry", "error", resolveErr)
+		}
+		if err := locks.acquire(append(configuredDataDirectories(cfg), affected...)...); err != nil {
+			return root, err
+		}
+		if res, err = restorepending.Apply(root, opts); errors.Is(err, restorepending.ErrDesktopRootsChanged) {
+			log.Error("Desktop folders are only partly restored; the restore stays pending and is retried at the next start", "error", err)
+		}
+	}
+	if err != nil {
 		status := ""
 		if res != nil {
 			status = res.Status
@@ -129,4 +140,25 @@ func prepareStartupRestore(configFile string, apply bool, locks dataDirectoryLoc
 		return root, err
 	}
 	return root, nil
+}
+
+// startupRestoreOptions resolves restore destinations from cfg, the active
+// configuration (nil when it cannot be loaded).
+func startupRestoreOptions(configFile string, cfg *config.Config, log *slog.Logger) restorepending.Options {
+	return restorepending.Options{
+		Logger:   log,
+		Validate: func() error { _, err := config.LoadReadOnly(configFile); return err },
+		ResolveDirs: func() (restorepending.Dirs, error) {
+			if cfg == nil {
+				return restorepending.Dirs{}, nil
+			}
+			return restorepending.Dirs{VectorDB: cfg.Directories.VectorDBDir, Prompts: cfg.Directories.PromptsDir, Skills: cfg.Directories.SkillsDir, AgentSkills: cfg.Directories.AgentSkillsDir, Tools: cfg.Directories.ToolsDir, Workspace: cfg.Directories.WorkspaceDir, SQLite: config.SQLiteArchivePaths(cfg)}, nil
+		},
+		ResolveDesktopRoots: func() (desktopbackup.Roots, error) {
+			if cfg == nil {
+				return desktopbackup.Roots{}, errors.New("the current configuration cannot be loaded")
+			}
+			return desktopbackup.RootsFromConfig(cfg), nil
+		},
+	}
 }

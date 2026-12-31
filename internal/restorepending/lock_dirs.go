@@ -40,6 +40,19 @@ func AffectedDataDirectories(configRoot string, opts Options) ([]string, error) 
 			add(filepath.Dir(t.dest))
 		}
 	}
+	// Desktop destinations are user folders and get no lock file; only the CYD
+	// Creator and Game Maker data folders are covered.
+	desktop, err := planDesktop(configRoot, pending, m, targets, opts)
+	if err != nil {
+		return dirs, err
+	}
+	if desktop != nil {
+		for _, dir := range []string{desktop.roots.CYDData, desktop.roots.GameData} {
+			if dir != "" {
+				add(dir)
+			}
+		}
+	}
 	// A crash may have published config.yaml already. Rollback still writes the
 	// original journal destinations, even if configured paths now differ.
 	if records, err := loadJournal(filepath.Join(dataDir(configRoot), rollbackDirName, m.ID)); err == nil {

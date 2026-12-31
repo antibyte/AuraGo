@@ -31,16 +31,16 @@ func RootsFromConfig(cfg *config.Config) Roots {
 		games = ""
 	}
 	return Roots{
-		Workspace: resolveRoot(workspace),
-		CYDData:   resolveRoot(filepath.Join(dataDir, "cyd_creator")),
-		Games:     resolveRoot(games),
-		GameData:  resolveRoot(gameData),
+		Workspace: ResolveRoot(workspace),
+		CYDData:   ResolveRoot(filepath.Join(dataDir, "cyd_creator")),
+		Games:     ResolveRoot(games),
+		GameData:  ResolveRoot(gameData),
 	}
 }
 
-// resolveRoot returns the absolute path with symlinks resolved. A folder that
+// ResolveRoot returns the absolute path with symlinks resolved. A folder that
 // does not exist yet is resolved through its nearest existing parent.
-func resolveRoot(dir string) string {
+func ResolveRoot(dir string) string {
 	if dir == "" {
 		return ""
 	}
