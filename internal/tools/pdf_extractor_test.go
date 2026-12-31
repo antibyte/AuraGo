@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -9,10 +10,70 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/pdftext"
 	"aurago/internal/pdftext/pdftest"
+
+	"github.com/phpdave11/gofpdf"
 )
 
 // --- PDF Extractor tests ---
+
+func TestExecutePDFExtractPageNumbers(t *testing.T) {
+	dir := t.TempDir()
+	for _, tc := range []struct {
+		name  string
+		pages []string
+	}{
+		{"single", []string{"First"}},
+		{"middle blank", []string{"First", "", "Third"}},
+		{"no text", []string{"", ""}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := gofpdf.New("P", "mm", "A4", "")
+			doc.SetFont("Helvetica", "", 12)
+			for _, text := range tc.pages {
+				doc.AddPage()
+				if text != "" {
+					doc.Text(20, 20, text)
+				}
+			}
+			var data bytes.Buffer
+			if err := doc.Output(&data); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "pages.pdf"), data.Bytes(), 0600); err != nil {
+				t.Fatal(err)
+			}
+			var result struct{ Status, Content, Message string }
+			if err := json.Unmarshal([]byte(ExecutePDFExtract(dir, "pages.pdf")), &result); err != nil {
+				t.Fatal(err)
+			}
+			if tc.name == "no text" {
+				if result.Status != "error" || result.Content != "" || !strings.Contains(result.Message, pdftext.ErrNoText.Error()) {
+					t.Fatalf("blank pages produced content: %+v", result)
+				}
+				return
+			}
+			plain, err := pdftext.Extract(context.Background(), bytes.NewReader(data.Bytes()), int64(data.Len()))
+			if err != nil || strings.Contains(plain, "[Page ") || !strings.Contains(plain, "First") {
+				t.Fatalf("plain extraction changed: %q, %v", plain, err)
+			}
+			if result.Status != "success" || !strings.Contains(result.Content, "<external_data>") {
+				t.Fatalf("unisolated or missing content: %+v", result)
+			}
+			if len(tc.pages) == 1 {
+				if !strings.Contains(result.Content, "First") || strings.Contains(result.Content, "[Page ") {
+					t.Fatalf("single-page output changed: %q", result.Content)
+				}
+				return
+			}
+			want := "[Page 1 of 3] First [Page 3 of 3] Third"
+			if !strings.Contains(strings.Join(strings.Fields(result.Content), " "), want) {
+				t.Fatalf("page boundaries lost: %q", result.Content)
+			}
+		})
+	}
+}
 
 func TestExecutePDFExtractBoundsAndCancellation(t *testing.T) {
 	dir := t.TempDir()

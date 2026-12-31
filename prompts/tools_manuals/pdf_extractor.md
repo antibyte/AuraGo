@@ -2,6 +2,11 @@
 
 Extract plain text content from a PDF file. This is a built-in tool — no Python required.
 
+For multipage PDFs the full text marks each text-bearing page with its physical
+position, e.g. `[Page 3 of 5]`. Blank or scanned pages may have no text. For a
+page-specific request, use only the requested section. Report missing evidence
+if it is absent. Never infer page boundaries from line breaks.
+
 When **summary mode** is enabled, the extracted text is automatically sent to a
 separate summarisation model before being returned to you. In this mode you
 **must** include the `search_query` parameter so the summariser knows which

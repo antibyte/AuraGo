@@ -17,7 +17,17 @@ var ErrLimit = pdf.ErrLimit
 var ErrNoText = errors.New("PDF contains no extractable text (possibly scanned/image-based)")
 
 // Extract reads a bounded file handle; it never returns partial text on failure.
-func Extract(ctx context.Context, input io.ReaderAt, size int64) (text string, err error) {
+func Extract(ctx context.Context, input io.ReaderAt, size int64) (string, error) {
+	return extract(ctx, input, size, false)
+}
+
+// ExtractWithPageNumbers labels text-bearing pages in multipage documents.
+// The indexer uses Extract so page labels never become searchable content.
+func ExtractWithPageNumbers(ctx context.Context, input io.ReaderAt, size int64) (string, error) {
+	return extract(ctx, input, size, true)
+}
+
+func extract(ctx context.Context, input io.ReaderAt, size int64, numberPages bool) (text string, err error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -63,9 +73,14 @@ func Extract(ctx context.Context, input io.ReaderAt, size int64) (text string, e
 		if err != nil {
 			return "", fmt.Errorf("read PDF page: %w", err)
 		}
-		if len(content)+1 > pdf.MaxTextBytes-result.Len() {
+		var header string
+		if numberPages && pages > 1 && strings.TrimSpace(content) != "" {
+			header = fmt.Sprintf("[Page %d of %d]\n", i, pages)
+		}
+		if len(header)+len(content)+1 > pdf.MaxTextBytes-result.Len() {
 			return "", fmt.Errorf("%w: aggregate extracted text", ErrLimit)
 		}
+		result.WriteString(header)
 		result.WriteString(content)
 		result.WriteByte('\n')
 	}

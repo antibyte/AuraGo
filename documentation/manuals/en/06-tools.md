@@ -605,7 +605,11 @@ tools:
 
 | Tool | Description |
 |------|-------------|
-| `pdf_extractor` | Extract text and metadata from PDF files — **a skill, not a native tool:** run it via `execute_skill` with `skill: "pdf_extractor"` |
+| `pdf_extractor` | Run this built-in PDF reader via `execute_skill` with `skill: "pdf_extractor"`. |
+
+For page-specific questions, use full text mode. In a multipage PDF,
+`[Page 3 of 5]` marks the text from the third page in the file. Blank pages
+and scans without a text layer still count toward the page numbers.
 
 ### Examples in Chat
 

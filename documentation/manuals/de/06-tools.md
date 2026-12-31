@@ -601,7 +601,11 @@ tools:
 
 | Tool | Beschreibung |
 |------|--------------|
-| `pdf_extractor` | Text und Metadaten aus PDF-Dateien extrahieren — **Skill, kein natives Tool:** ausgeführt über `execute_skill` mit `skill: "pdf_extractor"` |
+| `pdf_extractor` | Den eingebauten PDF-Leser rufst Du über `execute_skill` mit `skill: "pdf_extractor"` auf. |
+
+Für Fragen zu einzelnen Seiten nutze den Volltextmodus. In mehrseitigen PDFs
+kennzeichnet `[Page 3 of 5]` den Text der dritten Seite in der Datei. Leere
+Seiten und Scans ohne Textschicht zählen bei der Nummerierung mit.
 
 ### Beispiele im Chat
 

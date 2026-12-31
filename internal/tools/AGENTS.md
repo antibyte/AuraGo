@@ -58,7 +58,8 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Manifest/OmniRoute publish exactly the configured interface; loopback never expands to wildcard. Reconcile port-binding drift without removing volumes. OmniRoute secure cookies follow the configured browser URL's HTTPS scheme.
 - Tailscale device IDs are validated before path construction, including IDs returned by hostname/IP lookup; reject path/query/fragment/control/percent-encoded input.
 
-- PDF text extraction reads the rooted file handle through `pdftext.Extract`.
+- PDF text extraction reads the rooted file handle through `pdftext.ExtractWithPageNumbers`.
+  Keep multipage labels inside the isolated content, including for summarisation.
   Pass dispatch cancellation; failed extraction never reaches the summary LLM.
   Resource limits and source maintenance belong to `../pdftext/AGENTS.md`.
   Verify `TestExecutePDFExtract*` and agent PDF summary-boundary regressions.

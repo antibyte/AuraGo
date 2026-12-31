@@ -6,7 +6,10 @@ Shared pure-Go PDF parsing for the indexer, PDF tool and PDF export verification
 
 ## Ownership
 
-- `Extract` owns request cancellation, file/page/text limits and complete results.
+- `Extract` and `ExtractWithPageNumbers` share cancellation, file/page/text limits
+  and complete results. Only the latter labels nonblank pages of multipage
+  documents. Use physical page positions, count labels against the text limit
+  and return `ErrNoText` when every page is blank.
 - `parser/` retains the BSD-3-Clause ledongthuc/pdf sources at
   `6c8c28e0e8a0`, with local parsing, allocation and decompression guards.
 - `pdftest/` builds synthetic PDFs for the boundary and cross-component tests.
