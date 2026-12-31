@@ -1,18 +1,33 @@
 package agent
 
 import (
-	"aurago/internal/prompts"
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"aurago/internal/i18n"
 	"aurago/internal/memory"
+	"aurago/internal/prompts"
 	"aurago/internal/security"
 
 	"github.com/sashabaranov/go-openai"
 )
+
+// Both chat clients use action to distinguish tool details from narration.
+// Keep the original provider message in history and the model request.
+func toolCallEventJSON(action, raw string) string {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &fields); err != nil || fields == nil {
+		fields = make(map[string]json.RawMessage)
+	} else if fields["action"] != nil {
+		return raw
+	}
+	fields["action"], _ = json.Marshal(action)
+	detail, _ := json.Marshal(fields)
+	return string(detail)
+}
 
 // processPendingToolCalls executes one queued pending tool call without invoking the LLM.
 // It returns true if a pending call was processed and the caller should continue to the
@@ -62,7 +77,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 			historyManager.Add(openai.ChatMessageRoleAssistant, ptcJSON, id, false, true)
 		}
 	}
-	broker.Send("tool_call", ptcJSON)
+	broker.Send("tool_call", toolCallEventJSON(ptc.Action, ptcJSON))
 	broker.Send("tool_start", ptc.Action)
 	if ptc.Action != "" {
 		s.sessionUsedTools[ptc.Action] = true
@@ -229,11 +244,7 @@ func executeAgentToolTurn(
 
 	sseToolContent := histContent
 	if !useNativePath {
-		if tc.RawJSON != "" {
-			sseToolContent = tc.RawJSON
-		} else {
-			sseToolContent = fmt.Sprintf(`{"action":"%s"}`, tc.Action)
-		}
+		sseToolContent = toolCallEventJSON(tc.Action, tc.RawJSON)
 	}
 	broker.Send("tool_call", sseToolContent)
 	broker.Send("tool_start", tc.Action)

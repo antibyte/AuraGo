@@ -209,6 +209,10 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Minimal-loop rounds and final summaries enforce the same finish boundary
   after booking response usage and before success telemetry or tool dispatch.
   Verify `TestMinimalIncompleteResponsesNeverExecuteAndChargeOnce`.
+- Use an explicit `action` in primary and queued JSON `tool_call` events.
+  Web and Desktop can otherwise show a provider's `name` and `arguments`
+  wrapper as narration. Preserve the original call in model history.
+  Verify `TestToolCallEventIdentifiesWrappedCalls`.
 - A short reply embedding the successful `generate_image` result's exact
   `web_path` may finish without `<done/>`. For ordinary post-tool corrections,
   a bare `<done/>` confirms only the preceding eligible visible answer. Keep
