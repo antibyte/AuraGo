@@ -26,7 +26,6 @@ import (
 	"aurago/internal/i18n"
 	"aurago/internal/tools"
 	"aurago/internal/webhooks"
-	"aurago/ui"
 )
 
 // c19NodeTypes calls GET /node-types with an optional If-None-Match header.
@@ -49,13 +48,6 @@ func c19Builds(s *Server) int {
 	return s.flowNodeTypesCache.builds
 }
 
-var c19I18nOnce sync.Once
-
-// c19LoadTranslations loads the real UI translations once, so answers differ per language.
-func c19LoadTranslations() {
-	c19I18nOnce.Do(func() { i18n.Load(ui.Content, slog.New(slog.NewTextHandler(io.Discard, nil))) })
-}
-
 // c19Gzip compresses data as the gzip middleware does.
 func c19Gzip(t *testing.T, data []byte) int {
 	t.Helper()
@@ -73,7 +65,7 @@ func c19Gzip(t *testing.T, data []byte) int {
 // A1/A2: the palette answer is built once per language and key, carries an ETag and
 // "no-cache" (not flowsJSON's no-store), and a registry change rebuilds it.
 func TestC19NodeTypesAreCachedPerLanguageAndGeneration(t *testing.T) {
-	c19LoadTranslations()
+	loadUITranslations()
 	s, token := newFlowsTestServer(t)
 	first := c19NodeTypes(t, s, token, "en", "")
 	if first.Code != http.StatusOK {
@@ -228,7 +220,7 @@ func TestC19NodeTypesAreGzipped(t *testing.T) {
 // A1: the real answer sizes, for the test server and for the full tool configuration of
 // 1c-12 (every integration on), with real translations.
 func TestC19NodeTypesPayloadSize(t *testing.T) {
-	c19LoadTranslations()
+	loadUITranslations()
 	s, token := newFlowsTestServer(t)
 	for lang, category := range map[string]string{"en": `"Triggers"`, "de": `"Auslöser"`} {
 		w := c19NodeTypes(t, s, token, lang, "")
@@ -454,7 +446,7 @@ func c19ProviderFixtures() []config.ProviderEntry {
 }
 
 func TestC19AIModelOptionsAreChatProviders(t *testing.T) {
-	c19LoadTranslations()
+	loadUITranslations()
 	s, _ := newFlowsTestServer(t)
 	s.Cfg.LLM.Model = "main-llm"
 	s.Cfg.Providers = c19ProviderFixtures()
@@ -547,7 +539,7 @@ func TestC19NotificationChannelOptions(t *testing.T) {
 // B9: webhook options list every webhook, as Mission Control's picker does; a disabled one
 // says so in its hint.
 func TestC19WebhookOptionsMarkDisabledWebhooks(t *testing.T) {
-	c19LoadTranslations()
+	loadUITranslations()
 	s, _ := newFlowsTestServer(t)
 	dir := t.TempDir()
 	mgr, err := webhooks.NewManager(filepath.Join(dir, "webhooks.json"), filepath.Join(dir, "webhook_log.json"))

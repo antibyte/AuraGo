@@ -13,10 +13,8 @@ import (
 	"testing"
 
 	"aurago/internal/config"
-	"aurago/internal/i18n"
 	"aurago/internal/llm"
 	"aurago/internal/memory"
-	"aurago/ui"
 
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -28,7 +26,7 @@ type rejectingBudgetTestClient struct {
 func TestHandleChatCompletionsRejectsRequiredSchemaOverflowBeforeStreaming(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	i18n.Load(ui.Content, logger)
+	loadUITranslations()
 	stm, err := memory.NewSQLiteMemory(":memory:", logger)
 	if err != nil {
 		t.Fatal(err)

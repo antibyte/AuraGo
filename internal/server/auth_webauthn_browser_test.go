@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"aurago/internal/i18n"
 	"aurago/ui"
 
 	"github.com/go-rod/rod/lib/proto"
@@ -22,7 +21,7 @@ import (
 func TestWebAuthnBrowserLoginAndRecovery(t *testing.T) {
 	browser := personalRadioBrowser(t)
 	s, owner := newWebAuthnTestServer(t, "passkey")
-	i18n.Load(ui.Content, s.Logger)
+	loadUITranslations()
 	var recovery atomic.Bool
 	var credentialReads, enrollmentFinishes atomic.Int64
 	mux := http.NewServeMux()

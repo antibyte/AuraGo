@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +16,6 @@ import (
 	"time"
 
 	"aurago/internal/forma"
-	"aurago/internal/i18n"
 	"aurago/internal/layerling"
 	"aurago/ui"
 	"github.com/go-rod/rod"
@@ -59,7 +57,7 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	s.Cfg.Forma.Enabled = true
 	s.Cfg.Forma.ReadOnly = true
 	t.Cleanup(s.closeForma)
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	read := func(p string) string {
 		b, e := ui.Content.ReadFile(p)
 		if e != nil {

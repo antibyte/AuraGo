@@ -16,10 +16,8 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/desktop"
 	"aurago/internal/flows"
-	"aurago/internal/i18n"
 	"aurago/internal/planner"
 	"aurago/internal/tools"
-	"aurago/ui"
 )
 
 // c15Env is a server with Mission Control, a mission history, a planner database and a
@@ -142,7 +140,7 @@ func c15Logger(buf *c15LogBuffer) *slog.Logger {
 
 // c15LoadI18n loads the real translations, ui/lang/easydrag included.
 func c15LoadI18n() {
-	i18n.Load(ui.Content, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	loadUITranslations()
 }
 
 // c15Failure is a started live run of flowID that failed.

@@ -17,7 +17,6 @@ import (
 	"aurago/internal/i18n"
 	"aurago/internal/memory"
 	"aurago/internal/tools"
-	"aurago/ui"
 
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -95,7 +94,7 @@ func TestAdminChatSurfacesRunOperatorCommands(t *testing.T) {
 // follow_up and wait_for_event deliver model-written prompts through the
 // loopback with X-Internal-FollowUp. A mission ID alone is not an approval.
 func TestFollowUpLoopbackTurnsRefuseOperatorCommands(t *testing.T) {
-	i18n.Load(ui.Content, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	loadUITranslations()
 	s := newOperatorCommandTestServer(t)
 	followUp := map[string]string{"X-Internal-FollowUp": "true", "X-Internal-Token": s.internalToken}
 
