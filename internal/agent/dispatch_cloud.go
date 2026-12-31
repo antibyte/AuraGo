@@ -181,7 +181,11 @@ func dispatchCloud(ctx context.Context, tc ToolCall, dc *DispatchContext) (strin
 			return externalToolOutput(ctx, tools.RunHuggingFace(ctx, cfg.HuggingFace, token, cfg.Directories.WorkspaceDir, cfg.Directories.DataDir, req))
 
 		case "kaggle_datasets", "kaggle_models", "kaggle_notebooks", "kaggle_competitions", "kaggle_benchmarks", "kaggle_forums", "kaggle_runtime":
-			return externalToolOutput(ctx, tools.RunKaggle(ctx, cfg, strings.TrimPrefix(tc.Action, "kaggle_"), kaggleToolArguments(tc)))
+			raw, err := kaggleToolArguments(tc)
+			if err != nil {
+				return externalToolOutput(ctx, tools.ErrorJSON("invalid Kaggle arguments: check the JSON for the selected operation"))
+			}
+			return externalToolOutput(ctx, tools.RunKaggle(ctx, cfg, strings.TrimPrefix(tc.Action, "kaggle_"), raw))
 
 		case "here_now_sites", "here_now_site":
 			if !cfg.HereNow.Enabled {

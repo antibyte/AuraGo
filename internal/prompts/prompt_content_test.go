@@ -32,6 +32,24 @@ func TestPromptContentIdentityAndToolAvailabilityWording(t *testing.T) {
 	}
 }
 
+func TestPromptToolLimitsApplyToRecallAndRecovery(t *testing.T) {
+	for path, want := range map[string][]string{
+		"rules.md":                      {"tool and retry limits", "no calls"},
+		"ctx_error_recovery.md":         {"If further calls are forbidden", "report the failure"},
+		"tools_manuals/query_memory.md": {"For a recap", "do not call tools", "When troubleshooting is permitted"},
+	} {
+		raw, err := promptsembed.FS.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, phrase := range want {
+			if !strings.Contains(string(raw), phrase) {
+				t.Errorf("%s missing %q", path, phrase)
+			}
+		}
+	}
+}
+
 // The root tools_*.md files and mission_preparation.md are kept out of the
 // module system (isExcludedRootPromptModule). The mandatory tag overrides every
 // other inclusion rule, so none of them may carry it: a future loader change

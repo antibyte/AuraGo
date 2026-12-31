@@ -87,6 +87,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 - Co-agent model operations are scoped to the trusted initiating session; foreign IDs are indistinguishable from missing IDs. Dashboard administration and process shutdown remain global. Register local and A2A workers atomically with queue admission. Cancellation/completion keeps the slot until `WorkerDone`; terminal `Shutdown` rejects starts, marks queued/running work cancelled before cancelling the registry context, and joins workers before dependencies close. Cleanup must retain active workers and its stop must be concurrently idempotent. Verify `TestCoAgent*`.
 
 - Seven optional `kaggle_*` tools use the shared server-owned Kaggle/notebook services. Keep feature flags/cache keys, German/English discovery, semantic mutation classification and manuals aligned. All returned descriptions, forums, logs and cell events use external-content protection. Local output is polled through `kaggle_runtime.events` with cursor/revision/cell/execution identity; never replay code after reconnect. See `../kaggle/AGENTS.md` and `../notebooks/AGENTS.md`.
+- Decode `notebook_json` only for `save_notebook`. Reject encoding failures before dispatch and preserve empty project lists as successful reads. Verify `TestKaggleNotebookJSONOnlyForSave` and `TestKaggleDispatchSharesGrantsAndIsolation`.
 
 - Runtime-owned `prompt_security` incidents use the planner's dedicated next-contact
   path even after the ordinary daily notice slot. Claim a durable five-minute batch
@@ -916,6 +917,11 @@ Tools are defined in `internal/tools/`:
 - Generated Virtual Desktop apps use the advertised `virtual_desktop_app_install` tool with one complete manifest-and-files payload; `virtual_desktop_apps(operation=install_app)` remains dispatch-compatible but is not advertised. Existing workspace files are never implicit install inputs.
 
 ### Prompt and Runtime Drift Contract
+
+- Keep tool and retry limits consistent in the core rules, error recovery and
+  `query_memory` manual. A recap can use the current conversation without
+  troubleshooting. These instructions guide the model. Runtime authorization
+  still comes from tool policy. Verify `TestPromptToolLimitsApplyToRecallAndRecovery`.
 
 - `browser_linux` drift: its schema (`native_tools_browserlinux.go`), its prompt-roster line (`system_prompt_cache.go`), its overview row (`tool_categories.go`) and its manual `prompts/tools_manuals/browser_linux.md` change together with the flag `BrowserLinuxEnabled`. `TestBrowserLinuxManualExamplesMatchTheSchema` parses the manual's JSON examples against the schema.
 - Task-rule keywords match whole words (`internal/rules/keyword.go`) in

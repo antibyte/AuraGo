@@ -85,7 +85,7 @@ func appendKaggleSchemas(existing []openai.Tool, ff ToolFeatureFlags) []openai.T
 	return existing
 }
 
-func kaggleToolArguments(tc ToolCall) json.RawMessage {
+func kaggleToolArguments(tc ToolCall) (json.RawMessage, error) {
 	args := map[string]any{}
 	for key, value := range tc.Params {
 		args[key] = value
@@ -101,10 +101,10 @@ func kaggleToolArguments(tc ToolCall) json.RawMessage {
 	}
 	delete(args, "action")
 	delete(args, "learning_reason")
-	if text, ok := args["notebook_json"].(string); ok {
+	// Optional strings can arrive as empty placeholders on unrelated operations.
+	if text, ok := args["notebook_json"].(string); ok && args["operation"] == "save_notebook" {
 		args["content"] = json.RawMessage(text)
 	}
 	delete(args, "notebook_json")
-	b, _ := json.Marshal(args)
-	return b
+	return json.Marshal(args)
 }

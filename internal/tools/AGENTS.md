@@ -70,6 +70,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Dynamic Ansible error results use JSON encoding. ECalc enforces its effective UTF-8 byte budget on every response, including errors and desktop opens. Preserve error codes; omit optional describe detail before returning `output_budget_exceeded` for a calculation that cannot fit completely. Never present truncated quantities as a successful calculation. Verify `TestECalc*` and `TestAnsibleError*`.
 
 - Kaggle credentials (`kaggle_` Vault prefix) are integration-owned and blocked from Python export. Native platform operations and local notebook execution use the shared `internal/kaggle` and `internal/notebooks` services; see their cross-component contracts.
+- The agent-facing Kaggle project list reports success even when empty. Keep the Desktop runtime's array response unchanged. Verify `TestKaggleDispatchSharesGrantsAndIsolation`.
 
 - `virtualDesktopEvent` assigns one unique event ID before serializing tool
   output or sending browser events. Preserve it across SSE and the direct
