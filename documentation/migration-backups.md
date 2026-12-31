@@ -23,7 +23,9 @@ an empty file or a backup created concurrently during publication.
 A collision produces `<stem>.<random-suffix><extension>` in the same directory;
 find copies by their prefix and check their contents and modification time.
 Existing private Memory snapshots, Flow rehearsal copies and `.ago` archives
-retain their own layouts and recovery workflows.
+retain their own layouts and recovery workflows. Desktop files replaced by a
+`.ago` restore are not migration copies; they stay in `.aurago-restore/<id>/old/`
+(see [system backup and restore](maintenance.md#restoring-desktop-files)).
 
 The Desktop Store preserves legacy generated credentials in the Vault before
 copying a legacy database for schema migration. Use a password-protected system

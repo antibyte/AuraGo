@@ -803,7 +803,7 @@ AuraGo has no CLI flags `--export-vault` / `--import-vault`. Backups are created
 
 ```bash
 # 1. Back up the current vault through the backup API (with the old key).
-#    Vault secrets are only exported when a password is set.
+#    Vault secrets, and desktop files that look like they hold credentials, are only included when a password is set.
 curl -X POST http://localhost:8088/api/backup/create \
      -H "Content-Type: application/json" \
      -d '{"password": "strong-password"}' \
@@ -832,9 +832,11 @@ curl -X POST http://localhost:8088/api/backup/import \
 ./aurago          # with systemd: systemctl start aurago
 ```
 
-If the import reports `awaiting_confirmation: true`, the restore changes security-relevant settings. Confirm it before the restart with `POST /api/backup/restore-status` (`{"action":"confirm","id":"<restore_id>"}`), otherwise it is not applied at startup.
+If the import reports `awaiting_confirmation: true`, the restore changes security-relevant settings. New or changed apps and widgets on the desktop count as well (category `desktop_apps`), because their code runs inside AuraGo. Confirm it before the restart with `POST /api/backup/restore-status` (`{"action":"confirm","id":"<restore_id>"}`), otherwise it is not applied at startup.
 
 Afterwards check the result with `GET /api/backup/restore-status` (the `last.status` field should be `applied`).
+
+The archive also holds the desktop files and the CYD Creator and Game Maker projects (switch **Desktop files and projects**, on by default). Without a password, files that look like they hold passwords or keys are left out. The Photos, Music and Videos media folders, unfinished builds and caches are not included; see [System backup and restore](../../maintenance.md#system-backup-and-restore).
 
 > [!NOTE]
 > Full API reference: [Chapter 21: API Reference](21-api-reference.md#backup-api)
@@ -964,7 +966,7 @@ hmac = SHA256(secret + payload)
 | Webhooks | Token or HMAC, narrow scopes, rate limits |
 | Danger Zone | Off until you actually need the feature |
 | Unsafe exceptions | Keep `allow_unauthenticated_remote`, `allow_unsafe_host_execution` and `allow_unsandboxed_shell` at `false` |
-| Backups | Encrypt `.ago` backups and keep the passphrase out of the repository |
+| Backups | Encrypt `.ago` backups and keep the passphrase out of the repository. Without a password, the desktop part leaves out files that look like they hold passwords or keys; with a password they are included |
 
 If compromise is suspected: rotate keys with the provider, invalidate webhook tokens, read the logs, and regenerate vault secrets.
 

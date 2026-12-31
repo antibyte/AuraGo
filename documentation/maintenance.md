@@ -398,9 +398,97 @@ chapter "Backup". The administrator-only endpoints `POST /api/backup/create`,
 `POST /api/backup/import` and `/api/backup/restore-status` create and import
 `.ago` archives and report a staged restore; an import answers with its
 `restore_id` and `awaiting_confirmation`, and a restore that was applied
-reports the status `applied`. The `.ago` format is ZIP-based and encrypted with
-AES-256-GCM under Argon2id-derived keys. Vault secrets travel only as
+reports the status `applied`. The `.ago` format is ZIP-based. Encrypted archives
+use AES-256-GCM under Argon2id-derived keys in the chunked `AGO2` stream format;
+older `AGOE` archives stay importable. Vault secrets travel only as
 `vault_secrets.enc`, and only when a backup password is set.
+
+### Desktop files and projects
+
+A backup also contains the desktop part: every file of the Virtual Desktop
+workspace (including the `Apps/` and `Widgets/` folders) and the CYD Creator and
+Game Maker projects with their saved revisions. The part is on by default; the
+switch **Desktop files and projects** (`include_desktop`) turns it off. The
+backup UI shows the expected size before you create the archive.
+
+Included: the files of the workspace, whole CYD Creator and Game Maker project
+folders, their saved file contents, and CYD Creator firmware builds when they
+still fit into the size budget. The budget is the 1 GiB total of an archive; the
+desktop part takes what is left after the other parts.
+
+Left out on purpose, without a warning: the trash, temporary and staging files of
+the apps, `.aurago-restore` folders, caches and virtual environments
+(`node_modules`, `.venv`, `venv`, `__pycache__`, `.cache`), bundled desktop pets that
+still match the shipped files, and the bundled NASSCAD app while its whole folder is
+unchanged. Links, junctions and mounted drives are never
+followed.
+
+Left out and reported: files over 100 MiB (`too_large`), files beyond the 1 GiB
+total (`total_limit`), more than 80,000 entries (`too_many_files`), files that do not fit
+the free disk space (`no_space`), files that cannot
+be read or change while they are read (`unreadable`, `changed_while_reading`), links
+and mounts (`link`, `mount`), names this system cannot store (`name_not_supported`),
+projects that cannot be read as a whole (`project_unavailable`), and files that look
+like they hold passwords or keys (`secret_no_password`). Without a backup password
+these files are left out; a password includes them. The backup is still created.
+`GET /api/backup/report` lists the reasons with counts and examples for the last
+four backups; the report is kept in memory and is lost on restart.
+
+Temporary archive files live in `<data_dir>/.backup-tmp/` and are cleared at the
+next start.
+
+### Restoring desktop files
+
+Nothing is applied before the restart. At the start, AuraGo first unpacks the
+desktop files next to the live ones, in `.aurago-restore/<id>/new/` of each
+folder, and verifies them. This needs free disk space for the new data; the check
+runs at import and again before anything changes. Then the files are swapped in by
+renaming:
+
+- A file with the same name is replaced. The old file moves to
+  `.aurago-restore/<id>/old/` in the same folder and stays there until the next
+  successful restore.
+- Files that the backup does not contain stay. Files with equal content are not
+  touched.
+- A CYD Creator or Game Maker project is replaced as a whole folder; the old folder
+  moves to `old/`.
+- Projects that the backup does not know keep their folders but do not appear in
+  their app. The restore result lists them.
+- New or changed apps and widgets in `Apps/` and `Widgets/` need your confirmation
+  before the restore, in the category `desktop_apps`.
+- If a file would be replaced by a folder (or the other way round), or a link or
+  mount lies on the way, that entry is skipped and reported.
+
+A crash during the restore is completed or rolled back at the next start. If an
+interrupted restore then finds other desktop folders than it started with, AuraGo
+puts the previous files back, reloads the previous configuration and applies the
+restore once more in the same start. Only if that fails too does the restore stay
+pending.
+
+The import keeps the folder settings of the running instance: the desktop folder,
+the Game Maker folder, the CYD Creator and Game Maker databases and the data folder.
+If the backup's `config.yaml` names other paths, the running paths stay in effect.
+
+Still left out, even with the desktop part on:
+
+- The Photos, Music and Videos media folders outside the desktop folder. They are not included yet.
+- Unfinished CYD Creator builds and caches.
+- If the Game Maker folder is set apart from the desktop folder, everything in it that is not a known project.
+
+When a restore brings the CYD Creator or Game Maker database, their `transactions/`
+folder moves to `old/`, and automatic cleanup of unknown data (builds, drafts,
+blobs, backups) pauses for 30 days. This also applies to older archives.
+
+### Older archives and versions
+
+Archives from older versions restore as before, without desktop files. Projects
+that such an archive does not contain are not deleted from disk. If it holds CYD
+Creator or Game Maker projects without files, the import shows the warning
+`desktop_files_missing`.
+
+An archive with desktop files cannot be imported by an older AuraGo version: it
+refuses the archive and applies nothing. Encrypted `AGO2` archives cannot be read by
+older versions at all. Newer versions still read `AGOE` archives.
 
 Restore and purge operations take the installation lock `aurago.lock` first and
 then `aurago-data.lock` in each configured data directory. A second installation

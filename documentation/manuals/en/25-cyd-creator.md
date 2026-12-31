@@ -211,7 +211,7 @@ before you export. Wi-Fi settings and device keys are never in an export. Your c
 **check `src/app` for keys or passwords before you share the archive.** An export may unpack to at most 128 MiB; at
 most two exports run at the same time.
 
-AuraGo's backup does not contain your CYD project files or firmware, so export important projects as ZIP.
+AuraGo's backup contains your CYD projects with their saved revisions and finished firmware builds, as far as they fit into the backup size limit (switch **Desktop files and projects**, on by default). Unfinished builds are not included. To pass on a single project, export it as ZIP.
 
 **Import ZIP** on the start screen opens an export as a new project and keeps existing projects intact.
 The archive and the unpacked files it keeps each have a 20 MiB limit. The ZIP can contain up to 4,096

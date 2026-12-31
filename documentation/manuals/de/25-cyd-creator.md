@@ -223,8 +223,7 @@ einmal in CYD Creator, bevor du exportierst. WLAN-Daten und Geräteschlüssel si
 so exportiert, wie er ist: **Prüfe `src/app` auf Schlüssel oder Passwörter, bevor du das Archiv weitergibst.**
 Ein Export darf entpackt höchstens 128 MiB groß werden; es laufen höchstens zwei Exporte gleichzeitig.
 
-Die Datensicherung von AuraGo enthält deine CYD-Projektdateien und Firmware nicht. Exportiere wichtige Projekte
-deshalb als ZIP.
+Die Datensicherung von AuraGo enthält deine CYD-Projekte mit ihren gespeicherten Revisionen und die fertigen Firmware-Builds, soweit sie ins Größenlimit der Sicherung passen (Schalter **Desktop-Dateien und Projekte**, standardmäßig an). Nicht enthalten sind unfertige Builds. Um ein einzelnes Projekt weiterzugeben, exportiere es als ZIP.
 
 **ZIP importieren** öffnet auf der Startseite einen Export als neues Projekt. Bestehende Projekte bleiben erhalten.
 Das ZIP und die übernommenen Dateien nach dem Entpacken dürfen jeweils höchstens 20 MiB groß sein. Zusätzlich

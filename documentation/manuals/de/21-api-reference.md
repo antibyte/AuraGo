@@ -3249,9 +3249,13 @@ GET /api/runtime
 
 ### Backup API
 
-AuraGo-Backups verwenden das `.ago`-Format. Archive sind ZIP-basiert und können mit AES-256-GCM und Argon2id-abgeleiteten Schlüsseln verschlüsselt werden. Sie enthalten Konfiguration, Prompts und Tools, konsistente SQLite-Snapshots der AuraGo-Datenbanken (unter anderem Detective, Mailer, Hugging Face (Best-Effort), Manus, SIP-Anrufliste, Docker Manager, MeshCore, Personal Radio, RTL-SDR-Empfänger, go2rtc-Erkennungen, Bookshelf-Katalog und Newspaper), VectorDB-Daten, Kern-Gedächtnis, die GitHub-Vertrauensliste, die Speech-Lab-Deployment-Datei, `data/documents/`, das Verzeichnis der Agent-Skills und ausgewählte Workspace-Dateien. Mit Passwort enthält das Archiv zusätzlich separat verschlüsselte Vault-Secrets und den API-Token-Store für Instanzmigrationen.
+AuraGo-Backups verwenden das `.ago`-Format. Archive sind ZIP-basiert und können mit AES-256-GCM und Argon2id-abgeleiteten Schlüsseln verschlüsselt werden. Sie enthalten Konfiguration, Prompts und Tools, konsistente SQLite-Snapshots der AuraGo-Datenbanken (unter anderem Detective, Mailer, Hugging Face (Best-Effort), Manus, SIP-Anrufliste, Docker Manager, MeshCore, Personal Radio, RTL-SDR-Empfänger, go2rtc-Erkennungen, Bookshelf-Katalog und Newspaper), VectorDB-Daten, Kern-Gedächtnis, die GitHub-Vertrauensliste, die Speech-Lab-Deployment-Datei, `data/documents/`, das Verzeichnis der Agent-Skills, ausgewählte Workspace-Dateien und den Desktop-Teil (siehe unten). Mit Passwort enthält das Archiv zusätzlich separat verschlüsselte Vault-Secrets und den API-Token-Store für Instanzmigrationen.
 
 Dateien über 100 MiB in `data/documents/` werden übersprungen und im Archiv aufgelistet. SQLite-Datenbanken können größer als 100 MiB sein, bis zum Archivlimit von 1 GiB. Tailscale-Node-Zustand (`data/tsnet`), heruntergeladene Modelle, Stimmen und Caches sowie der Suchindex des Workspaces sind bewusst ausgeschlossen, weil die Node-Identität nicht geklont werden darf. Das Archiv-Manifest enthält die App-Version und die `user_version` jeder Datenbank.
+
+**Desktop-Teil.** Gesteuert über `include_desktop` (Standard `true`). Er enthält jede Datei des Virtual-Desktop-Workspaces einschließlich der Ordner `Apps/` und `Widgets/`, die Projektordner von CYD Creator und Game Maker mit ihren gespeicherten Revisionen und Dateiinhalten sowie CYD-Creator-Firmware-Builds, wenn sie hineinpassen. Fotos, Musik und Videos sind noch nicht enthalten. Papierkorb, temporäre und Staging-Dateien, `.aurago-restore`-Ordner, `node_modules`, `.venv`, `venv`, `__pycache__`, `.cache` und unveränderte mitgelieferte Pets werden ohne Warnung ausgelassen. Verknüpfungen, Junctions und eingebundene Laufwerke werden nicht verfolgt.
+
+Grenzen: eine Datei bis 100 MiB, 80.000 Einträge und 1 GiB insgesamt für das Archiv. Der Desktop-Teil nimmt, was nach den anderen Teilen übrig bleibt. Dateien, die nicht hineinpassen, nicht lesbar sind, ohne Passwort nach Zugangsdaten oder Schlüsseln aussehen (`secret_no_password`) oder Verknüpfungen sind, werden ausgelassen und gemeldet; das Backup wird trotzdem erstellt. Jeder Grund steht mit Anzahl und Beispielen im Bericht (siehe [Backup-Bericht](#backup-bericht)).
 
 #### Backup erstellen
 ```http
@@ -3261,13 +3265,53 @@ Content-Type: application/json
 {
   "include_vectordb": true,
   "include_workdir": false,
+  "include_desktop": true,
   "password": "starkes-passwort"
 }
 ```
 
-Gibt das `.ago`-Archiv als `application/octet-stream`-Download mit `Content-Disposition`-Dateiname zurück. Lass `password` leer für ein unverschlüsseltes, ZIP-kompatibles `.ago`; setze es, um das Archiv zu verschlüsseln und portable Vault-/Token-Exporte einzuschließen. Mit Passwort bricht ein fehlgeschlagener Vault- oder Token-Export das Backup ab, statt die Secrets stillschweigend wegzulassen.
+Gibt das `.ago`-Archiv als `application/octet-stream`-Download mit `Content-Disposition`-Dateiname zurück. Lass `password` leer für ein unverschlüsseltes, ZIP-kompatibles `.ago`; setze es, um das Archiv zu verschlüsseln und portable Vault-/Token-Exporte einzuschließen. Mit Passwort bricht ein fehlgeschlagener Vault- oder Token-Export das Backup ab, statt die Secrets stillschweigend wegzulassen. Verschlüsselte Archive entstehen im Format `AGO2` während des Sendens; die Antwort hat einen `Content-Length`.
 
-Datenbanken außerhalb des Konfigurationsverzeichnisses werden nicht kopiert. Jede steht im Manifest im Feld `skipped` (zum Beispiel `sqlite/elsewhere.db skipped (outside the config root)`) und wird im Antwort-Header `X-AuraGo-Backup-Skipped` gezählt. Der Header ist nur gesetzt, wenn mindestens eine Datenbank übersprungen wurde. Dieselben Gründe gelten für Datenbanken ohne zulässigen Speicherort oder deren Snapshot fehlgeschlagen ist. Beim Import erscheinen die übersprungenen Einträge in `warnings`.
+`include_desktop` ist optional; fehlt der Wert, gilt `true`. `false` lässt den Desktop-Teil weg.
+
+Datenbanken außerhalb des Konfigurationsverzeichnisses werden nicht kopiert. Jede steht im Manifest im Feld `skipped` (zum Beispiel `sqlite/elsewhere.db skipped (outside the config root)`). Dieselben Gründe gelten für Datenbanken ohne zulässigen Speicherort oder deren Snapshot fehlgeschlagen ist. Auch ausgelassene Desktop-Einträge stehen dort (höchstens 50 Zeilen plus eine Gesamtzeile). Beim Import erscheinen die übersprungenen Einträge in `warnings`.
+
+Antwort-Header:
+
+| Header | Bedeutung |
+|--------|-----------|
+| `X-AuraGo-Backup-Skipped` | Gesamtzahl der ausgelassenen Einträge (Datenbanken und Desktop-Einträge). Nur vorhanden, wenn etwas ausgelassen wurde. |
+| `X-AuraGo-Backup-Report` | ID des Backup-Berichts. Immer vorhanden, wenn ein Bericht existiert. |
+
+#### Backup-Schätzung
+
+```http
+GET /api/backup/estimate
+```
+
+Misst den Desktop-Teil, bevor du ein Backup erstellst. Der Durchlauf endet nach 5 Sekunden:
+
+```json
+{"available":true,"files":12,"bytes":3456,"fits_bytes":3456,"truncated":false,"skipped":0,"skipped_counts":{}}
+```
+
+`fits_bytes` ist die Menge, die in das Budget des Archivs passt. `truncated` ist `true`, wenn die Zählung nach 5 Sekunden abgebrochen wurde. `available` ist `false`, wenn kein Desktop-Ordner existiert.
+
+#### Backup-Bericht
+
+```http
+GET /api/backup/report?id=<id>
+```
+
+Liefert den Bericht eines kürzlichen Backups, erkennbar an dem Header `X-AuraGo-Backup-Report`. Die letzten vier Berichte bleiben im Speicher und gehen beim Neustart verloren. Eine unbekannte ID liefert `404` mit `{"error": "not_found"}`.
+
+```json
+{"id":"...","created_at":"2026-12-31T09:00:00Z","files":12,"bytes":3456,
+ "skipped":[{"path":"Documents/film.mkv","reason":"too_large","size":123}],
+ "skipped_counts":{"too_large":1},"omitted":{"trash":3,"caches":120}}
+```
+
+`skipped` enthält höchstens 200 Einträge. `skipped_counts` ist vollständig. `omitted` zählt, was absichtlich ausgelassen wurde (Papierkorb, Caches, temporäre Dateien) und ist keine Warnung. Gründe: `too_large` (über 100 MiB), `total_limit` (das Limit von 1 GiB insgesamt ist voll), `too_many_files` (über 80.000 Einträge), `no_space`, `unreadable`, `changed_while_reading`, `link`, `mount`, `secret_no_password`, `name_not_supported`, `project_unavailable`, `collision` (der Desktop-Ordner liegt in einem Projekt- oder Datenordner) und `database_unreadable` (eine optionale Datenbank konnte nicht kopiert werden; `path` ist ihr Dateiname).
 
 #### Backup importieren
 ```http
@@ -3279,7 +3323,7 @@ Form-Felder:
 
 | Feld | Pflicht | Beschreibung |
 |------|---------|--------------|
-| `file` | ja | `.ago`-Backup-Archiv |
+| `file` | ja | `.ago`-Backup-Archiv. Die Felder dürfen in beliebiger Reihenfolge kommen. |
 | `password` | nein | Passwort für verschlüsselte Backups |
 
 ```bash
@@ -3288,9 +3332,11 @@ curl -X POST http://localhost:8088/api/backup/import \
      -F password=starkes-passwort
 ```
 
-Der Import ändert zunächst nichts. AuraGo prüft das Archiv (Pfade, Größenlimits, SQLite-Integrität, Passwort), prüft die Versionen und stagt die Dateien, die Vault-Secrets (mit dem lokalen Master-Key neu verschlüsselt) und den API-Token-Store in `data/.restore-pending/`. Der Restore wird beim nächsten Start angewendet (siehe [Restore-Status](#restore-status)). Es gibt immer nur einen wartenden Restore; ein neuer Import ersetzt ihn.
+Der Upload darf aus 1 GiB Archivdaten plus 256 MiB für Header bestehen. Ein größerer Upload liefert `413`.
 
-Wiederhergestellte Prompts, Skills, Agent-Skills, Tools sowie die Dateien der VectorDB und des Workspaces landen in den Verzeichnissen, die im Abschnitt `directories` der laufenden Instanz konfiguriert sind (`prompts_dir`, `skills_dir`, `agent_skills_dir`, `tools_dir` sowie die Verzeichnisse für VectorDB und Workspace). Verzeichniswerte in der `config.yaml` des Archivs werden ignoriert.
+Der Import ändert zunächst nichts. AuraGo prüft das Archiv (Pfade, Größenlimits, SQLite-Integrität, Passwort), prüft die Versionen und stagt die Dateien, die Vault-Secrets (mit dem lokalen Master-Key neu verschlüsselt) und den API-Token-Store in `data/.restore-pending/`. Der Desktop-Teil wird dort als eine einzige Datei gestagt, nach Prüfung der Hashes und des freien Speicherplatzes; die laufenden Desktop-Dateien bleiben unberührt. Der Restore wird beim nächsten Start angewendet (siehe [Restore-Status](#restore-status)). Es gibt immer nur einen wartenden Restore; ein neuer Import ersetzt ihn. Läuft schon ein Backup oder ein Import, antwortet ein weiterer mit `409` und `backup_busy`.
+
+Wiederhergestellte Prompts, Skills, Agent-Skills, Tools sowie die Dateien der VectorDB und des Workspaces landen in den Verzeichnissen, die im Abschnitt `directories` der laufenden Instanz konfiguriert sind (`prompts_dir`, `skills_dir`, `agent_skills_dir`, `tools_dir` sowie die Verzeichnisse für VectorDB und Workspace). Verzeichniswerte in der `config.yaml` des Archivs werden ignoriert. Desktop-Dateien und Projekte gehen in den Virtual-Desktop-Workspace und in die Ordner von CYD Creator und Game Maker der laufenden Instanz; Pfade aus dem Archiv werden nie verwendet. Der Import behält außerdem die Ordner-Einstellungen der laufenden Instanz: `virtual_desktop.workspace_dir`, `game_maker.workspace_path`, `sqlite.cyd_creator_path`, `sqlite.game_maker_path` und `directories.data_dir`. Nennt die `config.yaml` des Archivs andere Pfade, bleiben die laufenden Pfade gültig.
 
 Versionsprüfungen:
 
@@ -3318,9 +3364,29 @@ Erfolg liefert HTTP `200`:
 
 `status` ist `partial`, wenn die Vault-Secrets oder der Token-Store nicht gestagt werden konnten; der Grund steht in `warnings`. Die Felder `restored`, `skipped` und `schema_warning` gibt es nicht mehr.
 
+Hat das Archiv einen Desktop-Teil, enthält die Antwort zusätzlich ein Objekt `desktop`. Bei Archiven ohne Desktop-Teil fehlt es:
+
+```json
+"desktop":{"files":12,"bytes":3456,"new":3,"replaced":2,"unchanged":7,"projects":1,"projects_replaced":1,"moved_aside":2,"ignored":0,
+           "skipped":[{"path":"...","reason":"...","size":0}],"skipped_counts":{}}
+```
+
+`new`, `replaced` und `unchanged` zählen die Dateien, die der Restore anlegt, ersetzt oder unverändert lässt. `projects` zählt die Projekte von CYD Creator und Game Maker. `ignored` zählt Einträge, die nicht im Index stehen und übersprungen wurden. `projects_replaced` zählt die Projektordner, die als Ganzes ersetzt werden. `moved_aside` zählt Dateien, die nur in diesen Ordnern liegen; sie wandern in den Wiederherstellungsordner. Beide Felder stehen auch in `last.desktop`. Hat ein Archiv Projekte ohne deren Dateien, erscheint die Warnung `desktop_files_missing`; das gilt auch für ältere Archive.
+
+Beim Restore bedeuten zwei Gründe: `type_conflict` (eine Datei trifft auf einen Ordner oder umgekehrt) und `collision` (zwei Einträge beanspruchen denselben Ort, oder dort liegt eine eigene Datei von AuraGo wie eine Datenbank, `config.yaml` oder `.env`). Ein solcher Eintrag wird ausgelassen, das laufende Objekt bleibt unverändert.
+
 `restore_id` kennzeichnet den wartenden Restore und wird für die Bestätigung unten benötigt. `restart_required` ist nur `true`, wenn der Restore ohne Bestätigung beim nächsten Start angewendet wird; solange `awaiting_confirmation` `true` ist, ist es `false`.
 
-Fehler liefern JSON `{"error": "..."}`. Zu große Uploads liefern `413`. Verschlüsselte Archive ohne oder mit falschem Passwort liefern `password_required` bzw. `decryption_failed`, jeweils mit einer `message`. Ein API-Token mit einem Scope, den AuraGo nicht kennt, liefert `400`; der Import wird abgelehnt.
+Fehler liefern JSON `{"error": "...", "message": "..."}`. Zu große Uploads liefern `413`. Verschlüsselte Archive ohne oder mit falschem Passwort liefern `password_required` bzw. `decryption_failed`, jeweils mit einer `message`. Ein API-Token mit einem Scope, den AuraGo nicht kennt, liefert `400`; der Import wird abgelehnt. Fehler des Backups und des Desktop-Teils:
+
+| `error` | HTTP | Bedeutung |
+|---------|------|-----------|
+| `backup_busy` | 409 | Ein Backup oder ein Import läuft bereits. Warte, bis er fertig ist. |
+| `backup_no_space` | 507 | Nicht genug freier Speicherplatz. `needed_bytes` nennt den ungefähr benötigten Platz. |
+| `desktop_index_invalid` | 400 | Der Desktop-Teil ist beschädigt. Es wurde nichts geändert. |
+| `desktop_format_unsupported` | 400 | Das Archiv stammt aus einer neueren AuraGo-Version. Aktualisiere AuraGo zuerst. |
+
+`backup_no_space` kommt nur beim Import vor. Geprüft werden der Upload, die entschlüsselte Kopie, die bereitgestellten Dateien und jedes Volume, auf dem ein Desktop-Ordner liegt. Beim Erstellen eines Backups kommt er nie vor: Ist der freie Platz knapp, nimmt der Desktop-Teil weniger auf, und der Bericht führt die Einträge als `no_space`.
 
 ##### Sicherheitsbestätigung
 
@@ -3332,7 +3398,8 @@ Manche Restores ändern, wer auf AuraGo zugreifen oder was AuraGo ausführen kan
 - die Zwei-Faktor-Anmeldung (`auth.totp_enabled`) oder die Pflicht zum Origin-Header (`auth.require_origin_header`) abschaltet,
 - API-Token hinzufügt oder bei einem vorhandenen Token Hash oder Scopes ändert,
 - Dateien in den Verzeichnissen für Prompts, Skills, Agent-Skills oder Tools hinzufügt oder ändert,
-- Cron-Jobs (`data/crontab.json`) hinzufügt oder ändert oder
+- Cron-Jobs (`data/crontab.json`) hinzufügt oder ändert,
+- Apps oder Widgets in den Desktop-Ordnern `Apps/` und `Widgets/` hinzufügt oder ändert (ihr Code läuft in AuraGo), oder
 - eine Datenbank mit Verbindungen, Zugangsdaten oder Remote-Zielen (`sql_connections.db`, `remote_control.db`, `inventory.db`, `invasion.db`, `mailer.db`) durch eine mit anderem Inhalt ersetzt.
 
 Trifft einer dieser Punkte zu, liefert die Import-Antwort `awaiting_confirmation: true`, und `security_changes` ist ein Objekt. Der Restore bleibt gestagt, wird beim nächsten Start aber **nicht** angewendet, bis ein Administrator ihn bestätigt: in der Config-UI (**Konfiguration → System → Sichern und Wiederherstellen**, **Wiederherstellung bestätigen**) oder per `POST /api/backup/restore-status` (siehe unten). Ohne Bestätigung ändert sich nichts, und der wartende Restore bleibt bestehen. Trifft keiner der Punkte zu, ist `security_changes` `null`, und der Restore wird wie bisher beim nächsten Start angewendet.
@@ -3352,9 +3419,9 @@ Trifft einer dieser Punkte zu, liefert die Import-Antwort `awaiting_confirmation
 | `token_count` | Integer | Anzahl der API-Token im gestagten Token-Store. |
 | `new_token_count` | Integer | Gestagte Token, die neu sind oder deren gespeicherter Hash abweicht. |
 | `new_tokens` | Array | Bis zu 20 dieser Token, jeweils mit `id`, `name` und `scopes`. |
-| `files` | Array | Geänderte Prompts, Skills, Agent-Skills, Tools, Cron-Jobs und Zugangsdaten-Datenbanken, ein Eintrag pro Kategorie. |
+| `files` | Array | Geänderte Prompts, Skills, Agent-Skills, Tools, Cron-Jobs, Zugangsdaten-Datenbanken sowie Desktop-Apps und -Widgets, ein Eintrag pro Kategorie. |
 
-Jeder `files`-Eintrag hat `category` (`prompts`, `skills`, `agent_skills`, `tools`, `crontab` oder `databases`), `new` und `changed` (Anzahl der Dateien, Cron-Jobs oder Datenbanken) und `examples` (bis zu 8 relative Pfade, Job-IDs oder Datenbanknamen). Es erscheinen nur Kategorien mit neuen oder geänderten Einträgen. Eine geänderte Datenbank zählt nur bei den oben genannten Zugangsdaten-Datenbanken und wird nach Inhalt verglichen.
+Jeder `files`-Eintrag hat `category` (`prompts`, `skills`, `agent_skills`, `tools`, `crontab`, `databases` oder `desktop_apps`), `new` und `changed` (Anzahl der Dateien, Cron-Jobs oder Datenbanken) und `examples` (bis zu 8 relative Pfade, Job-IDs oder Datenbanknamen). Es erscheinen nur Kategorien mit neuen oder geänderten Einträgen. Eine geänderte Datenbank zählt nur bei den oben genannten Zugangsdaten-Datenbanken und wird nach Inhalt verglichen.
 
 Geheimnisse, Token-Hashes und Passwort-Hashes werden nie zurückgegeben; die Geheimnis-Felder sind Booleans. Prüfe `new_tokens` und `files`, bevor du bestätigst.
 
@@ -3380,7 +3447,7 @@ Die Config-UI (Bereich Backup) fragt vor einem Import nach einer Bestätigung, z
 
 ##### Login und Zugriff auf Backups
 
-Ist der Login deaktiviert, antworten die Backup-Endpunkte (`/api/backup/create`, `/api/backup/import` und `/api/backup/restore-status`) nur, wenn AuraGo über eine IP-Adresse, `localhost`, den Host-Namen des Rechners, eine konfigurierte Domain (HTTPS-Domain, Domain des Security-Proxys, OAuth-Redirect-Basis-URL oder Preview-Domain) oder den Tailscale-Namen geöffnet wird (nur bei aktivem tsnet-Node: der konfigurierte Name ohne Punkt oder der exakte MagicDNS-Name des laufenden Nodes, nie ein Name, der nur damit beginnt). Andere Host-Namen erhalten `403` mit `"error": "login_required_for_host"`. Das schützt vor DNS-Rebinding, bei dem eine Webseite unter eigenem Host-Namen den Browser auf AuraGo zugreifen lässt. Anfragen mit Bearer-Token umgehen diese Prüfung; die Endpunkte bleiben nur für Administratoren erreichbar. Aktiviere den Login, bevor du Backup und Restore nutzt. Ohne Login kann jeder Client, der AuraGo über eine der vertrauenswürdigen Adressen erreicht, Backups erstellen und Restores vormerken.
+Ist der Login deaktiviert, antworten die Backup-Endpunkte (`/api/backup/create`, `/api/backup/import`, `/api/backup/estimate`, `/api/backup/report` und `/api/backup/restore-status`) nur, wenn AuraGo über eine IP-Adresse, `localhost`, den Host-Namen des Rechners, eine konfigurierte Domain (HTTPS-Domain, Domain des Security-Proxys, OAuth-Redirect-Basis-URL oder Preview-Domain) oder den Tailscale-Namen geöffnet wird (nur bei aktivem tsnet-Node: der konfigurierte Name ohne Punkt oder der exakte MagicDNS-Name des laufenden Nodes, nie ein Name, der nur damit beginnt). Andere Host-Namen erhalten `403` mit `"error": "login_required_for_host"`. Das schützt vor DNS-Rebinding, bei dem eine Webseite unter eigenem Host-Namen den Browser auf AuraGo zugreifen lässt. Anfragen mit Bearer-Token umgehen diese Prüfung; die Endpunkte bleiben nur für Administratoren erreichbar. Aktiviere den Login, bevor du Backup und Restore nutzt. Ohne Login kann jeder Client, der AuraGo über eine der vertrauenswürdigen Adressen erreicht, Backups erstellen und Restores vormerken.
 
 #### Restore-Status
 
@@ -3421,18 +3488,30 @@ Alle drei Methoden sind nur für Administratoren verfügbar.
 
 `last` ist `null`, solange kein Restore gelaufen ist. `status` ist `applied`, `rolled_back` oder `failed`; die Erklärung steht in `message`.
 
+`last.desktop` meldet den Desktop-Teil des letzten Restores. Er fehlt, wenn kein Desktop-Teil angewendet wurde:
+
+```json
+"desktop":{"new":3,"replaced":2,"unchanged":7,"projects_replaced":1,"moved_aside":2,"unknown_projects":["my-clock"],
+           "skipped":[{"path":"...","reason":"...","size":0}],"skipped_counts":{"link":1},
+           "kept_paths":["/srv/aurago/desktop/.aurago-restore/<id>/old"],"protected":true}
+```
+
+`unknown_projects` nennt Projekte, die das Backup nicht kennt; ihre Ordner bleiben erhalten, erscheinen aber nicht in der jeweiligen App. `kept_paths` nennt die Ordner `old/`, in denen die ersetzten Dateien bis zur nächsten erfolgreichen Wiederherstellung liegen. `protected` ist `true`, wenn ein Datenordner von CYD Creator oder Game Maker den 30-Tage-Schutz bekommen hat. `skipped` und `skipped_counts` können die Restore-Gründe `type_conflict` und `collision` enthalten. Bei einem älteren Archiv ohne Desktop-Teil kann `last.desktop` trotzdem `unknown_projects` und `kept_paths` enthalten, weil der Schutz der Daten von CYD Creator und Game Maker bei jeder Wiederherstellung ihrer Datenbank greift.
+
 `POST` bestätigt einen wartenden Restore; Body und Statuscodes stehen unter [Bestätigen oder verwerfen](#bestätigen-oder-verwerfen).
 
 `DELETE` verwirft einen wartenden Restore und liefert `{"discarded": true}` bzw. `{"discarded": false}`.
 
 Beim nächsten Start, bevor eine Datenbank geöffnet wird, wendet AuraGo den wartenden Restore an:
 
-1. Es kopiert die aktuellen Dateien (und SQLite-`-wal`/`-shm`-Dateien) nach `data/.restore-rollback/<id>/`.
-2. Es veröffentlicht die gestagten Dateien und entfernt veraltete `-wal`/`-shm`-Dateien.
-3. Es prüft die wiederhergestellte `config.yaml`.
-4. Schlägt ein Schritt fehl, stellt es den vorherigen Zustand wieder her und startet weiter.
+1. Es entpackt die Desktop-Dateien neben die laufenden Ordner, in `.aurago-restore/<id>/new/`, und prüft sie. Die laufenden Desktop-Dateien bleiben vorerst unverändert.
+2. Es kopiert die aktuellen Dateien (und SQLite-`-wal`/`-shm`-Dateien) nach `data/.restore-rollback/<id>/`.
+3. Es veröffentlicht die gestagten Dateien und entfernt veraltete `-wal`/`-shm`-Dateien.
+4. Es prüft die wiederhergestellte `config.yaml`. Das geschieht vor dem Austausch der Desktop-Dateien.
+5. Es tauscht die Desktop-Dateien und Projekte durch Umbenennen aus. Ersetzte Einträge wandern nach `.aurago-restore/<id>/old/` in ihren Ordner.
+6. Schlägt ein Schritt fehl, stellt es den vorherigen Zustand wieder her (zuerst die Desktop-Dateien) und startet weiter.
 
-Vault-Secrets und Tokens werden nur angewendet, wenn die Dateiwiederherstellung erfolgreich war. Das Ergebnis steht in `data/.restore-last.json`. Stürzt AuraGo während der Anwendung ab, stellt der nächste Start aus der erhaltenen Rollback-Kopie wieder her.
+Vault-Secrets und Tokens werden nur angewendet, wenn die Dateiwiederherstellung erfolgreich war. Das Ergebnis steht in `data/.restore-last.json`. Stürzt AuraGo während der Anwendung ab, schließt der nächste Start die Wiederherstellung ab oder macht sie anhand der erhaltenen Kopien rückgängig. Ersetzte Dateien in `old/` bleiben bis zur nächsten erfolgreichen Wiederherstellung. Stellt ein Restore die Datenbank von CYD Creator oder Game Maker wieder her, wandert ihr Ordner `transactions/` nach `old/`, und die automatische Bereinigung unbekannter Daten pausiert 30 Tage.
 
 ### Network Shares API
 

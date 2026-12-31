@@ -154,9 +154,10 @@ A key that is written wrong is ignored silently: the loader does not complain ab
 A change of `docker.host` needs a restart too. Without a running service (switched on since the start, or a refused
 start) every save that keeps `enabled` on asks for a restart. The config page shows a restart note.
 
-Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`). Backups contain this database only:
-project files (`CYD/` in the desktop workspace), revision contents and firmware (`<data_dir>/cyd_creator/`) are not
-in them, so export a project as ZIP to keep a copy. Next to the database,
+Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`). A backup with **Desktop files and projects**
+(on by default) contains this database, the project folders in `CYD/` of the desktop workspace, the saved revision
+contents and the finished firmware builds (`<data_dir>/cyd_creator/`), as far as they fit into the backup size limit.
+Unfinished builds and the transactions folder are not included. To pass on a single project, export it as ZIP. Next to the database,
 `cyd_builder_image.json` records the image ID of AuraGo's own pull. CYD Creator refuses to start (the API answers
 `CYD_DISABLED` with a generic `details.problem`, AuraGo keeps running) when that file would lie inside the virtual
 desktop workspace or the agent's file root: an agent-written record could make a locally built image pass as the

@@ -1012,7 +1012,7 @@ Beim Aktualisieren von AuraGo:
 
 ```text
 □ Release Notes auf Breaking Changes prüfen
-□ Verzeichnis data/ sichern
+□ Verzeichnis data/ sichern (ein .ago-Backup enthält zusätzlich die Desktop-Dateien und Projekte)
 □ Aktuelle Konfiguration sichern: cp config.yaml config.yaml.backup
 □ Neues Binary herunterladen
 □ config.yaml mit den neuen Standardwerten vergleichen
@@ -1090,7 +1090,7 @@ Beim Aktualisieren von AuraGo:
 | Managed Ollama | `GET /api/ollama/managed/status`, `POST /api/ollama/managed/recreate` |
 | File KG Sync | `GET /api/debug/file-sync-status`, `GET /api/debug/kg-file-sync-stats`, `POST /api/debug/kg-file-sync-cleanup` |
 | A2A | `GET /api/a2a/status`, `GET /api/a2a/card`, `GET /api/a2a/remote-agents`, `POST /api/a2a/test` |
-| Backup/Restore | `POST /api/backup/create`, `POST /api/backup/import`, `GET /api/backup/restore-status`, `POST /api/backup/restore-status` (Bestätigung), `DELETE /api/backup/restore-status` |
+| Backup/Restore | `POST /api/backup/create`, `POST /api/backup/import`, `GET /api/backup/estimate`, `GET /api/backup/report`, `GET /api/backup/restore-status`, `POST /api/backup/restore-status` (Bestätigung), `DELETE /api/backup/restore-status` |
 | go2rtc | `GET /api/go2rtc/status`, `POST /api/go2rtc/test` |
 | MeshCore | `GET /api/meshcore/status`, `POST /api/meshcore/test` |
 | Bluetooth | `GET /api/bluetooth/status`, `POST /api/bluetooth/reprobe` |
