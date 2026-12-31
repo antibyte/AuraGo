@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Filer på skrivebordet: {new} nye, {replaced} erstattet, {unchanged} uændrede",
   "config.backup.desktop_projects": "Projekter i sikkerhedskopien: {count}",
   "config.backup.desktop_projects_replaced": "Erstattede projekter: {count}",
+  "config.backup.desktop_moved_aside": "Filer, der kun findes i de erstattede projekter: {count}. De flyttes til gendannelsesmappen.",
   "config.backup.desktop_keep_note": "Erstattede filer gemmes i en mappe indtil næste gendannelse.",
   "config.backup.desktop_skipped": "Ikke gendannet:",
   "config.backup.desktop_unknown_projects": "Sikkerhedskopien kender ikke disse projekter. Deres mapper bevares, men de vises ikke i appen:",

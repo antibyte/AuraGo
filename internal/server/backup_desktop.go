@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"aurago/internal/codehistory"
 	"aurago/internal/config"
@@ -94,71 +95,34 @@ func (s *Server) desktopSources() desktopSources {
 	return src
 }
 
-// excludeFile skips AuraGo's own data wherever it lies in a walked folder. Everything is resolved here once, so the
-// check per file is a lookup.
+// excludeFile skips AuraGo's own data wherever it lies in a walked folder.
 func (src desktopSources) excludeFile() func(string) bool {
-	files := map[string]bool{}
-	var folders, allowed []string
-	add := func(path string) {
-		if path != "" {
-			files[agoPathKey(agoRealPath(path))] = true
+	return desktopbackup.PrivateFiles(src.roots, desktopbackup.Own{
+		ConfigPath: src.configPath, DataDir: src.dataDir, Databases: slices.Concat(src.databases, agoMapValues(src.sqlite)),
+	})
+}
+
+// backupLockWait bounds the wait for one project lock.
+var backupLockWait = 30 * time.Second
+
+// agoLockWithin waits for lock until ctx ends, at most backupLockWait. A lock that arrives later is released at once.
+func agoLockWithin(ctx context.Context, lock func() func()) (func(), error) {
+	ctx, cancel := context.WithTimeout(ctx, backupLockWait)
+	defer cancel()
+	got := make(chan func())
+	go func() {
+		unlock := lock()
+		select {
+		case got <- unlock:
+		case <-ctx.Done():
+			unlock()
 		}
-	}
-	for _, list := range [][]string{src.databases, agoMapValues(src.sqlite)} {
-		for _, db := range list {
-			for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
-				add(db + suffix)
-			}
-		}
-	}
-	add(src.configPath)
-	dataDirs := []string{src.dataDir}
-	if src.configRoot != "" {
-		add(filepath.Join(src.configRoot, ".env"))
-		dataDirs = append(dataDirs, filepath.Join(src.configRoot, "data"))
-	}
-	for _, dir := range dataDirs {
-		if dir == "" {
-			continue
-		}
-		add(filepath.Join(dir, "vault.bin"))
-		add(filepath.Join(dir, "tokens.json"))
-		for _, private := range []string{config.WhatsAppStoreDir(dir), codeStudioHistoryDir(dir)} {
-			if private != "" {
-				folders = append(folders, agoPathKey(agoRealPath(private)))
-			}
-		}
-	}
-	// The whole data folder, when somebody placed it inside a desktop folder.
-	if src.dataDir != "" {
-		data := agoPathKey(agoRealPath(src.dataDir))
-		for _, root := range []string{src.roots.Workspace, src.roots.Games} {
-			if root != "" && agoKeyWithin(data, agoPathKey(root)) {
-				folders = append(folders, data)
-				break
-			}
-		}
-	}
-	// Build artefacts are part of the backup although they live in the data folder.
-	if src.roots.CYDData != "" {
-		allowed = append(allowed, agoPathKey(filepath.Join(src.roots.CYDData, "artifacts")))
-	}
-	return func(abs string) bool {
-		key := agoPathKey(abs)
-		if files[key] {
-			return true
-		}
-		for _, dir := range folders {
-			if agoKeyWithin(key, dir) {
-				for _, keep := range allowed {
-					if agoKeyWithin(key, keep) {
-						return false
-					}
-				}
-				return true
-			}
-		}
-		return false
+	}()
+	select {
+	case unlock := <-got:
+		return unlock, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("lock project files: %w", ctx.Err())
 	}
 }
 
@@ -198,7 +162,9 @@ func (src desktopSources) options(ctx context.Context, logger *slog.Logger, cyd 
 		for _, p := range inv.Projects {
 			project := desktopbackup.Project{Kind: desktopbackup.KindCYDProject, Slug: p.Slug}
 			if cyd != nil {
-				project.Lock = func(context.Context) (func(), error) { return cyd.LockProjectFiles(p.ID), nil }
+				project.Lock = func(ctx context.Context) (func(), error) {
+					return agoLockWithin(ctx, func() func() { return cyd.LockProjectFiles(p.ID) })
+				}
 			}
 			o.Projects = append(o.Projects, project)
 		}
@@ -214,9 +180,9 @@ func (src desktopSources) options(ctx context.Context, logger *slog.Logger, cyd 
 			return err
 		}
 		for _, p := range inv.Projects {
-			project := desktopbackup.Project{Kind: desktopbackup.KindGameProject, Slug: p.Slug}
+			project := desktopbackup.Project{Kind: desktopbackup.KindGameProject, Slug: p.Slug, Empty: !p.HasRevision}
 			if games != nil {
-				project.Lock = func(context.Context) (func(), error) { return games.LockProjectFiles(), nil }
+				project.Lock = func(ctx context.Context) (func(), error) { return agoLockWithin(ctx, games.LockProjectFiles) }
 			}
 			o.Projects = append(o.Projects, project)
 		}
@@ -314,6 +280,7 @@ var agoReasonTexts = map[string]string{
 	desktopbackup.ReasonSecretNoPassword:    "mögliche Zugangsdaten, ohne Passwort ausgelassen",
 	desktopbackup.ReasonNameNotSupported:    "Name nicht unterstützt",
 	desktopbackup.ReasonProjectUnavailable:  "Projekt nicht verfügbar",
+	desktopbackup.ReasonCollision:           "Ordner überschneidet sich mit einem anderen",
 }
 
 // agoManifestSkipped are the lines of manifest.Skipped. The import reads the manifest with a 1 MiB limit.

@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "File del desktop: nuovi {new}, sostituiti {replaced}, invariati {unchanged}",
   "config.backup.desktop_projects": "Progetti nel backup: {count}",
   "config.backup.desktop_projects_replaced": "Progetti sostituiti: {count}",
+  "config.backup.desktop_moved_aside": "File presenti solo nei progetti sostituiti: {count}. Vengono spostati nella cartella di ripristino.",
   "config.backup.desktop_keep_note": "I file sostituiti restano in una cartella fino al prossimo ripristino.",
   "config.backup.desktop_skipped": "Non ripristinato:",
   "config.backup.desktop_unknown_projects": "Il backup non conosce questi progetti. Le loro cartelle restano, ma non compaiono nell'app:",

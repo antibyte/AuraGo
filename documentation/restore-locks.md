@@ -9,7 +9,8 @@ restore from the backup so AuraGo can validate and lock the new destination.
 AuraGo acquires its installation lock (`aurago.lock` in the installation
 directory) and then `aurago-data.lock` in each configured SQLite directory
 before applying a pending system restore. It also locks the restore state
-directory, actual mapped restore destinations and any destinations retained in a
+directory, the base folders of the mapped restore destinations (database
+destinations get their own folder) and any destinations retained in a
 sealed rollback journal. Canonical directory aliases share one lock: every
 directory is resolved through its symlinks before the lock file is created, and
 directories that point to the same file are deduplicated, so one lock covers

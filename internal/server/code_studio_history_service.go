@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"aurago/internal/codehistory"
+	"aurago/internal/desktopbackup"
 )
 
 // Local history between the routes that change files and internal/codehistory. A history
@@ -78,7 +79,7 @@ func codeStudioHistoryDir(dataDir string) string {
 	if strings.TrimSpace(dataDir) == "" {
 		return ""
 	}
-	return filepath.Join(dataDir, "code_studio")
+	return filepath.Join(dataDir, desktopbackup.CodeStudioDirName)
 }
 
 func codeStudioHistoryUnavailable(err error) error {

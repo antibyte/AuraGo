@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Soubory na ploše: nové {new}, nahrazené {replaced}, beze změny {unchanged}",
   "config.backup.desktop_projects": "Projekty v záloze: {count}",
   "config.backup.desktop_projects_replaced": "Nahrazené projekty: {count}",
+  "config.backup.desktop_moved_aside": "Soubory, které jsou jen v nahrazených projektech: {count}. Patří do složky obnovení.",
   "config.backup.desktop_keep_note": "Nahrazené soubory zůstanou ve složce až do další obnovy.",
   "config.backup.desktop_skipped": "Nepřevzato:",
   "config.backup.desktop_unknown_projects": "Tyto projekty záloha nezná. Jejich složky zůstanou, ale v aplikaci se nezobrazí:",

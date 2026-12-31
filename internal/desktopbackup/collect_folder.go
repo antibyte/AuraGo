@@ -19,6 +19,8 @@ type folder struct {
 	report  Report // secrets, links and omissions inside a kept folder
 	reason  string // why the folder is left out
 	missing bool
+	empty   bool // a project that may be missing
+	busy    bool // its lock was not obtained
 }
 
 // scanFolder lists sub below root. A folder that is missing, or reached over a
@@ -113,6 +115,7 @@ func (s *Selection) openProject(ctx context.Context, p Project) (*tree, folder, 
 	if f.reason == ReasonUnreadable {
 		f.reason = ReasonProjectUnavailable
 	}
+	f.empty = p.Empty
 	return t, f, err
 }
 

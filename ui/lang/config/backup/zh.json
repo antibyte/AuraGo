@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "桌面文件：新增 {new}，替换 {replaced}，未变化 {unchanged}",
   "config.backup.desktop_projects": "备份中的项目：{count}",
   "config.backup.desktop_projects_replaced": "被替换的项目：{count}",
+  "config.backup.desktop_moved_aside": "仅存在于被替换项目中的文件：{count}。这些文件会移到恢复文件夹。",
   "config.backup.desktop_keep_note": "被替换的文件会保留在一个文件夹中，直到下一次恢复。",
   "config.backup.desktop_skipped": "未恢复：",
   "config.backup.desktop_unknown_projects": "备份中没有以下项目。它们的文件夹会保留，但不会显示在应用中：",

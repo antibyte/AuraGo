@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Desktop files: {new} new, {replaced} replaced, {unchanged} unchanged",
   "config.backup.desktop_projects": "Projects in the backup: {count}",
   "config.backup.desktop_projects_replaced": "Projects replaced: {count}",
+  "config.backup.desktop_moved_aside": "Files only in the replaced projects: {count}. They are moved to the restore folder.",
   "config.backup.desktop_keep_note": "Replaced files are kept in a folder until the next restore.",
   "config.backup.desktop_skipped": "Not restored:",
   "config.backup.desktop_unknown_projects": "The backup does not know these projects. Their folders are kept, but they do not show up in the app:",

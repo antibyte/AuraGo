@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Αρχεία επιφάνειας εργασίας: νέα {new}, αντικαταστάθηκαν {replaced}, αμετάβλητα {unchanged}",
   "config.backup.desktop_projects": "Έργα στο αντίγραφο: {count}",
   "config.backup.desktop_projects_replaced": "Έργα που αντικαταστάθηκαν: {count}",
+  "config.backup.desktop_moved_aside": "Αρχεία που υπάρχουν μόνο στα έργα που αντικαθίστανται: {count}. Μεταφέρονται στον φάκελο επαναφοράς.",
   "config.backup.desktop_keep_note": "Τα αρχεία που αντικαθίστανται κρατούνται σε φάκελο μέχρι την επόμενη επαναφορά.",
   "config.backup.desktop_skipped": "Δεν επαναφέρθηκαν:",
   "config.backup.desktop_unknown_projects": "Το αντίγραφο δεν γνωρίζει αυτά τα έργα. Οι φάκελοί τους παραμένουν, αλλά δεν εμφανίζονται στην εφαρμογή:",

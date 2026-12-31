@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Ficheiros do ambiente de trabalho: novos {new}, substituídos {replaced}, inalterados {unchanged}",
   "config.backup.desktop_projects": "Projetos na cópia: {count}",
   "config.backup.desktop_projects_replaced": "Projetos substituídos: {count}",
+  "config.backup.desktop_moved_aside": "Arquivos presentes apenas nos projetos substituídos: {count}. Eles são movidos para a pasta de restauração.",
   "config.backup.desktop_keep_note": "Os ficheiros substituídos ficam guardados numa pasta até à próxima restauração.",
   "config.backup.desktop_skipped": "Não restaurados:",
   "config.backup.desktop_unknown_projects": "A cópia não conhece estes projetos. As pastas são mantidas, mas não aparecem na aplicação:",

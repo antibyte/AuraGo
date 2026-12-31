@@ -24,15 +24,18 @@ const backupImportMargin = 64 << 20
 
 // agoDesktopImport is what the import answer says about the desktop part.
 type agoDesktopImport struct {
-	Files         int                     `json:"files"`
-	Bytes         int64                   `json:"bytes"`
-	New           int                     `json:"new"`
-	Replaced      int                     `json:"replaced"`
-	Unchanged     int                     `json:"unchanged"`
-	Projects      int                     `json:"projects"`
-	Ignored       int                     `json:"ignored"`
-	Skipped       []desktopbackup.Skipped `json:"skipped"`
-	SkippedCounts map[string]int          `json:"skipped_counts"`
+	Files     int   `json:"files"`
+	Bytes     int64 `json:"bytes"`
+	New       int   `json:"new"`
+	Replaced  int   `json:"replaced"`
+	Unchanged int   `json:"unchanged"`
+	Projects  int   `json:"projects"`
+	// ProjectsReplaced folders are swapped as a whole; MovedAside files exist only in them.
+	ProjectsReplaced int                     `json:"projects_replaced"`
+	MovedAside       int                     `json:"moved_aside"`
+	Ignored          int                     `json:"ignored"`
+	Skipped          []desktopbackup.Skipped `json:"skipped"`
+	SkippedCounts    map[string]int          `json:"skipped_counts"`
 }
 
 // agoSplitDesktop separates the desktop entries. They never pass the rules of the other entries: their destinations
@@ -130,7 +133,8 @@ func (s *Server) stageDesktop(ctx context.Context, w http.ResponseWriter, stagin
 	if err != nil {
 		return fail(err)
 	}
-	changes, err := opened.Classify(ctx, s.desktopSources().roots)
+	sources := s.desktopSources()
+	changes, err := opened.Classify(ctx, sources.roots, sources.excludeFile())
 	// Closed before staging: Windows cannot move an open file.
 	if err = errors.Join(err, opened.Close()); err != nil {
 		return fail(err)
@@ -149,7 +153,7 @@ func (s *Server) stageDesktop(ctx context.Context, w http.ResponseWriter, stagin
 	}
 	answer = &agoDesktopImport{
 		Files: changes.Files, Bytes: changes.Bytes, New: changes.New, Replaced: changes.Replaced, Unchanged: changes.Unchanged,
-		Projects: changes.Projects, Ignored: info.Ignored, Skipped: changes.Skipped, SkippedCounts: changes.SkippedCounts,
+		Projects: changes.Projects, ProjectsReplaced: changes.ProjectsReplaced, MovedAside: changes.MovedAside, Ignored: info.Ignored, Skipped: changes.Skipped, SkippedCounts: changes.SkippedCounts,
 	}
 	return payload, answer, changes.Apps, true
 }

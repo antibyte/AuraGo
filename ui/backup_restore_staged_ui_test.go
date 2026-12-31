@@ -73,7 +73,7 @@ func TestBackupRestoreStagedLocales(t *testing.T) {
 		"flow_key_pairing_required", "flow_keys_skipped",
 		"include_desktop", "include_desktop_help", "desktop_size", "desktop_size_partial", "desktop_size_over", "created_partial",
 		"left_out_title", "and_more", "omitted_note", "desktop_summary", "desktop_projects", "desktop_projects_replaced",
-		"desktop_keep_note", "desktop_skipped", "desktop_unknown_projects", "desktop_kept", "desktop_files_missing",
+		"desktop_keep_note", "desktop_moved_aside", "desktop_skipped", "desktop_unknown_projects", "desktop_kept", "desktop_files_missing",
 		"sc_files_desktop_apps", "error_busy", "error_no_space", "error_no_space_unknown", "error_desktop_index",
 		"error_desktop_format", "error_import_network", "left_out_other"}
 	for _, reason := range []string{"too_large", "total_limit", "too_many_files", "no_space", "secret_no_password", "unreadable",

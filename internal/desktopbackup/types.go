@@ -33,6 +33,7 @@ const (
 	ReasonSecretNoPassword    = "secret_no_password"
 	ReasonNameNotSupported    = "name_not_supported"
 	ReasonProjectUnavailable  = "project_unavailable"
+	ReasonCollision           = "collision" // two owners claim one place
 )
 
 // MaxReportSkipped bounds Report.Skipped; SkippedCounts stays complete.

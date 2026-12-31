@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "डेस्कटॉप फ़ाइलें: नई {new}, बदली गईं {replaced}, बिना बदलाव {unchanged}",
   "config.backup.desktop_projects": "बैकअप में प्रोजेक्ट: {count}",
   "config.backup.desktop_projects_replaced": "बदले गए प्रोजेक्ट: {count}",
+  "config.backup.desktop_moved_aside": "केवल बदले गए प्रोजेक्ट में मौजूद फ़ाइलें: {count}। इन्हें पुनर्स्थापना फ़ोल्डर में रखा जाता है।",
   "config.backup.desktop_keep_note": "बदली जाने वाली फ़ाइलें अगली बहाली तक एक फ़ोल्डर में रखी जाती हैं।",
   "config.backup.desktop_skipped": "बहाल नहीं किए गए:",
   "config.backup.desktop_unknown_projects": "बैकअप इन प्रोजेक्ट को नहीं जानता। इनके फ़ोल्डर बने रहते हैं, पर ये ऐप में नहीं दिखते:",

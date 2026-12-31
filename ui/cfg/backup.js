@@ -88,6 +88,7 @@ function backupDesktopBlock(desktop, preview) {
     }
     if (preview && desktop.projects > 0) line(t('config.backup.desktop_projects', { count: desktop.projects }));
     if (desktop.projects_replaced > 0) line(t('config.backup.desktop_projects_replaced', { count: desktop.projects_replaced }));
+    if (desktop.moved_aside > 0) line(t('config.backup.desktop_moved_aside', { count: desktop.moved_aside }));
     if (preview && desktop.replaced > 0) line(t('config.backup.desktop_keep_note'));
     const skipped = backupSkippedList(desktop);
     if (skipped) {

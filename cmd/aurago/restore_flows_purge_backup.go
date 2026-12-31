@@ -10,6 +10,7 @@ import (
 	"github.com/gofrs/flock"
 
 	"aurago/internal/config"
+	"aurago/internal/desktopbackup"
 	"aurago/internal/flows"
 )
 
@@ -28,7 +29,7 @@ func instanceLockPath(installDir string) string {
 // dataLockPath is the lock file of a data directory, next to flows.db. main and the restore flag take it, so
 // a second installation on the same data directory is refused too.
 func dataLockPath(dbPath string) string {
-	return filepath.Join(filepath.Dir(dbPath), "aurago-data.lock")
+	return filepath.Join(filepath.Dir(dbPath), desktopbackup.DataLockName)
 }
 
 // runRestoreFlowsPurgeBackup implements --restore-flows-purge-backup and returns the exit code. It takes the

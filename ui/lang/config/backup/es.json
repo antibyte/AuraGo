@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Archivos del escritorio: nuevos {new}, reemplazados {replaced}, sin cambios {unchanged}",
   "config.backup.desktop_projects": "Proyectos en la copia: {count}",
   "config.backup.desktop_projects_replaced": "Proyectos reemplazados: {count}",
+  "config.backup.desktop_moved_aside": "Archivos que solo están en los proyectos reemplazados: {count}. Se mueven a la carpeta de restauración.",
   "config.backup.desktop_keep_note": "Los archivos reemplazados se guardan en una carpeta hasta la próxima restauración.",
   "config.backup.desktop_skipped": "No restaurado:",
   "config.backup.desktop_unknown_projects": "La copia no conoce estos proyectos. Sus carpetas se conservan, pero no aparecen en la aplicación:",

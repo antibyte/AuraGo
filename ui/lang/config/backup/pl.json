@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Pliki z pulpitu: nowe {new}, zastąpione {replaced}, bez zmian {unchanged}",
   "config.backup.desktop_projects": "Projekty w kopii: {count}",
   "config.backup.desktop_projects_replaced": "Zastąpione projekty: {count}",
+  "config.backup.desktop_moved_aside": "Pliki obecne tylko w zastępowanych projektach: {count}. Trafiają do folderu przywracania.",
   "config.backup.desktop_keep_note": "Zastąpione pliki są przechowywane w folderze do następnego przywracania.",
   "config.backup.desktop_skipped": "Nie przywrócono:",
   "config.backup.desktop_unknown_projects": "Kopia nie zna tych projektów. Ich foldery pozostają, ale nie pojawiają się w aplikacji:",

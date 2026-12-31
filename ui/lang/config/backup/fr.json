@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Fichiers du bureau : nouveaux {new}, remplacés {replaced}, inchangés {unchanged}",
   "config.backup.desktop_projects": "Projets dans la sauvegarde : {count}",
   "config.backup.desktop_projects_replaced": "Projets remplacés : {count}",
+  "config.backup.desktop_moved_aside": "Fichiers présents uniquement dans les projets remplacés : {count}. Ils sont déplacés dans le dossier de restauration.",
   "config.backup.desktop_keep_note": "Les fichiers remplacés sont conservés dans un dossier jusqu'à la prochaine restauration.",
   "config.backup.desktop_skipped": "Non restauré :",
   "config.backup.desktop_unknown_projects": "La sauvegarde ne connaît pas ces projets. Leurs dossiers sont conservés, mais ils n'apparaissent pas dans l'application :",

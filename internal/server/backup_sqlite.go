@@ -126,6 +126,16 @@ func agoKeepMappedSQLiteLocations(entries []agoImportEntry, dirs restorepending.
 					return fmt.Errorf("missing local configuration path for %s.%s", update.section, key)
 				}
 				node := agoConfigYAMLField(section, key)
+				// A value that already names the place keeps its spelling, as the folder pins leave it.
+				if node.Kind == yaml.ScalarNode && entry.dest != "" && node.Value != "" {
+					current := filepath.FromSlash(node.Value)
+					if !filepath.IsAbs(current) {
+						current = filepath.Join(filepath.Dir(entry.dest), current)
+					}
+					if sameRestorePath(agoRealPath(current), agoRealPath(abs)) {
+						continue
+					}
+				}
 				*node = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: filepath.ToSlash(abs)}
 			}
 		}

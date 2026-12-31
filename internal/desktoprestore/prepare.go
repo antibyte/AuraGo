@@ -129,6 +129,7 @@ func Prepare(ctx context.Context, pl *Payload, r desktopbackup.Roots, id string,
 		return err
 	}
 	p := newPlanner(r, opts.Keep)
+	p.private = opts.Private
 	for _, root := range p.roots {
 		j, err := readJournal(root, id)
 		if err != nil {

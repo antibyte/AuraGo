@@ -61,7 +61,7 @@ func (locks dataDirectoryLocks) acquire(dirs ...string) error {
 		if alreadyHeld {
 			continue
 		}
-		lock := flock.New(filepath.Join(dir, "aurago-data.lock"))
+		lock := flock.New(filepath.Join(dir, desktopbackup.DataLockName))
 		if ok, err := lock.TryLock(); err != nil || !ok {
 			lock.Close()
 			return fmt.Errorf("data directory %q is locked or unavailable: %v", dir, err)
@@ -84,6 +84,58 @@ func configuredDataDirectories(cfg *config.Config) []string {
 		dirs = append(dirs, filepath.Dir(file))
 	}
 	return dirs
+}
+
+// removeStrayDataLocks deletes the empty lock files that earlier restores left
+// inside skill packages, where they spoil the package. Links are not followed,
+// and a lock that this or another process holds stays.
+func removeStrayDataLocks(skillsDir string, locks dataDirectoryLocks, log *slog.Logger) {
+	if skillsDir == "" {
+		return
+	}
+	packages, err := os.ReadDir(skillsDir)
+	if err != nil {
+		return
+	}
+	removed := 0
+	for _, pkg := range packages {
+		if !pkg.IsDir() {
+			continue
+		}
+		_ = filepath.WalkDir(filepath.Join(skillsDir, pkg.Name()), func(path string, d os.DirEntry, err error) error {
+			if err != nil || !d.Type().IsRegular() || !desktopbackup.IsDataLock(d.Name()) {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil || info.Size() != 0 || locks.holds(filepath.Dir(path)) {
+				return nil
+			}
+			lock := flock.New(path)
+			free, err := lock.TryLock()
+			// Closed before the removal: Windows cannot delete an open file.
+			_ = lock.Close()
+			if err == nil && free && os.Remove(path) == nil {
+				removed++
+			}
+			return nil
+		})
+	}
+	if removed > 0 {
+		log.Info("Removed stray data lock files from skill packages", "count", removed)
+	}
+}
+
+func (locks dataDirectoryLocks) holds(dir string) bool {
+	info, err := os.Stat(dir)
+	if err != nil {
+		return true
+	}
+	for _, held := range locks {
+		if os.SameFile(info, held.info) {
+			return true
+		}
+	}
+	return false
 }
 
 // Called under the installation lock; only lock failures stop startup here.
@@ -152,7 +204,7 @@ func startupRestoreOptions(configFile string, cfg *config.Config, log *slog.Logg
 			if cfg == nil {
 				return restorepending.Dirs{}, nil
 			}
-			return restorepending.Dirs{VectorDB: cfg.Directories.VectorDBDir, Prompts: cfg.Directories.PromptsDir, Skills: cfg.Directories.SkillsDir, AgentSkills: cfg.Directories.AgentSkillsDir, Tools: cfg.Directories.ToolsDir, Workspace: cfg.Directories.WorkspaceDir, SQLite: config.SQLiteArchivePaths(cfg)}, nil
+			return restorepending.Dirs{DataDir: cfg.Directories.DataDir, VectorDB: cfg.Directories.VectorDBDir, Prompts: cfg.Directories.PromptsDir, Skills: cfg.Directories.SkillsDir, AgentSkills: cfg.Directories.AgentSkillsDir, Tools: cfg.Directories.ToolsDir, Workspace: cfg.Directories.WorkspaceDir, SQLite: config.SQLiteArchivePaths(cfg)}, nil
 		},
 		ResolveDesktopRoots: func() (desktopbackup.Roots, error) {
 			if cfg == nil {

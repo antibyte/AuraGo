@@ -78,7 +78,8 @@ func (a *agoArchive) addFileLimit(zipPath, filePath string, limit int64) (bool, 
 	if err := a.ctx.Err(); err != nil {
 		return false, fmt.Errorf("backup request ended: %w", err)
 	}
-	if a.rawSQLite[restoreDestinationKey(filepath.Clean(filePath))] {
+	// Data folder locks are held by the running process and mean nothing elsewhere.
+	if desktopbackup.IsDataLock(filepath.Base(filePath)) || a.rawSQLite[restoreDestinationKey(filepath.Clean(filePath))] {
 		return false, nil
 	}
 	info, err := os.Lstat(filePath)

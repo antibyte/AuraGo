@@ -21,6 +21,8 @@ Apply the desktop part of a backup to the live folders without losing a file of 
 - Journal destinations stay below the root they were read from; roots come from the active configuration.
 - Links, junctions and mounts are never entered or replaced; parents are checked again right before each rename.
 - Free space is summed over all roots of a volume, in the preview and in `Prepare`.
+- `Options.Private` (`desktopbackup.PrivateFiles`) refuses ordinary files that would write AuraGo's own data;
+  files only in a replaced project are counted as `moved_aside`. Windows short names are refused as `collision`.
 - Projects swap as whole folders, everything else file by file; equal files are not touched.
 - Protected data folders get the restore guard for 30 days and `transactions/` moved aside; rollback undoes both.
 

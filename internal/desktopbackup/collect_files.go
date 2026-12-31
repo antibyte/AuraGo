@@ -67,6 +67,7 @@ func (s *Selection) walkWorkspace(ctx context.Context) error {
 	for _, dir := range slices.Concat(mapKeys(s.layout.projects), mapKeys(s.layout.internal)) {
 		// A workspace inside such a folder has no ordinary files of its own.
 		if within(t.real, filepath.FromSlash(dir)) {
+			s.walk.Skip(".", ReasonCollision, 0)
 			return ctx.Err()
 		}
 	}

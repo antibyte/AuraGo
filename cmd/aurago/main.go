@@ -443,6 +443,9 @@ func main() {
 		os.Exit(0)
 	}
 
+	// Before the skill managers read their packages.
+	removeStrayDataLocks(cfg.Directories.AgentSkillsDir, dataLocks, appLog)
+
 	// -- Runtime directories -----------------------------------------------
 	// Initialize the Vault before any optional runtime can spawn a child.
 	masterKey := os.Getenv("AURAGO_MASTER_KEY")

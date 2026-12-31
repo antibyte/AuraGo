@@ -22,6 +22,9 @@ const (
 	// RestoreDirName is the restore's own folder inside each root; no archive
 	// entry may write into it.
 	RestoreDirName = ".aurago-restore"
+	// DataLockName is the lock file a running AuraGo holds in data folders. No
+	// backup carries it.
+	DataLockName = "aurago-data.lock"
 )
 
 // Kinds of archive entries; Project.Kind and Blob.Kind use the same values.
@@ -37,6 +40,9 @@ const (
 
 // ErrPath marks an archive path outside the desktop layout.
 var ErrPath = errors.New("invalid desktop archive path")
+
+// IsDataLock reports the base name of a data folder lock.
+func IsDataLock(name string) bool { return strings.EqualFold(name, DataLockName) }
 
 // Item is a parsed archive path. Rel is the path below the workspace (file),
 // the project folder (projects) or the build folder (artifacts), and

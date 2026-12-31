@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,7 +77,7 @@ func TestBackupInventoryAndSwapLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(inv.Projects) != 1 || inv.Projects[0] != (InventoryProject{ID: project.ID, Slug: project.Slug}) || len(inv.Blobs) == 0 {
+	if len(inv.Projects) != 1 || inv.Projects[0] != (InventoryProject{ID: project.ID, Slug: project.Slug, HasRevision: true}) || len(inv.Blobs) == 0 {
 		t.Fatalf("inventory = %+v", inv)
 	}
 	for _, b := range inv.Blobs {
@@ -84,6 +85,12 @@ func TestBackupInventoryAndSwapLock(t *testing.T) {
 		if err != nil || info.Size() != b.Size {
 			t.Fatalf("blob %+v: %v", b, err)
 		}
+	}
+
+	fresh := createTestProject(t, service, "3d")
+	if inv, err := BackupInventory(context.Background(), service.db); err != nil || len(inv.Projects) != 2 ||
+		!slices.Contains(inv.Projects, InventoryProject{ID: fresh.ID, Slug: fresh.Slug}) {
+		t.Fatalf("a new project has no revision: %+v, %v", inv, err)
 	}
 
 	// A deletion waits while the folder is being copied.

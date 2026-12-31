@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Desktop-Dateien: neu {new}, ersetzt {replaced}, unverändert {unchanged}",
   "config.backup.desktop_projects": "Projekte im Backup: {count}",
   "config.backup.desktop_projects_replaced": "Ersetzte Projekte: {count}",
+  "config.backup.desktop_moved_aside": "Dateien nur in den ersetzten Projekten: {count}. Sie werden in den Wiederherstellungsordner verschoben.",
   "config.backup.desktop_keep_note": "Ersetzte Dateien bleiben bis zur nächsten Wiederherstellung in einem Ordner erhalten.",
   "config.backup.desktop_skipped": "Nicht übernommen:",
   "config.backup.desktop_unknown_projects": "Diese Projekte kennt das Backup nicht. Ihre Ordner bleiben erhalten, erscheinen aber nicht in der App:",

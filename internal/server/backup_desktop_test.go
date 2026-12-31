@@ -380,8 +380,9 @@ func TestBackupImportPinsForeignFolderSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	staged := string(data)
-	for _, want := range []string{filepath.ToSlash(f.desk), filepath.ToSlash(f.data), filepath.ToSlash(f.gameDB),
-		"workspace_path: agent_workspace/workdir/desktop"} {
+	// The values are spelled as in the running config.yaml.
+	for _, want := range []string{"data_dir: ./data", "workspace_dir: agent_workspace/workdir/desktop",
+		"game_maker_path: ./data/game_maker.db", "workspace_path: agent_workspace/workdir/desktop"} {
 		if !strings.Contains(staged, want) {
 			t.Errorf("staged config lacks %s:\n%s", want, staged)
 		}

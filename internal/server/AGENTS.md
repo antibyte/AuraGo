@@ -238,6 +238,10 @@ Server-owned HTTP and cross-component integration contracts.
 - Import takes `desktop/` entries out before the path, ratio, SQLite and duplicate rules; only `desktopbackup` and the
   verified index name destinations. New or changed `Apps/` and `Widgets/` files need confirmation (`desktop_apps`).
   Free space is checked before large writes (`backup_no_space`, 507).
+- No backup carries `aurago-data.lock`, and import drops such entries. Project locks are awaited with the request
+  for at most 30 s. `AGOE` keeps its 1 GiB + 64 MiB limit because it is decrypted in memory.
+- Folder pins decode config.yaml loosely (real files have top-level lists) and keep the running file's spelling.
+  Verify `TestBackupImportPinsFoldersOfARealConfig` against `config_template.yaml`.
 - `backup_desktop_pins.go` keeps desktop, Game Maker, app database and data folder settings at the running values
   when the archive's config would point elsewhere, and redirects the app databases it carries. `data_dir` stays when
   it names `<config root>/data`, because `data/` entries are restored there. Verify `TestBackupDesktop*`,

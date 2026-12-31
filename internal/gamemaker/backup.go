@@ -19,7 +19,11 @@ type Inventory struct {
 }
 
 // InventoryProject is one project; its folder is <workspace>/Games/<Slug>.
-type InventoryProject struct{ ID, Slug string }
+type InventoryProject struct {
+	ID, Slug string
+	// HasRevision is false for a new project, which has no folder yet.
+	HasRevision bool
+}
 
 // InventoryBlob is one revision blob below the game_maker_blobs folder.
 type InventoryBlob struct {
@@ -52,13 +56,15 @@ func BackupInventory(ctx context.Context, snapshot *sql.DB) (Inventory, error) {
 		}
 		return nil
 	}
-	err := query("projects", `SELECT id, project_key FROM gm_projects ORDER BY updated_at DESC, id`, func(rows *sql.Rows) error {
+	err := query("projects", `SELECT p.id, p.project_key, EXISTS(SELECT 1 FROM gm_revisions r WHERE r.project_id=p.id)
+		FROM gm_projects p ORDER BY p.updated_at DESC, p.id`, func(rows *sql.Rows) error {
 		var id, key string
-		if err := rows.Scan(&id, &key); err != nil {
+		var revised bool
+		if err := rows.Scan(&id, &key, &revised); err != nil {
 			return err
 		}
 		if inventoryKeyPattern.MatchString(key) {
-			inv.Projects = append(inv.Projects, InventoryProject{ID: id, Slug: strings.TrimPrefix(key, "Games/")})
+			inv.Projects = append(inv.Projects, InventoryProject{ID: id, Slug: strings.TrimPrefix(key, "Games/"), HasRevision: revised})
 		}
 		return nil
 	})

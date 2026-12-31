@@ -90,12 +90,12 @@ func (w *archive) folder(ctx context.Context, name, prefix string, lock func(con
 		if err != nil {
 			return err
 		}
-		if reason != ReasonProjectUnavailable && reason != ReasonUnreadable && reason != ReasonChangedWhileReading {
+		if found.busy || reason != ReasonProjectUnavailable && reason != ReasonUnreadable && reason != ReasonChangedWhileReading {
 			break
 		}
 	}
-	if found.missing && strings.HasPrefix(prefix, PrefixCYDArtifacts) {
-		return nil // failed and pruned builds have none
+	if found.missing && (found.empty || strings.HasPrefix(prefix, PrefixCYDArtifacts)) {
+		return nil // failed and pruned builds and new projects have none
 	}
 	if !strings.HasPrefix(prefix, PrefixCYDArtifacts) {
 		switch reason {
@@ -146,7 +146,7 @@ func (w *archive) copyFolder(ctx context.Context, dir string, lock func(context.
 	if lock != nil {
 		unlock, err := lock(ctx)
 		if err != nil {
-			return nil, folder{}, ReasonProjectUnavailable, ctx.Err()
+			return nil, folder{busy: true}, ReasonProjectUnavailable, ctx.Err()
 		}
 		defer unlock()
 	}

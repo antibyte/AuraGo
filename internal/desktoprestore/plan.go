@@ -62,6 +62,7 @@ type planner struct {
 	done    map[string]bool // roots that already have a journal
 	live    *liveTree
 	keep    []string
+	private func(string) bool
 	apps    AppChanges
 	nowhere Summary // entries without a configured root
 }
@@ -109,11 +110,12 @@ func destinationReason(err error) string {
 // reserved reports names that belong to the restore itself.
 func reserved(rel string) bool {
 	for _, part := range strings.Split(rel, "/") {
-		if strings.EqualFold(part, desktopbackup.RestoreDirName) || strings.EqualFold(part, "aurago-data.lock") {
+		if strings.EqualFold(part, desktopbackup.RestoreDirName) || desktopbackup.IsDataLock(part) {
 			return true
 		}
 	}
-	return false
+	// The restore folder may not exist yet, so its Windows short name is refused by shape.
+	return runtime.GOOS == "windows" && strings.HasPrefix(strings.ToUpper(rel), "AURAGO~")
 }
 
 // group sorts the entries into projects and single destinations.
@@ -207,7 +209,7 @@ func (p *planner) classify(ctx context.Context, r desktopbackup.Roots, entries [
 	for _, c := range singles {
 		reason := ""
 		switch {
-		case p.insideClaimed(claimed, c.key) || slices.Contains(p.keep, c.key) || !c.dir && claimed[c.key]:
+		case p.insideClaimed(claimed, c.key) || slices.Contains(p.keep, c.key) || !c.dir && claimed[c.key] || p.isPrivate(c):
 			reason = ReasonCollision
 		case !c.dir && (parents[c.key] || p.holdsRootOrKept(c.key)):
 			reason = ReasonTypeConflict
@@ -229,6 +231,12 @@ func (p *planner) classify(ctx context.Context, r desktopbackup.Roots, entries [
 		progress(1)
 	}
 	return nil
+}
+
+// isPrivate reports an ordinary file or folder that would write AuraGo's own data.
+func (p *planner) isPrivate(c candidate) bool {
+	return p.private != nil && strings.HasPrefix(c.archive, desktopbackup.PrefixFiles) &&
+		p.private(filepath.Join(c.root, filepath.FromSlash(c.rel)))
 }
 
 func (p *planner) insideClaimed(claimed map[string]bool, key string) bool {
@@ -283,6 +291,7 @@ func (p *planner) classifyProject(pr *project) error {
 		return nil
 	} else {
 		plan.summary.ProjectsReplaced++
+		plan.summary.MovedAside += diff.movedAside
 	}
 	plan.summary.New += diff.added
 	plan.summary.Replaced += diff.replaced
@@ -424,8 +433,10 @@ type Changes struct {
 }
 
 // Classify reports what the payload would change. It changes nothing.
-func (pl *Payload) Classify(ctx context.Context, r desktopbackup.Roots) (Changes, error) {
+// private is Options.Private of the later restore, or nil.
+func (pl *Payload) Classify(ctx context.Context, r desktopbackup.Roots, private func(abs string) bool) (Changes, error) {
 	p := newPlanner(r, nil)
+	p.private = private
 	if err := p.classify(ctx, r, pl.entries, func(int) {}); err != nil {
 		return Changes{}, err
 	}

@@ -60,6 +60,7 @@ type desktopRun struct {
 	roots         desktopbackup.Roots
 	payload       *DesktopPayload
 	protect, keep []string
+	private       func(string) bool
 	cydDB, gameDB string // staged databases that replace the live ones
 	log           *slog.Logger
 }
@@ -119,6 +120,14 @@ func planDesktop(configRoot, pending string, m Manifest, targets []target, opts 
 			databases = append(databases, abs)
 		}
 	}
+	dataFolder := dirs.DataDir
+	if dataFolder == "" {
+		dataFolder = dataDir(configRoot)
+	}
+	// The same files that a backup leaves out of the desktop folders.
+	d.private = desktopbackup.PrivateFiles(d.roots, desktopbackup.Own{
+		ConfigPath: filepath.Join(configRoot, "config.yaml"), DataDir: dataFolder, Databases: databases,
+	})
 	// The roots have their links resolved, so compare in that spelling too.
 	for _, file := range databases {
 		resolved := filepath.Join(desktopbackup.ResolveRoot(filepath.Dir(file)), filepath.Base(file))
@@ -176,7 +185,7 @@ func (d *desktopRun) prepare() error {
 		defer payload.Close()
 	}
 	return desktoprestore.Prepare(context.Background(), payload, d.roots, d.id,
-		desktoprestore.Options{Protect: d.protect, Keep: d.keep, Logger: d.log})
+		desktoprestore.Options{Protect: d.protect, Keep: d.keep, Private: d.private, Logger: d.log})
 }
 
 func verifyPayload(file string, want DesktopPayload) error {

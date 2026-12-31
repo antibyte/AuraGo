@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Filer på skrivbordet: {new} nya, {replaced} ersatta, {unchanged} oförändrade",
   "config.backup.desktop_projects": "Projekt i säkerhetskopian: {count}",
   "config.backup.desktop_projects_replaced": "Ersatta projekt: {count}",
+  "config.backup.desktop_moved_aside": "Filer som bara finns i de ersatta projekten: {count}. De flyttas till återställningsmappen.",
   "config.backup.desktop_keep_note": "Ersatta filer sparas i en mapp till nästa återställning.",
   "config.backup.desktop_skipped": "Inte återställt:",
   "config.backup.desktop_unknown_projects": "Säkerhetskopian känner inte till de här projekten. Mapparna finns kvar, men de visas inte i appen:",

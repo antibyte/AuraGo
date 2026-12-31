@@ -431,7 +431,7 @@ func TestLinksAreNeverFollowedOrReplaced(t *testing.T) {
 		"desktop/games/maze/main.js":      "x",
 	}
 	p := payload(t, entries)
-	c, err := p.Classify(ctx, f.roots)
+	c, err := p.Classify(ctx, f.roots, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

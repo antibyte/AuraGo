@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Bureaubladbestanden: {new} nieuw, {replaced} vervangen, {unchanged} ongewijzigd",
   "config.backup.desktop_projects": "Projecten in de back-up: {count}",
   "config.backup.desktop_projects_replaced": "Vervangen projecten: {count}",
+  "config.backup.desktop_moved_aside": "Bestanden die alleen in de vervangen projecten staan: {count}. Ze gaan naar de herstelmap.",
   "config.backup.desktop_keep_note": "Vervangen bestanden blijven tot het volgende herstel in een map bewaard.",
   "config.backup.desktop_skipped": "Niet hersteld:",
   "config.backup.desktop_unknown_projects": "De back-up kent deze projecten niet. Hun mappen blijven bestaan, maar ze verschijnen niet in de app:",

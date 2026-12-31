@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "デスクトップのファイル: 新規 {new}、置き換え {replaced}、変更なし {unchanged}",
   "config.backup.desktop_projects": "バックアップ内のプロジェクト: {count}",
   "config.backup.desktop_projects_replaced": "置き換えたプロジェクト: {count}",
+  "config.backup.desktop_moved_aside": "置き換えられるプロジェクトにしかないファイル: {count} 件。これらは復元フォルダーに移動されます。",
   "config.backup.desktop_keep_note": "置き換えられたファイルは次の復元まで専用フォルダーに保管されます。",
   "config.backup.desktop_skipped": "復元されなかったもの:",
   "config.backup.desktop_unknown_projects": "次のプロジェクトはバックアップにありません。フォルダーは残りますが、アプリには表示されません:",

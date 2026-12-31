@@ -33,24 +33,28 @@ func sameDir(a, b string) bool {
 }
 
 // diskName returns how name is spelled in dir, so that a case-insensitive file
-// system keeps the user's spelling across swap and rollback.
-func (t *liveTree) diskName(dir, name string) string {
+// system keeps the user's spelling across swap and rollback. listed is false
+// when the listing of dir, read once, does not hold name under any spelling.
+func (t *liveTree) diskName(dir, name string) (spelled string, listed bool) {
 	if runtime.GOOS != "windows" && runtime.GOOS != "darwin" {
-		return name
+		return name, true
 	}
 	names, ok := t.names[dir]
 	if !ok {
-		names = map[string]string{}
-		entries, _ := os.ReadDir(dir)
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return name, true
+		}
+		names = make(map[string]string, len(entries))
 		for _, e := range entries {
 			names[desktopbackup.FoldKey(e.Name(), runtime.GOOS)] = e.Name()
 		}
 		t.names[dir] = names
 	}
 	if real, ok := names[desktopbackup.FoldKey(name, runtime.GOOS)]; ok {
-		return real
+		return real, true
 	}
-	return name
+	return name, false
 }
 
 // obstacle reports why abs, an existing component below root, must not be
@@ -83,7 +87,9 @@ func (t *liveTree) inspect(root, rel string) (actual string, info fs.FileInfo, r
 	parts := strings.Split(rel, "/")
 	dir := root
 	for i, part := range parts {
-		parts[i] = t.diskName(dir, part)
+		var listed bool
+		parts[i], listed = t.diskName(dir, part)
+		parent := dir
 		dir = filepath.Join(dir, parts[i])
 		info, err = os.Lstat(dir)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -91,6 +97,14 @@ func (t *liveTree) inspect(root, rel string) (actual string, info fs.FileInfo, r
 		}
 		if err != nil {
 			return rel, nil, desktopbackup.ReasonUnreadable, nil
+		}
+		// Windows also opens a file by its short name ("CONFIG~1.YAM"): what
+		// exists but is not listed under this name is another entry.
+		if !listed && runtime.GOOS == "windows" {
+			delete(t.names, parent) // the entry may be newer than the listing
+			if _, again := t.diskName(parent, parts[i]); !again {
+				return rel, nil, ReasonCollision, nil
+			}
 		}
 		if reason, err = t.obstacle(root, dir, info); err != nil || reason != "" {
 			return rel, nil, reason, err
@@ -131,6 +145,7 @@ func omittedDir(name string) bool {
 
 type projectDiff struct {
 	added, replaced, unchanged int
+	movedAside                 int // live files that the indexed entries do not have
 	equal                      bool
 	reason                     string // the folder must not be moved
 }
@@ -178,6 +193,9 @@ func (t *liveTree) diffProject(root, dir string, entries map[string]desktopbacku
 			}
 		case !listed || e.Dir:
 			d.equal = false
+			if !desktopbackup.IsDataLock(entry.Name()) {
+				d.movedAside++
+			}
 		case sameContent(abs, info, e):
 			d.unchanged++
 		default:

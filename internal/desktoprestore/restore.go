@@ -22,8 +22,8 @@ const PayloadName = "desktop-payload.zip"
 
 // Reasons a restore leaves an entry out, besides those of desktopbackup.
 const (
-	ReasonTypeConflict = "type_conflict" // a file meets a folder or the reverse
-	ReasonCollision    = "collision"     // two entries (or a live database) claim one destination
+	ReasonTypeConflict = "type_conflict"               // a file meets a folder or the reverse
+	ReasonCollision    = desktopbackup.ReasonCollision // two entries (or a live database) claim one destination
 )
 
 // ProtectFor is how long the restore guard keeps unknown data.
@@ -52,18 +52,23 @@ type Options struct {
 	// folder is moved aside.
 	Protect []string
 	// Keep lists absolute files that the payload must never replace.
-	Keep   []string
-	Logger *slog.Logger
+	Keep []string
+	// Private reports files of AuraGo that ordinary payload files must not
+	// write (desktopbackup.PrivateFiles); nil allows all.
+	Private func(abs string) bool
+	Logger  *slog.Logger
 }
 
 // Summary is what a restore did, or for Classify what it would do.
 type Summary struct {
-	New              int                     `json:"new"`
-	Replaced         int                     `json:"replaced"`
-	Unchanged        int                     `json:"unchanged"`
-	ProjectsReplaced int                     `json:"projects_replaced"`
-	Skipped          []desktopbackup.Skipped `json:"skipped,omitempty"` // max desktopbackup.MaxReportSkipped
-	SkippedCounts    map[string]int          `json:"skipped_counts,omitempty"`
+	New              int `json:"new"`
+	Replaced         int `json:"replaced"`
+	Unchanged        int `json:"unchanged"`
+	ProjectsReplaced int `json:"projects_replaced"`
+	// MovedAside counts files that only the replaced project folders held.
+	MovedAside    int                     `json:"moved_aside"`
+	Skipped       []desktopbackup.Skipped `json:"skipped,omitempty"` // max desktopbackup.MaxReportSkipped
+	SkippedCounts map[string]int          `json:"skipped_counts,omitempty"`
 	// UnknownProjects are the slugs of live project folders that the restored
 	// databases do not know. Filled by the caller.
 	UnknownProjects []string `json:"unknown_projects,omitempty"`
@@ -77,6 +82,7 @@ func (s *Summary) add(o Summary) {
 	s.Replaced += o.Replaced
 	s.Unchanged += o.Unchanged
 	s.ProjectsReplaced += o.ProjectsReplaced
+	s.MovedAside += o.MovedAside
 	s.Protected = s.Protected || o.Protected
 	for reason, n := range o.SkippedCounts {
 		if s.SkippedCounts == nil {

@@ -198,6 +198,9 @@ func (w *walker) omitted(rel string, isDir bool) string {
 		return OmittedTemporary
 	}
 	if !isDir {
+		if IsDataLock(name) {
+			return OmittedInternal
+		}
 		return ""
 	}
 	switch name {

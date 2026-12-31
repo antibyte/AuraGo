@@ -7,7 +7,7 @@ Contract of the desktop part of an `.ago` backup: live folders, archive names an
 ## Ownership
 
 `types.go` (roots, entries, report, reason codes), `roots.go`, `names.go`, `paths.go` (archive layout, `KindOf`,
-`Destination`), `index.go` and `collect*.go` (the create side: `Plan`, `Write`). Server owns HTTP and the archive;
+`Destination`), `private.go` (AuraGo's own files, shared with the restore), `index.go` and `collect*.go` (the create side: `Plan`, `Write`). Server owns HTTP and the archive;
 cydcreator and gamemaker own their inventories.
 
 ## Local Contracts
@@ -27,6 +27,7 @@ cydcreator and gamemaker own their inventories.
   A project is copied under its lock and zipped after the unlock. The staging folder holds one folder at a time.
 - Walks read through `os.Root` and never enter links, junctions, mounts or other devices; Windows cloud and
   deduplicated reparse points are content. Each live file is archived once, also with identical or nested roots.
+- No backup carries `aurago-data.lock`. A project without revisions and without a folder is nothing to back up.
 - The excluded names mirror the writers that create them (desktop publications, app install and delete, CYD and
   Game Maker publications, restore). A new temporary or backup name has to be added in `collect_walk.go`.
 

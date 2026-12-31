@@ -17,17 +17,26 @@ type agoPin struct{ section, key, value string }
 // agoPinWorkspace finds the folder settings of the archive's config.yaml that would make AuraGo use another folder
 // than it does now, for example because the backup comes from a machine with other paths. The restore writes into the
 // running folders, so these settings keep their running value. A database that the archive carries for a pinned
-// setting is redirected there too.
+// setting is redirected there too. A pinned value is spelled as in the running config.yaml when that names the folder.
 func (s *Server) agoPinWorkspace(configData []byte, configRoot string, entries []agoImportEntry) []agoPin {
-	var staged map[string]map[string]any
-	if len(configData) == 0 || yaml.Unmarshal(configData, &staged) != nil {
+	if len(configData) == 0 {
+		return nil
+	}
+	// Decoded loosely: a real config.yaml has top-level lists.
+	var staged, running map[string]any
+	if err := yaml.Unmarshal(configData, &staged); err != nil {
+		s.Logger.Warn("[Backup] Cannot read the folder settings of the archive's config.yaml", "error", err)
 		return nil
 	}
 	sqlite := s.restoreDirs().SQLite
 	s.CfgMu.RLock()
 	vdWorkspace, games, gameDB, cydDB, dataDir := s.Cfg.VirtualDesktop.WorkspaceDir, s.Cfg.GameMaker.WorkspacePath,
 		s.Cfg.SQLite.GameMakerPath, s.Cfg.SQLite.CYDCreatorPath, s.Cfg.Directories.DataDir
+	configPath := s.Cfg.ConfigPath
 	s.CfgMu.RUnlock()
+	if data, err := os.ReadFile(configPath); err != nil || yaml.Unmarshal(data, &running) != nil {
+		running = nil // the pins then hold absolute paths
+	}
 
 	// resolve follows config.Load: relative to the folder of config.yaml.
 	resolve := func(path string) string {
@@ -50,7 +59,7 @@ func (s *Server) agoPinWorkspace(configData []byte, configRoot string, entries [
 		if setting.active == "" {
 			continue
 		}
-		value, _ := staged[setting.section][setting.key].(string)
+		value := agoConfigString(staged, setting.section, setting.key)
 		if strings.TrimSpace(value) == "" {
 			value = setting.fallback
 		}
@@ -62,11 +71,15 @@ func (s *Server) agoPinWorkspace(configData []byte, configRoot string, entries [
 		if setting.key == "data_dir" && agoPathKey(target) == agoPathKey(agoRealPath(filepath.Join(configRoot, "data"))) {
 			continue
 		}
-		abs, err := filepath.Abs(setting.active)
-		if err != nil {
-			continue
+		kept := agoConfigString(running, setting.section, setting.key)
+		if strings.TrimSpace(kept) == "" || agoPathKey(resolve(kept)) != agoPathKey(active) {
+			abs, err := filepath.Abs(setting.active)
+			if err != nil {
+				continue
+			}
+			kept = filepath.ToSlash(abs)
 		}
-		pins = append(pins, agoPin{setting.section, setting.key, filepath.ToSlash(abs)})
+		pins = append(pins, agoPin{setting.section, setting.key, kept})
 		for i, name := range setting.databases {
 			archiveName := config.SQLiteArchivePrefix + name + ".db"
 			live := sqlite[archiveName]
@@ -148,4 +161,11 @@ func agoApplyPins(entries []agoImportEntry, pins []agoPin) error {
 		return config.WriteFileAtomic(entry.stage, data, 0o600)
 	}
 	return nil
+}
+
+// agoConfigString reads section.key of a decoded configuration; "" when the section is missing or no mapping.
+func agoConfigString(doc map[string]any, section, key string) string {
+	values, _ := doc[section].(map[string]any)
+	value, _ := values[key].(string)
+	return value
 }

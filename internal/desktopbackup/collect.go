@@ -30,6 +30,9 @@ const (
 type Project struct {
 	Kind, Slug, Dir string // Kind is KindCYDProject or KindGameProject
 	Lock            func(context.Context) (func(), error)
+	// Empty marks a project that never had a revision: without a folder there
+	// is nothing to back up.
+	Empty bool
 }
 
 // Blob is one revision blob named by a database. Size may be -1 (unknown).
@@ -119,6 +122,9 @@ func (s *Selection) simulate(ctx context.Context, sim *Report, room *room) error
 		f, err := s.scanProject(ctx, p)
 		if err != nil {
 			return err
+		}
+		if f.missing && p.Empty {
+			continue
 		}
 		if f.reason != "" {
 			sim.Skip(projectRel(p), f.reason, 0)

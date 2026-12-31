@@ -44,6 +44,9 @@ import (
 
 const agoMagic = "AGOE"
 
+// agoeMaxSize bounds the old encryption, which is decrypted in memory. AGO2 and plain archives may be larger.
+const agoeMaxSize int64 = 1<<30 + 64<<20
+
 const (
 	agoMaxExtractSize int64 = 1 << 30
 	// The headers of up to 80,000 desktop entries need more room than the data alone.
@@ -180,7 +183,7 @@ func decryptAGO(data []byte, password string) ([]byte, error) {
 }
 
 func decryptAGOReader(reader io.ReaderAt, size int64, password string) ([]byte, error) {
-	if size < 4 || size > agoMaxUploadSize {
+	if size < 4 || size > agoeMaxSize {
 		return nil, fmt.Errorf("invalid encrypted .ago file size")
 	}
 	var header [4 + 1 + agoSaltSize + 12]byte
@@ -950,6 +953,10 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 				}
 				archive, archiveSize = plain, info.Size()
 			} else {
+				if upload.size > agoeMaxSize {
+					jsonError(w, "Die Backup-Datei ist zu groß.", http.StatusRequestEntityTooLarge)
+					return
+				}
 				zipData, err := decryptAGOReader(file, upload.size, password)
 				if err != nil {
 					decryptionFailed(err)
@@ -1024,6 +1031,11 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			if totalBytes > agoMaxExtractSize {
 				jsonError(w, "Backup archive exceeds maximum size", http.StatusBadRequest)
 				return
+			}
+
+			// Archives made on Linux after a restore hold empty lock files; publishing one over a held lock would fail.
+			if !f.FileInfo().IsDir() && desktopbackup.IsDataLock(filepath.Base(clean)) {
+				continue
 			}
 
 			// vault_secrets.enc is never written to disk — handled separately below.

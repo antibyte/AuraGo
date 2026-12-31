@@ -143,7 +143,7 @@ func TestBackupDesktopBrowser(t *testing.T) {
 	page.MustEval(`() => {
 		window.__backup.estimate = () => new Response('', {status: 404});
 		window.__backup.status = {pending: false, last: {status: 'applied', applied_at: new Date().toISOString(), desktop: {
-			new: 3, replaced: 2, unchanged: 7, projects_replaced: 1,
+			new: 3, replaced: 2, unchanged: 7, projects_replaced: 1, moved_aside: 2,
 			unknown_projects: ['my-clock', 'wetter', 'snake', 'radio', 'lampe', 'timer', 'quiz'],
 			skipped: [{path: 'Apps/alt', reason: 'brand_new_reason', size: 0}], skipped_counts: {brand_new_reason: 1},
 			kept_paths: ['/srv/aurago/desktop/.aurago-restore/20261231-120000-abcdef/old']}}};
@@ -152,7 +152,7 @@ func TestBackupDesktopBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !!document.querySelector('.backup-desktop-status')`)
 	check("restore status shows numbers, unknown projects and the kept folder", `() => {
 		const box = document.getElementById('backup-restore-status').textContent;
-		return box.includes(t('config.backup.desktop_projects_replaced', {count: 1})) && box.includes('lampe') && !box.includes('timer')
+		return box.includes(t('config.backup.desktop_projects_replaced', {count: 1})) && box.includes(t('config.backup.desktop_moved_aside', {count: 2})) && box.includes('lampe') && !box.includes('timer')
 			&& box.includes(t('config.backup.and_more', {count: 2})) && box.includes(t('config.backup.left_out_other', {count: 1}))
 			&& box.includes('/.aurago-restore/20261231-120000-abcdef/old');
 	}`)

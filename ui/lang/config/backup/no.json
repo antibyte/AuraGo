@@ -36,6 +36,7 @@
   "config.backup.desktop_summary": "Filer på skrivebordet: {new} nye, {replaced} erstattet, {unchanged} uendret",
   "config.backup.desktop_projects": "Prosjekter i sikkerhetskopien: {count}",
   "config.backup.desktop_projects_replaced": "Erstattede prosjekter: {count}",
+  "config.backup.desktop_moved_aside": "Filer som bare finnes i de erstattede prosjektene: {count}. De flyttes til gjenopprettingsmappen.",
   "config.backup.desktop_keep_note": "Erstattede filer beholdes i en mappe til neste gjenoppretting.",
   "config.backup.desktop_skipped": "Ikke gjenopprettet:",
   "config.backup.desktop_unknown_projects": "Sikkerhetskopien kjenner ikke disse prosjektene. Mappene beholdes, men de vises ikke i appen:",
