@@ -22,7 +22,7 @@ func TestConfigRulesMetadataAdaptsToPanelWidthBrowser(t *testing.T) {
  };
  try{await selectSection('rules',{scrollBehavior:'auto'});return 'ok';}
  finally{window.fetch=originalFetch;}
-}`).String()
+}`)
 	for _, width := range []int{900, 901, 1024, 1280, 1920} {
 		page.MustSetViewport(width, 768, 1, false)
 		page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
