@@ -66,7 +66,7 @@ func TestGoSecurityChecksRunIndependently(t *testing.T) {
 						case "agent":
 							want = 2
 						case "server":
-							want = 3
+							want = 4
 						}
 						if count != want {
 							t.Errorf("race package %s has %d shards, want %d", pkg, count, want)
