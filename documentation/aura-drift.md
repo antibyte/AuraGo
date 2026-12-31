@@ -1053,7 +1053,7 @@ pause, quality, renderer kind and caches, post status and audio status.
 ## Module map (presentation side)
 
 The load order is the list in `ui/js/desktop/core/module-loader.js`; `aura-drift.js` comes last. The
-contracts of each module are in `ui/js/desktop/apps/AGENTS.md`. The modules that the newer rounds added:
+contracts of each module are in `ui/js/desktop/apps/aura-drift/AGENTS.md`. The modules that the newer rounds added:
 
 | Module | Owns |
 | --- | --- |
@@ -1272,6 +1272,6 @@ first visit: the worker answers a `?v=dev` request from its cache, the files on 
 arrive, and a fixed build keeps its old behaviour. One reload of the harness URL is therefore
 enough to pick up a new build - and the first reload after an edit may show the reload itself.
 
-Ownership: `ui/js/desktop/apps/AGENTS.md` (app modules and contracts), `ui/AGENTS.md`
+Ownership: `ui/js/desktop/apps/aura-drift/AGENTS.md` (app modules and contracts), `ui/AGENTS.md`
 (asset and locale rules), `internal/desktop/AGENTS.md` (catalog entry), `assets/aura-drift/AGENTS.md`
 (model kit), and the plan above.

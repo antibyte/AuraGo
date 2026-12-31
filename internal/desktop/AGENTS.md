@@ -112,7 +112,7 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   `logo_path` `/img/desktop-icons/aura-drift.svg`; the `Icon` value `aura-drift`
   is deliberately absent from `desktopPreferredIconNames` and every icon theme
   (as for ECalc and Synth Studio), so every theme shows the logo. App modules,
-  locale keys and tests belong to `../../ui/js/desktop/apps/AGENTS.md`.
+  locale keys and tests belong to `../../ui/js/desktop/apps/aura-drift/AGENTS.md`.
   Verify `TestAuraDriftAppRegistration` and `go test ./internal/desktop -run TestBuiltinAppsCarryStartMenuCategories`.
 
 - Runenpfad (`runenpfad`, category `games`) is a built-in offline 30-level 2D action-platformer

@@ -72,7 +72,7 @@ views, model kit) plus the older kit folders and the few GLBs the modules still 
 - Change a generated file only through its generator (see `assets/system-world/AGENTS.md`); never hand-edit
   `island/`, `audio/` or `sea-life/v1/`.
 - When a GLB is added or removed, update the matching manifest in the same change, the budget group if the folder
-  moved, and the loader contracts in `ui/js/desktop/apps/AGENTS.md`.
+  moved, and the loader contracts in `ui/js/desktop/apps/system-world/AGENTS.md`.
 - Keep every folder listed above; retired designs leave the folder with their manifest entry.
 
 ## Verification

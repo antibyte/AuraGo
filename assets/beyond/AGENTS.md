@@ -58,5 +58,5 @@ Original artwork and sound for the Beyond Desktop app. Pictures in `ui/img/beyon
 | Area | Guide |
 | --- | --- |
 | Experiment logic and run store | `internal/beyond/AGENTS.md` |
-| Desktop app modules and renderer | `ui/js/desktop/apps/AGENTS.md` |
+| Desktop app modules and renderer | `ui/js/desktop/apps/beyond/AGENTS.md` |
 | Repository scripts | `scripts/AGENTS.md` |

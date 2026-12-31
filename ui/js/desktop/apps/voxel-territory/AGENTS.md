@@ -7,6 +7,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 ## Ownership
 
+- The sibling `voxel-territory.js` owns the lazy `window.VoxelTerritoryApp` window adapter. This folder owns simulation,
+  rendering, controls, sound, persistence and play tests. Keep the desktop runtime and
+  resources local. Only an explicit Multiplayer action opens the standalone game.
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   The desktop and Sites demo open the chosen official lobby only after a region click.
   Pin Germany to `https://auragobot.de` and Dallas to `https://us.auragobot.de`.
