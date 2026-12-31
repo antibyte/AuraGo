@@ -329,6 +329,8 @@ const parts = {
             await ui.seen(row('t4'));
             await onRow('undo in the toast');
             await page.mouse.move(0, 0);
+            // The returned row is still opening; hovering it now would let the browser scroll it into view itself.
+            await until(() => find(row('t4')).evaluate(node => !node.getAnimations().length), 'the returned row never finished opening');
             await find(row('t4')).hover();
             // The list lets the pointer alone while it moves; let that pause end.
             await advance(400);
@@ -597,8 +599,14 @@ const parts = {
         await until(async () => !(await runs.innerText()).includes(word('rule_run_executing')), 'the finished run is shown');
 
         // The older message of a conversation is answered with its own addresses and text.
+        // A list refresh that arrives while the thread still loads replaces that load; the mail is read all the same.
+        let release;
+        const held = box.holdThread = {id: 't4', wait: new Promise(resolve => { release = resolve; })};
         await find(row('t4')).click();
+        await until(() => held.started, 'the thread load to start');
+        await ui.query(() => change(page, {type: 'account_sync', account_id: 'email:work', status: 'ok'}));
         await until(() => box.sent('mark_read').some(write => write.thread === 't4'), 'the selected thread is marked read');
+        release();
         const older = find('[data-message-card="m44"]');
         await older.waitFor();
         const answerOlder = async action => {

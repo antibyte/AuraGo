@@ -1529,7 +1529,7 @@
         const compactMenus = menus.length > 5 || (slotted && menus.length > 1) ? [{
             id: compactMenuID,
             labelKey: 'desktop.menu_all',
-            label: desktopText('desktop.menu_all', 'All menus'),
+            label: t('desktop.menu_all'),
             items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
         }] : [];
         win.element.classList.toggle('has-window-menu-compact', menus.length > 5);
