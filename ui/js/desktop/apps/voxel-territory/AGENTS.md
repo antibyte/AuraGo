@@ -456,6 +456,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   light at full resolution.
   Filter paving joints with the local pixel footprint before they become
   subpixel stripes. Limit extra stone grain samples to High and Ultra.
+  Leave paving variation in the shader. Thin raised patches cast broken
+  shadow lines at grazing angles. Preserve the random sequence for verges.
+  Classic High and Ultra use four bilinear comparisons for sun shadows.
+  Scale normal bias with the sun projection and texel size. Use the true
+  face for shadow lookup and the rounded shading normal for direct light.
+  Only finished, untextured Batch boxes repurpose normal.w and the UV pair
+  for the one-based face axis and signed millimetre spans biased by 32768.
+  Preserve the same corner order after cuts and the original vertex stride.
   Classic WebGPU High and Ultra extract HDR highlights before averaging
   each 4×4 block. Blur at quarter width and height, then composite before
   smoke. Round target sizes up and keep partial edge blocks aligned.

@@ -608,8 +608,8 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     for (let j = 0; j < 1750; j++) {
         const x = rnd() * 118 - 59,
             z = rnd() * (maxZ + 38) - 38;
-        const width = 0.24 + rnd() * 1.36;
-        street(x, 0.006, z, width, 0.012, 0.14 + rnd() * 0.75, site.ground, 0.74 + rnd() * 0.42);
+        // Preserve the verge seed when skipping the old paving patch geometry.
+        rnd(); rnd(); rnd();
         if (
             !industrial &&
             j % 4 === 0 &&

@@ -218,7 +218,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and re-entry, independent camera and sun culling, skipped shadow uploads,
   weather coverage after turns, zoom and roof changes,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
-  dark weapon finishes, clear optic apertures, packed material IDs, grain continuity
+  dark weapon finishes, clear optic apertures, packed material IDs, bevel spans
+  and intact print UVs, grain continuity
   after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks street and tunnel light coverage
   in every cell before and after damage on all seven maps, shot and blast damage,

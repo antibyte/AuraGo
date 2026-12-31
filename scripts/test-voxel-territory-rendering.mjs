@@ -398,8 +398,22 @@ function materialFaces() {
     for (const geometry of [original, cut, knife.geometry, blood, new BoxGeometry()]) {
         const data = new Uint8Array(cache.get(geometry).vertices.getMappedRange());
         assert.equal(data.length, geometry.attributes.position.count * 24);
+        const packed = new Uint16Array(data.buffer);
         for (let i = 0; i < geometry.attributes.position.count; i++) {
             assert.equal(data[i * 24 + 19], geometry.attributes.vtSurface?.getX(i) ?? 0);
+            if (geometry.attributes.uv) assert.equal(data[i * 24 + 15], 0);
+        }
+        if (geometry === original || geometry === cut) {
+            const width = geometry === cut ? 100 : 4000;
+            const corner = i => [data[i * 24 + 15], packed[i * 12 + 10] - 32768, packed[i * 12 + 11] - 32768];
+            assert.deepEqual(corner(0), [1, -1000, -1000]);
+            assert.deepEqual(corner(10), [2, 1000, width]);
+            assert.deepEqual(corner(23), [3, -width, 1000]);
+            if (geometry === original) assert.equal(corner(8 * 24)[0], 0, 'plain face');
+        } else if (geometry.attributes.uv) {
+            const uv = geometry.attributes.uv.array;
+            for (let i = 0; i < uv.length; i++)
+                assert.equal(packed[12 * (i >> 1) + 10 + i % 2], Math.round(uv[i] * 65535));
         }
         geometry.dispose();
     }

@@ -14,18 +14,18 @@ export const finish = common + /* wgsl */ `
 // the radiance grid. Reject geometry outside the local hemisphere.
 fn contact(uv:vec2f,p:vec3f,dist:f32,pixel:vec2i)->f32{
     let n=textureLoad(surface,pixel,0).rgb*2.-1.;
-    let reach=min(24.,0.17*f.size.y*f.size.w/dist);
+    let reach=min(28.,0.16*f.size.y*f.size.w/dist);
     var amount=0.;
     for(var i=0;i<8;i++){
         let angle=f32(i)*2.39996;
-        let q=uv+vec2f(cos(angle),sin(angle))*(1.+reach*(0.12+f32(i)*0.12))/f.size.xy;
-        let ix=vec2i(q*f.size.xy);
+        let q=uv+vec2f(cos(angle),sin(angle))*(1.+reach*(0.06+f32(i)*0.125))/f.size.xy;
+        let ix=clamp(vec2i(q*f.size.xy),vec2i(0),vec2i(f.size.xy)-1);
         let point=world((vec2f(ix)+0.5)/f.size.xy,textureLoad(zmap,ix,0));
         let shift=point-p;
         let span=max(0.006,length(shift));
-        amount+=max(0.,(dot(n,shift)-0.011)/span)*(1.-smoothstep(0.1,0.57,span));
+        amount+=max(0.,(dot(n,shift)-0.005)/span-0.032)*(1.-smoothstep(0.1,0.57,span));
     }
-    return 1.-0.094*amount;
+    return max(0.,1.-0.137*amount);
 }
 
 // Keep low resolution lighting on its original side of a depth edge.

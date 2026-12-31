@@ -30,7 +30,8 @@ struct Varying {
     @location(4) @interpolate(flat) index: u32,
     @location(5) local: vec3f,
     @location(6) @interpolate(flat) plane: vec3f,
-    @location(7) @interpolate(flat) finish: vec4f
+    @location(7) @interpolate(flat) finish: vec4f,
+    @location(8) @interpolate(flat) face: vec3f
 }
 ${finishLookup(true)}
 ${finishHighlights(true)}
@@ -93,6 +94,11 @@ fn sheen(response: vec4f, finish: vec4f, n: vec3f, eye: vec3f) -> vec3f {
     out.tint=vec4f(v.tint.rgb*2.*o.tint.rgb,o.tint.a);
     out.finish=vtProfile(i32(round(v.tint.a*255.)));
     out.uv=v.uv;
+    out.face=vec3f(0);
+    if(v.normal.w>0.){
+        out.uv=(v.uv*65535.-32768.)*0.0005;
+        out.face=vec3f(abs(out.uv),round(v.normal.w*127.));
+    }
     // Keep wear on the moving part. Sample just inside the voxel so the
     // normal coordinate never straddles a cell boundary during interpolation.
     out.local=v.pos-v.normal.xyz*0.0002;
@@ -117,18 +123,28 @@ fn surfaceDepth(v:Varying)->f32{
 }
 fn shadowAt(p: vec3f,n: vec3f) -> f32 {
     if(f.counts.y<0.5){return 1.;}
-    let s=clip(f.shadow*vec4f(p+n*0.032,1));
+    let texel=1./f32(textureDimensions(sunMask).x);
+    // Offset grazing receivers by the projected width of a shadow texel.
+    // The light spans 76 m. Faces square to the sun need only the depth bias.
+    let cosine=dot(n,f.sun.xyz);
+    let offset=(0.91*76.)*texel*sqrt(max(0.,1.-cosine*cosine));
+    let s=clip(f.shadow*vec4f(p+n*offset,1));
     let uv=screen(s);
     if(!inside(uv)){return 1.;}
-    let texel=0.68/vec2f(textureDimensions(sunMask));
-    let z=s.z-0.00018;
-    let center=textureSampleCompareLevel(sunMask,sunComparison,uv,z);
-    if(f.counts.y<2.){return center;}
-    return (center+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel,z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv-texel,z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(1,-1),z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(-1,1),z))*0.2;
+    let z=s.z-0.000024;
+    if(f.counts.y<2.){return textureSampleCompareLevel(sunMask,sunComparison,uv,z);}
+    // Two bilinear comparisons per axis integrate a quadratic B-spline.
+    // Their outer weights are (1-t)^2/2 and t^2/2 across each texel.
+    let t=fract(uv/texel);
+    let center=uv+(0.5-t)*texel;
+    let lo=center-(1.-t)*(1.-t)*texel;
+    let hi=center+t*t*texel;
+    let lit=0.25*(
+        textureSampleCompareLevel(sunMask,sunComparison,lo,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,hi,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,vec2f(lo.x,hi.y),z)+
+        textureSampleCompareLevel(sunMask,sunComparison,vec2f(hi.x,lo.y),z));
+    return mix(lit,1.,smoothstep(0.87,1.,max(abs(s.x),abs(s.y))));
 }
 fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     let span=length(d);
@@ -331,6 +347,11 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
     if(f.counts.y>=2. && inGrid(coord)){
         let field=textureSampleLevel(probes,linearClamp,coord,0.).rg;
         light*=0.37+0.66*field.g;
+        // Skylight cools open shade. The underside picks up the ground colour.
+        let up=max(n.y,0.);
+        let ground=max(-n.y,0.)+0.32*(1.-abs(n.y));
+        let bounce=select(vec3f(0.24,0.043,-0.13),vec3f(0.07,0.105,0.16),f.weather.w==6.);
+        light*=1.+field.g*(vec3f(-0.094,-0.021,0.106)*up+bounce*ground);
     }
     let underground=p.y< -0.5 && !water;
     if(underground){light=vec3f(0.084,0.113,0.142);}
@@ -348,20 +369,32 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         let tilt=detailSurface.joint*(0.21-0.18*detailSurface.film);
         stone=normalize(n+vec3f(tilt.x,0,tilt.y));
     }
+    if(v.face.z>0. && f.counts.y>=2. && dist<18.){
+        // Roll the shading normal over a narrow lip, leaving depth and
+        // shadow projection on the real face. Fade unresolved bevels.
+        let width=min(0.016,0.28*min(v.face.x,v.face.y));
+        let pixel=max(0.001,dist*2./(f.size.y*f.size.w));
+        let edge=1.-smoothstep(vec2f(0),vec2f(width+0.6*pixel),v.face.xy-abs(v.uv));
+        let tilt=sign(v.uv)*edge*(width/(width+pixel))*(1.-smoothstep(8.,18.,dist));
+        let d=select(select(vec3f(0,tilt),vec3f(tilt.y,0,tilt.x),v.face.z==2.),vec3f(tilt,0),v.face.z==3.);
+        let bent=(o.model*vec4f(d,0)).xyz;
+        stone=normalize(stone+0.83*bent);
+        light*=1.+0.48*(stone.y-n.y)+0.25*length(tilt);
+    }
     let ndl=max(0.,dot(stone,f.sun.xyz));
     if(!underground && ndl>0.){
         let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
         light+=ndl*solar;
-        if(finished){specular+=solar*glint(response,n,eye,f.sun.xyz);}
+        if(finished){specular+=solar*glint(response,stone,eye,f.sun.xyz);}
     }
     let span=lightSpan(p);
     for(var i=0u;i<span.y;i++){
         let l=sceneLight(span,i);let delta=l.p.xyz-p;
-        if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(n,delta)<=0.)){continue;}
+        if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(stone,delta)<=0.)){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
         light+=lit*max(0.,dot(dir,stone));
-        if(finished){specular+=lit*glint(response,n,eye,dir);}
+        if(finished){specular+=lit*glint(response,stone,eye,dir);}
         if(reflectivity>0.01){
             specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
         }

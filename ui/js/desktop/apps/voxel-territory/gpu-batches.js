@@ -18,6 +18,7 @@ function pack(geometry, array, start, end) {
     const { position, normal, color, uv, vtSurface } = geometry.attributes;
     const finish = vtSurface?.array;
     const p = position.array, n = normal?.array, rgb = color?.array, tex = uv?.array;
+    const bevel = !tex && finish && geometry.userData?.boxes;
     const floats = new Float32Array(array), words = new Uint32Array(array);
     for (let i = start, j = start * 3, k = start * 6; i < end; i++, j += 3, k += 6) {
         floats[k] = p[j];
@@ -30,6 +31,18 @@ function pack(geometry, array, start, end) {
             (Math.min(255, Math.round(rgb[j + 2] * 127.5)) << 16) : 0x808080;
         if (finish) words[k + 4] |= finish[i] << 24;
         words[k + 5] = tex ? Math.round(tex[2 * i] * 65535) | (Math.round(tex[2 * i + 1] * 65535) << 16) : 0;
+        // Batch quads wind around each face. Opposite corners are two
+        // vertices apart. Reuse the empty UV slot for signed spans in mm.
+        if (bevel && finish[i]) {
+            const axis = Math.floor(i / 8) % 3, u = (axis + 1) % 3, v = (axis + 2) % 3;
+            const other = (i ^ 2) * 3;
+            const a = 32768 + Math.round((p[j + u] - p[other + u]) * 1000);
+            const b = 32768 + Math.round((p[j + v] - p[other + v]) * 1000);
+            if (a > 0 && a < 65536 && b > 0 && b < 65536) {
+                words[k + 3] |= (axis + 1) << 24;
+                words[k + 5] = a | (b << 16);
+            }
+        }
     }
 }
 
