@@ -213,7 +213,7 @@
                                 const explicitDestination = typeof destination === 'string';
                                 const path = explicitDestination ? destination : this.filePath;
                                 if (this.hasUnsupportedProjectContent?.() && (!explicitDestination || /\.ora$/i.test(path))) {
-                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image contains grouped layers or metadata that OpenRaster cannot preserve. Keep Pixel open and export or flatten it explicitly.') });
+                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported') });
                                     return;
                                 }
                                 if (!explicitDestination && path && this.hasLayerStack?.() && !/\.ora$/i.test(path)) {
@@ -261,7 +261,7 @@
                                 const project = { label: (this.oraText || this.t).call(this, 'desktop.file_dialog_ora', 'OpenRaster project (.ora)'), extensions: ['ora'] };
                                 const projectOnly = !!(options && options.projectOnly);
                                 if (projectOnly && !this.oraDataURL) {
-                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image cannot be saved as a layered OpenRaster project without losing unsupported data. Keep Pixel open and export or flatten it explicitly.') });
+                                    this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported') });
                                     return;
                                 }
                                 const filters = projectOnly ? [project] : [
@@ -274,7 +274,7 @@
                                 }
                                 // A name typed without an extension gets the extension of the first (default) type.
                                 const defaultExtension = filters[0].extensions[0];
-                                const fallbackProjectName = this.t('pixel.new_image', 'New image');
+                                const fallbackProjectName = this.t('pixel.new_image');
                                 const projectName = String(this.fileName || fallbackProjectName).replace(/\.[^.]+$/, '') || fallbackProjectName;
                                 const result = await this.ctx.saveFileDialog({
                                     initialPath: 'Pictures',
@@ -286,7 +286,7 @@
                                 });
                                 if (result && !result.canceled && result.path) {
                                     if (projectOnly && !/\.ora$/i.test(result.path)) {
-                                        this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported', 'This image cannot be saved as a layered OpenRaster project without losing unsupported data. Keep Pixel open and export or flatten it explicitly.') });
+                                        this.notify({ type: 'error', message: this.t('pixel.ora_close_unsupported') });
                                         return;
                                     }
                                     await this.saveFile(result.path);

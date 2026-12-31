@@ -2949,7 +2949,7 @@ func TestMediaFrontend_VideoTabFlowRemainsPresent(t *testing.T) {
 		`id="panel-videos"`,
 		`MEDIA_TABS_ORDER = ['images', 'audio', 'videos', 'documents']`,
 		`type: 'video'`,
-		`function loadVideos()`,
+		`async function loadVideos(offset = videoOffset)`,
 		`className = 'media-video-player'`,
 		`.media-video-grid`,
 	}

@@ -1742,7 +1742,7 @@
   "easydrag.template.stock_alert.text_1": "Stock below minimum",
   "easydrag.template.infra_alert.text_1": "Device offline",
   "easydrag.search_alias.virtual_computers": "Virtual computers|Virtual machines",
-  "easydrag.search_alias.package_manager": "Package manager|Package management",
+  "easydrag.search_alias.package_manager": "Software manager|Software installation",
   "easydrag.search_alias.three_d_printer": "3D printer|Printers",
   "easydrag.search_alias.virtual_desktop": "Virtual desktop|Desktop workspace",
   "easydrag.search_alias.virtual_desktop_app_install": "Install virtual desktop apps|Virtual desktop app installation",

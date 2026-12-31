@@ -124,7 +124,7 @@
                         return `<button class="pixel-tool-btn${this.activeTool === def.id ? ' active' : ''}" type="button" data-draw-tool="${this.esc(def.id)}" aria-label="${this.esc(this.toolLabel(def.id))}" aria-pressed="${this.activeTool === def.id ? 'true' : 'false'}" title="${this.esc(this.toolLabel(def.id))}${shortcut ? ' (' + this.esc(shortcut) + ')' : ''}">${this.toolSvg(def.id)}</button>`;
                     }).join('')}</div>`
                 ).join('<div class="pixel-rail-sep"></div>');
-                return `<div class="pixel-tool-rail" id="pixel-tool-rail-${this.esc(this.windowId)}" data-tool-rail role="toolbar" aria-label="${this.esc(this.t('pixel.mobile_tools', 'Tools'))}">
+                return `<div class="pixel-tool-rail" id="pixel-tool-rail-${this.esc(this.windowId)}" data-tool-rail role="toolbar" aria-label="${this.esc(this.t('pixel.mobile_tools'))}">
                     ${groups}
                     <div class="pixel-rail-spacer"></div>
                     <div class="pixel-rail-colors">

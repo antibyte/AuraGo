@@ -2377,7 +2377,7 @@ func assertOperationalStylesheetFullyScoped(t *testing.T, css, prefix string) {
 			lowerHeader := strings.ToLower(header)
 			startsKeyframes := strings.HasPrefix(lowerHeader, "@keyframes") || strings.HasPrefix(lowerHeader, "@-webkit-keyframes")
 			if header != "" && !strings.HasPrefix(header, "@") && !insideKeyframes {
-				for _, selector := range strings.Split(header, ",") {
+				for _, selector := range splitSelectorList(header) {
 					selector = strings.TrimSpace(selector)
 					if selector != "" && !strings.HasPrefix(selector, prefix) {
 						t.Errorf("operational selector must be integrated under %q: %q", prefix, selector)

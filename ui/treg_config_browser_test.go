@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 // tregLanguageNeutralKeys are identical in every language (ISO currency codes).
@@ -48,7 +50,7 @@ func TestTregConfigBrowser(t *testing.T) {
         window.tregFetch=window.fetch; window.tregRequests=[]; window.tregFail=false;
         window.fetch=async (url,options={})=>{
             const path=String(url);
-            if(path==='/api/vault/secrets' && options.method==='POST'){window.tregTokenStored=true;return new Response(JSON.stringify({status:'ok'}));}
+            if(path==='/api/config' && options.method==='PUT' && JSON.parse(options.body).treg?.token){window.tregTokenStored=true;} // the server keeps the token and answers with a mask
             if(path==='/api/config' && (!options.method||options.method==='GET')){const response=await window.tregFetch(url,options);const data=await response.json();if(window.tregTokenStored)data.treg.token='••••••••';return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});}
             if (!path.startsWith('/api/treg/')) return window.tregFetch(url,options);
             window.tregRequests.push({path,method:options.method||'GET',body:options.body||''});
@@ -73,7 +75,13 @@ func TestTregConfigBrowser(t *testing.T) {
 	}`).Bool() {
 		t.Fatal("treg switches or action buttons have the wrong geometry")
 	}
-	page.MustElement("#treg-token").MustInput("fixture-organization-token")
+	// Real key presses: the page discards secret input that did not follow a trusted gesture.
+	page.MustElement("#treg-token").MustFocus()
+	for _, key := range "fixture-organization-token" {
+		page.Keyboard.MustType(input.Key(key))
+	}
+	// Chrome would keep the page open behind its leave prompt for the unsaved draft.
+	defer page.MustEval(`()=>window.removeEventListener('beforeunload',handleConfigBeforeUnload)`)
 	if !page.MustEval(`()=>AuraConfigState.get('treg.token')==='fixture-organization-token'&&AuraConfigState.isDirty()`).Bool() {
 		t.Fatal("token is not part of the save dock draft")
 	}
@@ -113,6 +121,9 @@ func TestTregConfigBrowser(t *testing.T) {
 		t.Fatal("enabled switch covered by " + covered)
 	}
 	page.MustEval(`()=>document.querySelector('[data-path="treg.enabled"]').click()`)
+	if !page.MustEval(`()=>AuraConfigState.get('treg.token')==='fixture-organization-token'`).Bool() {
+		t.Fatal("the typed token left the draft after its field was drawn again")
+	}
 	if !page.MustEval(`async()=>{await saveConfig();const saved=await(await tregFetch('/api/config')).json();return saved.treg.enabled===true&&saved.treg.max_call_cost_micro===0&&saved.treg.allowed_endpoints[0].operation==='create';}`).Bool() {
 		t.Fatal("saved settings differ from draft")
 	}
