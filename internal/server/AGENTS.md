@@ -33,7 +33,7 @@ Server-owned HTTP and cross-component integration contracts.
   remains connected. Verify `TestDesktopStopBypassesSessionTurnAndQuestion` and
   `TestDesktopPreparationFailureClosesStreamWithError`.
 
-- FindIt routes under `/api/desktop/findit` share the startup-owned `internal/findit` store with the read-only agent tool. POST query/import-preview are reads; commands/import/images require Desktop write plus FindIt's own write gate. Settings require Desktop admin and global admin, same-origin browser writes and the observed section revision. Recheck current policy before returning read errors or results; bounded JSON overflow returns 413. The shared Desktop publication gate fences database commits and image writes against policy changes. `.ago` backup holds the FindIt runtime lock through image and database capture; restore uses existing staged restore. See `../findit/AGENTS.md`, `../../documentation/findit.md`; verify `TestFindIt*` and SQLite backup coverage.
+- FindIt routes under `/api/desktop/findit` share the startup-owned `internal/findit` store with the read-only agent tool. POST query/import-preview are reads; commands/import/images require Desktop write plus FindIt's own write gate. Settings require Desktop admin and global admin, same-origin browser writes and the observed section revision. Recheck current policy before returning read errors or results; bounded JSON overflow returns 413. The shared Desktop publication gate fences database commits and image writes against policy changes. `.ago` backup holds the FindIt runtime lock only for image and database capture, not for the download; restore uses existing staged restore. See `../findit/AGENTS.md`, `../../documentation/findit.md`; verify `TestFindIt*` and SQLite backup coverage.
 - Radar routes under `/api/desktop/radar/` (`radar.go`) require admin, `virtual_desktop.enabled` and `virtual_desktop.radar.enabled`, same-origin browser CSRF on mutations, and local-browser-or-auth checks. They share the startup-owned `radarRuntime` and `data/radar.db` store with `tools.SetRadarRuntime` / `tools.WithdrawRadarRuntime`. Starting scans pre-assigns `ScanRequest.ScanID` via `uid.New()` before `beginScan`, `closeRadar` cancels active work before withdrawing and waiting on `wg`, scan reads overlay `radar_host_meta` via `overlayHostMeta`, and `injectRadarDefaults` exposes omitted default booleans in `GET /api/config`. Viewing state/history and cancelling active scans stay allowed in read-only mode; scans, probes, live ping, WoL, meta edits, deletions and unverified Inventory imports (`protocol=none`) obey `virtual_desktop.readonly`. Verify `go test ./internal/server -run Radar -count=1`.
 - `radar_monitor*.go` owns the admin `/monitors` subtree. Resolve each device from a stored or active scan, validate the revision on edits and deletion, and return channel names and compatible published entries only. Pause checks and deliveries when Desktop or Radar is disabled or read-only. Join the bounded probe, delivery and agent workers before closing the store. Read delivery history by sequence and reconcile accepted EasyDrag starts by run ID.
 
@@ -213,7 +213,23 @@ Server-owned HTTP and cross-component integration contracts.
   response and 15-second fetch deadline. Server shutdown cancels refreshes;
   individual disconnected waiters do not. Verify `TestModelListCache*`.
 
-- Backup export stages an owner-restricted ZIP file. Resolve only configured directories, skip empty optional paths and nonregular files, and reject missing config or data roots. Plain export/import stream through file readers. Multipart import spools above 8 MiB and removes its temporary uploads. Existing current/legacy encrypted formats use one archive-sized authentication buffer; legacy retries reload immutable ciphertext. Verify Backup/EncryptAGO/DecryptAGO tests and `TestBackupEncryptionReadersRoundTripWithoutChangingInput`.
+- Backup export stages an owner-restricted ZIP file. Resolve only configured directories, skip empty optional paths
+  and nonregular files, and reject missing config or data roots. Plain export/import stream through file readers.
+- New encrypted backups are `AGO2` (`backup_crypto_stream.go`: 1 MiB AES-256-GCM chunks, header as additional data,
+  counter and last-chunk flag in the nonce); encryption and decryption never hold the archive in memory. `AGOE`
+  archives stay readable with one archive-sized buffer; legacy retries reload immutable ciphertext. Vault and token
+  blobs inside the archive keep their own format. Verify `TestAGO2Stream`,
+  `TestBackupImportReadsOldAndNewEncryptedArchives` and `TestBackupEncryptionReadersRoundTripWithoutChangingInput`.
+- Archive, SQLite staging, upload and decrypted file live in `<data_dir>/.backup-tmp/` (owner only). Server start
+  clears it without following links. It never enters a backup and imports refuse it as a destination. The
+  `.ago-import-*` staging folder stays on the config volume. Verify `TestBackupTempDirectoryStaysPrivate`.
+- One backup or import at a time, download included; a second one gets 409 `backup_busy`.
+- Backup transfers replace listener deadlines: create clears the read deadline, allows 4 h for building and then a
+  size-based write window; import streams the multipart form (60 s idle, 2 h total). Verify
+  `TestBackupCreateOutlivesListenerTimeouts`, `TestBackupImportUploadWindow` and
+  `TestBackupRunsOneAtATimeWithoutBlockingFindIt`.
+- `agoArchive` (`backup_archive.go`) adds all entries. `findItMu` is held only for FindIt images and their database
+  snapshot.
 - Encrypted EasyDrag checkpoints and private scenarios use separate Vault keys. Restore stages different keys only with the matching validated configuration and flows database; a Vault-only import skips them with a translated warning, and an unpaired database/key import fails before staging. Passwordless or keyless backups cannot recover encrypted data; missing or wrong keys fail closed. Verify `TestFlowDataKeys*` and `TestRestoreFlow*`.
 - Kaggle project write denials end the response immediately; quota errors use kaggle.PublicError. Docker Manager JSON body overflow shares decodeSized and returns 413. Verify `TestKaggleDeniedProjectWriteReturnsOneJSONResponse` and `TestDockerManagerJSONBodyLimitReturns413`.
 

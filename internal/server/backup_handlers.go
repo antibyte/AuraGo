@@ -4,6 +4,7 @@ package server
 //
 // .ago file format:
 //   Plain (no password):    standard ZIP file, rename to .zip to inspect.
+//   Encrypted (new):        "AGO2" chunked stream, see backup_crypto_stream.go.
 //   Encrypted v2:           4-byte magic "AGOE" + KDF byte + 16-byte salt + nonce + AES-256-GCM(ZIP).
 //   Encrypted legacy:       4-byte magic "AGOE" + 16-byte salt + 12-byte nonce + AES-256-GCM(ZIP).
 //
@@ -16,7 +17,6 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
@@ -24,19 +24,14 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
 	"aurago/internal/config"
-	"aurago/internal/desktopstore"
 	"aurago/internal/fileutil"
-	"aurago/internal/mailer"
-	"aurago/internal/memory"
 	"aurago/internal/restorepending"
 	"aurago/internal/security"
 	promptsembed "aurago/prompts"
@@ -176,44 +171,6 @@ func deriveLegacyBackupKey(password string, salt []byte) []byte {
 }
 
 // ── Encrypt / Decrypt ────────────────────────────────────────────────────────
-
-func encryptAGO(zipData []byte, password string) ([]byte, error) {
-	return encryptAGOReader(bytes.NewReader(zipData), int64(len(zipData)), password)
-}
-
-func encryptAGOReader(reader io.Reader, size int64, password string) ([]byte, error) {
-	if size < 0 || size > agoMaxUploadSize {
-		return nil, fmt.Errorf("invalid backup archive size")
-	}
-	salt := make([]byte, agoSaltSize)
-	if _, err := rand.Read(salt); err != nil {
-		return nil, err
-	}
-	key := deriveBackupKey(password, salt)
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	nonce := make([]byte, gcm.NonceSize()) // 12 bytes
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	headerSize := len(agoMagic) + 1 + len(salt) + len(nonce)
-	out := make([]byte, headerSize+int(size)+gcm.Overhead())
-	copy(out, agoMagic)
-	out[len(agoMagic)] = agoKDFArgon2ID
-	copy(out[len(agoMagic)+1:], salt)
-	copy(out[len(agoMagic)+1+len(salt):], nonce)
-	plaintext := out[headerSize : headerSize+int(size)]
-	if _, err := io.ReadFull(reader, plaintext); err != nil {
-		return nil, fmt.Errorf("read backup archive: %w", err)
-	}
-	return gcm.Seal(out[:headerSize], nonce, plaintext, nil), nil
-}
 
 func decryptAGO(data []byte, password string) ([]byte, error) {
 	return decryptAGOReader(bytes.NewReader(data), int64(len(data)), password)
@@ -512,6 +469,14 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			jsonError(w, "Missing backup configuration or data directory", http.StatusInternalServerError)
 			return
 		}
+		if !s.backup.slot.TryLock() {
+			writeBackupBusy(w)
+			return
+		}
+		defer s.backup.slot.Unlock()
+		// The body is read; the build writes nothing for as long as it takes.
+		_ = http.NewResponseController(w).SetReadDeadline(time.Time{})
+		setBackupWriteWindow(w, backupBuildWindow)
 		exported, skipped := false, 0
 		defer func() { s.recordBackupExport(dataDir, exported, req.Password != "", skipped) }()
 
@@ -533,156 +498,26 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		}
 		configRoot := filepath.Dir(absConfig)
 
-		zipFile, err := os.CreateTemp("", "aurago-backup-*.ago")
+		tempDir, err := newBackupOpDir(backupDirs.DataDir)
+		if err != nil {
+			s.Logger.Warn("[Backup] Failed to prepare temp directory", "error", err)
+			jsonError(w, "Failed to stage backup archive", http.StatusInternalServerError)
+			return
+		}
+		defer os.RemoveAll(tempDir)
+		zipFile, err := os.CreateTemp(tempDir, "archive-*.ago")
 		if err != nil {
 			jsonError(w, "Failed to stage backup archive", http.StatusInternalServerError)
 			return
 		}
-		defer func() { zipFile.Close(); os.Remove(zipFile.Name()) }()
+		defer zipFile.Close()
 		if err := fileutil.RestrictToOwner(zipFile.Name()); err != nil {
 			jsonError(w, "Failed to protect backup archive", http.StatusInternalServerError)
 			return
 		}
 		zw := zip.NewWriter(zipFile)
-		contents := []string{}
-		seenZipPaths := map[string]struct{}{}
-		totalSelectedBytes := int64(0)
 		sqlitePaths := backupDirs.SQLite
-		rawSQLiteFiles := make(map[string]bool)
-		for _, database := range sqlitePaths {
-			if abs, err := filepath.Abs(database); err == nil {
-				for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
-					rawSQLiteFiles[restoreDestinationKey(abs+suffix)] = true
-				}
-			}
-		}
-
-		// addFile adds a single file to the ZIP at the given zip-internal path.
-		var skipOversized bool
-		var skippedOversized []string
-		var addFileLimit func(zipPath, filePath string, limit int64) (bool, error)
-		addFile := func(zipPath, filePath string) (bool, error) {
-			return addFileLimit(zipPath, filePath, agoMaxBackupEntrySize)
-		}
-		addFileLimit = func(zipPath, filePath string, limit int64) (bool, error) {
-			if rawSQLiteFiles[restoreDestinationKey(filepath.Clean(filePath))] {
-				return false, nil
-			}
-			info, err := os.Lstat(filePath)
-			if err != nil {
-				if os.IsNotExist(err) {
-					return false, nil
-				}
-				return false, fmt.Errorf("stat %s: %w", filePath, err)
-			}
-			if !info.Mode().IsRegular() {
-				return false, nil
-			}
-			zipPath = filepath.ToSlash(filepath.Clean(zipPath))
-			if zipPath == "." {
-				return false, nil
-			}
-			if _, exists := seenZipPaths[zipPath]; exists {
-				return false, nil
-			}
-			if info.Size() > limit {
-				if skipOversized {
-					s.Logger.Warn("[Backup] Skipping oversized optional file", "path", filePath, "size_bytes", info.Size(), "limit_bytes", limit)
-					skippedOversized = append(skippedOversized, fmt.Sprintf("%s (%d MiB)", filepath.Base(filePath), info.Size()>>20))
-					return false, nil
-				}
-				return false, &agoEntryTooLargeError{path: filePath, size: info.Size(), limit: limit}
-			}
-			if totalSelectedBytes+info.Size() > agoMaxExtractSize {
-				return false, fmt.Errorf("backup selection exceeds maximum size limit")
-			}
-			f, err := os.Open(filePath)
-			if err != nil {
-				return false, fmt.Errorf("open %s: %w", filePath, err)
-			}
-			fh, err := zip.FileInfoHeader(info)
-			if err != nil {
-				_ = f.Close()
-				return false, fmt.Errorf("create zip header for %s: %w", filePath, err)
-			}
-			fh.Name = zipPath
-			fh.Method = zip.Deflate
-			fw, err := zw.CreateHeader(fh)
-			if err != nil {
-				_ = f.Close()
-				return false, fmt.Errorf("create zip entry %s: %w", zipPath, err)
-			}
-			if _, err := io.Copy(fw, f); err != nil {
-				_ = f.Close()
-				return false, fmt.Errorf("copy %s into backup: %w", filePath, err)
-			}
-			if err := f.Close(); err != nil {
-				return false, fmt.Errorf("close %s: %w", filePath, err)
-			}
-			seenZipPaths[zipPath] = struct{}{}
-			totalSelectedBytes += info.Size()
-			return true, nil
-		}
-
-		// addDir recursively adds all files under dirPath into zipPrefix, skipping
-		// paths (relative to dirPath, with a leading slash) that contain one of the
-		// excludes substrings.
-		addDir := func(zipPrefix, dirPath string, excludes ...string) (int, error) {
-			if dirPath == "" {
-				return 0, nil
-			}
-			rootInfo, err := os.Lstat(dirPath)
-			if err != nil {
-				if os.IsNotExist(err) {
-					return 0, nil
-				}
-				return 0, fmt.Errorf("stat directory %s: %w", dirPath, err)
-			}
-			if !rootInfo.IsDir() || rootInfo.Mode()&os.ModeSymlink != 0 {
-				return 0, fmt.Errorf("backup directory is not a regular directory: %s", dirPath)
-			}
-			added := 0
-			skipWhatsAppStore := whatsAppStoreSkipper(backupDirs.DataDir)
-			skipCodeStudioHistory := backupDirSkipper(codeStudioHistoryDir(backupDirs.DataDir))
-			err = filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
-				if err != nil {
-					return fmt.Errorf("walk %s: %w", path, err)
-				}
-				// The linked-device keys never enter a backup, however a
-				// configured directory reaches them. Neither does the local history
-				// of Code Studio: checkpoints may hold secrets of a project.
-				if skipWhatsAppStore(path, info) || skipCodeStudioHistory(path, info) {
-					if info.IsDir() {
-						return filepath.SkipDir
-					}
-					return nil
-				}
-				if info.IsDir() {
-					return nil
-				}
-				rel, _ := filepath.Rel(dirPath, path)
-				// Match against the path below the walked directory only: the
-				// absolute path may legitimately contain "/images/" or similar.
-				relSlash := "/" + filepath.ToSlash(rel)
-				for _, ex := range excludes {
-					if strings.Contains(relSlash, ex) {
-						return nil
-					}
-				}
-				fileAdded, err := addFile(zipPrefix+filepath.ToSlash(rel), path)
-				if err != nil {
-					return err
-				}
-				if fileAdded {
-					added++
-				}
-				return nil
-			})
-			if err != nil {
-				return added, err
-			}
-			return added, nil
-		}
+		archive := newAgoArchive(r.Context(), s.Logger, zw, backupDirs.DataDir, sqlitePaths)
 
 		configBytes, err := os.ReadFile(absConfig)
 		if err != nil {
@@ -694,12 +529,12 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			jsonError(w, "Backup password required because config.yaml contains plaintext secrets", http.StatusBadRequest)
 			return
 		}
-		if _, err := addFile("config.yaml", absConfig); err != nil {
+		if _, err := archive.addFile("config.yaml", absConfig); err != nil {
 			s.Logger.Warn("[Backup] Failed to add config", "path", absConfig, "error", err)
 			jsonError(w, agoBackupFailMsg("Failed to add config to backup", err), http.StatusInternalServerError)
 			return
 		}
-		contents = append(contents, "config.yaml")
+		archive.contents = append(archive.contents, "config.yaml")
 
 		// 2. prompts/ — only custom files (user-created or user-modified).
 		// Files that exist in the embedded defaults and are byte-identical are
@@ -713,9 +548,13 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				jsonError(w, agoBackupFailMsg("Failed to add prompts to backup", err), http.StatusInternalServerError)
 				return
 			}
+			skipBackupTemp := backupDirSkipper(backupTempRoot(backupDirs.DataDir))
 			if err := filepath.Walk(absPrompts, func(path string, info os.FileInfo, err error) error {
 				if err != nil {
 					return fmt.Errorf("walk prompts %s: %w", path, err)
+				}
+				if info.IsDir() && skipBackupTemp(path, info) {
+					return filepath.SkipDir
 				}
 				if !info.Mode().IsRegular() {
 					return nil
@@ -734,7 +573,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				}
 
 				// Include: either not in embed (user-created) or content differs (user-modified)
-				added, err := addFile("prompts/"+embedPath, path)
+				added, err := archive.addFile("prompts/"+embedPath, path)
 				if err != nil {
 					return err
 				}
@@ -753,7 +592,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			return
 		}
 		if customPromptCount > 0 {
-			contents = append(contents, fmt.Sprintf("prompts/ (custom only, %d file(s))", customPromptCount))
+			archive.contents = append(archive.contents, fmt.Sprintf("prompts/ (custom only, %d file(s))", customPromptCount))
 		}
 
 		// 3. Curated runtime files
@@ -780,297 +619,131 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			"speech_lab/deployment.json",
 		}
 		for _, fname := range dataFiles {
-			if _, err := addFile("data/"+fname, filepath.Join(absData, fname)); err != nil {
+			if _, err := archive.addFile("data/"+fname, filepath.Join(absData, fname)); err != nil {
 				s.Logger.Warn("[Backup] Failed to add runtime file", "file", fname, "error", err)
 				jsonError(w, agoBackupFailMsg("Failed to add runtime files to backup", err), http.StatusInternalServerError)
 				return
 			}
 		}
-		contents = append(contents, "data/ (runtime files)")
+		archive.contents = append(archive.contents, "data/ (runtime files)")
 
 		// Generated user documents (Virtual Desktop Documents, send_document output).
 		absDocuments := filepath.Join(absData, "documents")
-		skipOversized = true
-		docsAdded, docsErr := addDir("data/documents/", absDocuments)
-		skipOversized = false
-		if len(skippedOversized) > 0 {
-			contents = append(contents, fmt.Sprintf("data/documents/ (%d Datei(en) über %d MiB übersprungen: %s)", len(skippedOversized), agoMaxBackupEntrySize>>20, strings.Join(skippedOversized, ", ")))
+		archive.skipOversized = true
+		docsAdded, docsErr := archive.addDir("data/documents/", absDocuments)
+		archive.skipOversized = false
+		if len(archive.oversized) > 0 {
+			archive.contents = append(archive.contents, fmt.Sprintf("data/documents/ (%d Datei(en) über %d MiB übersprungen: %s)", len(archive.oversized), agoMaxBackupEntrySize>>20, strings.Join(archive.oversized, ", ")))
 		}
 		if added, err := docsAdded, docsErr; err != nil {
 			s.Logger.Warn("[Backup] Failed to add documents", "path", absDocuments, "error", err)
 			jsonError(w, agoBackupFailMsg("Failed to add documents to backup", err), http.StatusInternalServerError)
 			return
 		} else if added > 0 {
-			contents = append(contents, "data/documents/")
+			archive.contents = append(archive.contents, "data/documents/")
 		}
 
-		// 4. SQLite databases + sidecars
-		// Hold the inventory snapshot boundary through both immutable images and
-		// the database snapshot so every recorded photo is included in the archive.
-		s.findItMu.Lock()
-		defer s.findItMu.Unlock()
-		if added, err := addDir("data/findit-images/", filepath.Join(absData, "findit-images")); err != nil {
-			jsonError(w, agoBackupFailMsg("Failed to add FindIt images to backup", err), http.StatusInternalServerError)
-			return
-		} else if added > 0 {
-			contents = append(contents, "data/findit-images/")
-		}
-
-		sqliteStagingDir, err := os.MkdirTemp("", "aurago-sqlite-backup-*")
-		if err != nil {
+		// 4. FindIt and SQLite databases + sidecars
+		sqliteStagingDir := filepath.Join(tempDir, "sqlite")
+		if err := os.Mkdir(sqliteStagingDir, 0o700); err != nil {
 			jsonError(w, "Failed to prepare SQLite backup staging area", http.StatusInternalServerError)
 			return
 		}
-		defer os.RemoveAll(sqliteStagingDir)
 		if err := fileutil.RestrictToOwner(sqliteStagingDir); err != nil {
 			jsonError(w, "Failed to protect backup staging area", http.StatusInternalServerError)
 			return
 		}
-
-		memoryCopies := map[string]string{}
-		memoryConsistency := ""
-		// A configured memory group must be captured together. Minimal/offline
-		// exports without a configured group retain their legacy, uncertified format.
-		if s.Cfg.SQLite.ShortTermPath != "" && s.Cfg.SQLite.KnowledgeGraphPath != "" && config.DocumentCorpusPath(s.Cfg) != "" {
-			destinations := map[string]string{}
-			for name, source := range map[string]string{"short_term.sqlite": s.Cfg.SQLite.ShortTermPath, "knowledge_graph.sqlite": s.Cfg.SQLite.KnowledgeGraphPath, "documents.sqlite": config.DocumentCorpusPath(s.Cfg)} {
-				destinations[name] = filepath.Join(sqliteStagingDir, "memory-"+name)
-				absSource, pathErr := filepath.Abs(source)
-				if pathErr != nil {
-					jsonError(w, "Invalid memory database path", http.StatusInternalServerError)
-					return
-				}
-				memoryCopies[absSource] = destinations[name]
-			}
-			if err := memory.CaptureMemorySnapshots(r.Context(), s.Cfg, destinations); err != nil {
-				s.Logger.Warn("[Backup] Memory snapshot is incomplete", "error", err)
-				if errors.Is(err, memory.ErrMemorySnapshotBlocked) {
-					jsonError(w, "Memory backup blocked by an unfinished memory write; restart AuraGo and try again.", http.StatusServiceUnavailable)
-					return
-				}
-				jsonError(w, "Failed to create a coordinated memory backup", http.StatusInternalServerError)
-				return
-			}
-			memoryConsistency = "coordinated-three-db-read-snapshot-v1"
+		if failure := archive.addFindItData(s, sqlitePaths, sqliteStagingDir); failure != nil {
+			jsonError(w, failure.msg, failure.status)
+			return
 		}
-		sqliteAdded := 0
-		dbUserVersions := map[string]int{}
-		var sqliteSkipped []string
-		seenDatabases := make(map[string]bool)
-		requiredDatabases := s.initializedBackupDatabases(sqlitePaths)
-		for _, archiveName := range slices.Sorted(maps.Keys(sqlitePaths)) {
-			absDB, err := filepath.Abs(sqlitePaths[archiveName])
-			if err != nil {
-				jsonError(w, "Invalid configured SQLite backup path", http.StatusInternalServerError)
-				return
-			}
-			pathKey := restoreDestinationKey(absDB)
-			if seenDatabases[pathKey] {
-				continue
-			}
-			seenDatabases[pathKey] = true
-			zipPath, ok := agoRelZipPath(configRoot, absDB)
-			if archiveName == config.SQLiteArchivePrefix+"documents.db" {
-				zipPath, ok = "data/vectordb/documents.sqlite", true
-			}
-			if ok {
-				root, rel, _, mapErr := backupDirs.MapPath(configRoot, zipPath)
-				ok = mapErr == nil && sameRestorePath(filepath.Join(root, filepath.FromSlash(rel)), absDB)
-			}
-			if !ok || !agoIsSQLiteDBPath(zipPath) || !agoIsAllowedRestorePath(zipPath) || restorepending.IsReservedPath(zipPath) {
-				zipPath = archiveName
-			}
-			snapshotPath := memoryCopies[absDB]
-			var snapshotErr error
-			if snapshotPath == "" {
-				snapshotPath, snapshotErr = agoCreateSQLiteSnapshot(r.Context(), absDB, sqliteStagingDir)
-			}
-			if snapshotErr != nil {
-				if os.IsNotExist(snapshotErr) && !requiredDatabases[pathKey] {
-					continue
-				}
-				if config.IsBestEffortSQLiteBackup(s.Cfg, absDB) {
-					s.Logger.Warn("[Backup] Skipping an unreadable optional SQLite database", "path", absDB, "error", snapshotErr)
-					sqliteSkipped = append(sqliteSkipped, fmt.Sprintf("sqlite/%s skipped (snapshot failed)", filepath.Base(absDB)))
-					continue
-				}
-				s.Logger.Warn("[Backup] Failed to create SQLite snapshot", "path", absDB, "error", snapshotErr)
-				jsonError(w, "Failed to create a consistent SQLite backup: "+filepath.Base(absDB), http.StatusInternalServerError)
-				return
-			}
-			if sameRestorePath(absDB, filepath.Join(absData, "mailer", "mailer.db")) {
-				db, err := sql.Open("sqlite", agoSQLiteURI(snapshotPath, "mode=ro&immutable=1"))
-				if err == nil {
-					err = mailer.BackupAttachments(r.Context(), db, absData, func(name string, size int64) (io.Writer, error) {
-						entry := "data/mailer/blobs/" + name
-						if _, exists := seenZipPaths[entry]; exists || size < 0 || size > agoMaxBackupEntrySize || totalSelectedBytes > agoMaxExtractSize-size {
-							return nil, errors.New("invalid or oversized mail attachment")
-						}
-						seenZipPaths[entry] = struct{}{}
-						totalSelectedBytes += size
-						return zw.Create(entry)
-					})
-					err = errors.Join(err, db.Close())
-				}
-				if err != nil {
-					s.Logger.Warn("[Backup] Incomplete Mailer attachment snapshot", "error", err)
-					jsonError(w, "Failed to back up all Mailer attachments", http.StatusInternalServerError)
-					return
-				}
-			}
-			if store := sqlitePaths[config.SQLiteArchivePrefix+"desktop_store.db"]; store != "" && sameRestorePath(absDB, store) {
-				var vault desktopstore.SecretStore
-				if s.Vault != nil {
-					vault = s.Vault
-				}
-				if err := desktopstore.SanitizeBackup(r.Context(), snapshotPath, vault); err != nil {
-					s.Logger.Warn("[Backup] Failed to protect Store secrets", "error", err)
-					jsonError(w, "Failed to protect Store credentials in backup", http.StatusInternalServerError)
-					return
-				}
-			}
-			if _, duplicate := seenZipPaths[filepath.ToSlash(zipPath)]; duplicate {
-				jsonError(w, "Conflicting SQLite backup paths", http.StatusInternalServerError)
-				return
-			}
-			added, err := addFileLimit(zipPath, snapshotPath, agoMaxExtractSize)
-			if err != nil {
-				s.Logger.Warn("[Backup] Failed to add SQLite snapshot", "path", absDB, "error", err)
-				jsonError(w, agoBackupFailMsg("Failed to add SQLite backup to archive", err), http.StatusInternalServerError)
-				return
-			}
-			if added {
-				sqliteAdded++
-				if v, vErr := agoSQLiteUserVersion(snapshotPath); vErr == nil {
-					dbUserVersions[zipPath] = v
-				}
-			} else {
-				jsonError(w, "A staged SQLite snapshot disappeared", http.StatusInternalServerError)
-				return
-			}
+		databases, failure := archive.addSQLiteDatabases(s, backupDirs, configRoot, sqliteStagingDir)
+		if failure != nil {
+			jsonError(w, failure.msg, failure.status)
+			return
 		}
-		if sqliteAdded > 0 {
-			contents = append(contents, fmt.Sprintf("sqlite/ (%d consistent database snapshot(s))", sqliteAdded))
-		}
-		contents = append(contents, sqliteSkipped...)
+		sqliteSkipped := databases.skipped
 
 		// 5. VectorDB (optional — can be large)
 		if req.IncludeVectorDB {
 			absVDB := backupDirs.VectorDB
-			added, err := addDir("data/vectordb/", absVDB, "documents.sqlite")
+			added, err := archive.addDir("data/vectordb/", absVDB, "documents.sqlite")
 			if err != nil {
 				s.Logger.Warn("[Backup] Failed to add VectorDB", "path", absVDB, "error", err)
 				jsonError(w, agoBackupFailMsg("Failed to add VectorDB files to backup", err), http.StatusInternalServerError)
 				return
 			}
 			if added > 0 {
-				contents = append(contents, "data/vectordb/")
+				archive.contents = append(archive.contents, "data/vectordb/")
 			}
 		}
 
 		// 6. Skills (exclude OAuth credentials)
 		absSkills := backupDirs.Skills
-		if added, err := addDir("agent_workspace/skills/", absSkills,
+		if added, err := archive.addDir("agent_workspace/skills/", absSkills,
 			"client_secret.json", "client_secrets.json", "token.json"); err != nil {
 			s.Logger.Warn("[Backup] Failed to add skills", "path", absSkills, "error", err)
 			jsonError(w, agoBackupFailMsg("Failed to add skills to backup", err), http.StatusInternalServerError)
 			return
 		} else if added > 0 {
-			contents = append(contents, "agent_workspace/skills/")
+			archive.contents = append(archive.contents, "agent_workspace/skills/")
 		}
 
 		// 6b. Agent skills (installed/generated Agent Skills; exclude OAuth credentials)
 		absAgentSkills := backupDirs.AgentSkills
 		if absAgentSkills != "" {
-			if added, err := addDir("agent_workspace/agent_skills/", absAgentSkills,
+			if added, err := archive.addDir("agent_workspace/agent_skills/", absAgentSkills,
 				"client_secret.json", "client_secrets.json", "token.json"); err != nil {
 				s.Logger.Warn("[Backup] Failed to add agent skills", "path", absAgentSkills, "error", err)
 				jsonError(w, agoBackupFailMsg("Failed to add agent skills to backup", err), http.StatusInternalServerError)
 				return
 			} else if added > 0 {
-				contents = append(contents, "agent_workspace/agent_skills/")
+				archive.contents = append(archive.contents, "agent_workspace/agent_skills/")
 			}
 		}
 
 		// 7. Tools
 		absTools := backupDirs.Tools
-		if added, err := addDir("agent_workspace/tools/", absTools); err != nil {
+		if added, err := archive.addDir("agent_workspace/tools/", absTools); err != nil {
 			s.Logger.Warn("[Backup] Failed to add tools", "path", absTools, "error", err)
 			jsonError(w, agoBackupFailMsg("Failed to add tools to backup", err), http.StatusInternalServerError)
 			return
 		} else if added > 0 {
-			contents = append(contents, "agent_workspace/tools/")
+			archive.contents = append(archive.contents, "agent_workspace/tools/")
 		}
 
 		// 8. Workdir (optional — excludes images sub-dir to keep size manageable)
 		if req.IncludeWorkdir {
 			absWorkdir := backupDirs.Workspace
-			added, err := addDir("agent_workspace/workdir/", absWorkdir, "/images/", "/attachments/")
+			added, err := archive.addDir("agent_workspace/workdir/", absWorkdir, "/images/", "/attachments/")
 			if err != nil {
 				s.Logger.Warn("[Backup] Failed to add workdir", "path", absWorkdir, "error", err)
 				jsonError(w, agoBackupFailMsg("Failed to add workdir files to backup", err), http.StatusInternalServerError)
 				return
 			}
 			if added > 0 {
-				contents = append(contents, "agent_workspace/workdir/")
+				archive.contents = append(archive.contents, "agent_workspace/workdir/")
 			}
 		}
 
 		// 9. Vault secrets (only when a password is set — never in plain-text backups)
-		vaultIncluded := false
-		tokenStoreIncluded := false
-		if req.Password != "" && s.Vault != nil {
-			if vaultBlob, err := exportVaultSecretsFn(s.Vault, req.Password); err != nil {
-				s.Logger.Warn("[Backup] Could not export vault secrets", "error", err)
-				jsonError(w, "Vault secrets could not be exported; backup aborted so it is not silently incomplete.", http.StatusInternalServerError)
-				return
-			} else if len(vaultBlob) > 0 {
-				if vw, err := zw.Create("vault_secrets.enc"); err == nil {
-					if _, err := vw.Write(vaultBlob); err != nil {
-						s.Logger.Warn("[Backup] Failed to write vault secrets", "error", err)
-						jsonError(w, agoBackupFailMsg("Failed to add vault secrets to backup", err), http.StatusInternalServerError)
-						return
-					}
-					vaultIncluded = true
-					contents = append(contents, "vault_secrets.enc (secrets, encrypted)")
-				} else {
-					s.Logger.Warn("[Backup] Failed to create vault secrets entry", "error", err)
-					jsonError(w, agoBackupFailMsg("Failed to add vault secrets to backup", err), http.StatusInternalServerError)
-					return
-				}
-			}
-			if tokenBlob, tokenCount, err := exportTokenStore(s.Vault, filepath.Join(absData, "tokens.json"), req.Password); err != nil {
-				s.Logger.Warn("[Backup] Could not export portable token store", "error", err)
-				jsonError(w, "API token store could not be exported; backup aborted so it is not silently incomplete.", http.StatusInternalServerError)
-				return
-			} else if len(tokenBlob) > 0 {
-				if tw, err := zw.Create("token_store.enc"); err == nil {
-					if _, err := tw.Write(tokenBlob); err != nil {
-						s.Logger.Warn("[Backup] Failed to write token store", "error", err)
-						jsonError(w, agoBackupFailMsg("Failed to add token store to backup", err), http.StatusInternalServerError)
-						return
-					}
-					tokenStoreIncluded = true
-					contents = append(contents, fmt.Sprintf("token_store.enc (%d API token metadata record(s), encrypted)", tokenCount))
-				} else {
-					s.Logger.Warn("[Backup] Failed to create token store entry", "error", err)
-					jsonError(w, agoBackupFailMsg("Failed to add token store to backup", err), http.StatusInternalServerError)
-					return
-				}
-			}
+		vaultIncluded, tokenStoreIncluded, failure := archive.addSecrets(s, req.Password)
+		if failure != nil {
+			jsonError(w, failure.msg, failure.status)
+			return
 		}
 
 		// 10. Write manifest
 		hostname, _ := os.Hostname()
 		manifest := agoManifest{
-			MemoryConsistency: memoryConsistency,
+			MemoryConsistency: databases.memoryConsistency,
 			Version:           "1",
 			CreatedAt:         time.Now().UTC().Format(time.RFC3339),
 			Hostname:          hostname,
-			Contents:          contents,
+			Contents:          archive.contents,
 			VaultIncluded:     vaultIncluded,
 			AppVersion:        readInstalledVersion(appInstallDir(s)),
-			DBUserVersions:    dbUserVersions,
+			DBUserVersions:    databases.userVersions,
 			Skipped:           sqliteSkipped,
 		}
 		if mw, err := zw.Create("manifest.json"); err == nil {
@@ -1102,18 +775,17 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		}
 		filename := fmt.Sprintf("aurago_backup_%s.ago", time.Now().Format("20060102_150405"))
 
-		var output io.Reader = zipFile
 		outputSize := info.Size()
 		if req.Password != "" {
-			outData, err := encryptAGOReader(zipFile, outputSize, req.Password)
-			if err != nil {
-				s.Logger.Error("[Backup] Encryption failed", "error", err)
+			if outputSize > agoMaxUploadSize {
+				s.Logger.Error("[Backup] Encryption failed", "error", "invalid backup archive size")
 				jsonError(w, "Encryption failed", http.StatusInternalServerError)
 				return
 			}
-			output = bytes.NewReader(outData)
-			outputSize = int64(len(outData))
+			outputSize = agoEncryptedSize(outputSize)
 		}
+		// 10 min plus the size at 256 KiB/s, at most 4 h.
+		setBackupWriteWindow(w, chibiArtifactWriteWindow(outputSize))
 
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
@@ -1121,7 +793,12 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		if len(sqliteSkipped) > 0 {
 			w.Header().Set("X-AuraGo-Backup-Skipped", fmt.Sprintf("%d", len(sqliteSkipped)))
 		}
-		if n, err := io.Copy(w, output); err != nil || n != outputSize {
+		if req.Password != "" {
+			err = agoEncryptStream(w, zipFile, req.Password)
+		} else {
+			_, err = io.Copy(w, zipFile)
+		}
+		if err != nil {
 			s.Logger.Warn("[Backup] Failed to write response", "error", err)
 			return
 		}
@@ -1145,45 +822,59 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			return
 		}
 
-		// Multipart form — allow up to the archive extraction limit plus encryption/header overhead.
-		r.Body = http.MaxBytesReader(w, r.Body, agoMaxUploadSize)
-		if err := r.ParseMultipartForm(8 << 20); err != nil {
-			s.Logger.Warn("[Backup] Invalid import form", "error", err)
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
-				jsonError(w, "Die Backup-Datei ist zu groß.", http.StatusRequestEntityTooLarge)
-				return
-			}
-			jsonError(w, "Invalid backup upload", http.StatusBadRequest)
+		if !s.backup.slot.TryLock() {
+			writeBackupBusy(w)
 			return
 		}
-		defer r.MultipartForm.RemoveAll()
-
-		file, header, err := r.FormFile("file")
+		defer s.backup.slot.Unlock()
+		tempDir, err := newBackupOpDir(s.backupDataDir())
 		if err != nil {
+			s.Logger.Warn("[Backup] Failed to prepare temp directory", "error", err)
+			jsonError(w, "Failed to prepare restore staging area", http.StatusInternalServerError)
+			return
+		}
+		defer os.RemoveAll(tempDir)
+
+		// Multipart form — allow up to the archive extraction limit plus encryption/header overhead.
+		upload, err := s.receiveBackupUpload(w, r, tempDir)
+		if err != nil {
+			s.Logger.Warn("[Backup] Invalid import form", "error", err)
+			var tooLarge *http.MaxBytesError
+			switch {
+			case errors.As(err, &tooLarge):
+				jsonError(w, "Die Backup-Datei ist zu groß.", http.StatusRequestEntityTooLarge)
+			case errors.Is(err, errBackupUploadStore):
+				jsonError(w, "Failed to stage restore files", http.StatusInternalServerError)
+			default:
+				jsonError(w, "Invalid backup upload", http.StatusBadRequest)
+			}
+			return
+		}
+		if upload.file == nil {
 			jsonError(w, "No file uploaded", http.StatusBadRequest)
 			return
 		}
+		file := upload.file
 		defer file.Close()
 
-		if !strings.HasSuffix(strings.ToLower(header.Filename), ".ago") {
+		if !strings.HasSuffix(strings.ToLower(upload.filename), ".ago") {
 			jsonError(w, "File must have .ago extension", http.StatusBadRequest)
 			return
 		}
 
-		password := r.FormValue("password")
+		password := upload.password
 
 		var magic [4]byte
 		if _, err := file.ReadAt(magic[:], 0); err != nil && !errors.Is(err, io.EOF) {
-			s.Logger.Warn("[Backup] Failed to read import upload", "filename", header.Filename, "error", err)
+			s.Logger.Warn("[Backup] Failed to read import upload", "filename", upload.filename, "error", err)
 			jsonError(w, "Failed to read uploaded backup", http.StatusBadRequest)
 			return
 		}
 
 		// Detect and handle encryption
 		var archive io.ReaderAt = file
-		archiveSize := header.Size
-		if string(magic[:]) == agoMagic {
+		archiveSize := upload.size
+		if string(magic[:]) == agoMagic || string(magic[:]) == ago2Magic {
 			if password == "" {
 				// Special case: tell UI that a password is required
 				w.Header().Set("Content-Type", "application/json")
@@ -1194,25 +885,46 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 				})
 				return
 			}
-			zipData, err := decryptAGOReader(file, header.Size, password)
-			if err != nil {
-				s.Logger.Warn("[Backup] Backup decryption failed", "filename", header.Filename, "error", err)
+			decryptionFailed := func(err error) {
+				s.Logger.Warn("[Backup] Backup decryption failed", "filename", upload.filename, "error", err)
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusBadRequest)
 				json.NewEncoder(w).Encode(map[string]string{
 					"error":   "decryption_failed",
 					"message": "Invalid backup password or corrupted encrypted backup file.",
 				})
-				return
 			}
-			archive = bytes.NewReader(zipData)
-			archiveSize = int64(len(zipData))
+			if string(magic[:]) == ago2Magic {
+				plain, err := agoDecryptToFile(file, upload.size, password, tempDir)
+				if errors.Is(err, errAGODecrypt) {
+					decryptionFailed(err)
+					return
+				}
+				var info os.FileInfo
+				if err == nil {
+					defer plain.Close()
+					info, err = plain.Stat()
+				}
+				if err != nil {
+					s.Logger.Warn("[Backup] Failed to stage decrypted backup", "error", err)
+					jsonError(w, "Failed to stage restore files", http.StatusInternalServerError)
+					return
+				}
+				archive, archiveSize = plain, info.Size()
+			} else {
+				zipData, err := decryptAGOReader(file, upload.size, password)
+				if err != nil {
+					decryptionFailed(err)
+					return
+				}
+				archive, archiveSize = bytes.NewReader(zipData), int64(len(zipData))
+			}
 		}
 
 		// Open as ZIP
 		zr, err := zip.NewReader(archive, archiveSize)
 		if err != nil {
-			s.Logger.Warn("[Backup] Invalid backup archive", "filename", header.Filename, "error", err)
+			s.Logger.Warn("[Backup] Invalid backup archive", "filename", upload.filename, "error", err)
 			jsonError(w, "Invalid backup archive", http.StatusBadRequest)
 			return
 		}
@@ -1235,6 +947,7 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 		var importEntries []agoImportEntry
 		var totalBytes int64
 		restoreDirs := s.restoreDirs()
+		backupDataDir := s.backupDataDir()
 		restoreDestinations := make(map[string]bool)
 		for _, f := range zr.File {
 			clean := filepath.Clean(filepath.FromSlash(f.Name))
@@ -1336,6 +1049,11 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 				if info, statErr := os.Lstat(destinationRoot); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
 					err = fmt.Errorf("restore root %s is a symlink", destinationRoot)
 				}
+			}
+			if err == nil && agoIsBackupTempTarget(clean, destPath, backupDataDir) {
+				s.Logger.Warn("[Backup] Unsupported restore path in archive", "path", f.Name)
+				jsonError(w, "Backup archive contains unsupported restore paths", http.StatusBadRequest)
+				return
 			}
 			if err != nil {
 				s.Logger.Warn("[Backup] Illegal path in archive", "path", f.Name, "error", err)

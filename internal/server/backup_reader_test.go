@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"fmt"
+	"io"
 	"testing"
 )
 
@@ -29,4 +31,20 @@ func TestBackupEncryptionReadersRoundTripWithoutChangingInput(t *testing.T) {
 	if _, err := encryptAGOReader(bytes.NewReader(nil), 100, "fixture"); err == nil {
 		t.Fatal("truncated input was accepted")
 	}
+}
+
+// encryptAGO writes the single-block "AGOE" format of older releases, which must stay importable.
+func encryptAGO(zipData []byte, password string) ([]byte, error) {
+	return encryptAGOReader(bytes.NewReader(zipData), int64(len(zipData)), password)
+}
+
+func encryptAGOReader(reader io.Reader, size int64, password string) ([]byte, error) {
+	if size < 0 || size > agoMaxUploadSize {
+		return nil, fmt.Errorf("invalid backup archive size")
+	}
+	plain := make([]byte, size)
+	if _, err := io.ReadFull(reader, plain); err != nil {
+		return nil, fmt.Errorf("read backup archive: %w", err)
+	}
+	return encryptBackupPasswordBlob(agoMagic, plain, password)
 }
