@@ -15731,149 +15731,7 @@ function windowOverlapsFruityDock(win, dockRect) {
     }
 
 ;
-/* ui/js/desktop/core/window-interactions-runtime.js */
-    function minimizeWindow(id) {
-        const item = state.windows.get(id);
-        if (!item) return;
-        if (item.isGadget) return; // gadgets cannot be minimized
-        if (item.minimizing) return;
-        closeWindowLayoutPopupFor(id);
-        emitDesktopWindowEffect('minimize', id);
-        item.minimizing = true;
-        const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
-        if (state.activeWindowId === id) state.activeWindowId = '';
-        const delta = windowMinimizeTargetDelta(item.element, id);
-        if (delta) {
-            item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
-            item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
-        } else {
-            item.element.style.removeProperty('--vd-minimize-dx');
-            item.element.style.removeProperty('--vd-minimize-dy');
-        }
-        desktopSound('window.minimize', { element: item.element });
-        renderTaskbar();
-        animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
-            if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
-            item.element.style.display = 'none';
-            refreshDesktopWindowEffects();
-            item.minimizing = false;
-            notifyDesktopWindowOcclusionChange();
-            scheduleFruityDockOcclusionCheck();
-        });
-    }
-
-    /* Compute the translation from the window center to its taskbar button
-       (standard) or dock icon (fruity) so minimize/restore can travel there. */
-    function windowMinimizeTargetDelta(win, id) {
-        const item = state.windows.get(id);
-        const host = $('vd-taskbar-apps');
-        if (!item || !host) return null;
-        let target = null;
-        if (shellLayout() === 'dock') {
-            target = host.querySelector('.vd-dock-button[data-app-id="' + cssSel(item.appId) + '"]');
-        } else {
-            target = host.querySelector('.vd-task-button[data-app-id="' + cssSel(item.appId) + '"]');
-        }
-        if (!target) return null;
-        const winRect = win.getBoundingClientRect();
-        const btnRect = target.getBoundingClientRect();
-        if (!winRect.width || !btnRect.width) return null;
-        return {
-            dx: Math.round((btnRect.left + btnRect.width / 2) - (winRect.left + winRect.width / 2)),
-            dy: Math.round((btnRect.top + btnRect.height / 2) - (winRect.top + winRect.height / 2))
-        };
-    }
-
-    /* Run a programmatic bounds change (maximize/restore/snap) with a smooth
-       transition. Never used during pointer drag/resize. */
-    function animateWindowBounds(win, apply) {
-        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
-            apply();
-            notifyDesktopWindowOcclusionChange();
-            return;
-        }
-        win.classList.add('vd-window-bounds-animated');
-        apply();
-        window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
-    }
-
-    function clearShowDesktopPeek() {
-        state.showDesktopPeekIds = null;
-        const btn = document.getElementById('vd-show-desktop-btn');
-        if (btn) {
-            btn.classList.remove('active');
-            btn.setAttribute('aria-pressed', 'false');
-            btn.title = t('desktop.show_desktop');
-        }
-    }
-
-    function toggleShowDesktop() {
-        if (isCompactViewport()) {
-            minimizeAllWindows();
-            return;
-        }
-        const btn = document.getElementById('vd-show-desktop-btn');
-        if (state.showDesktopPeekIds && state.showDesktopPeekIds.length) {
-            const ids = state.showDesktopPeekIds.filter(id => state.windows.has(id));
-            state.showDesktopPeekIds = null;
-            if (btn) {
-                btn.classList.remove('active');
-                btn.setAttribute('aria-pressed', 'false');
-                btn.title = t('desktop.show_desktop');
-            }
-            ids.forEach(id => {
-                const win = state.windows.get(id);
-                if (!win || !win.element) return;
-                win.minimizing = false;
-                win.element.style.display = '';
-            });
-            if (ids.length) focusWindow(ids[ids.length - 1], { fromShowDesktopRestore: true });
-            renderTaskbar();
-            scheduleSessionPersist();
-            return;
-        }
-        const ids = taskbarWindows()
-            .filter(win => win.element && win.element.style.display !== 'none')
-            .map(win => win.id);
-        if (!ids.length) return;
-        state.showDesktopPeekIds = ids.slice();
-        ids.forEach(id => minimizeWindow(id));
-        if (btn) {
-            btn.classList.add('active');
-            btn.setAttribute('aria-pressed', 'true');
-            btn.title = t('desktop.show_desktop_restore');
-        }
-    }
-
-    function minimizeAllWindows() {
-        state.windows.forEach((item, id) => minimizeWindow(id));
-        clearShowDesktopPeek();
-    }
-
-    function scheduleWindowPointerFrame(target, callback) {
-        if (!target) return;
-        target.pendingFrame = callback;
-        if (target.raf) return;
-        const schedule = window.requestAnimationFrame || ((fn) => window.setTimeout(fn, 16));
-        target.raf = schedule(() => {
-            const pending = target.pendingFrame;
-            target.raf = 0;
-            target.pendingFrame = null;
-            if (pending) pending();
-        });
-    }
-
-    function cancelWindowPointerFrame(target, flush) {
-        if (!target || !target.raf) return;
-        const pending = target.pendingFrame;
-        const cancel = window.cancelAnimationFrame || window.clearTimeout;
-        cancel(target.raf);
-        target.raf = 0;
-        target.pendingFrame = null;
-        if (flush && pending) pending();
-    }
-
+/* ui/js/desktop/core/window-layout-menu-runtime.js */
     let activeDesktopWindowLayoutPopup = null;
 
     function wireWindowLayoutControl(button, id) {
@@ -16071,6 +15929,150 @@ function windowOverlapsFruityDock(win, dockRect) {
         const first = menu.querySelector('button:not(:disabled)');
         if (first) first.focus({ preventScroll: true });
         return true;
+    }
+
+;
+/* ui/js/desktop/core/window-interactions-runtime.js */
+    function minimizeWindow(id) {
+        const item = state.windows.get(id);
+        if (!item) return;
+        if (item.isGadget) return; // gadgets cannot be minimized
+        if (item.minimizing) return;
+        closeWindowLayoutPopupFor(id);
+        emitDesktopWindowEffect('minimize', id);
+        item.minimizing = true;
+        const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
+        if (state.activeWindowId === id) state.activeWindowId = '';
+        const delta = windowMinimizeTargetDelta(item.element, id);
+        if (delta) {
+            item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
+            item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
+        } else {
+            item.element.style.removeProperty('--vd-minimize-dx');
+            item.element.style.removeProperty('--vd-minimize-dy');
+        }
+        desktopSound('window.minimize', { element: item.element });
+        renderTaskbar();
+        animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
+            if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
+            item.element.style.display = 'none';
+            refreshDesktopWindowEffects();
+            item.minimizing = false;
+            notifyDesktopWindowOcclusionChange();
+            scheduleFruityDockOcclusionCheck();
+        });
+    }
+
+    /* Compute the translation from the window center to its taskbar button
+       (standard) or dock icon (fruity) so minimize/restore can travel there. */
+    function windowMinimizeTargetDelta(win, id) {
+        const item = state.windows.get(id);
+        const host = $('vd-taskbar-apps');
+        if (!item || !host) return null;
+        let target = null;
+        if (shellLayout() === 'dock') {
+            target = host.querySelector('.vd-dock-button[data-app-id="' + cssSel(item.appId) + '"]');
+        } else {
+            target = host.querySelector('.vd-task-button[data-app-id="' + cssSel(item.appId) + '"]');
+        }
+        if (!target) return null;
+        const winRect = win.getBoundingClientRect();
+        const btnRect = target.getBoundingClientRect();
+        if (!winRect.width || !btnRect.width) return null;
+        return {
+            dx: Math.round((btnRect.left + btnRect.width / 2) - (winRect.left + winRect.width / 2)),
+            dy: Math.round((btnRect.top + btnRect.height / 2) - (winRect.top + winRect.height / 2))
+        };
+    }
+
+    /* Run a programmatic bounds change (maximize/restore/snap) with a smooth
+       transition. Never used during pointer drag/resize. */
+    function animateWindowBounds(win, apply) {
+        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
+            apply();
+            notifyDesktopWindowOcclusionChange();
+            return;
+        }
+        win.classList.add('vd-window-bounds-animated');
+        apply();
+        window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
+    }
+
+    function clearShowDesktopPeek() {
+        state.showDesktopPeekIds = null;
+        const btn = document.getElementById('vd-show-desktop-btn');
+        if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.title = t('desktop.show_desktop');
+        }
+    }
+
+    function toggleShowDesktop() {
+        if (isCompactViewport()) {
+            minimizeAllWindows();
+            return;
+        }
+        const btn = document.getElementById('vd-show-desktop-btn');
+        if (state.showDesktopPeekIds && state.showDesktopPeekIds.length) {
+            const ids = state.showDesktopPeekIds.filter(id => state.windows.has(id));
+            state.showDesktopPeekIds = null;
+            if (btn) {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+                btn.title = t('desktop.show_desktop');
+            }
+            ids.forEach(id => {
+                const win = state.windows.get(id);
+                if (!win || !win.element) return;
+                win.minimizing = false;
+                win.element.style.display = '';
+            });
+            if (ids.length) focusWindow(ids[ids.length - 1], { fromShowDesktopRestore: true });
+            renderTaskbar();
+            scheduleSessionPersist();
+            return;
+        }
+        const ids = taskbarWindows()
+            .filter(win => win.element && win.element.style.display !== 'none')
+            .map(win => win.id);
+        if (!ids.length) return;
+        state.showDesktopPeekIds = ids.slice();
+        ids.forEach(id => minimizeWindow(id));
+        if (btn) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
+            btn.title = t('desktop.show_desktop_restore');
+        }
+    }
+
+    function minimizeAllWindows() {
+        state.windows.forEach((item, id) => minimizeWindow(id));
+        clearShowDesktopPeek();
+    }
+
+    function scheduleWindowPointerFrame(target, callback) {
+        if (!target) return;
+        target.pendingFrame = callback;
+        if (target.raf) return;
+        const schedule = window.requestAnimationFrame || ((fn) => window.setTimeout(fn, 16));
+        target.raf = schedule(() => {
+            const pending = target.pendingFrame;
+            target.raf = 0;
+            target.pendingFrame = null;
+            if (pending) pending();
+        });
+    }
+
+    function cancelWindowPointerFrame(target, flush) {
+        if (!target || !target.raf) return;
+        const pending = target.pendingFrame;
+        const cancel = window.cancelAnimationFrame || window.clearTimeout;
+        cancel(target.raf);
+        target.raf = 0;
+        target.pendingFrame = null;
+        if (flush && pending) pending();
     }
 
     function desktopWindowSnapPartnerZone(zone) {
@@ -21498,6 +21500,9 @@ function wireWindow(win, id) {
     // and measuring from the button made popovers overlap the taskbar or hang loose under the menubar.
     function placeTrayPopover(panel, anchor) {
         if (!panel || !anchor || !anchor.getBoundingClientRect) return;
+        // A compact taskbar keeps tray buttons behind "More": a panel that is moved while its button is
+        // not rendered (rotation, resize) opens from "More" instead of the empty box at the top left.
+        if (!anchor.getClientRects().length) anchor = document.getElementById('vd-taskbar-more') || anchor;
         const rect = anchor.getBoundingClientRect();
         const bar = anchor.closest?.('.vd-taskbar, .vd-global-bar');
         const edge = bar ? bar.getBoundingClientRect() : rect;
@@ -32474,7 +32479,7 @@ function renderNetworkCamerasWidget(container, widget) {
         const compactMenus = menus.length > 5 || (slotted && menus.length > 1) ? [{
             id: compactMenuID,
             labelKey: 'desktop.menu_all',
-            label: desktopText('desktop.menu_all', 'All menus'),
+            label: t('desktop.menu_all'),
             items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
         }] : [];
         win.element.classList.toggle('has-window-menu-compact', menus.length > 5);

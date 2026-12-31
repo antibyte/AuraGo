@@ -9039,7 +9039,8 @@
     // without the key: that there is a draft, its size, its time and the number of its workspace. Not the text, and not its file.
     //
     //   putDraft(draft, text)     keeps it. Until the database has it, the page does (draftStore.unconfirmed): while there is no
-    //                             key, no storage or no room, it stays there and comes back as long as the page lives
+    //                             key, no storage or no room, it stays there and comes back as long as the page lives.
+    //                             The copies in draft.replaces go once the database has it
     //   listDrafts()              all of them, from both places. draftStore.closed: those that this key does not open
     //   readDraftText(draft)      its text, or null
     //   removeDraft({ key, id })  deletes it, unless somebody has written over it since
@@ -9183,11 +9184,8 @@
 
     /* ---- Writing ---- */
 
-    async function putDraft(draft, text, before) {
-        const previous = before && draftStore.unconfirmed.get(before.key);
-        const retire = previous && previous.draft.id === before.id ? [...previous.retire] : [];
-        if (before && before.key !== draft.key) retire.push(before);
-        draftStore.unconfirmed.set(draft.key, { draft, text, retire });
+    async function putDraft(draft, text) {
+        draftStore.unconfirmed.set(draft.key, { draft, text });
         keepRoomToLeave();
         if (sealing.key) await storeDraft(draftStore.unconfirmed.get(draft.key));
         else sealAsked().then(() => emitToAll('drafts', {}));
@@ -9208,10 +9206,7 @@
         }
         if (!current()) return;
         unconfirmed.delete(draft.key);
-        if (item.retire.length) {
-            const shown = await shownDrafts(item.retire.map(old => old.key));
-            for (const old of item.retire) if (!shown.has(old.key)) await removeDraft(old);
-        }
+        await retireDrafts(draft.replaces);
         if (!unconfirmed.size) forgetLeftDrafts();
         setDraftTrouble('');
         if (before) storeWaitingDrafts();
@@ -9424,6 +9419,7 @@
     const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
     const DRAFTS_ASK_MS = 120;
     const DRAFTS_ADOPT_MS = 1500;
+    const DRAFTS_REPLACED = 8;
 
     function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
@@ -9494,6 +9490,13 @@
         await new Promise(resolve => setTimeout(resolve, DRAFTS_ASK_MS));
         draftStore.questions.delete(question);
         return shown;
+    }
+
+    // The copies that another one has replaced, unless somebody shows their text.
+    async function retireDrafts(replaced) {
+        if (!replaced?.length) return;
+        const shown = await shownDrafts(replaced.map(old => old.key));
+        for (const old of replaced) if (!shown.has(old.key)) await removeDraft(old);
     }
 
     function listenToDraftPages() {
@@ -9580,7 +9583,7 @@
     }
 
     // One copy for each text: when it gets another key, because the file was renamed or the text came from another page, the
-    // old copy goes after the new one is written.
+    // old copy goes after the new one is written. The new copy names it in "replaces", because the page may end before that.
     function writeDraft(owner, kind, path, content, version) {
         const before = owner.draft;
         // Two windows on this page can edit one file independently. Keep the second key stable across writes.
@@ -9591,8 +9594,11 @@
         const draft = {
             key: draftKey(state, kind, path, owner), kind, workspace: state.workspaceId, path, page: owner.draftPage || draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
-        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        putDraft(draft, content, before);
+        const replaces = [...(before?.replaces || []), ...(before && before.key !== draft.key ? [{ key: before.key, id: before.id }] : [])]
+            .filter(old => old.key !== draft.key).slice(-DRAFTS_REPLACED);
+        if (replaces.length) draft.replaces = replaces;
+        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0, replaces };
+        putDraft(draft, content);
     }
 
     function dropDraft(owner) {
@@ -9601,7 +9607,9 @@
         const { draft } = owner;
         owner.draft = owner.restored = null;
         owner.draftExcluded = false;
-        if (draft) removeDraft(draft);
+        if (!draft) return;
+        removeDraft(draft);
+        retireDrafts(draft.replaces);
     }
 
     // The page is hidden, left or closed: what still waits for a pause is written now.
@@ -9666,7 +9674,7 @@
         tab.size = text.length;
         tab.preview = false;
         tab.restored = { at: draft.at, alternatives };
-        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
+        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0, replaces: draft.replaces };
         updateTabModified(tab);
     }
 
@@ -10921,10 +10929,13 @@
             tabs.scrollLeft += event.deltaY;
         }, { passive: false });
         tabs.addEventListener('scroll', () => fadeTabEdges(tabs), { passive: true });
-        const observer = new ResizeObserver(bind(() => {
+        const fit = bind(() => {
+            if (!tabs.isConnected) return;
             syncTabOverflow(tabs);
             revealActiveTab(tabs);
-        }));
+        });
+        // The button of the picker takes its room from the strip: not while the browser still tells the sizes, or it reports a loop.
+        const observer = new ResizeObserver(() => requestAnimationFrame(fit));
         observer.observe(tabs);
         registerDisposer(() => observer.disconnect());
     }

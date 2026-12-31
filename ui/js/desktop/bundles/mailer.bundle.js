@@ -12893,7 +12893,7 @@
             leaving: null, returned: null, newRows: null, arrived: 0, abort: null,
             counts: null, countsMark: 0, sync: { state: 'idle', at: 0, reason: '' },
             density: prefs.density, settingsTab: 'accounts', records: {}, shortcutReturnFocus: null,
-            readTimer: 0, refreshSoon: 0, sideSoon: 0, skeletonTimer: 0, refreshTimer: 0,
+            readTimer: 0, readPending: null, refreshSoon: 0, sideSoon: 0, skeletonTimer: 0, refreshTimer: 0,
             disposed: false, listeners: [], cleanups: [], eventHandler: null
         };
     }
@@ -13437,12 +13437,13 @@
             inst.host.querySelector('[data-reader]').scrollTop = 0;
         }
         inst.activeThread = threadId;
+        inst.readPending = { id: threadId, auto };
         inst.readerError = false;
         inst.mailerRoot.classList.add('has-active-reader');
         inst.paint.now('reader');
         inst.paint.now('list');
         if (options?.focus) inst.reader.focus();
-        await loadOpenThread(inst, threadId, { auto });
+        await loadOpenThread(inst, threadId);
     }
 
     async function loadOpenThread(inst, threadId, options) {
@@ -13465,7 +13466,9 @@
             inst.readerError = false;
             inst.paint.now('reader');
             inst.reader.loadRuns(threadId, messages);
-            if (!options?.quiet) scheduleRead(inst, threadId, options?.auto);
+            // A list refresh may replace the load that opened the thread; whichever load arrives marks it read.
+            const pending = inst.readPending;
+            if (pending?.id === threadId) { inst.readPending = null; scheduleRead(inst, threadId, pending.auto); }
         } catch (error) {
             if (signal.aborted || inst.disposed || inst.activeThread !== threadId) return;
             if (options?.quiet && inst.activeThreadData?.id === threadId && ![401, 403, 404].includes(error.status)) return;
