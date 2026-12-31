@@ -530,7 +530,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	var cachedTurnGuides []string
 	preparedExplicitGuideKey := ""
 	toolLimitFinalizing := false
-	conversationRecall, recalledHistoryTokens := buildConversationRecallMessage(shortTermMem, sessionID, initialUserMsg, req.Model)
+	conversationRecall, recalledHistoryTokens := buildConversationRecallMessage(shortTermMem, sessionID, initialUserMsg, req.Model, req.Messages)
 	req.Messages = insertConversationRecall(req.Messages, conversationRecall)
 	taskAnchorIndex := latestGenuineUserIndex(req.Messages)
 	taskAnchorText := ""

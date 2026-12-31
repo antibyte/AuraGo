@@ -329,6 +329,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 
 ### Tool System
 
+- Manus capabilities retain the configured switches. Derive `effective_permissions` and workflow steps from the runtime policy, including the separate upload check. Read-only mode blocks both transfer directions. Verify `TestDispatchManusCapabilitiesReportsLocalPolicy`.
 - XML fallback integer parameters handled by the default branch must populate both typed `ToolCall` fields and `Params` through the existing decoder. Use the destination integer width, preserve exact values and leave invalid/overflowing text unchanged. Keep `Params` JSON-compatible (`float64` through ±2^53, exact `int64` outside that range) for existing SIP/Game-Maker consumers and shared `skill_args` maps. Preserve specialized XML parameters, duplicate precedence, empty skill parameters and native/invoke semantics. Verify `TestXMLInteger*`, `TestToolArgIntAcceptsBoundedDecimalText` and `TestFF1XMLSkillCallsKeepTheirArguments`.
 - Forward the dispatch context through package-manager mutations and privileged shell calls. Require run shell access before sudo Vault lookup; effective run/live permissions and cancellation must reach process admission and sudo authentication. Accepted background shell jobs retain their registry-owned lifetime after dispatch finishes. See `internal/tools/AGENTS.md`.
 
@@ -1102,6 +1103,7 @@ Tools are defined in `internal/tools/`:
   task rules, tool guides, error state, open work and corrective memory changes
   are never held. Verify `TestTurnWire*`, `TestTurnSnapshotHoldsPerTurnValues`
   and `TestAdditiveMemoryWritesKeepTheRelocatedSnapshot`.
+- Before registering automatic conversation references, skip the current request, messages already carried in the request and activity summaries for those user turns. Keep explicit conversation search available. Verify `TestConversationRecallSkipsCarriedTurns`.
 - Every LLM request must fit every eligible primary/failover route after reserving output and protocol safety tokens. Resolve limits in this order: provider override, model registry, cached provider probe, configured global cap for an unknown primary model, then conservative 32768/4096 defaults; `agent.context_window` is always an upper cap.
 - Account for the StepFun wire projection before fitting each route: unsent
   reasoning and empty reasoning-only assistant messages consume no request

@@ -4,7 +4,7 @@ Use `manus` to create and monitor asynchronous Manus v2 tasks when the user want
 
 ## Operations
 
-- `capabilities`: show local permissions and limits without calling Manus.
+- `capabilities` shows local permissions without calling Manus. Stop here for a permissions question. Report the configured `allow_*` switches separately from `effective_permissions`. Use the latter for task and file operations. A local permission does not establish remote availability or grant access to specific resources.
 - `get_credits`: return the available Manus credits.
 - `list_projects`, `list_connectors`, `list_skills`: inspect Manus resources. `list_skills` accepts an optional allowlisted `project_id`. The returned `allowed` field shows whether the agent may use a resource.
 - `create_task`: create a private task and add it to AuraGo's local ledger. Pass `structured_output_schema` as a JSON object when structured output is required.

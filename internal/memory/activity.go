@@ -10,6 +10,8 @@ import (
 	"unicode/utf8"
 )
 
+const activityRequestRunes = 1200
+
 // ActivityDigest is the normalized structured summary for a single turn.
 type ActivityDigest struct {
 	Intent          string   `json:"intent"`
@@ -239,7 +241,7 @@ func (s *SQLiteMemory) InsertActivityTurn(turn ActivityTurn) (int64, error) {
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
 		turn.Timestamp, turn.Date, turn.SessionID, turn.Channel, turn.IsAutonomous, turn.UserRelevant, turn.Status,
-		turn.Importance, truncateForActivity(turn.Intent, 220), truncateForActivity(turn.UserRequest, 1200), truncateForActivity(turn.UserGoal, 320),
+		turn.Importance, truncateForActivity(turn.Intent, 220), truncateForActivity(turn.UserRequest, activityRequestRunes), truncateForActivity(turn.UserGoal, 320),
 		string(actionsJSON), string(outcomesJSON), string(importantJSON), string(pendingJSON),
 		string(toolsJSON), string(journalJSON), string(noteJSON), string(memoryJSON),
 		strings.Join(turn.ActionsTaken, "\n"), strings.Join(turn.Outcomes, "\n"), strings.Join(turn.ImportantPoints, "\n"), strings.Join(turn.PendingItems, "\n"), turn.Source,

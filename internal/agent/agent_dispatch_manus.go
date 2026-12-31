@@ -38,6 +38,17 @@ func dispatchManusCallWithClient(ctx context.Context, req manusCallArgs, cfg *co
 	op := strings.ToLower(strings.TrimSpace(req.Operation))
 	policy := manusPolicyFromConfig(cfg.Manus)
 	if op == "capabilities" {
+		effective := map[string]bool{"file_upload": policy.AuthorizeUpload() == nil}
+		for _, operation := range []string{"create_task", "send_message", "stop_task", "download_attachments"} {
+			effective[operation] = policy.Authorize(operation) == nil
+		}
+		workflow := []string{"list_tracked_tasks", "get_task", "list_messages"}
+		if effective["create_task"] {
+			workflow = []string{"create_task", "wait_for_task", "list_messages"}
+		}
+		if effective["send_message"] {
+			workflow = append(workflow, "send_message")
+		}
 		return manusJSONOutput(map[string]interface{}{
 			"status":                 "success",
 			"operation":              op,
@@ -51,7 +62,8 @@ func dispatchManusCallWithClient(ctx context.Context, req manusCallArgs, cfg *co
 			"allowed_connector_ids":  policy.AllowedConnectorIDs,
 			"allowed_skill_ids":      policy.AllowedSkillIDs,
 			"confirm_action_exposed": false,
-			"recommended_workflow":   []string{"create_task", "wait_for_task", "list_messages", "send_message"},
+			"effective_permissions":  effective,
+			"recommended_workflow":   workflow,
 		})
 	}
 	if client == nil {

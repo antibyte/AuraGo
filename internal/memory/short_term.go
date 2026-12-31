@@ -321,11 +321,9 @@ func (s *SQLiteMemory) GetUnconsolidatedMessages(limit int) ([]ArchivedMessage, 
 	return s.GetConsolidationCandidates(limit, 3)
 }
 
-const consolidationCandidateEligibilitySQL = `
-	LOWER(TRIM(COALESCE(role, ''))) = 'user'
-	AND LOWER(TRIM(COALESCE(session_id, ''))) NOT IN ('heartbeat', 'maintenance', 'space-agent-bridge')
-	AND LOWER(TRIM(COALESCE(session_id, ''))) NOT LIKE 'mission-%'
-	AND COALESCE(is_internal, 0) = 0
+// Only legacy archive rows without an origin flag need content heuristics.
+const nonInternalMessageSQL = `
+	COALESCE(is_internal, 0) = 0
 	AND NOT (is_internal IS NULL AND (
 		(LOWER(TRIM(COALESCE(role, ''))) = 'user' AND (
 			COALESCE(content, '') LIKE '[SYSTEM CRON TRIGGER]%'
@@ -336,6 +334,12 @@ const consolidationCandidateEligibilitySQL = `
 			OR (SUBSTR(TRIM(COALESCE(content, '')), 1, 10) = '{"action":' AND json_valid(content) = 1)
 		))
 	))`
+
+const consolidationCandidateEligibilitySQL = `
+	LOWER(TRIM(COALESCE(role, ''))) = 'user'
+	AND LOWER(TRIM(COALESCE(session_id, ''))) NOT IN ('heartbeat', 'maintenance', 'space-agent-bridge')
+	AND LOWER(TRIM(COALESCE(session_id, ''))) NOT LIKE 'mission-%'
+	AND ` + nonInternalMessageSQL
 
 // FinalizeIneligibleConsolidationCandidates removes internal/background messages
 // from the LLM consolidation queue. The archive row remains available until the
