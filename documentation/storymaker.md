@@ -344,7 +344,7 @@ Inspect custom drawings, transitions and sound in playback. Layout checks measur
 
 ## For developers
 
-`ui/js/desktop/apps/AGENTS.md` (Storymaker), `internal/storymaker/AGENTS.md`, `internal/storymaker/render/AGENTS.md` and
+`ui/js/desktop/apps/storymaker/AGENTS.md` (Storymaker), `internal/storymaker/AGENTS.md`, `internal/storymaker/render/AGENTS.md` and
 `ui/js/storymaker/AGENTS.md` hold the contracts. `docs/superpowers/specs/2026-11-01-storymaker-contract.md` is the reference.
 
 - Player, in Node: `npm run test:storymaker`.

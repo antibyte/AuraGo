@@ -307,7 +307,7 @@ Without an installed edition the app explains what to do (administrators get a
 link to the config page). During a download it shows the progress, a pending
 update shows a banner, and *title search only* editions show a hint. Scripts
 inside ZIM articles never run. The app's UI contract is in
-`ui/js/desktop/apps/AGENTS.md`.
+`ui/js/desktop/apps/local-wikipedia/AGENTS.md`.
 
 ## Dashboard
 

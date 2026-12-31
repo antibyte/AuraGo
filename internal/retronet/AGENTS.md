@@ -174,7 +174,7 @@ Operator docs: `documentation/retro-net.md`.
   host with gcc.
 - Server, Desktop and browser sides: see `internal/server/AGENTS.md` (Retro-Net
   Terminal), `internal/desktop/AGENTS.md` and the Terminal entry in
-  `ui/js/desktop/apps/AGENTS.md`.
+  `ui/js/desktop/apps/terminal/AGENTS.md`.
 
 ## Child DOX Index
 

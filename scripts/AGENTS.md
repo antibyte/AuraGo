@@ -152,7 +152,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check gunner approach and target changes, concurrent airstrike falls,
   foliage sightlines, veteran fuel and damage, and wet versus sheltered steps.
   Use Vorbis elsewhere, including ten medic lines per language. Embed the
-  four active audio credits. Exercise radio priority, winner selection, panning,
+  four active audio credits. Exercise overlapping radio calls, gain recovery,
+  caption timing, team changes, winner selection, panning,
   repair loops, hit and collapse priority, interruption, distant layer rotation,
   shot levels by distance, track effects and delayed decoding in the presentation
   suite. Include failed decodes, competing wounded voices, personal pressure

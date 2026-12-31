@@ -137,6 +137,6 @@ mutation so the refreshed listing is current.
 
 The app is loaded lazily from `ui/js/desktop/apps/gallery*.js` with
 `ui/css/desktop-app-gallery.css`; the shell contract lives in
-`ui/js/desktop/apps/AGENTS.md` (Gallery contract). Verify with
+`ui/js/desktop/apps/gallery/AGENTS.md` (Gallery contract). Verify with
 `go test ./ui -run 'Gallery|WindowMenu|ContextMenu'` and
 `go test ./internal/desktop -run RecursiveCacheInvalidated`.
