@@ -11,6 +11,8 @@ Read this before you touch `ui/js/desktop/apps/startrader/`. The operator and fe
 A built-in offline game: app id `startrader`, window global `StarTraderApp` (`render`, `dispose`, `debug`),
 category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 133
 modules in the load order (56 core, 77 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
+The eight stylesheets are `css/desktop-app-startrader*.css`. Recorded music plays by default; the optional live synth uses
+the Strudel frame served by `/api/desktop/startrader/strudel`.
 
 ## Load order: three places must agree
 

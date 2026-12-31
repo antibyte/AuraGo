@@ -901,7 +901,7 @@ OTA updates and the ZIP export and import.
   A new widget type or action
   kind must appear in the `all_widgets` golden (`TestAllWidgetsGoldenCoversCatalog` derives both from the catalog
   and `actionTypes`); a new event kind is only checked once it is added to that test's hard-coded event list.
-- The browser designer mirrors this package (`ui/js/desktop/apps/AGENTS.md`, "CYD Creator designer"). A catalog,
+- The browser designer mirrors this package (`ui/js/desktop/apps/cyd-creator/AGENTS.md`, "CYD Creator designer"). A catalog,
   theme, font, symbol, library, language or classic-CYD board change regenerates
   `ui/testdata/cyd_creator_designer_caps.json` (`go test ./ui -run TestCYDCreatorDesignerCapsFixtureMatchesCatalog
   -args -update-cyd-designer-caps`). A new widget type, group, prop, enum option, event, theme, font family, board

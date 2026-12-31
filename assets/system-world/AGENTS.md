@@ -3,7 +3,7 @@
 ## Purpose
 Source of the System World payload: the island (landforms, models, plants, textures, sound), the older kit
 generators that still deliver files, and the review tools. Runtime rules live in `ui/3d/system-world/AGENTS.md`
-and `ui/js/desktop/apps/AGENTS.md`.
+and `ui/js/desktop/apps/system-world/AGENTS.md`.
 
 ## Ownership
 - Island authoring: this directory's `island/` subfolder (see the map below). Its generated outputs are written

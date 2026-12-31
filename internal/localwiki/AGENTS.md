@@ -19,7 +19,7 @@ ZIM and Xapian formats belong to `internal/zim` and `internal/zim/xapian`. `inte
 import `internal/tools` (the agent tool imports `localwiki`); the server injects the tools-side checks
 through `Deps`.
 
-Through the root routing table this contract also binds `internal/tools/local_wikipedia.go`, the `local_wikipedia` server handlers (admin `/api/local-wikipedia/`, desktop `/api/desktop/local-wikipedia/`), the dashboard badge and `scripts/localwiki/`. The readers keep their own contracts: `internal/zim/AGENTS.md` (ZIM parsing limits, zero-copy blobs, fixtures) and `internal/zim/xapian/AGENTS.md`. The desktop app's UI contract is the Local Wikipedia section of `ui/js/desktop/apps/AGENTS.md`. Operator documentation: `documentation/local-wikipedia.md`.
+Through the root routing table this contract also binds `internal/tools/local_wikipedia.go`, the `local_wikipedia` server handlers (admin `/api/local-wikipedia/`, desktop `/api/desktop/local-wikipedia/`), the dashboard badge and `scripts/localwiki/`. The readers keep their own contracts: `internal/zim/AGENTS.md` (ZIM parsing limits, zero-copy blobs, fixtures) and `internal/zim/xapian/AGENTS.md`. The desktop app's UI contract is in `ui/js/desktop/apps/local-wikipedia/AGENTS.md`. Operator documentation: `documentation/local-wikipedia.md`.
 
 ## Local Contracts
 
@@ -318,7 +318,7 @@ Through the root routing table this contract also binds `internal/tools/local_wi
 - Desktop capability `local_wikipedia` = `local_wikipedia.enabled` and a manager
   (`localWikipediaAvailable`); a config publication that flips `enabled` broadcasts `desktop_changed`
   `app_availability` on its own goroutine, outside the config lock. The app contract lives in
-  `ui/js/desktop/apps/AGENTS.md` (Local Wikipedia).
+  `ui/js/desktop/apps/local-wikipedia/AGENTS.md` (Local Wikipedia).
 
 ### Search, read and the agent tool
 
@@ -362,7 +362,7 @@ Through the root routing table this contract also binds `internal/tools/local_wi
 - Desktop: `go test ./internal/localwiki -run '(?i)(TestArchive|TestContentMimeType|TestLibraryContent)'`,
   `go test ./internal/server -run '(?i)(LocalWiki|LocalWikipedia)'`,
   `go test ./internal/desktop -run TestBuiltinLocalWikipediaAppRequiresCapability` and the UI tests listed in
-  `ui/js/desktop/apps/AGENTS.md` (Local Wikipedia)
+  `ui/js/desktop/apps/local-wikipedia/AGENTS.md` (Local Wikipedia)
 
 ## Child DOX Index
 

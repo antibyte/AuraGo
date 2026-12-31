@@ -12,7 +12,7 @@ test-only control lab that renders every primitive, widget and hero in every sta
 Since M2 the desktop app loads the engine (`ui/js/desktop/apps/homedash.js` and `homedash-home.js` are its host). Since M3 the
 engine sends commands for the W1 controls (see "Command and input layer" below). The designer comes in M4 and the kiosk page in M6. Visual rules, the frozen token table and the lab
 review process are in `documentation/homedash-visual-system.md`. Desktop chrome and window policy belong to
-`ui/js/desktop/apps/AGENTS.md`.
+`ui/js/desktop/apps/homedash/AGENTS.md`.
 
 ## Ownership
 
@@ -25,7 +25,7 @@ review process are in `documentation/homedash-visual-system.md`. Desktop chrome 
   `hd-store.js` (`E.store`), `hd-catalog.js` (`E.catalog`), `hd-render.js` (`E.render`), `hd-sheet.js` (`E.sheet`),
   `hd-view.js` (`E.view`), `hd-mini.js` (`E.mini`, the miniatures of the dashboard list) and `hd-app.js` (`E.mount`). `hd-format.js` (`E.format.duration`) and `hd-widgets.js` belong to the core.
 - Host files are not engine files: `ui/js/desktop/apps/homedash.js`, `homedash-home.js` and `ui/css/desktop-app-homedash.css`
-  are owned by `ui/js/desktop/apps/AGENTS.md`. The engine must not reference them.
+  are owned by `ui/js/desktop/apps/homedash/AGENTS.md`. The engine must not reference them.
 - Stylesheets: `ui/css/homedash-{tokens,bridge,base,primitives,family-glass,family-tactile,family-minimal,family-instrument,widgets,page,theme-palettes,theme-classic,theme-aurora,theme-blueprint,theme-clay,theme-deco}.css`
   and the generated, committed `ui/css/homedash.bundle.css`.
 - Locale files: `ui/lang/homedash/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json` (16 files, `homedash.` keys only).

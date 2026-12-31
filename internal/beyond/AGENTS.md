@@ -72,6 +72,6 @@ Beyond runs four watch-only AI experiments on the AuraGo host. This package owns
 | Oracle village, time and persistence contract | `oracle/AGENTS.md` |
 | Desktop storage of completed days | `internal/desktop/AGENTS.md` |
 | Art pipeline and sprite sheets | `assets/beyond/AGENTS.md` |
-| Desktop app modules | `ui/js/desktop/apps/AGENTS.md` |
+| Desktop app modules | `ui/js/desktop/apps/beyond/AGENTS.md` |
 | HTTP routes, model client and run loops | `internal/server/AGENTS.md` |
 | Operator guide | `documentation/beyond.md` |
