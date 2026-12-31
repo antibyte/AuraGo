@@ -99,7 +99,7 @@
                         ['alpine_dawn', 'desktop.settings_wallpaper_alpine_dawn'], ['city_rain', 'desktop.settings_wallpaper_city_rain'], ['ocean_cliff', 'desktop.settings_wallpaper_ocean_cliff'],
                         ['aurora_glass', 'desktop.settings_wallpaper_aurora_glass'], ['nebula_flow', 'desktop.settings_wallpaper_nebula_flow'], ['paper_waves', 'desktop.settings_wallpaper_paper_waves'],
                         ['silk_flow', 'desktop.settings_wallpaper_silk_flow'], ['firefly_dusk', 'desktop.settings_wallpaper_firefly_dusk'],
-                        ['neon_overdrive', 'desktop.settings_wallpaper_neon_overdrive'], ['fractal_trip', 'desktop.settings_wallpaper_fractal_trip'],
+                        ['neon_overdrive', 'desktop.settings_wallpaper_neon_overdrive'], ['fractal_trip', 'desktop.settings_wallpaper_fractal_trip'], ['crazy', 'desktop.settings_wallpaper_crazy'],
                         ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
                         ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
                     ]),
@@ -125,7 +125,7 @@
                     settingSelect('appearance.icon_theme', 'desktop.settings_icon_theme', 'desktop.settings_icon_theme_desc', [
                         ['papirus', 'desktop.settings_icon_theme_papirus'], ['whitesur', 'desktop.settings_icon_theme_whitesur'], ['windows_xp', 'desktop.settings_icon_theme_windows_xp'],
                         ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort'],
-                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'], ['night_sketchbook', 'desktop.settings_icon_theme_night_sketchbook'],
+                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'], ['night_sketchbook', 'desktop.settings_icon_theme_night_sketchbook'], ['paper_theatre', 'desktop.settings_icon_theme_paper_theatre'],
                         ...installed('icons')
                     ]),
                     settingSelect('appearance.font', 'desktop.look_font', 'desktop.look_font_desc', [

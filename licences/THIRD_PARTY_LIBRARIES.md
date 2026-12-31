@@ -565,7 +565,9 @@ supplements are identified separately as MIT. Voxel Harbour (`ui/img/voxel-harbo
 and the Voxel World pictures (`ui/img/themes/voxel-world/`) are original AuraGo
 artwork (MIT) with their sources in `assets/voxel-harbour/`. So are Night Sketchbook
 (`ui/img/night-sketchbook/`) and the Electronic Dreams pictures
-(`ui/img/themes/night-sketchbook/`) with their sources in `assets/night-sketchbook/`.
+(`ui/img/themes/night-sketchbook/`) with their sources in `assets/night-sketchbook/`,
+and Paper Theatre (`ui/img/paper-theatre/`) and the Crazy pictures
+(`ui/img/themes/paper-theatre/`) with their sources in `assets/paper-theatre/`.
 
 ## Optional native application automation
 

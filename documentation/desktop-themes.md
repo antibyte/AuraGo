@@ -13,7 +13,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Amiga | Taskbar and top menu bar | Light | Papirus | Fixed blue | Workbench 3.1 classic: grey bevels, blue title bars, a VGA pixel type, requester-style dialogs and no eased motion. |
 | Cyberpunk | Taskbar | Dark | Papirus | Fixed yellow | Neon yellow and cyan on deep night blue, with sharp HUD frames. |
 | Black Gloss | Centred taskbar | Dark | WhiteSur | Your accent | Piano black with glossy highlights. |
-| Crazy | Taskbar | Dark | Papirus | Fixed pink | Rainbow frames, bouncing windows, confetti and sparkles. |
+| Crazy | Taskbar | Light | Paper Theatre | Fixed pink | A living paper theatre of old engravings on loud paper, windows in stone picture frames that a giant foot stamps flat, a mouth with gold teeth as the taskbar and a symbol set of its own. |
 | Lollipop | Dock and top menu bar | Light | Papirus | Fixed plum pink | Candy pastels, jelly-bean buttons and a sweet dock. |
 | Organic | Taskbar | Dark | Papirus | Fixed brass | Walnut grain, brushed brass hardware and soft rounded shapes. |
 | Electronic Dreams | Taskbar | Light | Night Sketchbook | Fixed blue ink | A living, hand-drawn dream machine on deep blue paper with a whale, a light bulb flower and a sheep counter, windows as sheets of drawing paper, a wooden ruler as the taskbar and a symbol set of its own. |
@@ -32,7 +32,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 - Open **Settings → Appearance**. Search by name or use the arrow keys to browse. The play button auditions a theme without saving it. Click the picture or press Enter or Space to apply the complete preset. Collapse the gallery to reach the individual settings.
 - A selection sets the icon family, background for every space, theme cursors and matching sound. It clears per-space wallpaper overrides and preserves the sound and motion switches. You can customize each part afterwards. Reloading respects those changes.
 - Standard uses *Group Shot* and Fruity uses *Aurora Glass*. Amiga adds a pixel landscape to *Slate*. Black Gloss adds lacquer contours to *Midnight*. Both backgrounds retain their simpler appearance with other themes.
-- Crazy suggests *Fractal Trip*, a WebGL shader. Its still poster, `img/wallpapers/themes/fractal_trip.webp`, is the wallpaper's CSS background (`css/desktop-wallpaper-live.css`). It shows before the first frame and wherever WebGL is unavailable. With reduced motion or *Window animations* off, the shader draws one still frame at 23 s instead of animating.
+- *Fractal Trip* is a WebGL shader and no longer belongs to a theme. Its still poster, `img/wallpapers/themes/fractal_trip.webp`, is the wallpaper's CSS background (`css/desktop-wallpaper-live.css`). It shows before the first frame and wherever WebGL is unavailable. With reduced motion or *Window animations* off, the shader draws one still frame at 23 s instead of animating.
 - Lollipop suggests *Paper Waves*. While Lollipop is selected with that wallpaper, it shows its own candy version, `img/wallpapers/themes/paper-waves-candy.webp` (`css/desktop-theme-lollipop.css`), written by `node assets/desktop-wallpaper-lollipop/generate.mjs`; edit the generator, not the WebP.
 - **Fruity appearance** and **Minimal appearance** (Light or Dark) appear only while their theme is selected. Minimal starts in Light. The other themes have a fixed scheme.
 - **Accent color** (theme color, teal, orange, blue, violet or green) applies to Standard, Fruity and Black Gloss. Theme color is the default. The other choices are the same colour on all three themes. The remaining themes use their fixed accent and hide the row.
@@ -42,15 +42,15 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 
 ## Accessibility
 
-- **Reduced motion.** When the system requests reduced motion (`prefers-reduced-motion: reduce`), a global override ends every transition and animation at once: durations drop to 0 ms and animations run a single iteration. The shell also skips its window, menu and start-menu transitions, and Crazy's confetti and sparkles stop.
+- **Reduced motion.** When the system requests reduced motion (`prefers-reduced-motion: reduce`), a global override ends every transition and animation at once: durations drop to 0 ms and animations run a single iteration. The shell also skips its window, menu and start-menu transitions, and Crazy's window acts stop.
 - **Window animations.** Settings, category **Windows**, *Window animations* (`windows.animations`) turns off theme animations and animated effects; themes with a static effect layer retain that layer. This setting also applies when the system asks for reduced motion.
 - **Contrast.** Body text on the app and panel backgrounds, and muted text on the app background, are tested to a contrast ratio of at least 4.5:1 for every skinned theme. The app material pairs (see App materials) are tested the same way. Status colours (success, warning, danger, info) on the app and panel backgrounds, and the text on the accent (primary buttons), reach 4.5:1 in every theme, including Standard and Fruity and every accent preset.
-- **Focus.** Keyboard focus shows a ring in every theme. Amiga draws a dashed black outline and Crazy a cyan ring.
+- **Focus.** Keyboard focus shows a ring in every theme. Amiga draws a dashed black outline and Crazy a blue ring.
 - **High contrast.** In high-contrast mode, window titles lose the skin's own ink, plate and shadow and use `CanvasText` on the `Canvas` title bar (`css/desktop-accessibility.css`).
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
 - **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
-- **Theme motion.** The Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
+- **Theme motion.** The Crazy, Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' active-task dot, and Organic's firefly. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
 ## Developer Guide
@@ -87,7 +87,7 @@ or Escape to stop. Changing volume keeps the preview playing.
 | Amiga | Pixel steps, white outlines, orange inlays | Crisp 8-bit square and triangle notes in playful arpeggios, dry with a tiny slap echo |
 | Cyberpunk | Angular neon-yellow pointers and cyan circuit details | A driven low pulse in stutter repeats, a small metal ping above it and faint static on closings |
 | Black Gloss | Graphite and silver bevels | Slow dark glass swells played as dyads and triads, with a faint soft bell as halo |
-| Crazy | Purple ribbons and mint accents | Springy boings and a toy xylophone in whole-tone and Lydian leaps, with an occasional bubble pop |
+| Crazy | Engraved scissors, a hand in a frilled cuff, a moustache for resizing and an alarm clock while waiting | Springy boings and a toy xylophone in whole-tone and Lydian leaps, with an occasional bubble pop |
 | Lollipop | Rounded candy stripes and heart details | Quick music-box runs of celesta and kalimba tines, a glockenspiel on the top note and candy pops |
 | Organic | Leaf silhouette with walnut and brass inlays | A plucked nylon string leads, with a breath of air and a water drop in a soft room |
 | Electronic Dreams | A fountain pen, pencil-shaded hands, dimension arrows and a sleepy moon while waiting | Fast tine-bell arpeggios over a minor seventh chord, on a dark tape echo, with copper clicks and a slow synth bed under the start sound and notices |
@@ -462,7 +462,7 @@ sounds in related themes.
 4. JavaScript asks the capability helpers (`shellLayout()`, `themeUsesGlobalMenu()`, `themeScheme()`, `themeMotionMs(kind)`, `themeIconFamily()`) and never compares a theme id. Apps read `document.body.dataset.scheme`.
 5. `syncDesktopThemeFx()` starts or stops the effects of an `fx` theme.
 
-Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest, Dimension, Giger and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit`, `desktop-sculpture.css`, `-dimension`, `-giger` and `-minimal`, then `desktop-materials.css` and the fourteen app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, `desktop-polish.css` and last `desktop-accessibility.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
+Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Crazy, Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest, Dimension, Giger and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit`, `desktop-sculpture.css`, `-dimension`, `-giger` and `-minimal`, then `desktop-materials.css` and the fourteen app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, `desktop-polish.css` and last `desktop-accessibility.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
 
 ### Body attributes
 
@@ -601,7 +601,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 | Amiga | Flat grey, no gradients | Raised light grey with white and black lines | Dithered grey | Raised grey with black outline, radius 0 | Workbench blue, black text | VGA pixel font, black dividers |
 | Cyberpunk | Night blue with cyan grid and scanlines | Night glass with yellow notch and underline | Darkest night with cyan neon rail | Cut top-left corner traced in cyan, radius 0 | Solid yellow, black text, glow | Oxanium capitals in yellow, cyan Share Tech labels |
 | Black Gloss | Piano black with lacquer reflection | Classic gloss split | Black with diagonal reflection | Lifted lacquer with top highlight, radius 12 | Glossy accent gel | Silver Inter headings and labels |
-| Crazy | Violet with confetti dots | Violet gloss with rainbow stripe at the bottom | Violet with rainbow rail | Violet in a rainbow frame, radius 18 | Pink-to-orange gel, black text | Heavy yellow Exo 2 headings, cyan labels |
+| Crazy | Cream paper | Darker paper with a double ink rule | Darker paper with an ink rule | White card with an ink edge and a hard shadow, radius 5 | Pink with an ink edge and a hard shadow | Slab serif headings, brown labels |
 | Lollipop | Cotton-candy pink with polka dots | Pink with a candy-cane band | Lavender ticking | White candy tins with pink shadow, radius 18 | Glossy plum gel, white text | Plum Montserrat headings |
 | Organic | Walnut grain under shade | Carved wood with brass inlay | Oxblood leather with brass stitch | Burl panel, brass border and corner studs, radius 18 | Brushed brass, espresso text | Georgia serif in light brass |
 | Electronic Dreams | Pale blue squared paper | Plain strip with an uneven line of blue pencil | Page margin with a coral line | Lighter slip of paper with an ink outline, radius 9 | Blueprint blue with a cream inner line | Handwritten headings, blue-grey labels |
@@ -637,7 +637,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 - `animateThen` removes a state class (`vd-window-opening`, `-closing`, `-minimizing`, `-restoring`, `vd-context-menu-opening` and `-closing`, `vd-window-menu-popover-closing`, `vd-start-menu-opening` and `-closing`) on the first `animationend` or `transitionend` whose target is that element. Events of the element's own `::before` and `::after` count as the element. While a state class is active, the element must not run a shorter pseudo-element animation or a transition of its own; animations on child elements are safe. An animation on a state class ends about 20 ms before the theme's `motion` timer, so the event removes the class before the fallback timer does.
 - A skin that replaces the toast entrance animation scopes it to `.vd-toast:not(.vd-toast-closing)`, so the base exit animation still plays.
 - `@font-face` families start with `Desktop Theme `.
-- A skin file has at most 1150 lines. Crazy has at most 6 `infinite` animations (it has 6).
+- A skin file has at most 1150 lines. Crazy has at most 6 `infinite` animations (it has 1).
 - A thumbnail has at most 8192 bytes and no `<script>`, `<foreignObject>`, `on*=` handler, `javascript:` or `http(s)://` URL, apart from the XML namespace declarations.
 - For `!important`, `clip-path` and `will-change` conventions, see `ui/AGENTS.md`.
 
@@ -650,7 +650,7 @@ Standard and Fruity add only hover, press and motion states, in the block at the
 - **Amiga:** requester dialogs with a blue title strip, grey bevelled toasts, Workbench menu separators and » submenu arrows, a block caret, and power and drive LEDs on the taskbar (the drive LED flickers in `step-end` steps).
 - **Cyberpunk:** HUD corner brackets on panels, a scan line across the titlebar of the window that becomes active, a yellow marker bar on hovered menu rows, a toast status rail with a glitch entrance, a blinking block cursor on the active task button, and bracket corners on hovered desktop icons.
 - **Black Gloss:** one specular sweep across the titlebar of the window that becomes active, an accent line and a slowly breathing dot on the active task button, a glass pill with an accent hairline on hovered menu rows, and a floor glow under hovered icons.
-- **Crazy:** toasts pop in tilted, menu rows pop in staggered with a rainbow marker, buttons squash on press, window buttons spin on hover, and dialogs tilt-bounce in.
+- **Crazy:** a pointing hand on toasts, a yellow slip under the pointed menu row and a torn pink one under the selected row, buttons that go down on their hard shadow, start symbols that jump, and icon labels on tilted paper slips.
 - **Lollipop:** dock icons hop with squash and stretch, jelly buttons squish on press, toasts pop in like bubbles, sprinkles on toasts and the notification header, and candy-stripe rails.
 - **Organic:** a brass sweep on the task button that becomes active, a brass inlay line on hovered menu rows, a brass strip on toasts, and one firefly over the taskbar.
 - **Electronic Dreams:** brass pins on windows, crayon discs as window buttons, a highlighter stroke under the pointed menu row and a stroke of blue ink under the selected one, a pencil line under running apps that turns red for the active one, toasts held by a strip of tape, and icon labels written on the sheet.
@@ -660,7 +660,7 @@ Standard and Fruity add only hover, press and motion states, in the block at the
 - **Orbit:** a short strip of warm window light on the focused window and the active task button, the planet of the scene as start button, and a strip of window light on the edge of a toast (red for an error). Nothing in the skin loops.
 - **Minimal:** the hairline under the active task button draws in, press feedback of 1 px, an underline on hovered icon labels, and monochrome bells on the notification cards, with no ring for read entries.
 
-Crazy's `menuOpen` timer is 300 ms. Green Slime's `menuOpen` and `startOpen` timers are 240 ms and 280 ms, because their menu animations need that time.
+Green Slime's `menuOpen` and `startOpen` timers are 240 ms and 280 ms, because their menu animations need that time.
 
 ### Secondary surfaces
 
@@ -689,7 +689,7 @@ Round 5 themed the secondary shell surfaces, which until then only took the them
 - **Electronic Dreams:** overviews, Spotlight, the widget drawer and widgets are cream notes on the blueprint. The snap preview and the marquee are dashed pencil, and selected icons get a ring in white pencil. Key caps are paper labels. Scrollbar thumbs are a pencil line in a dotted groove.
 - **Black Gloss:** switcher tiles are glass, with an accent hairline and a floor glow under the active one. The snap preview is a glass slab with an accent hairline. Selected icons sit on a glass plate. Spotlight is a glass bar with one specular sweep when it appears. Key caps are glossy. Widgets, the drawer and the widget manager are glass slabs. This is the skin's first scrollbar and `::selection` styling.
 - **Orbit:** the snap preview and the marquee are plain ice-blue frames. Panels, menus, Spotlight, switcher and widgets are the same graphite hull plate, titles use Barlow Condensed.
-- **Crazy:** switcher entries are sticker cards, tilted alternately. The active one is straight, larger and has a rainbow frame, and the cards pop in staggered. The snap frame and the marquee are dashed yellow. Spotlight and the F1 overlay are sticker panels. Key caps come in five colours. Widgets tilt on hover. Scrollbars are chunky and rainbow. `::selection` is black on yellow.
+- **Crazy:** overviews, Spotlight, the widget drawer and widgets are cards with a cut edge and a black rule. Key caps are typewriter keys. Scrollbar thumbs are a black slug in a ruled gutter. `::selection` is white on pink.
 - **Lollipop:** switcher entries are candy capsules, and the active one is glossy and hops. The snap frame is dotted pink, and the marquee is dotted in pastel colours. Spotlight and the F1 overlay are candy panels with sprinkles. Spotlight has a pill input, and key caps are jelly. Widgets are marshmallow cards. Scrollbars are candy pills. `::selection` is pink.
 - **Organic:** switcher entries are wooden tiles in brass frames. The active one has a brass inlay and an amber glow. The snap preview is an amber sheet in a brass inlay frame. The marquee is a brass hairline. Spotlight has a brass search plate, and its rows have a brass inlay line. Key caps are round and brass. The drawer is a wooden side board. Scrollbar thumbs are brass.
 - **Green Slime:** the gel slab material now also covers the switcher tiles, Spotlight, the F1 panel, widgets, the drawer and the widget manager. The active switcher tile gets a lime rim and a jelly pop. The snap preview is a gel sheet with a thick lime rim. The marquee is a lime film. The gel pill behind the icon labels now extends to the whole icon on hover, focus and selection. Key caps and scrollbars are gel. There are no drips.
@@ -721,12 +721,84 @@ These rules live in the base shell files, so every skin gets them. A skin change
 - An effect module `ui/js/desktop/theme-fx/<id>.js` registers `{ start }` under its theme id. `start({ layer, signal, options })` returns `{ pause, resume, stop }` and may add `inspect` and `command`; missing methods are no-ops.
 - The host creates `.vd-theme-fx-layer` (fixed, full viewport, `pointer-events: none`, one z-index step below `--vd-z-dock`; the rule lives in `desktop-base.css`), an AbortController and a `visibilitychange` listener. A hidden tab calls `pause()` and a visible tab calls `resume()`.
 - `stop()` runs before the signal is aborted and the layer is removed. Bind listeners to `signal` and release everything in `stop()`.
-- `options.motion` separates material rendering from movement. Electronic Dreams, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Crazy remains entirely inert in this mode. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
+- `options.motion` separates material rendering from movement. Crazy, Electronic Dreams, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
 - `window.AuraDesktopWindowEffects.snapshot()` exposes visible window geometry. The `aurago:desktop-window` event reports open, focus, drag/resize start/update/end, minimize, restore, maximize, snap and accepted close, with window ID, rectangle, z order, workspace, velocity and restoration-silence information. An `open` precedes focus; a rejected close never emits destruction. Effects must not mutate application state or intercept input.
 - The night sketchbook renders in `night-sketchbook-scene.js`, the pencil work around the windows in `night-sketchbook-marks.js`; `electronic_dreams.js` owns window events, pointer, notices, sounds and lifecycle.
 - The voxel harbour renders in `voxel-harbour-scene.js`, the flying and falling cubes in `voxel-harbour-blocks.js`; `voxel_world.js` owns window events, pointer, sounds and lifecycle. The theme needs no library: both canvases are plain WebGL2, and the frames of the windows are CSS border images.
 - The cubes use ballistic motion with at most 420 instances on one canvas whose loop ends with the last cube. Long frame intervals lower the render resolution of the harbour. Hidden tabs suspend work; switching themes releases observers, textures and WebGL contexts. Hardware frame-rate acceptance is separate from the software-WebGL browser fixture.
-- Budget pattern (`theme-fx/crazy.js`): pools of spans created once, one Web Animation per particle on `transform` and `opacity`, no per-frame loop and no timer. Crazy has 36 confetti and 14 sparkle spans, one confetti burst at a time, at most one sparkle every 33 ms, and no sparkles over app content, the taskbar, menus, dialogs or toasts.
+- The paper theatre renders in `paper-theatre-scene.js`; `paper-theatre-acts.js` moves the pictures around the windows, one Web Animation per picture and no loop of its own; `crazy.js` owns window events, pointer, notices, sounds and lifecycle.
+
+### Crazy
+
+Crazy is a paper theatre: old engravings, cut out by hand and pushed onto a stage of loud halftone paper. It is strictly flat. Its effect is registered as `crazy` and declares `staticFx: true`, so reduced motion keeps a still picture (see *Effects API*).
+
+**Stage.** With the theme wallpaper, the stage renders on its own canvas in `.vd-fx-crazy-scene`, fixed at z-index -1 like the live wallpapers. The figures are cut-outs from one sprite sheet and cast a hard paper shadow:
+
+- a professor whose hat is the lid of his head: fish, a flag, a smaller professor or a teapot come out of it, and unread notices keep it open;
+- a cow on a unicycle that rides the rope between a tower and a giraffe;
+- an octopus at the grand piano; without a connection it stops and wonders;
+- a sun that turns into a moon at night, winged eyes that avoid the pointer, and a large foot in the clouds;
+- things on legs that cross the floor to the beat: at least three, one for every open window, at most seven.
+
+Every eye follows the pointer, also the one in the start button. Every 27 seconds one of seven incidents happens (a flying teacup borrows the cow, a pig flies a loop, it rains sardines). After 95 seconds the backdrop is torn off and the next of four hangs there.
+
+**Visitors.** A press on a figure sets it off; a press on the sun also changes the backdrop. The bare paper answers with a bang. Presses count at most once per 160 ms. A touch counts on release, and only for a tap (within 500 ms, less than 8 px, not cancelled).
+
+**Light of the day.** `nightAt(hour)` in `paper-theatre-scene.js` blends the four printing colours over the local clock from pink, yellow and turquoise to violet, orange and blue. The engravings keep their brightness.
+
+**Shell.** Windows hang in a stone picture frame with a cherub or an eye on top, menus and notes are cards with a cut edge, the start menu hangs under a theatre curtain, and the taskbar is a mouth: red lips, gold teeth and running apps as white teeth. The parts are images in `ui/img/themes/paper-theatre/ui/`. Titles use the slab serif of the device (Rockwell with Office, Superclarendon on a Mac) and the bundled Special Elite elsewhere; typewritten labels always use Special Elite. The skin sets `--vd-icon-reserve: 60px`, so the last row of desktop icons ends above the upper lip.
+
+**What happens to windows.** `paper-theatre-acts.js` moves plain pictures in the effect layer with Web Animations on `transform` and `opacity`:
+
+- a closed window is stamped flat by the foot, bitten away by golden dentures or carried off by a hand, in turn (dentures only below 1000 px width);
+- a minimised window is pulled in by the tongue of the taskbar and spat out again when it returns;
+- two fingers let a new window down, and a dragged window runs on chicken legs;
+- a maximised or snapped window lands with a bang.
+
+The act writes its name to `data-crazy-exit` on the window (`stomp`, `bite` or `snatch`), and the skin carries the window itself. Acts take no clicks, use at most 46 pictures at once and leave the layer empty.
+
+**Wallpaper and fallback.** `/img/wallpapers/themes/crazy.webp` and the upright `crazy-portrait.webp` are frames of the stage. They show while the sprite sheet loads, on phones, on software WebGL (SwiftShader, llvmpipe and similar) and without WebGL2. With any other wallpaper the theme keeps the shell and the window acts and builds no stage. *Fractal Trip* stays available as a wallpaper.
+
+**Performance.**
+
+| Level | Resolution | Frame rate |
+| --- | --- | --- |
+| 0 | 100 % | 60 fps |
+| 1 | 80 % | 60 fps |
+| 2 | 62 % | 40 fps |
+
+- The level falls only when frames take clearly longer than the natural interval of the display, measured before the first picture; a remote screen with 30 fps keeps the full resolution. The longer side of the canvas never exceeds 2880 px.
+- A frame draws one printed backdrop and one list of cut-outs. While a window covers more than 98.5 % of the desktop, the stage draws one frame per second. It pauses while the page is hidden.
+- With reduced motion or disabled animations, the stage shows one still picture, refreshed every minute, and no window act runs.
+
+**Commands.** Tests and screenshots drive the stage through `AuraDesktopThemeFx.command(name, payload)`:
+
+- `crazy.time` `{hour: 0..24 | null}` sets or clears a fixed hour.
+- `crazy.freeze` `{t: seconds | null}` freezes the clock of all figures.
+- `crazy.opening` `{k: 0..1}` sets how far the figures have entered.
+- `crazy.backdrop` `{n: 0..3}` hangs a backdrop.
+- `crazy.gag` `{name}` plays an incident: `ufo`, `pig`, `balloon`, `duster`, `poke`, `sardines` or `fishmonger`.
+- `crazy.quality` `{level: 0..2 | null}` locks the quality level.
+- `crazy.press` `{x, y}` presses a point in CSS pixels and returns the figure.
+- `crazy.exit` `{kind}` chooses how the next window ends.
+
+`AuraDesktopThemeFx.inspect()` returns `renderer` (`webgl2`, `poster` or `none`), `software`, `ready`, `acts` (`live`, `legs`, `played`, `loaded`), `rafPending`, `windowCount`, `coverage`, `error` and the `scene` with `frames`, `hour`, `night`, `backdrop`, `gag`, `walkers`, `quality`, `costMs`, `quads` and the touch areas in `boxes`. Set `window.__auraCrazySoftwareGL = true` before the theme starts to draw the stage on software WebGL anyway.
+
+**Files.** In `ui/js/desktop/theme-fx/`:
+
+- `paper-theatre-plan.js`: places and shared curves, DOM-free
+- `paper-theatre-shaders.js`, `paper-theatre-brush.js`: GLSL and the list of cut-outs
+- `paper-theatre-cast.js`, `paper-theatre-band.js`, `paper-theatre-gags.js`: figures, floor and incidents as functions of the clock
+- `paper-theatre-scene.js`: light of the day, pictures, quality and the frame
+- `paper-theatre-acts.js`: what happens to windows
+- `crazy.js`: orchestrator, registered with fx-core
+
+The pictures are in `ui/img/themes/paper-theatre/`, their sources in `assets/paper-theatre/`; the symbols are described in `documentation/desktop-icon-themes.md`. `assets/paper-theatre/AGENTS.md` owns the workflow for both.
+
+**Tests.**
+
+- `node scripts/test-ui-regressions.mjs` covers the stage for ten screen shapes, every figure and incident and the light of the day. It needs no browser.
+- The browser tests in `ui/desktop_theme_paper_theatre_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: a still with reduced motion, the living stage, and window acts that take no click and leave nothing behind.
 
 ### Electronic Dreams
 
@@ -805,7 +877,7 @@ The words on the sheet are `desktop.dreams_note_*` in all sixteen languages. The
 
 The Green Slime effect (`ui/js/desktop/theme-fx/green_slime*.js`) draws a translucent lime gel around each window frame, with drips, bubbles, strands and free drops. The simulation is DOM-free. The bridge in `green_slime.js` passes it window geometry, overlay masks and pointer input, and draws the finished scene with one renderer. The gel never paints over window content, higher windows or overlays. The layer has `pointer-events: none`, and the pointer listeners are passive, so the desktop keeps every event.
 
-**Files and bundle order.** The `desktop-theme-fx` bundle loads these parts in this order, after `fx-core.js`, `crazy.js` and the parts of Electronic Dreams:
+**Files and bundle order.** The `desktop-theme-fx` bundle loads these parts in this order, after `fx-core.js` and the parts of Crazy and Electronic Dreams:
 
 1. `green_slime_geometry.js` (`AuraGreenSlimeGeometry`): constants, seeded RNG, rounded-rectangle perimeter and gel profile.
 2. `green_slime_bubbles.js` (`AuraGreenSlimeBubbles`): bubble lifecycle.
@@ -1070,8 +1142,8 @@ go test ./ui -run TestDesktopAuditAppearanceBrowser -count=1
 - `AURAGO_THEME_SWEEP` limits the sweep to some registry ids. Sweep screenshots go to `reports/desktop-theme-sweep/`.
 - `TestDesktopAuditAppearanceBrowser` writes the Standard and Fruity screenshots to `reports/desktop-audit-browser/`. A re-key of the Standard or Fruity shell tokens must leave them pixel-identical. A change to their app material sets (`desktop-materials.css`) is a visual change: review it with the survey harness instead.
 - `TestDesktopThemeTokenContrastBrowser` measures, in the real shell, the status colours on the app, panel and strong panel surfaces and `--vd-accent-contrast` on `--vd-accent` for every theme (both schemes of a scheme-setting theme, every accent preset of a user-accent theme), at 4.5:1 or more, Standard and Fruity included.
-- `TestDesktopCrazyThemeHonoursReducedMotionBrowser` checks Crazy's reduced-motion behaviour in a browser.
-- The experience tests (`TestDesktopExperience*`) verify close guards, atomic settings, real geometry/rotation/Rapier collisions, pixel occlusion, static fallbacks and cleanup. `TestDesktopLivingMaterialsIdleBrowser` runs Green Slime: its material must keep changing at idle, and its drips must detach without input. The `TestDesktopExperienceSketchbook*` tests cover the board and the pencil work of Electronic Dreams.
+- `TestDesktopCrazyThemeHonoursReducedMotionBrowser` checks in a browser that Crazy keeps one still layer without motion.
+- The experience tests (`TestDesktopExperience*`) verify close guards, atomic settings, real geometry/rotation/Rapier collisions, pixel occlusion, static fallbacks and cleanup. `TestDesktopLivingMaterialsIdleBrowser` runs Green Slime: its material must keep changing at idle, and its drips must detach without input. The `TestDesktopExperienceSketchbook*` tests cover the board and the pencil work of Electronic Dreams, `TestDesktopExperiencePaperTheatre*` the stage and the window acts of Crazy.
 - `TestDesktopGreenSlime*` checks the slime springs, the attached membrane (WebGL2 on the green_slime wallpaper, WebGL2 translucent on another wallpaper, and Canvas 2D) and the six-window budget. Pixel checks copy the effect canvas with `drawImage` first, so they read either renderer.
 - The WebGL2 subtests of the membrane test and the interaction and close-up tests need a GPU. They skip when the browser reports SwiftShader, llvmpipe, lavapipe, softpipe or another software renderer, because the gel falls back on software GL by default. The Canvas 2D subtest always runs.
 - `TestDesktopGreenSlimeInteractionBrowser` runs one WebGL2 stage (settings and files windows at 1920×1080) with five subtests, in order: a forced bubble through all five stages (the stage counters rise, 3–7 micro-droplets per burst, at most 5 bubbles and 2 per window, all healed, and every visible burst asked a stubbed `DesktopSounds.play` for one `slime.pop`); a strand pulled with the real mouse (it snaps and leaves a drop, the window does not move, no marquee appears, one `slime.snap` is requested with a pan to the left); drops that merge into a lower window and splat on the taskbar edge until the splat clears (silent); a burst heard through the real sound system, with desktop sounds on and the sound theme following Green Slime; and a forced WebGL context loss that must end on Canvas 2D with one canvas and one layer. It needs `AURAGO_RUN_BROWSER_SMOKE=1`.

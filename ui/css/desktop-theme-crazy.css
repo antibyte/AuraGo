@@ -1,878 +1,603 @@
-/* desktop-theme-crazy.css - the Crazy desktop theme: rainbow frames, candy controls, bouncy motion.
- *
- * Palette on the app background #1D0440: text #FFF6FD 17.4:1, muted #D9C2FF 11.5:1. Fills that carry text
- * (pink, yellow, cyan, lime) take black text (6.6:1 and up). Keyboard focus is a cyan ring.
- * Fonts come from fonts/fonts.css: Schoolbell (window titles), Press Start 2P (start menu headings),
- * Exo 2 (taskbar labels), Geist (everything else).
- *
- * Motion contract: every animation sits behind :not([data-animations="false"]); keyframes move only
- * transform and opacity. The five endless loops (taskbar strip 6 s, start button 2.4 s, active title
- * shimmer 4 s, clock 3 s, first selected icon 3 s) run only when the user has no reduced-motion
- * preference. will-change appears on the taskbar strip and the effects layer only. A window never carries
- * a persistent transform. The confetti and sparkle effects live in js/desktop/theme-fx/crazy.js. */
+/* desktop-theme-crazy.css - Crazy shell skin (theme id "crazy"): the paper theatre.
+   Cut-out engravings on loud paper. The living stage behind the shell and the feet, dentures, tongues and hands that deal
+   with the windows are drawn by theme-fx (paper-theatre-*.js, crazy.js); this file styles the DOM: windows hang in carved
+   frames with a cherub or an eye on top, menus are torn cards with a black rule, the taskbar is a mouth full of golden
+   teeth, open windows are teeth in it, the start button is an eye that follows the pointer and the start menu hangs under a
+   theatre curtain. Pictures come from assets/paper-theatre/build.py. A closing window carries data-crazy-exit (stomp, bite
+   or snatch), set by the effect, and leaves in the matching way. Every rule is rooted at
+   .desktop-body[data-theme="crazy"]; ui/desktop_theme_css_contract_test.go enforces the contract.
+   Palette: paper #fdf6e6 / #f5ead0, ink #17110d, pink #c60065 / #ff4fae, yellow #ffe14a, turquoise #12b5b0, lip #d3261c. */
 
 .desktop-body[data-theme="crazy"] {
-    color-scheme: dark;
+    --vd-shell-feedback-ease: cubic-bezier(.2, 1.2, .35, 1);
+    color-scheme: light;
+    --vd-bg: #f5ead0;
+    --vd-surface: #fdf6e6;
+    --vd-surface-strong: #fffaf0;
+    --vd-border: #cbb992;
+    --vd-border-bright: #fffdf7;
+    --vd-text: #17110d;
+    --vd-muted: #5a4a39;
+    --vd-shadow: 5px 9px 0 rgba(23, 17, 13, .30);
+    --vd-shadow-window: 9px 14px 0 rgba(23, 17, 13, .28);
+    --vd-inner-glow: inset 0 0 0 0 transparent;
+    --vd-window-radius: 0px;
+    --vd-amber: #855500;
+    --vd-font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --vd-accent: #c60065;
+    --vd-accent-r: 198;
+    --vd-accent-g: 0;
+    --vd-accent-b: 101;
+    --vd-accent-glow: rgba(198, 0, 101, .16);
+    --vd-accent-contrast: #ffffff;
+    --vd-theme-app-bg: #fdf6e6;
+    --vd-theme-panel-bg: #f5ead0;
+    --vd-theme-panel-bg-strong: #fffaf0;
+    --vd-theme-chrome-bg: #fdf6e6;
+    --vd-theme-overlay-bg: rgba(23, 17, 13, .56);
+    --vd-theme-control-bg: #fffaf0;
+    --vd-theme-control-hover: #ffe14a;
+    --vd-theme-border: #cbb992;
+    --vd-theme-border-strong: #17110d;
+    --vd-theme-muted: #5a4a39;
+    --vd-theme-accent-soft: rgba(198, 0, 101, .12);
+    --vd-theme-accent-border: rgba(198, 0, 101, .55);
+    --vd-theme-radius-panel: 5px;
+    --vd-theme-radius-modal: 5px;
+    --vd-theme-shadow-panel: 4px 6px 0 rgba(23, 17, 13, .24);
+    --vd-theme-shadow-modal: 9px 13px 0 rgba(23, 17, 13, .30);
+    --vd-theme-blur: none;
+    --vd-theme-overlay-blur: none;
+    --vd-chrome-highlight: inset 0 0 0 0 transparent;
+    --vd-chrome-ring: inset 0 0 0 1px rgba(23, 17, 13, .22);
+    --vd-chrome-hairline: linear-gradient(90deg, #17110d, #17110d);
+    --ds-color-fg-primary: #17110d;
+    --ds-color-fg-secondary: #3a2e24;
+    --ds-color-fg-muted: #5a4a39;
+    --ds-color-fg-disabled: #978670;
+    --ds-color-bg-canvas: #efe1c1;
+    --ds-color-bg-raised: #fdf6e6;
+    --ds-color-bg-overlay: #f5ead0;
+    --ds-color-bg-modal: #fffaf0;
+    --ds-color-surface-0: #fdf6e6;
+    --ds-color-surface-1: #f8efda;
+    --ds-color-surface-2: #f2e5c7;
+    --ds-color-surface-3: #fffaf0;
+    --ds-color-border-subtle: #ddcda9;
+    --ds-color-border-default: #cbb992;
+    --ds-color-border-strong: #17110d;
+    --ds-color-border-focus: #0a43c8;
+    --vd-accessibility-focus: #0a43c8; /* keyboard ring: printer's blue, the one colour no figure wears */
+    --ds-color-accent-500: #c60065;
+    --ds-color-accent-600: #9c004f;
+    --ds-color-accent-glow: rgba(198, 0, 101, .16);
+    --ds-color-control-active: #ffd21f;
+    --ds-color-inner-highlight: #fffdf7;
+    /* Status text: at least 5:1 on the window paper and on the card paper. */
+    --ds-color-success-fg: #1c6530;
+    --ds-color-warning-fg: #855500;
+    --ds-color-danger-fg: #ad1a12;
+    --ds-color-info-fg: #0f58a8;
+    --ds-elevation-1: 1px 2px 0 rgba(23, 17, 13, .20);
+    --ds-elevation-2: 2px 3px 0 rgba(23, 17, 13, .22);
+    --ds-elevation-3: 4px 6px 0 rgba(23, 17, 13, .24);
+    --ds-elevation-4: 6px 9px 0 rgba(23, 17, 13, .26);
+    --ds-elevation-5: 9px 13px 0 rgba(23, 17, 13, .30);
+    --ds-blur-fine: none;
+    --ds-blur-coarse: none;
+    --vd-taskbar-height: 74px;
+    --vd-icon-reserve: 60px;
+    --vd-start-button-size: 84px;
 
-    /* Core */
-    --vd-bg: #12002B;
-    --vd-surface: #2A0A5C;
-    --vd-surface-strong: #33106E;
-    --vd-border: rgba(255, 246, 253, 0.18);
-    --vd-border-bright: rgba(255, 246, 253, 0.34);
-    --vd-text: #FFF6FD;
-    --vd-muted: #D9C2FF;
-    --vd-shadow: 0 16px 44px rgba(8, 0, 22, 0.62), 0 4px 12px rgba(8, 0, 22, 0.4);
-    --vd-shadow-window: 0 22px 56px rgba(8, 0, 22, 0.62), 0 0 30px rgba(255, 43, 214, 0.26);
-    --vd-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    --vd-window-radius: 16px;
-    --vd-font-ui: 'Geist', system-ui, sans-serif;
-
-    /* Fixed accent: hot pink */
-    --vd-accent: #FF2BD6;
-    --vd-accent-r: 255;
-    --vd-accent-g: 43;
-    --vd-accent-b: 214;
-    --vd-accent-glow: rgba(255, 43, 214, 0.32);
-    --vd-accent-contrast: #000000; /* text on the accent: black on hot pink, 6.6:1 (white only 3.2:1) */
-    --vd-accessibility-focus: #00E5FF; /* shared keyboard ring: cyan, not the shared amber that vanishes on the yellow candy */
-
-    /* Theme bridge */
-    --vd-theme-app-bg: #1D0440;
-    --vd-theme-panel-bg: #2A0A5C;
-    --vd-theme-panel-bg-strong: rgba(42, 10, 92, 0.98);
-    --vd-theme-chrome-bg: rgba(51, 16, 110, 0.96);
-    --vd-theme-overlay-bg: rgba(18, 0, 43, 0.68);
-    --vd-theme-control-bg: rgba(255, 246, 253, 0.08);
-    --vd-theme-control-hover: rgba(255, 43, 214, 0.22);
-    --vd-theme-border: rgba(217, 194, 255, 0.24);
-    --vd-theme-border-strong: rgba(217, 194, 255, 0.46);
-    --vd-theme-muted: #D9C2FF;
-    --vd-theme-accent-soft: rgba(var(--vd-accent-r, 255), var(--vd-accent-g, 43), var(--vd-accent-b, 214), 0.22);
-    --vd-theme-accent-border: rgba(var(--vd-accent-r, 255), var(--vd-accent-g, 43), var(--vd-accent-b, 214), 0.6);
-    --vd-theme-radius-panel: 16px;
-    --vd-theme-radius-modal: 20px;
-    --vd-theme-shadow-panel: 0 8px 24px rgba(8, 0, 22, 0.45), inset 0 1px 0 var(--vd-border-bright);
-    --vd-theme-shadow-modal: 0 28px 72px rgba(8, 0, 22, 0.62), 0 0 36px rgba(255, 43, 214, 0.2);
-    --vd-theme-blur: blur(14px) saturate(1.25);
-
-    /* Chrome */
-    --vd-chrome-highlight: 0 0 0 transparent;
-    --vd-chrome-ring: 0 0 0 transparent;
-    --vd-chrome-hairline: none;
-
-    /* Design system */
-    --ds-color-fg-primary: #FFF6FD;
-    --ds-color-fg-secondary: #EBDDFF;
-    --ds-color-fg-muted: #D9C2FF;
-    --ds-color-fg-disabled: #9C88C9;
-    --ds-color-bg-canvas: #12002B;
-    --ds-color-bg-raised: #2A0A5C;
-    --ds-color-bg-overlay: #33106E;
-    --ds-color-bg-modal: #3A1480;
-    --ds-color-surface-0: #1D0440;
-    --ds-color-surface-1: #2A0A5C;
-    --ds-color-surface-2: #33106E;
-    --ds-color-surface-3: #3D1780;
-    --ds-color-border-subtle: rgba(217, 194, 255, 0.18);
-    --ds-color-border-default: rgba(217, 194, 255, 0.32);
-    --ds-color-border-strong: rgba(217, 194, 255, 0.52);
-    --ds-color-border-focus: #00E5FF;
-    --ds-color-accent-500: #FF2BD6;
-    --ds-color-accent-600: #D610B3;
-    --ds-color-accent-glow: rgba(255, 43, 214, 0.32);
-    --ds-color-control-active: rgba(255, 43, 214, 0.34);
-    --ds-color-inner-highlight: rgba(255, 255, 255, 0.1);
-    /* Status text: the dark defaults. */
-    --ds-color-success-fg: #4AD29C;
-    --ds-color-warning-fg: #F2B84B;
-    --ds-color-danger-fg: #FF7A72;
-    --ds-color-info-fg: #5AA9FF;
-    --ds-elevation-1: 0 1px 2px rgba(8, 0, 22, 0.4);
-    --ds-elevation-2: 0 4px 12px rgba(8, 0, 22, 0.46);
-    --ds-elevation-3: 0 12px 32px rgba(8, 0, 22, 0.54);
-    --ds-elevation-4: 0 24px 64px rgba(8, 0, 22, 0.62);
-    --ds-elevation-5: 0 32px 96px rgba(8, 0, 22, 0.7);
-    --ds-blur-fine: blur(16px) saturate(1.3);
-    --ds-blur-coarse: blur(8px) saturate(1.1);
-
-    /* Geometry: a 58 px taskbar; the gap token is recomputed because :root resolved it with 54 px */
-    --vd-taskbar-height: 58px;
-    --vd-taskbar-gap: calc(var(--vd-taskbar-height, 58px) + var(--vd-taskbar-offset, 0px));
-    --vd-start-button-size: 50px;
-    --vd-crazy-title-h: 40px;
-
-    /* Skin palette */
-    --vd-crazy-pink: #FF2BD6;
-    --vd-crazy-yellow: #FFE600;
-    --vd-crazy-lime: #B6FF00;
-    --vd-crazy-cyan: #00E5FF;
-    --vd-crazy-orange: #FF7A00;
-    --vd-crazy-violet: #7A5CFF;
-    --vd-crazy-rainbow: linear-gradient(90deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF, #FF2BD6);
-    --vd-crazy-font-title: 'Schoolbell', 'Geist', system-ui, sans-serif;
-    --vd-crazy-font-label: 'Exo 2', 'Geist', system-ui, sans-serif;
-    --vd-crazy-font-pixel: 'Press Start 2P', 'Geist', system-ui, sans-serif;
+    /* Printer's box: the slab letters of a playbill, the typewriter, papers, cut-out strips and the wood-type glyphs. */
+    --vd-theme-crazy-slab: Rockwell, 'Rockwell Nova', Superclarendon, 'Special Elite', Georgia, 'DejaVu Serif', serif;
+    --vd-theme-crazy-type: 'Special Elite', 'Courier New', monospace;
+    --vd-theme-crazy-paper: url("/img/themes/paper-theatre/ui/paper.webp") 0 0 / 256px 256px;
+    --vd-theme-crazy-corner: 5px 7px 4px 8px / 7px 4px 8px 5px;
+    --vd-theme-crazy-strip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffe14a' d='M.6 3L40 1.4 98 2.6 150 .8 199.3 2.4 198.2 13 199.6 24 198.4 38.6 141 37.2 88 39.2 30 37.6 1.4 39 2.2 26 .4 14z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    --vd-theme-crazy-chosen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23c60065' d='M1.2 1.600L50 3 110 .8 160 2.6 199.2 1.2 199.7 15 198.3 27 199.5 37.6 150 39.2 96 37.4 44 39 .5 37.8 1.7 24 .3 12z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+    --vd-theme-crazy-rule: linear-gradient(#17110d, #17110d) 0 calc(100% - 3px) / 100% 2px no-repeat, linear-gradient(#17110d, #17110d) 0 100% / 100% 1px no-repeat;
+    --vd-theme-crazy-seam: linear-gradient(#17110d, #17110d) 50% 50% / 100% 1px no-repeat, radial-gradient(circle at 50% 50%, #17110d 0 2px, #fdf6e6 2.4px 6px, transparent 6.4px) 50% 50% / 14px 9px no-repeat;
+    --vd-theme-crazy-dots: radial-gradient(circle, rgba(23, 17, 13, .17) 0 1px, transparent 1.4px) 0 0 / 6px 6px;
+    --vd-theme-crazy-glyph-minimize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 10.500h11v3h-11z'/%3E%3C/svg%3E");
+    --vd-theme-crazy-glyph-maximize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2.5 2.500h11v11h-11zM4.5 5.500v6h7v-6z'/%3E%3C/svg%3E");
+    --vd-theme-crazy-glyph-restore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M5.5 1.500h9v9H12V13.500H1.500V5H5.500zM7.3 5H12v3.700h.700V4H7.300zM3.3 7.500v4.200h6.900V7.500z'/%3E%3C/svg%3E");
+    --vd-theme-crazy-glyph-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.3 2.200L8 5.900l3.700-3.7 2.1 2.100L10.1 8l3.7 3.700-2.1 2.100L8 10.100l-3.7 3.700-2.100-2.100L5.9 8 2.2 4.300z'/%3E%3C/svg%3E");
 }
 
-.desktop-body[data-theme="crazy"][data-density="compact"] { --vd-taskbar-height: 52px; --vd-start-button-size: 44px; }
+/* ---- Text selection, scrollbars: a black slug in a ruled gutter ---- */
+.desktop-body[data-theme="crazy"] ::selection { background: #c60065; color: #ffffff; }
+.desktop-body[data-theme="crazy"] :is(.vd-window-content, .vd-modal, .vd-quick-settings, .vd-notification-center) input:is([type="checkbox"], [type="radio"]) { accent-color: #c60065; }
 
-/* ---- Taskbar ---------------------------------------------------------------------------------- */
+/* The base sets scrollbar-width and scrollbar-color, which make Chrome ignore the ::-webkit-scrollbar rules below. */
+.desktop-body[data-theme="crazy"] :is(.vd-window-content, .vd-window-content *, .vd-scroll, .vd-start-apps, .vd-start-rail, .vd-notification-list, .vd-spotlight-results, .vd-file-dialog-list, .vd-file-dialog-sidebar, .vd-context-menu, .vd-context-submenu-popover) { scrollbar-width: auto; scrollbar-color: auto; }
+.desktop-body[data-theme="crazy"] .vd-window-content ::-webkit-scrollbar,
+.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-notification-list, .vd-file-dialog-list, .vd-file-dialog-sidebar, .vd-spotlight-results, .vd-start-rail, .vd-start-apps)::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-window-content ::-webkit-scrollbar-corner { background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-window-content ::-webkit-scrollbar-track,
+.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-notification-list, .vd-file-dialog-list, .vd-file-dialog-sidebar, .vd-spotlight-results, .vd-start-rail, .vd-start-apps)::-webkit-scrollbar-track { border: 6px solid transparent; border-radius: 0; background: rgba(23, 17, 13, .22); background-clip: padding-box; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-window-content ::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-notification-list, .vd-file-dialog-list, .vd-file-dialog-sidebar, .vd-spotlight-results, .vd-start-rail, .vd-start-apps)::-webkit-scrollbar-thumb { min-height: 36px; border: 3px solid transparent; border-radius: 6px; background: #17110d; background-clip: padding-box; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-window-content ::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-notification-list, .vd-file-dialog-list, .vd-file-dialog-sidebar, .vd-spotlight-results, .vd-start-rail, .vd-start-apps)::-webkit-scrollbar-thumb:hover { background: #c60065; background-clip: padding-box; }
 
+/* ---- Focus: a blue ring with a gap, readable on every paper ---- */
+.desktop-body[data-theme="crazy"] :is(.vd-taskbar, .vd-start-menu, .vd-window, .vd-modal, .vd-file-dialog, .vd-context-menu, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-widget-manager, .vd-quick-settings) :is(button, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #0a43c8; outline-offset: 2px; }
+
+/* ---- Taskbar: a mouth. Lips above and below, two rows of golden teeth, the dark throat between them. ---- */
 .desktop-body[data-theme="crazy"] .vd-taskbar {
+    gap: 10px;
+    padding: 8px 12px 6px 104px;
     border: 0;
-    background: linear-gradient(180deg, rgba(58, 20, 128, 0.94), rgba(33, 8, 74, 0.96));
-    box-shadow: 0 -6px 26px rgba(8, 0, 22, 0.55);
-}
-
-/* The rainbow strip: twice as wide as the bar, two rainbow cycles, so a one-bar-width slide loops. */
-.desktop-body[data-theme="crazy"] .vd-taskbar::before {
-    top: 0;
-    left: 0;
-    right: auto;
-    width: 200%;
-    height: 3px;
     border-radius: 0;
-    background: var(--vd-crazy-rainbow);
-    background-size: 50% 100%;
-    z-index: 0;
-}
-
-.desktop-body[data-theme="crazy"] .vd-taskbar-apps { align-items: center; padding: 6px 4px; }
-
-.desktop-body[data-theme="crazy"] .vd-start-button {
-    width: var(--vd-start-button-size);
-    height: var(--vd-start-button-size);
-    min-width: var(--vd-start-button-size);
-    border: 3px solid var(--vd-crazy-yellow);
     background:
-        radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.72) 0 8%, transparent 9%),
-        linear-gradient(145deg, var(--vd-crazy-pink), var(--vd-crazy-violet));
-    box-shadow: 0 0 0 3px rgba(255, 43, 214, 0.34), 0 8px 18px rgba(8, 0, 22, 0.55), inset 0 -4px 0 rgba(18, 0, 43, 0.28);
-    transform: none;
-    translate: 0 -2px;
-    transition: translate 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-button:hover {
-    background:
-        radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.8) 0 8%, transparent 9%),
-        linear-gradient(145deg, #FF5BE0, #8E78FF);
-    box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.5), 0 10px 22px rgba(8, 0, 22, 0.55), inset 0 -4px 0 rgba(18, 0, 43, 0.28);
-    translate: 0 -4px;
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-button[data-active="true"] {
-    box-shadow: 0 0 0 4px var(--vd-crazy-cyan), 0 4px 10px rgba(8, 0, 22, 0.5), inset 0 3px 6px rgba(18, 0, 43, 0.4);
-    translate: 0 0;
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-button:active { transform: scale(0.94); }
-
-.desktop-body[data-theme="crazy"] .vd-task-button {
-    height: 38px;
-    border: 2px solid rgba(255, 246, 253, 0.28);
-    border-radius: 14px;
-    background: rgba(122, 92, 255, 0.34);
-    color: var(--vd-text);
-    font: italic 600 13px/1.2 var(--vd-crazy-font-label);
-}
-
-/* A static tilt, alternating by position: it is paint, not motion. */
-.desktop-body[data-theme="crazy"] .vd-task-button:nth-child(odd) { rotate: -2deg; }
-.desktop-body[data-theme="crazy"] .vd-task-button:nth-child(even) { rotate: 2deg; }
-.desktop-body[data-theme="crazy"] .vd-task-label { padding-right: 3px; } /* the italic overhang is not clipped */
-.desktop-body[data-theme="crazy"] .vd-task-button:hover { border-color: var(--vd-crazy-cyan); background-color: rgba(0, 229, 255, 0.24); }
-
-.desktop-body[data-theme="crazy"] .vd-task-button.active {
-    border-color: var(--vd-crazy-pink);
-    background-color: var(--vd-crazy-yellow);
-    box-shadow: 0 0 0 2px rgba(255, 43, 214, 0.35);
-    color: #000;
-}
-
-.desktop-body[data-theme="crazy"] .vd-taskbar-system {
-    height: 42px;
-    padding: 0 8px;
-    gap: 8px;
-    border: 2px solid rgba(255, 246, 253, 0.2);
-    border-radius: 16px;
-    background: rgba(18, 0, 43, 0.5);
-}
-
-.desktop-body[data-theme="crazy"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-live-speech-button, .vd-quick-settings-button) { border-radius: 12px; }
-/* The quick settings button is a tray glass square like the bell and fullscreen buttons (its open state keeps the base selection look). */
-.desktop-body[data-theme="crazy"] .vd-quick-settings-button:not([aria-expanded="true"]) { border-color: var(--vd-theme-border, var(--vd-border)); background: var(--vd-theme-control-bg, var(--ds-color-surface-2)); box-shadow: none; color: var(--vd-text); }
-.desktop-body[data-theme="crazy"] .vd-quick-settings-button:not([aria-expanded="true"]):hover { border-color: var(--vd-crazy-cyan); background: rgba(0, 229, 255, 0.24); }
-
-.desktop-body[data-theme="crazy"] .vd-agent-button {
-    height: 34px;
-    min-width: 0;
-    border: 2px solid var(--vd-bg);
-    border-radius: 14px;
-    background: var(--vd-crazy-cyan);
-    color: #000;
-    font: italic 700 13px/1 var(--vd-crazy-font-label);
-}
-
-.desktop-body[data-theme="crazy"] .vd-agent-button:hover { background: #7DF3FF; }
-.desktop-body[data-theme="crazy"] .vd-agent-dot { background: var(--vd-bg); }
-
-.desktop-body[data-theme="crazy"] .vd-clock {
-    color: var(--vd-crazy-yellow);
-    font: italic 600 13px/1 var(--vd-crazy-font-label);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    padding-inline: 10px;
-    border-radius: 999px; /* a pill, so the keyboard focus ring follows it */
-}
-
-/* ---- Windows ---------------------------------------------------------------------------------- */
-
-/* The rainbow frame is a transparent border over a border-box gradient; the padding box keeps the app
-   colour. Inactive windows put a dark veil over the frame so the active one stays the loudest. The window
-   has no transitions: animateThen() ends a one-shot class on the first transitionend of the window, and a
-   focus change would cut the bounce short. */
-.desktop-body[data-theme="crazy"] .vd-window {
-    border: 3px solid transparent;
-    border-radius: var(--vd-window-radius);
-    background:
-        linear-gradient(var(--vd-theme-app-bg), var(--vd-theme-app-bg)) padding-box,
-        linear-gradient(rgba(18, 0, 43, 0.5), rgba(18, 0, 43, 0.5)) border-box,
-        var(--vd-crazy-rainbow) border-box;
-    box-shadow: 0 10px 30px rgba(8, 0, 22, 0.5);
+        url("/img/themes/paper-theatre/ui/lip-bottom.webp") 0 100% / 320px 18px repeat-x,
+        url("/img/themes/paper-theatre/ui/teeth-top.webp") 0 6px / 88px 30px repeat-x,
+        url("/img/themes/paper-theatre/ui/teeth-bottom.webp") 40px 100% / 88px 42px repeat-x,
+        #2b0709;
+    box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     transition: none;
 }
+.desktop-body[data-theme="crazy"] .vd-taskbar::before { z-index: 0; top: -15px; left: 0; right: 0; height: 26px; border-radius: 0; background: url("/img/themes/paper-theatre/ui/lip-top.webp") 0 0 / 320px 26px repeat-x; opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-taskbar-apps { gap: 8px; padding: 0 4px; align-items: center; }
+.desktop-body[data-theme="crazy"] .vd-taskbar-pins { gap: 3px; margin-right: 4px; padding: 0 5px; height: 46px; align-items: center; border: 2px solid #17110d; border-radius: var(--vd-theme-crazy-corner); background: var(--vd-theme-crazy-paper), #fdf6e6; box-shadow: 0 0 0 2.5px #fffdf7, 3px 5px 0 2px rgba(0, 0, 0, .42); }
+.desktop-body[data-theme="crazy"] .vd-taskbar-pins:not(:has(.vd-taskbar-pin)) { display: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar-windows { gap: 5px; }
+/* The tray is a printed ticket. */
+.desktop-body[data-theme="crazy"] .vd-taskbar-system { gap: 2px; height: 46px; padding: 0 9px; border: 2px solid #17110d; border-radius: var(--vd-theme-crazy-corner); background: var(--vd-theme-crazy-paper), #fdf6e6; box-shadow: 0 0 0 2.5px #fffdf7, 3px 5px 0 2px rgba(0, 0, 0, .42); }
+.desktop-body[data-theme="crazy"] .vd-taskbar-system .vd-space-pager { gap: 4px; margin: 0 6px; }
 
-.desktop-body[data-theme="crazy"] .vd-window.active {
-    background:
-        linear-gradient(var(--vd-theme-app-bg), var(--vd-theme-app-bg)) padding-box,
-        var(--vd-crazy-rainbow) border-box;
-    box-shadow: var(--vd-shadow-window);
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn) {
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    border: 2px solid transparent;
+    border-radius: var(--vd-theme-crazy-corner);
+    background: transparent;
+    color: #17110d;
+    font-weight: 700;
+    text-shadow: none;
+    box-shadow: none;
+    filter: none;
+    transition: background-color 120ms ease, transform 200ms cubic-bezier(.2, 1.6, .4, 1);
 }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-space-pager-btn):is(:hover, :focus-visible):not(:disabled) { border-color: #17110d; background: #ffe14a; color: #17110d; box-shadow: none; transform: rotate(-4deg); }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):active:not(:disabled) { transform: translateY(2px) scale(.97); }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):disabled { opacity: .5; }
+/* Open windows are teeth: ivory ones, the active one is bubble gum. A tooth wobbles in its gum under the pointer. */
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button { height: 50px; max-width: 196px; padding: 0 14px 0 10px; gap: 8px; border: 0 solid transparent; border-image: url("/img/themes/paper-theatre/ui/tooth-white.webp") 84 72 84 72 fill / 22px 19px 22px 19px stretch; border-radius: 12px; background: transparent; font: 700 13.5px/1 var(--vd-theme-crazy-slab); transform-origin: 50% 0; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button:nth-child(3n+2) { translate: 0 2px; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button:nth-child(3n) { translate: 0 -1px; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button:is(:hover, :focus-visible):not(:disabled) { background: transparent; box-shadow: none; transform: rotate(-3deg) translateY(2px); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button.active { border-image-source: url("/img/themes/paper-theatre/ui/tooth-pink.webp"); background: transparent; color: #17110d; outline: 0; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-taskbar-pin { width: 38px; min-width: 38px; padding: 0; display: inline-grid; place-items: center; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-taskbar-pin > * { transition: transform 220ms cubic-bezier(.2, 1.6, .4, 1); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-taskbar-pin:hover > * { transform: translateY(-4px) rotate(9deg) scale(1.16); }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button) { width: 36px; min-width: 36px; padding: 0; }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: #17110d; background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-agent-button { min-width: 42px; padding: 0 12px; justify-content: center; gap: 8px; border-color: #17110d; background: #12b5b0; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-agent-button:is(:hover, :focus-visible):not(:disabled) { background: #56dbd3; transform: rotate(3deg); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-space-pager-btn { min-width: 27px; height: 27px; padding: 0; border-color: #17110d; border-radius: 50%; font: 700 14px/1 var(--vd-theme-crazy-slab); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-icon { min-width: 26px; min-height: 26px; filter: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-space-pager-btn.active, .vd-space-pager-btn[aria-pressed="true"], .vd-fullscreen-button[aria-pressed="true"], .vd-live-speech-button[data-active="true"]) { border-color: #17110d; background: #c60065; color: #ffffff; outline: 0; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(button, [tabindex], .vd-clock):focus-visible { outline: 3px solid #0a43c8; outline-offset: 1px; box-shadow: 0 0 0 6px #fffdf7; }
+/* A running app has a golden filling; it glows while its window is active. */
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button.running::after { bottom: 5px; left: calc(50% - 11px); width: 22px; height: 5px; border: 1.3px solid #17110d; border-radius: 4px; background: #ffd21f; box-shadow: none; box-sizing: border-box; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button.running.active::after { left: calc(50% - 17px); width: 34px; background: #fff3a0; }
 
-.desktop-body[data-theme="crazy"] .vd-window.vd-window-file-drop-target { box-shadow: 0 0 0 3px var(--vd-crazy-lime), var(--vd-shadow-window); }
-.desktop-body[data-theme="crazy"] .vd-window.vd-window-file-drop-reject { box-shadow: 0 0 0 3px var(--vd-crazy-orange), var(--vd-shadow-window); }
-.desktop-body[data-theme="crazy"] .vd-window.maximized { border-width: 0; border-radius: 0; box-shadow: none; }
+/* The clock hangs in its own little frame over the edge of the lip. */
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-clock { display: grid; place-items: center; box-sizing: border-box; width: 106px; min-width: 106px; height: 68px; margin: -11px -2px; padding: 0 8px 3px; border-radius: 50%; background: url("/img/themes/paper-theatre/ui/plate.webp") center / 100% 100% no-repeat; box-shadow: none; color: #17110d; font: 700 18px/1 var(--vd-theme-crazy-slab); letter-spacing: 0; text-shadow: none; transition: transform 240ms cubic-bezier(.2, 1.6, .4, 1); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-clock:hover,
+.desktop-body[data-theme="crazy"] .vd-clock[aria-expanded="true"] { background: url("/img/themes/paper-theatre/ui/plate.webp") center / 100% 100% no-repeat; color: #c60065; box-shadow: none; transform: rotate(-3deg) scale(1.05); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-notification-icon { font-size: 0; width: 26px; height: 26px; background: url("/img/paper-theatre/icons/bell.webp") center / contain no-repeat; }
+.desktop-body[data-theme="crazy"] .vd-notification-badge { top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 4px; border: 2px solid #17110d; border-radius: 50%; background: #c60065; color: #ffffff; font: 700 10.5px/15px var(--vd-theme-crazy-slab); box-sizing: border-box; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-agent-dot, .vd-status-dot) { width: 12px; height: 12px; border: 2px solid #17110d; border-radius: 50%; box-sizing: border-box; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-agent-dot { background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-status-dot { margin: 0 5px; background: #cdbf9f; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-status-dot[data-state="online"] { background: #2fae57; }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-status-dot[data-state="reconnecting"] { background: #ffb21f; }
 
-/* Titlebar and content follow the inner curve of the 3 px frame. */
-.desktop-body[data-theme="crazy"] .vd-window:not(.maximized) > .vd-window-titlebar { border-top-left-radius: 13px; border-top-right-radius: 13px; }
-.desktop-body[data-theme="crazy"] .vd-window:not(.maximized) > .vd-window-content { border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; }
-.desktop-body[data-theme="crazy"] .vd-window.no-titlebar:not(.maximized) > .vd-window-content { border-radius: 13px; }
-
-/* The 40 px titlebar (48 px on touch screens, so the 44 px controls fit) belongs to roomy layouts; the compact layout
-   keeps the base row heights. */
-@media (min-width: 821px) {
-    .desktop-body[data-theme="crazy"] .vd-window:not(.no-titlebar) { grid-template-rows: minmax(var(--vd-crazy-title-h), auto) minmax(0, 1fr); }
-    .desktop-body[data-theme="crazy"] .vd-window.has-window-menu:not(.no-titlebar) { grid-template-rows: minmax(calc(var(--vd-crazy-title-h) + 28px), auto) minmax(0, 1fr); }
-    .desktop-body[data-theme="crazy"] .vd-window > .vd-window-titlebar { min-height: var(--vd-crazy-title-h); }
-    .desktop-body[data-theme="crazy"] .vd-window.has-window-menu > .vd-window-titlebar { grid-template-rows: minmax(var(--vd-crazy-title-h), auto) minmax(28px, auto); }
-}
-
-.desktop-body[data-theme="crazy"] .vd-window > .vd-window-titlebar {
-    padding: 0 12px;
-    border-bottom: 2px solid rgba(18, 0, 43, 0.7);
-    background:
-        repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.52) 0 12px, rgba(122, 92, 255, 0.4) 12px 24px),
-        #33106E;
-    color: var(--vd-text);
-}
-
-.desktop-body[data-theme="crazy"] .vd-window:not(.active) > .vd-window-titlebar {
-    background:
-        repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.28) 0 12px, rgba(122, 92, 255, 0.2) 12px 24px),
-        #2A0A5C;
-}
-
-.desktop-body[data-theme="crazy"] .vd-window > .vd-window-titlebar > .vd-window-title-group { position: relative; overflow: hidden; }
-
-.desktop-body[data-theme="crazy"] .vd-window-title {
-    font: 400 18px/1.2 var(--vd-crazy-font-title);
-    letter-spacing: 0;
-    color: var(--vd-text);
-    text-shadow: 0 2px 0 rgba(18, 0, 43, 0.85);
-}
-
-.desktop-body[data-theme="crazy"] .vd-window-subtitle { color: var(--vd-text); font-weight: 600; }
-.desktop-body[data-theme="crazy"] .vd-window:not(.active) :is(.vd-window-title, .vd-window-subtitle) { opacity: 0.85; }
-
-/* The active title catches a light sweep; at rest it waits out of sight to the left. */
-.desktop-body[data-theme="crazy"] .vd-window.active > .vd-window-titlebar > .vd-window-title-group::after {
-    content: "";
+/* ---- Start button: a framed eye. The effect turns it with --vd-theme-crazy-eye-x/y (-1 to 1); it blinks on its own. ---- */
+.desktop-body[data-theme="crazy"] .vd-start-button {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 36%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.34) 50%, transparent);
-    transform: translateX(-130%);
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="crazy"] .vd-window-actions { gap: 0; }
-
-/* Candy controls: round, glossy, black glyphs. Every button keeps the shell hit size (28 px, 44 px on touch screens);
-   the 18 px candy is its ::before, centred, and the targets sit side by side. The base glyph pseudo-element is replaced
-   by the candy and the hover ripple would glow outside it, so that one stays hidden. */
-.desktop-body[data-theme="crazy"] .vd-window-button {
-    --vd-crazy-candy: var(--vd-crazy-yellow);
+    left: 10px;
+    bottom: 1px;
+    z-index: 3;
+    display: block;
+    width: 84px;
+    min-width: 84px;
+    height: 90px;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: none;
+    background: url("/img/themes/paper-theatre/ui/eye-open.webp") center / 100% 100% no-repeat;
+    box-shadow: none;
+    transform: none;
+    filter: drop-shadow(3px 4px 0 rgba(23, 8, 8, .42));
+    overflow: visible;
+    transition: transform 280ms cubic-bezier(.2, 1.7, .4, 1);
+}
+.desktop-body[data-theme="crazy"] .vd-start-button :is(.vd-start-glyph, .vd-sprite-start, .vd-papirus-icon) { display: none; }
+.desktop-body[data-theme="crazy"] .vd-start-button::after,
+.desktop-body[data-theme="crazy"] .vd-start-button:hover::after { content: ""; display: block; opacity: 1; transform: none; transition: none; position: absolute; z-index: 1; left: 25px; top: 37px; width: 33px; height: 18px; clip-path: ellipse(50% 50%); background: radial-gradient(circle at calc(50% + var(--vd-theme-crazy-eye-x, 0) * 8px - 2px) calc(50% + var(--vd-theme-crazy-eye-y, 0) * 3px - 3px), #ffffff 0 1.6px, transparent 2.2px), radial-gradient(circle at calc(50% + var(--vd-theme-crazy-eye-x, 0) * 8px) calc(50% + var(--vd-theme-crazy-eye-y, 0) * 3px), #17110d 0 4.2px, #c60065 4.7px 6.6px, #17110d 7.1px 8.3px, transparent 8.9px); pointer-events: none; }
+.desktop-body[data-theme="crazy"] .vd-start-button::before { content: ""; display: block; position: absolute; z-index: 2; inset: 0; border-radius: 0; background: url("/img/themes/paper-theatre/ui/eye-shut.webp") center / 100% 100% no-repeat; box-shadow: none; opacity: 0; filter: none; transform: none; pointer-events: none; }
+.desktop-body[data-theme="crazy"] .vd-start-button:hover { background: url("/img/themes/paper-theatre/ui/eye-open.webp") center / 100% 100% no-repeat; box-shadow: none; transform: rotate(-8deg) scale(1.09); }
+.desktop-body[data-theme="crazy"] .vd-start-button:active { transform: scale(.93); }
+.desktop-body[data-theme="crazy"] .vd-start-button:active::before { opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-start-button[data-active="true"] { background: url("/img/themes/paper-theatre/ui/eye-open.webp") center / 100% 100% no-repeat; box-shadow: none; transform: rotate(10deg) scale(1.06); filter: drop-shadow(0 0 0 #ffe14a) drop-shadow(0 0 7px #ffe14a); }
+.desktop-body[data-theme="crazy"] .vd-taskbar .vd-start-button:focus-visible { outline: 3px solid #0a43c8; outline-offset: 1px; box-shadow: 0 0 0 6px #fffdf7; }
+
+/* ---- Windows: a carved frame. Frame and shadow are one picture that reaches 42 px beyond the sheet. ---- */
+.desktop-body[data-theme="crazy"] .vd-window {
+    border: 12px solid transparent;
+    border-radius: 0;
+    background: #fdf6e6;
     box-shadow: none;
     overflow: visible;
-    color: #000;
-    outline-offset: -3px; /* the focus ring hugs the candy */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* A layer of its own: without a GPU, Chrome 159 leaves a hole over the wallpaper canvas when a window shrinks. */
+    will-change: opacity;
+    transition: none;
 }
+.desktop-body[data-theme="crazy"] .vd-window::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: -42px -44px -44px -42px;
+    box-sizing: border-box;
+    border: 48px solid transparent;
+    border-image: url("/img/themes/paper-theatre/ui/frame.webp") 96 / 48px round;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    pointer-events: none;
+}
+/* A cherub or an eye watches from the top of the active window. */
+.desktop-body[data-theme="crazy"] .vd-window.active::before { content: ""; display: block; position: absolute; z-index: 4; inset: auto; top: -88px; left: calc(50% - 83px); width: 165px; height: 71px; border: 0; border-radius: 0; background: url("/img/themes/paper-theatre/ui/crest-cherub.webp") center bottom / contain no-repeat; box-shadow: none; opacity: 1; filter: none; mask: none; -webkit-mask: none; transform: none; transform-origin: 50% 100%; pointer-events: none; }
+.desktop-body[data-theme="crazy"] .vd-window.active:nth-of-type(even)::before { background-image: url("/img/themes/paper-theatre/ui/crest-gaze.webp"); }
+/* A menu that opens over the edge of a small window stays above the frame. */
+.desktop-body[data-theme="crazy"] .vd-window:has(.vd-window-menu.open)::after { z-index: 1; }
+.desktop-body[data-theme="crazy"] .vd-window:not(.maximized) > :is(.vd-window-titlebar, .vd-window-content) { border-radius: 0; }
+.desktop-body[data-theme="crazy"] .vd-window:not(.active)::after { filter: brightness(.86) contrast(.9); }
+.desktop-body[data-theme="crazy"] .vd-window.maximized { border: 0; }
+.desktop-body[data-theme="crazy"] .vd-window.maximized::after,
+.desktop-body[data-theme="crazy"] .vd-window.maximized::before { display: none; }
+.desktop-body[data-theme="crazy"] .vd-window.vd-window-file-drop-target { outline: 4px dashed #0f58a8; outline-offset: -18px; }
+.desktop-body[data-theme="crazy"] .vd-window.vd-window-file-drop-reject { outline: 4px dashed #ad1a12; outline-offset: -18px; }
+.desktop-body[data-theme="crazy"] .vd-window-titlebar { padding: 0 12px 2px 14px; border-bottom: 0; border-radius: 0; background: var(--vd-theme-crazy-rule), var(--vd-theme-crazy-paper), #fdf6e6; color: #17110d; box-shadow: none; transition: none; }
+.desktop-body[data-theme="crazy"] .vd-window.has-window-menu .vd-window-titlebar { padding: 0 12px 2px 14px; }
+.desktop-body[data-theme="crazy"] .vd-window:not(.active) > .vd-window-titlebar { background: var(--vd-theme-crazy-rule), var(--vd-theme-crazy-dots), #e9dec4; }
+.desktop-body[data-theme="crazy"] .vd-window-title { color: #17110d; font: 800 17.5px/1.25 var(--vd-theme-crazy-slab); letter-spacing: -.01em; }
+.desktop-body[data-theme="crazy"] .vd-window-subtitle { color: #5a4a39; font-size: 11.5px; font-weight: 600; }
+.desktop-body[data-theme="crazy"] .vd-window:not(.active) .vd-window-title { color: #4a3d30; opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-window:not(.active) .vd-window-subtitle { opacity: 1; }
+/* The icon markup carries its size of 16 px inline; the engravings need a little more room. */
+.desktop-body[data-theme="crazy"] :is(.vd-window-header-icon-wrap, .vd-window-header-icon-wrap > *) { min-width: 28px; min-height: 28px; }
 
+/* Window buttons: three sorts of black type on paper slugs. */
+.desktop-body[data-theme="crazy"] .vd-window-actions { gap: 5px; }
+.desktop-body[data-theme="crazy"] .vd-window-button { box-sizing: border-box; border: 2px solid transparent; border-radius: 5px; background: transparent; color: #17110d; box-shadow: none; transition: background-color 100ms ease, transform 200ms cubic-bezier(.2, 1.7, .4, 1); }
+.desktop-body[data-theme="crazy"] .vd-window-button:hover { border-color: #17110d; background: #ffe14a; color: #17110d; box-shadow: none; transform: rotate(-6deg) scale(1.08); }
+.desktop-body[data-theme="crazy"] .vd-window-button:active { background: #ffd21f; transform: scale(.9); filter: none; }
 .desktop-body[data-theme="crazy"] .vd-window-button::after { display: none; }
+.desktop-body[data-theme="crazy"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]) { border-color: #17110d; background: #fffaf0; }
+.desktop-body[data-theme="crazy"] .vd-window-button[data-action="minimize"]:hover { background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-window-button[data-action="maximize"]:hover { background: #56dbd3; }
+.desktop-body[data-theme="crazy"] .vd-window-button[data-action="close"]:hover { background: #ff5fb4; color: #17110d; transform: rotate(9deg) scale(1.12); }
+.desktop-body[data-theme="crazy"] .vd-window:not(.active) .vd-window-button:not(:hover) { background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]) .vd-window-control-icon { display: none; }
+.desktop-body[data-theme="crazy"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"])::before { content: ""; display: block; width: 14px; height: 14px; margin: auto; border: 0; border-radius: 0; background: currentColor; -webkit-mask: var(--vd-theme-crazy-glyph-minimize) center / contain no-repeat; mask: var(--vd-theme-crazy-glyph-minimize) center / contain no-repeat; }
+/* The radio hides button glyphs of a skin; its dark metal keys show these in their own light colour. */
+.desktop-body[data-theme="crazy"] .vd-window[data-app-id="radio"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"])::before { display: block; }
+.desktop-body[data-theme="crazy"] .vd-window-button[data-action="maximize"]::before { -webkit-mask-image: var(--vd-theme-crazy-glyph-maximize); mask-image: var(--vd-theme-crazy-glyph-maximize); }
+.desktop-body[data-theme="crazy"] .vd-window.maximized .vd-window-button[data-action="maximize"]::before { -webkit-mask-image: var(--vd-theme-crazy-glyph-restore); mask-image: var(--vd-theme-crazy-glyph-restore); }
+.desktop-body[data-theme="crazy"] .vd-window-button[data-action="close"]::before { -webkit-mask-image: var(--vd-theme-crazy-glyph-close); mask-image: var(--vd-theme-crazy-glyph-close); }
+.desktop-body[data-theme="crazy"] .vd-window-ai-button { color: #c60065; }
+.desktop-body[data-theme="crazy"] .vd-resize-handle:hover { background: rgba(198, 0, 101, .18); }
 
-.desktop-body[data-theme="crazy"] .vd-window-button:not(.vd-window-ai-button)::before {
-    content: "";
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 18px;
-    height: 18px;
-    margin: auto;
-    border: 2px solid var(--vd-bg);
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.78) 0 12%, transparent 13%),
-        var(--vd-crazy-candy);
-    box-shadow: inset 0 -3px 0 rgba(18, 0, 43, 0.24);
-    pointer-events: none;
+/* The calculator prints its number on a black slate. */
+.desktop-body[data-theme="crazy"] .vd-calc-display { border: 2px solid #17110d; background: #17110d; box-shadow: inset 0 0 0 2px #17110d, inset 0 0 0 3px #cbb992; }
+.desktop-body[data-theme="crazy"] .vd-calc-display::before { display: none; }
+.desktop-body[data-theme="crazy"] .vd-calc-tabs button { padding-inline: 2px; letter-spacing: -.01em; font-size: 10.5px; }
+.desktop-body[data-theme="crazy"] .vd-calc-display :is(.vd-calc-expression, .vd-calc-copy) { color: #e6d8b8; }
+.desktop-body[data-theme="crazy"] .vd-calc-display .vd-calc-result { color: #ffe14a; font-family: var(--vd-theme-crazy-slab); text-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-calc-display .vd-calc-result.error { color: #ff9ccb; }
+/* Logos of apps without a symbol in the set are as large as the symbols next to them. */
+.desktop-body[data-theme="crazy"] .vd-wm-card-head > .vd-app-logo-icon { padding: 0; }
+.desktop-body[data-theme="crazy"] .vd-wm-card-head > .vd-app-logo-icon > img { width: 100%; height: 100%; }
+
+/* Window menu bar */
+.desktop-body[data-theme="crazy"] .vd-window-menubar { border: 0; border-radius: 0; background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-window-menu-button { height: 24px; border: 0; border-radius: 0; background: transparent; color: #17110d; font-weight: 700; }
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu.open > .vd-window-menu-button, .vd-window-menu-button:is(:hover, :focus-visible)) { background: var(--vd-theme-crazy-strip); color: #17110d; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-window .vd-window-menubar .vd-window-menu-button:focus-visible { outline: 3px solid #0a43c8; outline-offset: -2px; }
+
+/* ---- Panels and menus: torn cards with a black rule ---- */
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-notification-center, .vd-clock-popup, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel, .vd-shortcuts-modal, .vd-modal, .vd-file-dialog, .vd-toast, .vd-spaces-overview-panel, .vd-quick-settings, .vd-widget-manager, .vd-window-overview-panel, .vd-disabled-card, .vd-form-dialog) {
+    border: 9px solid transparent;
+    border-image: url("/img/themes/paper-theatre/ui/card.webp") 48 / 24px / 8px round;
+    border-radius: 0;
+    background: var(--vd-theme-crazy-paper) padding-box, #fdf6e6 padding-box;
+    color: #17110d;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    --vd-theme-control-bg: #fffaf0;
+    --ds-color-control-bg: #fffaf0;
+}
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover) { padding: 3px; }
+.desktop-body[data-theme="crazy"] :is(.vd-modal-backdrop, .vd-file-dialog-backdrop, .vd-shortcuts-overlay, .vd-spotlight-backdrop, .vd-shortcuts-help, .vd-spaces-overview-backdrop, .vd-window-overview-backdrop) { background: var(--vd-theme-crazy-dots), rgba(23, 17, 13, .56); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="crazy"] .vd-start-menu-backdrop { background: rgba(23, 17, 13, .22); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Rows: the pointer lays a strip of yellow paper under a row, the chosen row lies on pink. */
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu-item, .vd-context-item, .vd-start-item, .vd-start-category, .vd-spotlight-item, .vd-notification-item, .vd-file-dialog-row, .vd-file-dialog-sidebar-item) { border-radius: 0; color: #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu-item, .vd-context-item, .vd-start-item, .vd-start-category, .vd-spotlight-item, .vd-file-dialog-row, .vd-file-dialog-sidebar-item):is(:hover, :focus-visible):not(:disabled) { background: var(--vd-theme-crazy-strip); color: #17110d; box-shadow: none; }
+.desktop-body[data-theme="crazy"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-spotlight, .vd-notification-center, .vd-file-dialog) :is(.vd-window-menu-item, .vd-context-item, .vd-start-item, .vd-start-category, .vd-spotlight-item, .vd-notification-item, .vd-file-dialog-row, .vd-file-dialog-sidebar-item):focus-visible { outline: 3px solid #0a43c8; outline-offset: -2px; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active),
+.desktop-body[data-theme="crazy"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active):is(:hover, :focus-visible):not(:disabled) { background: var(--vd-theme-crazy-chosen); color: #ffffff; box-shadow: none; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-category[aria-selected="true"], .vd-spotlight-item.active, .vd-file-dialog-row.selected, .vd-file-dialog-sidebar-item.active) :is(span, small, strong, .vd-spotlight-item-sub, .vd-file-dialog-entry-type, .vd-file-dialog-entry-size) { color: #ffffff; }
+.desktop-body[data-theme="crazy"] :is(.vd-context-item, .vd-window-menu-item):disabled { color: #8c7c66; }
+.desktop-body[data-theme="crazy"] .vd-window-menu-item.checked { color: #a80056; font-weight: 700; }
+.desktop-body[data-theme="crazy"] :is(kbd, .vd-context-shortcut, .vd-window-menu-arrow, .vd-context-arrow) { color: #5a4a39; }
+.desktop-body[data-theme="crazy"] .vd-context-icon { color: #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-context-separator, .vd-window-menu-separator) { height: 9px; background: var(--vd-theme-crazy-seam); opacity: .85; }
+
+/* ---- Start menu: the stage, under a red pelmet ---- */
+.desktop-body[data-theme="crazy"] .vd-start-menu { left: 22px; bottom: calc(var(--vd-taskbar-height) + 26px); overflow: visible; }
+.desktop-body[data-theme="crazy"] .vd-start-menu::before { content: ""; position: absolute; z-index: 2; top: -47px; left: -20px; right: -20px; height: 84px; background: url("/img/themes/paper-theatre/ui/pelmet.webp") 0 0 / 100% 100% no-repeat; filter: drop-shadow(3px 5px 0 rgba(23, 8, 8, .30)); transform-origin: 50% 0; pointer-events: none; }
+.desktop-body[data-theme="crazy"] .vd-start-sheet-handle::after { border-radius: 3px; background: #17110d; }
+.desktop-body[data-theme="crazy"] .vd-start-search { padding: 43px 14px 12px; border-bottom: 0; background: var(--vd-theme-crazy-rule); }
+.desktop-body[data-theme="crazy"] .vd-start-rail { gap: 2px; padding: 9px; border-right: 2px solid #17110d; background: var(--vd-theme-crazy-dots); }
+.desktop-body[data-theme="crazy"] .vd-start-rail-indicator { display: none; }
+.desktop-body[data-theme="crazy"] .vd-start-rail-separator { height: 9px; background: var(--vd-theme-crazy-seam); }
+.desktop-body[data-theme="crazy"] .vd-start-category { min-height: 37px; font-weight: 700; }
+.desktop-body[data-theme="crazy"] .vd-start-category-icon { opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-start-category-count { border: 1.5px solid #17110d; border-radius: 10px; background: #fffaf0; color: #17110d; font: 700 10.5px/1.3 var(--vd-theme-crazy-slab); opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-start-category[aria-selected="true"] .vd-start-category-count { background: #ffe14a; color: #17110d; }
+.desktop-body[data-theme="crazy"] .vd-start-pane-title { color: #17110d; font: 800 22px/1.2 var(--vd-theme-crazy-slab); letter-spacing: -.015em; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-pane-count, .vd-start-recent-label, .vd-start-empty) { color: #5a4a39; opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-start-recent-label { font-family: var(--vd-theme-crazy-type); }
+.desktop-body[data-theme="crazy"] .vd-start-item { border: 0; background: transparent; font-family: inherit; }
+.desktop-body[data-theme="crazy"] .vd-start-item > :first-child { transition: transform 240ms cubic-bezier(.2, 1.8, .4, 1); }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-item:hover > :first-child { transform: translateY(-5px) rotate(-8deg) scale(1.16); }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-item:nth-child(even):hover > :first-child { transform: translateY(-5px) rotate(8deg) scale(1.16); }
+
+/* ---- Control glyphs take the colour of their text, so they stay readable on pink ---- */
+@media (forced-colors: none) {
+    .desktop-body[data-theme="crazy"][data-icon-theme="paper_theatre"] .vd-mini-themed-icon { background: currentColor; -webkit-mask: var(--vd-theme-icon-url) center / contain no-repeat; mask: var(--vd-theme-icon-url) center / contain no-repeat; }
+    .desktop-body[data-theme="crazy"][data-icon-theme="paper_theatre"] .vd-mini-themed-icon > .vd-theme-image { opacity: 0; }
 }
 
-.desktop-body[data-theme="crazy"] .vd-window-button[data-action="minimize"] { --vd-crazy-candy: var(--vd-crazy-yellow); }
-.desktop-body[data-theme="crazy"] .vd-window-button[data-action="maximize"] { --vd-crazy-candy: var(--vd-crazy-cyan); }
-.desktop-body[data-theme="crazy"] .vd-window-button[data-action="close"] { --vd-crazy-candy: var(--vd-crazy-pink); }
+/* ---- Fields and buttons: ink outlines and hard cardboard shadows ---- */
+.desktop-body[data-theme="crazy"] :is(.vd-start-search input, .vd-modal-input, .vd-spotlight-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input) { border: 2px solid #17110d; border-radius: 4px; background: #fffdf7; color: #17110d; box-shadow: none; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-search input, .vd-modal-input, .vd-spotlight-input, .vd-file-dialog-search, .vd-file-dialog-name input)::placeholder { color: #6a5946; opacity: 1; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-search input, .vd-modal-input, .vd-spotlight-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input):is(:hover, :focus) { border-color: #17110d; background: #ffffff; }
+.desktop-body[data-theme="crazy"] :is(.vd-start-search input, .vd-modal-input, .vd-spotlight-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input):focus-visible { border-color: #17110d; outline: 3px solid #0a43c8; outline-offset: 0; }
+.desktop-body[data-theme="crazy"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-file-dialog-close, .vd-toast-close, .vd-spaces-overview-close, .vd-wm-btn, .vd-notification-actions button, .vd-toast-action, .vd-quick-settings-close, .vd-window-overview-header-actions > button, .vd-window-overview-scope button:not([aria-pressed="true"]), .vd-window-overview-card > [data-window-close]) { box-sizing: border-box; border: 2px solid #17110d; border-radius: var(--vd-theme-crazy-corner); background: #fffaf0; color: #17110d; font-weight: 700; box-shadow: 2px 3px 0 #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-file-dialog-close, .vd-toast-close, .vd-spaces-overview-close, .vd-wm-btn, .vd-notification-actions button, .vd-toast-action, .vd-quick-settings-close, .vd-window-overview-header-actions > button, .vd-window-overview-scope button:not([aria-pressed="true"]), .vd-window-overview-card > [data-window-close]):hover:not(:disabled) { border-color: #17110d; background: #ffe14a; color: #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-file-dialog-close, .vd-toast-close, .vd-spaces-overview-close, .vd-wm-btn, .vd-notification-actions button, .vd-toast-action, .vd-quick-settings-close, .vd-window-overview-header-actions > button, .vd-window-overview-scope button:not([aria-pressed="true"]), .vd-window-overview-card > [data-window-close]):active:not(:disabled) { background: #ffd21f; box-shadow: none; transform: translate(2px, 3px); filter: none; }
+.desktop-body[data-theme="crazy"] .vd-button::after { display: none; }
+.desktop-body[data-theme="crazy"] :is(.vd-button, .vd-notification-actions button):disabled { border-color: #8c7c66; background: #ebdfc4; color: #6a5946; box-shadow: none; opacity: .85; }
+.desktop-body[data-theme="crazy"] :is(.vd-button-primary, .vd-wm-btn.vd-wm-btn-add:not(:disabled)) { border-color: #17110d; background: #c60065; color: #ffffff; text-shadow: none; box-shadow: 2px 3px 0 #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-button-primary, .vd-wm-btn.vd-wm-btn-add):hover:not(:disabled) { border-color: #17110d; background: #a80056; color: #ffffff; }
+.desktop-body[data-theme="crazy"] :is(.vd-button-primary, .vd-wm-btn.vd-wm-btn-add):active:not(:disabled) { background: #8c0047; color: #ffffff; }
+.desktop-body[data-theme="crazy"] .vd-wm-btn.vd-wm-btn-delete:not(:disabled) { border-color: #17110d; background: #b3180f; color: #ffffff; }
+.desktop-body[data-theme="crazy"] .vd-toast-close { width: 28px; height: 28px; font-size: 13px; }
+.desktop-body[data-theme="crazy"] .vd-shortcuts-list kbd { min-width: 26px; padding: 0 8px; border: 2px solid #17110d; border-radius: 6px; background: #fffaf0; color: #17110d; box-shadow: 0 3px 0 #17110d; font: 700 12px/1.6 var(--vd-theme-crazy-type); }
 
-/* The chat button is a 24 px dark disc with a lime ring; its glyphs are positioned so they paint above the candy. */
-.desktop-body[data-theme="crazy"] .vd-window-ai-button { outline-offset: 0; }
+/* ---- Modals and dialogs ---- */
+.desktop-body[data-theme="crazy"] .vd-modal { padding: 20px; }
+.desktop-body[data-theme="crazy"] :is(.vd-modal-title, .vd-file-dialog-title, .vd-shortcuts-title, .vd-shortcuts-heading, .vd-spaces-overview-title, .vd-notification-title, .vd-disabled-title, .vd-clock-popup-time, .vd-quick-settings-header h2, .vd-window-overview-header h2) { color: #17110d; font-family: var(--vd-theme-crazy-slab); font-weight: 800; letter-spacing: -.015em; }
+.desktop-body[data-theme="crazy"] :is(.vd-modal-title, .vd-file-dialog-title, .vd-shortcuts-title, .vd-spaces-overview-title, .vd-notification-title, .vd-disabled-title, .vd-quick-settings-header h2, .vd-window-overview-header h2) { font-size: 21px; line-height: 1.25; }
+.desktop-body[data-theme="crazy"] .vd-shortcuts-heading { font-size: 16px; }
+.desktop-body[data-theme="crazy"] .vd-spotlight-label { color: #17110d; font-weight: 700; }
+.desktop-body[data-theme="crazy"] :is(.vd-modal-copy, .vd-toast-message, .vd-file-dialog-status, .vd-shortcuts-action, .vd-prop-label, .vd-file-dialog-name, .vd-file-dialog-breadcrumbs, .vd-disabled-copy, .vd-spotlight-item-sub, .vd-file-dialog-entry-icon, .vd-file-dialog-entry-type, .vd-file-dialog-entry-size, .vd-file-dialog-empty) { color: #4a3d30; opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-prop-value { color: #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-file-dialog-header, .vd-file-dialog-footer) { border-color: #17110d; background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-sidebar { border-right: 2px solid #17110d; background: var(--vd-theme-crazy-dots); }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-main { background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-breadcrumbs button { border-radius: 4px; color: #17110d; font-weight: 700; }
+.desktop-body[data-theme="crazy"] :is(.vd-file-dialog-list, .vd-spotlight-results) { border: 2px solid #17110d; border-radius: 3px; background: #fffdf7; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-row { border-bottom: 1px solid #ddcda9; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-close { width: 34px; height: 34px; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog-status:empty { display: none; }
 
-.desktop-body[data-theme="crazy"] .vd-window-ai-button::before {
-    content: "";
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 24px;
-    height: 24px;
-    margin: auto;
-    border: 2px solid var(--vd-crazy-lime);
-    border-radius: 50%;
-    background: rgba(18, 0, 43, 0.6);
-    pointer-events: none;
+/* ---- Toasts: a gentleman's hand points at the news ---- */
+.desktop-body[data-theme="crazy"] .vd-toast { padding: 11px 12px 12px; overflow: visible; }
+.desktop-body[data-theme="crazy"] .vd-toast::before { content: ""; position: absolute; z-index: 1; top: calc(50% - 29px); left: -94px; width: 98px; height: 50px; background: url("/img/themes/paper-theatre/ui/manicule.webp") center / contain no-repeat; pointer-events: none; }
+.desktop-body[data-theme="crazy"] .vd-toast::after { left: 5px; right: 5px; bottom: 2px; height: 5px; border-radius: 0; background: repeating-linear-gradient(115deg, #17110d 0 6px, #ffe14a 6px 13px); opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-toast[data-type="error"]::after { background: repeating-linear-gradient(115deg, #17110d 0 6px, #ff4b3e 6px 13px); }
+.desktop-body[data-theme="crazy"] .vd-toast-title { color: #17110d; font: 800 16px/1.2 var(--vd-theme-crazy-slab); }
+.desktop-body[data-theme="crazy"] .vd-toast[data-type="error"] .vd-toast-title { color: #a3140c; }
+
+/* ---- Notification centre, clock popup, thumbnails ---- */
+.desktop-body[data-theme="crazy"] :is(.vd-notification-header, .vd-clock-popup-head, .vd-quick-settings-header, .vd-window-overview-header, .vd-wm-header) { padding: 10px 12px 12px; border-bottom: 0; background: var(--vd-theme-crazy-rule); }
+.desktop-body[data-theme="crazy"] .vd-notification-item { border: 2px solid #17110d; border-radius: var(--vd-theme-crazy-corner); background: #fffaf0; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-notification-item:is(:hover, :focus-visible) { border-color: #17110d; background: #fff3b8; color: #17110d; }
+.desktop-body[data-theme="crazy"] .vd-notification-item:not(.unread) .vd-notification-item-title { font-weight: 600; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread { background: #ffeef6; }
+.desktop-body[data-theme="crazy"] .vd-notification-item[data-level="error"] { border-color: #a3140c; }
+.desktop-body[data-theme="crazy"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #a3140c; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"] { background: #ffe7df; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread::before { top: 0; bottom: 0; left: 0; width: 5px; border-radius: 0; background: #c60065; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"]::before { background: #b3180f; }
+.desktop-body[data-theme="crazy"] .vd-notification-item-icon { border-radius: 6px; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-notification-count { border: 2px solid #17110d; border-radius: 11px; background: #c60065; color: #ffffff; line-height: 16px; }
+.desktop-body[data-theme="crazy"] :is(.vd-notification-item-message, .vd-notification-item-time, .vd-clock-popup-loading, .vd-notification-empty, .vd-clock-popup-empty, .vd-clock-popup-section, .vd-clock-event-time) { color: #4f4032; opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-clock-popup-events li { border-bottom: 1px solid #ddcda9; }
+.desktop-body[data-theme="crazy"] .vd-taskbar-thumbnail { padding: 5px; }
+.desktop-body[data-theme="crazy"] :is(.vd-taskbar-thumb-viewport, .vd-taskbar-thumb-fallback, .vd-overview-card-viewport) { border: 2px solid #17110d; border-radius: 2px; background: #fdf6e6; color: #4a3d30; }
+/* Switches: an eyeball that rolls from one end of its socket to the other. */
+.desktop-body[data-theme="crazy"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]) { width: 42px; height: 23px; border: 2px solid #17110d; border-radius: 12px; background: #d8c9a5; box-shadow: none; }
+.desktop-body[data-theme="crazy"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"])::before { border-radius: 50%; background: radial-gradient(circle at 50% 50%, #17110d 0 2.6px, #12b5b0 3px 4.6px, #17110d 5px 5.6px, #fffdf7 6.2px); box-shadow: 0 0 0 1.6px #17110d; }
+.desktop-body[data-theme="crazy"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]):checked { border-color: #17110d; background: #c60065; }
+.desktop-body[data-theme="crazy"] .vd-quick-settings-range input { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+.desktop-body[data-theme="crazy"] .vd-quick-settings-range input::-webkit-slider-runnable-track { height: 5px; box-sizing: border-box; border: 0; border-radius: 0; background: repeating-linear-gradient(115deg, #17110d 0 4px, #8b7a63 4px 6px); }
+.desktop-body[data-theme="crazy"] .vd-quick-settings-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; box-sizing: border-box; border: 2px solid #17110d; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #17110d 0 3.2px, #c60065 3.7px 5.8px, #17110d 6.2px 7px, #fffdf7 7.6px); box-shadow: 1px 2px 0 #17110d; }
+
+/* ---- Overviews ---- */
+.desktop-body[data-theme="crazy"] .vd-spaces-overview-header { border-bottom: 0; background: var(--vd-theme-crazy-rule); }
+.desktop-body[data-theme="crazy"] .vd-space-column { border: 2px solid #17110d; border-radius: 4px; background: var(--vd-theme-crazy-dots); color: #17110d; }
+.desktop-body[data-theme="crazy"] .vd-space-column.active { border-color: #17110d; box-shadow: 0 0 0 3px #c60065; }
+.desktop-body[data-theme="crazy"] .vd-space-column-head { border-bottom: 2px solid #17110d; border-radius: 2px 2px 0 0; background: #fffaf0; font: 700 14px/1.3 var(--vd-theme-crazy-slab); }
+.desktop-body[data-theme="crazy"] .vd-space-column.active .vd-space-column-head { background: #c60065; color: #ffffff; }
+.desktop-body[data-theme="crazy"] .vd-space-window-card { border: 2px solid #17110d; border-radius: 3px; background: #fffaf0; box-shadow: 2px 3px 0 rgba(23, 17, 13, .3); color: #17110d; }
+.desktop-body[data-theme="crazy"] .vd-space-window-card:hover { border-color: #17110d; background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-space-column-empty { color: #4a3d30; }
+.desktop-body[data-theme="crazy"] .vd-window-overview-scope { border-radius: 6px; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-window-overview-scope button { border-radius: 4px; }
+.desktop-body[data-theme="crazy"] .vd-wm-badge { border: 1.5px solid #17110d; border-radius: 4px; }
+
+/* ---- Desktop icons: cut-outs with a paper label ---- */
+.desktop-body[data-theme="crazy"] .vd-icon { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-icon > :not(.vd-icon-label) { filter: drop-shadow(3px 4px 0 rgba(23, 17, 13, .34)); }
+.desktop-body[data-theme="crazy"] .vd-icon .vd-icon-label { padding: 2px 4px 3px; border: 1.6px solid #17110d; border-radius: 4px 6px 4px 5px; background: #fdf6e6; color: #17110d; font: 700 11.5px/1.15 var(--vd-theme-crazy-slab); text-shadow: none; box-shadow: 0 0 0 1.5px #fffdf7, 2px 3px 0 1px rgba(23, 17, 13, .34); }
+.desktop-body[data-theme="crazy"] .vd-icon:nth-child(3n+1) .vd-icon-label { rotate: -1.8deg; }
+.desktop-body[data-theme="crazy"] .vd-icon:nth-child(3n+2) .vd-icon-label { rotate: 1.2deg; }
+.desktop-body[data-theme="crazy"] :is(.vd-icon:hover, .vd-icon:focus-visible) { border-color: transparent; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-icon:hover .vd-icon-label { background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-icon.selected { border-color: transparent; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-icon.selected .vd-icon-label { background: #c60065; color: #ffffff; }
+.desktop-body[data-theme="crazy"] .vd-icon:focus-visible { outline: 3px solid #0a43c8; outline-offset: 2px; box-shadow: 0 0 0 2px #fffdf7, 0 0 0 7px #fffdf7; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-icon > :not(.vd-icon-label) { transition: transform 260ms cubic-bezier(.2, 1.9, .4, 1); }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-icon:hover > :not(.vd-icon-label) { transform: translateY(-6px) rotate(-7deg) scale(1.14); }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-icon:nth-child(even):hover > :not(.vd-icon-label) { transform: translateY(-6px) rotate(7deg) scale(1.14); }
+.desktop-body[data-theme="crazy"] .vd-desktop-selection-marquee { border: 3px dashed #17110d; border-radius: 0; background: rgba(255, 253, 247, .34); box-shadow: 0 0 0 2px #fffdf7; }
+.desktop-body[data-theme="crazy"] .vd-snap-overlay { border: 4px dashed #17110d; border-radius: 0; background: repeating-linear-gradient(115deg, rgba(255, 225, 74, .62) 0 22px, rgba(255, 253, 247, .62) 22px 44px); box-shadow: 0 0 0 4px #fffdf7; }
+
+/* ---- Widgets, drawer, sticky notes ---- */
+.desktop-body[data-theme="crazy"] .vd-widget:not(.vd-sticky-note) { border: 9px solid transparent; border-image: url("/img/themes/paper-theatre/ui/card.webp") 48 / 24px / 8px round; border-radius: 0; background: var(--vd-theme-crazy-paper) padding-box, #fdf6e6 padding-box; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="crazy"] .vd-widget-drawer { border: 0; border-left: 3px solid #17110d; border-radius: 0; background: var(--vd-theme-crazy-paper), #fdf6e6; box-shadow: -8px 0 0 rgba(23, 17, 13, .30); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="crazy"] .vd-widget-drawer-header { border-bottom: 0; background: var(--vd-theme-crazy-rule); }
+.desktop-body[data-theme="crazy"] .vd-widget-drawer-card { border: 2px solid #17110d; border-radius: var(--vd-theme-crazy-corner); background: #fffaf0; box-shadow: none; }
+.desktop-body[data-theme="crazy"] .vd-widget-drawer-card:hover { border-color: #17110d; background: #ffe14a; }
+.desktop-body[data-theme="crazy"] .vd-sticky-paper { border-radius: 1px 2px 3px 2px; box-shadow: 0 0 0 2px #17110d, 5px 7px 0 2px rgba(23, 17, 13, .34); }
+
+/* ---- Motion: a hand lets windows down on a thread, the foot, the dentures or the hand take them away ---- */
+@keyframes vd-theme-crazy-blink {
+    0%, 95.600% { opacity: 0; }
+    96%, 97.400% { opacity: 1; }
+    97.800%, 98.400% { opacity: 0; }
+    98.700%, 99.600% { opacity: 1; }
+    100% { opacity: 0; }
 }
+@keyframes vd-theme-crazy-crest {
+    0% { transform: translateY(40px) scaleY(.2); }
+    60% { transform: translateY(-7px) scaleY(1.08); }
+    100% { transform: translateY(0) scaleY(1); }
+}
+@keyframes vd-theme-crazy-lower {
+    0% { opacity: 0; transform: translateY(-84px) rotate(-3.5deg); }
+    14% { opacity: 1; }
+    70% { opacity: 1; transform: translateY(5px) rotate(1.3deg); }
+    86% { transform: translateY(-2px) rotate(-.5deg); }
+    100% { opacity: 1; transform: translateY(0) rotate(0); }
+}
+@keyframes vd-theme-crazy-crumple {
+    0% { opacity: 1; transform: rotate(0) scale(1); }
+    100% { opacity: 0; transform: rotate(9deg) scale(.3, .2); }
+}
+@keyframes vd-theme-crazy-stomped {
+    0%, 33% { opacity: 1; transform: scale(1); }
+    43%, 88% { opacity: 1; transform: scale(1.18, .035); }
+    100% { opacity: 0; transform: scale(1.2, .02); }
+}
+@keyframes vd-theme-crazy-bitten {
+    0%, 64% { opacity: 1; transform: scale(1); }
+    80% { opacity: 1; transform: scale(1.04, .1); }
+    81%, 100% { opacity: 0; transform: scale(1, .04); }
+}
+@keyframes vd-theme-crazy-snatched {
+    0%, 33.500% { opacity: 1; transform: translateY(0) rotate(0); }
+    44.700% { transform: translateY(10px) rotate(-1.2deg); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+    100% { opacity: 1; transform: translateY(var(--vd-theme-crazy-away, -110vh)) rotate(6deg); }
+}
+@keyframes vd-theme-crazy-swallowed {
+    0%, 34% { opacity: 1; transform: translate(0, 0) scale(1); }
+    42% { opacity: 1; transform: translate(0, 4px) scale(1.02, .96); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+    97% { opacity: 1; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 16px)) scale(.09, .05); }
+    100% { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 16px)) scale(.08, .02); }
+}
+@keyframes vd-theme-crazy-spat {
+    0% { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 16px)) scale(.09, .05); }
+    6% { opacity: 1; }
+    66% { opacity: 1; transform: translate(0, -9px) scale(1.03, .97) rotate(1deg); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes vd-theme-crazy-curtain-up {
+    0% { opacity: 0; transform: translateY(60px) rotate(-2deg) scale(.96); }
+    70% { opacity: 1; transform: translateY(-7px) rotate(.5deg) scale(1.005); }
+    100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes vd-theme-crazy-pelmet {
+    0% { transform: scaleY(.15); }
+    55% { transform: scaleY(1.22); }
+    78% { transform: scaleY(.93); }
+    100% { transform: scaleY(1); }
+}
+@keyframes vd-theme-crazy-slap {
+    0% { opacity: 0; transform: translateY(-10px) rotate(-4deg) scale(1.06); }
+    60% { opacity: 1; transform: translateY(1px) rotate(1deg) scale(.995); }
+    100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes vd-theme-crazy-toast {
+    0% { opacity: 0; transform: translateX(120px) rotate(7deg); }
+    60% { opacity: 1; transform: translateX(-10px) rotate(-1.6deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(0); }
+}
+@keyframes vd-theme-crazy-point {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-13px) rotate(-3deg); }
+}
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-button::before { animation: vd-theme-crazy-blink 6.5s linear infinite; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window.active::before { animation: vd-theme-crazy-crest 420ms cubic-bezier(.3, .7, .3, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-opening { transform-origin: 50% 0; animation: vd-theme-crazy-lower 480ms cubic-bezier(.35, .6, .4, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-closing { animation: vd-theme-crazy-crumple 260ms ease-in both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-closing[data-crazy-exit="stomp"] { transform-origin: 50% 100%; animation: vd-theme-crazy-stomped 430ms linear both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-closing[data-crazy-exit="bite"] { transform-origin: 50% 50%; animation: vd-theme-crazy-bitten 430ms linear both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-closing[data-crazy-exit="snatch"] { transform-origin: 50% 0; animation: vd-theme-crazy-snatched 430ms linear both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-minimizing { transform-origin: 50% 50%; animation: vd-theme-crazy-swallowed 460ms linear both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-restoring { transform-origin: 50% 50%; animation: vd-theme-crazy-spat 440ms cubic-bezier(.2, .8, .3, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-menu-opening { transform-origin: 12% 100%; animation: vd-theme-crazy-curtain-up 340ms cubic-bezier(.25, .7, .3, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-menu-opening::before { animation: vd-theme-crazy-pelmet 340ms cubic-bezier(.3, .6, .4, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-context-menu-opening { transform-origin: 0 0; animation: vd-theme-crazy-slap 200ms cubic-bezier(.25, .7, .3, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing) { animation: vd-theme-crazy-toast 420ms cubic-bezier(.25, .7, .3, 1) both; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing)::before { animation: vd-theme-crazy-point 620ms ease-in-out 420ms 4; }
+.desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-spotlight, .vd-shortcuts-panel, .vd-modal) { animation: vd-theme-crazy-slap 260ms cubic-bezier(.25, .7, .3, 1) both; }
 
-.desktop-body[data-theme="crazy"] .vd-window-button :is(.vd-window-control-icon, .vd-window-ai-button-icon) { position: relative; }
-.desktop-body[data-theme="crazy"] .vd-window-control-icon { width: 10px; height: 10px; }
-
-/* Fingers need room: the hit boxes are 44 px and the candy grows on touch screens. */
+/* ---- Touch: 44 px targets ---- */
 @media (pointer: coarse) {
-    .desktop-body[data-theme="crazy"] { --vd-crazy-title-h: 48px; }
-    .desktop-body[data-theme="crazy"] .vd-window-button:not(.vd-window-ai-button)::before { width: 34px; height: 34px; }
-    .desktop-body[data-theme="crazy"] .vd-window-ai-button { outline-offset: -1px; }
-    .desktop-body[data-theme="crazy"] .vd-window-ai-button::before { width: 38px; height: 38px; }
-    .desktop-body[data-theme="crazy"] .vd-window-control-icon { width: 16px; height: 16px; }
+    .desktop-body[data-theme="crazy"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-taskbar-system button, .vd-space-pager-btn) { min-width: 44px; min-height: 44px; }
 }
-
-/* A window menu bar sits on its own panel, so menu text never meets the stripes. */
-.desktop-body[data-theme="crazy"] .vd-window-menubar {
-    margin: 0 -12px;
-    padding: 0 12px;
-    border-top: 2px solid rgba(18, 0, 43, 0.7);
-    background: #2A0A5C;
-}
-
-/* The base shows menu bar focus with a faint tint only; a cyan ring is unmistakable. */
-.desktop-body[data-theme="crazy"] .vd-window-menu-button:focus-visible { outline: 2px solid var(--ds-color-border-focus); outline-offset: -2px; }
-
-/* ---- Menus: window menus, context menus, start menu, popovers ---------------------------------- */
-
-.desktop-body[data-theme="crazy"] :is(.vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-menu-popover, .vd-clock-popup, .vd-notification-center, .vd-taskbar-thumbnail) {
-    border: 2px solid var(--vd-crazy-lime);
-    border-radius: 16px;
-    background-color: #2A0A5C;
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-menu { box-shadow: 0 18px 48px rgba(8, 0, 22, 0.6), 0 0 28px rgba(182, 255, 0, 0.16); }
-
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item) {
-    transition: background-color 120ms ease, color 120ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-size 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* A rainbow marker slides in at the left edge of a hovered row (the base pointer light also sets background-image,
-   hence the extra [class] for specificity). */
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):not(:disabled)[class]:is(:hover, :focus-visible) {
-    background-image: linear-gradient(180deg, #FFE600, #B6FF00, #00E5FF, #7A5CFF);
-    background-repeat: no-repeat;
-    background-position: 3px center;
-    background-size: 5px 70%;
-}
-
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):not(:disabled)[class] { background-size: 0 70%; }
-
-/* A sparkle scales in beside a hovered start menu category. */
-.desktop-body[data-theme="crazy"] .vd-start-category::after {
-    content: "\2726";
-    position: absolute;
-    top: 1px;
-    left: 3px;
-    font-size: 9px;
-    line-height: 1;
-    pointer-events: none;
-    opacity: 0;
-    scale: 0.2;
-    transition: opacity 160ms ease, scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-category:is(:hover, :focus-visible)::after { opacity: 1; scale: 1; color: #000; }
-
-/* Hovered or focused rows turn pink with black text; a focused row also gets a dark inner ring (cyan on
-   pink would be too faint). */
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):is(:hover, :focus-visible):not(:disabled) {
-    background-color: var(--vd-crazy-pink);
-    color: #000;
-}
-
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):is(:hover, :focus-visible):not(:disabled) :is(.vd-context-shortcut, kbd, .vd-context-arrow, .vd-window-menu-arrow, .vd-start-category-count, .vd-context-icon) { color: #000; }
-
-.desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):focus-visible { outline: 2px solid var(--vd-bg); outline-offset: -4px; }
-
-.desktop-body[data-theme="crazy"] .vd-start-search { border-bottom: 2px solid rgba(182, 255, 0, 0.28); }
-
-.desktop-body[data-theme="crazy"] .vd-start-search input {
-    border: 2px solid var(--vd-theme-border-strong);
-    border-radius: 999px;
-    background: rgba(18, 0, 43, 0.5);
-}
-
-.desktop-body[data-theme="crazy"] .vd-start-search input:focus { border-color: var(--vd-crazy-pink); background: rgba(18, 0, 43, 0.72); }
-.desktop-body[data-theme="crazy"] .vd-start-rail { border-right: 2px solid rgba(182, 255, 0, 0.28); background: rgba(18, 0, 43, 0.4); }
-.desktop-body[data-theme="crazy"] .vd-start-rail-indicator { border-radius: 12px; background: rgba(255, 43, 214, 0.2); box-shadow: inset 0 0 0 2px var(--vd-crazy-pink); }
-.desktop-body[data-theme="crazy"] :is(.vd-start-category, .vd-start-item) { border-radius: 12px; }
-
-/* Press Start 2P for the category headings only, small and sparing. */
-.desktop-body[data-theme="crazy"] :is(.vd-start-pane-title, .vd-start-section-label) {
-    color: var(--vd-crazy-lime);
-    font: 400 10px/1.6 var(--vd-crazy-font-pixel);
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-/* ---- Desktop icons ----------------------------------------------------------------------------- */
-
-.desktop-body[data-theme="crazy"] .vd-icon { border-radius: 14px; }
-.desktop-body[data-theme="crazy"] .vd-icon:hover { border-color: rgba(255, 246, 253, 0.4); background: rgba(255, 43, 214, 0.16); }
-
-.desktop-body[data-theme="crazy"] .vd-icon.selected {
-    border-color: var(--vd-crazy-pink);
-    background: rgba(255, 43, 214, 0.26);
-    box-shadow: 0 0 0 2px rgba(255, 43, 214, 0.35), 0 6px 16px rgba(8, 0, 22, 0.5);
-}
-
-.desktop-body[data-theme="crazy"] .vd-icon-label {
-    padding: 1px 6px;
-    border-radius: 8px;
-    background: rgba(18, 0, 43, 0.74);
-    color: var(--vd-text);
-    text-shadow: none;
-    box-shadow: inset 0 0 0 1px rgba(255, 246, 253, 0.14);
-}
-
-.desktop-body[data-theme="crazy"] .vd-icon > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-
-/* ---- Toasts and dialogs ------------------------------------------------------------------------- */
-
-.desktop-body[data-theme="crazy"] .vd-toast { border: 2px solid var(--vd-crazy-cyan); }
-
-/* An error is a hazard sticker: orange frame, hard orange shadow, a warm plate, a warning glyph before the title. */
-.desktop-body[data-theme="crazy"] .vd-toast[data-type="error"] { border-color: var(--vd-crazy-orange); background-color: #4A0B2E; box-shadow: 4px 4px 0 var(--vd-crazy-orange), 0 8px 22px rgba(8, 0, 22, 0.5); }
-.desktop-body[data-theme="crazy"] .vd-toast[data-type="error"] .vd-toast-title { color: var(--vd-crazy-yellow); }
-.desktop-body[data-theme="crazy"] .vd-toast[data-type="error"] .vd-toast-title::before { content: "\26A0\FE0E"; margin-right: 6px; color: var(--vd-crazy-orange); }
-.desktop-body[data-theme="crazy"] .vd-notification-badge { color: #000; font-weight: 700; } /* white on hot pink is 3.2:1 */
-
-/* Dialog primary buttons: hot pink, black text, yellow edge. */
-.desktop-body[data-theme="crazy"] :is(.vd-modal, .vd-file-dialog) .vd-button-primary { border-color: var(--vd-crazy-yellow); background-color: var(--vd-crazy-pink); color: #000; font-weight: 700; overflow: hidden; }
-.desktop-body[data-theme="crazy"] :is(.vd-modal, .vd-file-dialog) .vd-button-primary:hover { background-color: #FF5BE0; }
-
-/* The widget and app managers wear the dialog frame and a striped header. */
-.desktop-body[data-theme="crazy"] .vd-widget-manager {
-    border: 3px solid transparent;
-    border-radius: 20px;
-    background:
-        linear-gradient(var(--vd-theme-panel-bg), var(--vd-theme-panel-bg)) padding-box,
-        var(--vd-crazy-rainbow) border-box;
-}
-
-.desktop-body[data-theme="crazy"] .vd-wm-header { border-bottom: 2px solid rgba(18, 0, 43, 0.7); background: repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.52) 0 12px, rgba(122, 92, 255, 0.4) 12px 24px), #33106E; }
-.desktop-body[data-theme="crazy"] .vd-wm-title { font: 400 18px/1.2 var(--vd-crazy-font-title); text-shadow: 0 2px 0 rgba(18, 0, 43, 0.85); }
-
-/* The spaces overview shares the frame, the striped header and the sticker columns. */
-.desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-panel, .vd-window-overview-panel) { border: 3px solid transparent; border-radius: 20px; background: linear-gradient(var(--vd-theme-panel-bg), var(--vd-theme-panel-bg)) padding-box, var(--vd-crazy-rainbow) border-box; }
-.desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-header, .vd-window-overview-header) { border-bottom: 2px solid rgba(18, 0, 43, 0.7); background: repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.52) 0 12px, rgba(122, 92, 255, 0.4) 12px 24px), #33106E; }
-.desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-title, .vd-window-overview-heading h2) { color: var(--vd-crazy-yellow); font: 800 18px/1.2 var(--vd-crazy-font-label); letter-spacing: 0.02em; text-shadow: 0 2px 0 #12002B, 0 0 6px #12002B; }
-.desktop-body[data-theme="crazy"] .vd-spaces-overview-close { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); color: #000; font-weight: 700; }
-.desktop-body[data-theme="crazy"] .vd-spaces-overview-close:hover { background: var(--vd-crazy-yellow); }
-.desktop-body[data-theme="crazy"] .vd-space-column { border: 2px solid rgba(255, 246, 253, 0.4); border-radius: 14px; box-shadow: 3px 3px 0 rgba(255, 43, 214, 0.6); }
-.desktop-body[data-theme="crazy"] .vd-space-column.active { border-color: var(--vd-crazy-yellow); box-shadow: 3px 3px 0 var(--vd-crazy-cyan); }
-.desktop-body[data-theme="crazy"] .vd-space-window-card { border: 2px solid rgba(255, 246, 253, 0.4); border-radius: 12px; box-shadow: 3px 3px 0 rgba(0, 229, 255, 0.55); transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease; }
-.desktop-body[data-theme="crazy"] .vd-space-window-card:hover { border-color: var(--vd-crazy-yellow); transform: rotate(-1deg); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-panel > p { line-height: 1.45; }
-
-.desktop-body[data-theme="crazy"] :is(.vd-modal, .vd-file-dialog) {
-    border: 3px solid transparent;
-    background:
-        linear-gradient(var(--vd-theme-panel-bg), var(--vd-theme-panel-bg)) padding-box,
-        var(--vd-crazy-rainbow) border-box;
-}
-
-/* The primary dialog button carries a light sweep that crosses it every few seconds. */
-.desktop-body[data-theme="crazy"] .vd-modal .vd-button-primary::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 40%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55) 50%, transparent);
-    transform: translateX(-140%);
-    pointer-events: none;
-}
-
-/* Forced colours drop gradients; the frames stay visible as plain system-colour borders. */
-@media (forced-colors: active) {
-    .desktop-body[data-theme="crazy"] :is(.vd-window, .vd-modal, .vd-file-dialog) { border-color: CanvasText; }
-}
-
-/* ---- Compact layouts ---------------------------------------------------------------------------- */
 
 @media (max-width: 820px) {
-    .desktop-body[data-theme="crazy"] .vd-taskbar-system { height: 38px; padding: 0 6px; gap: 6px; }
+    .desktop-body[data-theme="crazy"] .vd-taskbar { min-height: 0; padding: 6px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+    .desktop-body[data-theme="crazy"] .vd-start-button { position: relative; left: auto; bottom: auto; width: 56px; min-width: 56px; height: 60px; }
+    .desktop-body[data-theme="crazy"] .vd-start-button::after { left: 16.5px; top: 24.5px; width: 22px; height: 12px; background: radial-gradient(circle at calc(50% + var(--vd-theme-crazy-eye-x, 0) * 5px) 50%, #17110d 0 2.8px, #c60065 3.1px 4.4px, #17110d 4.8px 5.6px, transparent 6px); }
+    .desktop-body[data-theme="crazy"] .vd-taskbar .vd-task-button { min-width: 42px; padding: 0 9px; }
+    .desktop-body[data-theme="crazy"] .vd-taskbar-system { gap: 2px; padding: 0 5px; }
+    .desktop-body[data-theme="crazy"] .vd-taskbar .vd-clock { width: 78px; min-width: 78px; height: 50px; margin: -4px 0; padding: 0 4px 2px; font-size: 14px; }
+    .desktop-body[data-theme="crazy"] .vd-start-menu { left: 8px; }
+    .desktop-body[data-theme="crazy"] .vd-start-menu::before { display: none; }
+    .desktop-body[data-theme="crazy"] .vd-start-search { padding-top: 12px; }
+    .desktop-body[data-theme="crazy"] .vd-toast::before { display: none; }
 }
-
-/* 420 px: tighter tray padding, gaps and clock so every control ends inside the bar. */
-@media (max-width: 520px) {
-    .desktop-body[data-theme="crazy"] .vd-taskbar-system { padding: 0 4px; gap: 2px; }
-    .desktop-body[data-theme="crazy"] .vd-taskbar-system .vd-clock { padding-inline: 5px; }
-}
-
-/* The floating touch taskbar is a pill: it keeps the rainbow strip, clipped by its curve. */
+/* Touch phones: the base floats the bar; here it is a torn card. */
 @media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse) {
     .desktop-body[data-theme="crazy"]:not([data-shell="dock"]) .vd-taskbar {
-        border: 2px solid rgba(255, 246, 253, 0.3);
-        background: rgba(42, 10, 92, 0.96);
-        box-shadow: 0 8px 28px rgba(8, 0, 22, 0.6);
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        min-height: 0;
+        padding: 0 4px;
+        border: 9px solid transparent;
+        border-image: url("/img/themes/paper-theatre/ui/card.webp") 48 / 24px / 8px round;
+        border-radius: 0;
+        background: var(--vd-theme-crazy-paper) padding-box, #fdf6e6 padding-box;
+        box-shadow: none;
     }
-
-    .desktop-body[data-theme="crazy"]:not([data-shell="dock"]) .vd-taskbar-apps { padding: 0 4px; }
-    .desktop-body[data-theme="crazy"]:not([data-shell="dock"]) .vd-window { border-width: 0; }
-    .desktop-body[data-theme="crazy"] .vd-start-menu { border-radius: 20px 20px 0 0; }
-}
-
-/* ---- Effects layer (js/desktop/theme-fx/crazy.js) ------------------------------------------------- */
-
-.desktop-body[data-theme="crazy"] .vd-theme-fx-layer {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--vd-z-dock) - 1);
-    overflow: hidden;
-    pointer-events: none;
-    contain: strict;
-    will-change: transform;
-}
-
-.desktop-body[data-theme="crazy"] .vd-fx-particle { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
-.desktop-body[data-theme="crazy"] .vd-fx-strip { width: 7px; height: 14px; border-radius: 1px; }
-.desktop-body[data-theme="crazy"] .vd-fx-dot { width: 10px; height: 10px; border-radius: 50%; }
-
-/* A four-point star; the particles are decorative spans, never focusable. */
-.desktop-body[data-theme="crazy"] .vd-fx-star {
-    width: 15px;
-    height: 15px;
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-}
-
-.desktop-body[data-theme="crazy"] .vd-fx-c0 { background: #FF2BD6; }
-.desktop-body[data-theme="crazy"] .vd-fx-c1 { background: #FFE600; }
-.desktop-body[data-theme="crazy"] .vd-fx-c2 { background: #B6FF00; }
-.desktop-body[data-theme="crazy"] .vd-fx-c3 { background: #00E5FF; }
-.desktop-body[data-theme="crazy"] .vd-fx-c4 { background: #7A5CFF; }
-.desktop-body[data-theme="crazy"] .vd-fx-c5 { background: #FF7A00; }
-
-/* ---- Motion --------------------------------------------------------------------------------------- */
-
-/* One-shot motion; each duration is 20 ms under the JS fallback timer of the theme registry. Roomy
-   layouts only: the compact touch layout keeps the shell's own gentle motion. */
-@media (min-width: 821px), (hover: hover) and (pointer: fine) {
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-opening { transform-origin: 50% 0; animation: vd-theme-crazy-window-open 480ms linear both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-closing { animation: vd-theme-crazy-window-close 340ms cubic-bezier(0.55, 0, 0.8, 0.45) both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-minimizing { animation: vd-theme-crazy-window-minimize 420ms cubic-bezier(0.55, 0, 0.8, 0.45) both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-restoring { animation: vd-theme-crazy-window-restore 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-context-menu-opening { transform-origin: 0 0; animation: vd-theme-crazy-menu-open 220ms linear both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-context-menu-closing, .vd-window-menu-popover-closing) { transform-origin: 0 0; animation: vd-theme-crazy-menu-close 160ms ease-in both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-menu-opening { transform-origin: 0 100%; animation: vd-theme-crazy-menu-open 320ms linear both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-menu-closing { transform-origin: 0 100%; animation: vd-theme-crazy-menu-close 200ms ease-in both; }
-}
-
-/* Hover and press effects that tilt, nudge or squash: only while animations are on and motion is welcome. */
-@media (prefers-reduced-motion: no-preference) {
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):is(:hover, :focus-visible):not(:disabled) { transform: translateX(3px); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):active:not(:disabled) { transform: translateX(3px) scale(0.97); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-icon:hover > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { transform: rotate(-8deg) scale(1.15); animation: vd-theme-crazy-icon-hop 420ms ease-out; }
-
-    /* Window buttons spin a half turn (close the other way) and pop when pressed; the chat button keeps the wobble. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-button[data-action] { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-button[data-action]:hover { transform: rotate(180deg); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-button[data-action="close"]:hover { transform: rotate(-180deg); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-button[data-action]:active { transform: rotate(180deg) scale(0.82); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-button[data-action="close"]:active { transform: rotate(-180deg) scale(0.82); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window-ai-button:hover { animation: vd-theme-crazy-wobble 300ms ease-in-out; }
-
-    /* Jelly: a squashed press that springs back with overshoot. The individual scale property composes with the
-       start button's breathing transform. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-task-button, .vd-start-button, .vd-modal .vd-button, .vd-file-dialog .vd-button) { transition: scale 280ms cubic-bezier(0.34, 1.8, 0.64, 1), translate 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-task-button, .vd-start-button, .vd-modal .vd-button, .vd-file-dialog .vd-button):active { scale: 1.08 0.92; transition-duration: 90ms; }
-
-    /* Toasts pop in with overshoot and a tilt (odd and even lean opposite ways) and wiggle when touched. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing) { transform-origin: 100% 0; animation: vd-theme-crazy-toast-pop-a 460ms both; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing):nth-child(even) { animation-name: vd-theme-crazy-toast-pop-b; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing):hover { animation: vd-theme-crazy-toast-pop-a 460ms both, vd-theme-crazy-toast-wiggle 380ms ease-in-out; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing):nth-child(even):hover { animation-name: vd-theme-crazy-toast-pop-b, vd-theme-crazy-toast-wiggle; }
-
-    /* A new unread count pops out of the bell. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-notification-badge:not([hidden]) { animation: vd-theme-crazy-badge-pop 600ms both; }
-
-    /* Menu entries pop in one after another (first seven); the index variables come from the shell. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-context-menu-opening .vd-context-item { animation: vd-theme-crazy-item-pop 150ms backwards; animation-delay: calc(min(var(--context-item-index, 0), 6) * 20ms); }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-menu.vd-start-menu-just-opened :is(.vd-start-item, .vd-start-category) { animation: vd-theme-crazy-item-pop 240ms backwards; animation-delay: calc(min(var(--start-index, 0), 7) * 24ms); }
-
-    /* The modal tilts in with a bounce. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-modal-backdrop .vd-modal,
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-file-dialog-backdrop .vd-file-dialog { animation: vd-theme-crazy-modal-in 480ms both; }
-}
-
-/* The six endless loops (the sixth is the small sweep on a dialog's primary button). */
-@media (prefers-reduced-motion: no-preference) {
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-taskbar::before { animation: vd-theme-crazy-strip 6s linear infinite; will-change: transform; }
-    /* The button rests while its menu is open. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-start-button:not([data-active="true"]) { animation: vd-theme-crazy-breathe 2.4s ease-in-out infinite; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-window.active > .vd-window-titlebar > .vd-window-title-group::after { animation: vd-theme-crazy-shimmer 4s linear infinite; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-clock { animation: vd-theme-crazy-clock 3s ease-in-out infinite; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-modal .vd-button-primary::before { animation: vd-theme-crazy-sheen 3.6s ease-in-out 600ms infinite; }
-    /* Only the first selected icon in document order wobbles, so a marquee selection stays calm. */
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-icon.selected:not(.selected ~ .selected):not(:hover) > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { animation: vd-theme-crazy-icon 3s ease-in-out infinite; }
-}
-
-@keyframes vd-theme-crazy-strip {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-}
-
-@keyframes vd-theme-crazy-breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
-}
-
-@keyframes vd-theme-crazy-shimmer {
-    0% { transform: translateX(-130%); }
-    55%, 100% { transform: translateX(380%); }
-}
-
-@keyframes vd-theme-crazy-clock {
-    0%, 40%, 100% { transform: rotate(0deg); }
-    8% { transform: rotate(-4deg); }
-    16% { transform: rotate(3deg); }
-    24% { transform: rotate(-2deg); }
-    32% { transform: rotate(1deg); }
-}
-
-@keyframes vd-theme-crazy-icon {
-    0%, 45%, 100% { transform: rotate(0deg); }
-    10% { transform: rotate(-6deg); }
-    20% { transform: rotate(5deg); }
-    30% { transform: rotate(-3deg); }
-    38% { transform: rotate(2deg); }
-}
-
-@keyframes vd-theme-crazy-wobble {
-    0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(-12deg); }
-    50% { transform: rotate(12deg); }
-    75% { transform: rotate(-6deg); }
-}
-
-@keyframes vd-theme-crazy-icon-hop {
-    0% { transform: translateY(0) rotate(0deg) scale(1); }
-    40% { transform: translateY(-7px) rotate(-12deg) scale(1.2); }
-    70% { transform: translateY(1px) rotate(-6deg) scale(1.12); }
-    100% { transform: translateY(0) rotate(-8deg) scale(1.15); }
-}
-
-@keyframes vd-theme-crazy-toast-pop-a {
-    0% { opacity: 0; transform: translateX(36px) scale(0.6) rotate(8deg); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    55% { opacity: 1; transform: translateX(0) scale(1.07) rotate(-3deg); animation-timing-function: ease-in-out; }
-    80% { opacity: 1; transform: scale(0.98) rotate(1deg); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-toast-pop-b {
-    0% { opacity: 0; transform: translateX(36px) scale(0.6) rotate(-8deg); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    55% { opacity: 1; transform: translateX(0) scale(1.07) rotate(3deg); animation-timing-function: ease-in-out; }
-    80% { opacity: 1; transform: scale(0.98) rotate(-1deg); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-toast-wiggle {
-    0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(-1.5deg); }
-    50% { transform: rotate(1.5deg); }
-    75% { transform: rotate(-0.8deg); }
-}
-
-@keyframes vd-theme-crazy-badge-pop {
-    0% { opacity: 0; transform: scale(0) rotate(-30deg); }
-    45% { opacity: 1; transform: scale(1.6) rotate(12deg); }
-    70% { transform: scale(0.85) rotate(-6deg); }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-item-pop {
-    0% { opacity: 0; transform: translateX(-12px) scale(0.8); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    65% { opacity: 1; transform: translateX(2px) scale(1.05); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: translateX(0) scale(1); }
-}
-
-@keyframes vd-theme-crazy-modal-in {
-    0% { opacity: 0; transform: translateY(24px) scale(0.8) rotate(-4deg); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    55% { opacity: 1; transform: translateY(-4px) scale(1.04) rotate(1.6deg); animation-timing-function: ease-in-out; }
-    80% { opacity: 1; transform: translateY(0) scale(0.99) rotate(-0.5deg); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-sheen {
-    0%, 55% { transform: translateX(-140%); }
-    100% { transform: translateX(380%); }
-}
-
-@keyframes vd-theme-crazy-window-open {
-    0% { opacity: 0; transform: scale(0.6) rotate(-6deg); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    55% { opacity: 1; transform: scale(1.08) rotate(3deg); animation-timing-function: ease-in-out; }
-    78% { opacity: 1; transform: scale(0.97) rotate(-1deg); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-window-close {
-    from { opacity: 1; transform: scale(1) rotate(0deg); }
-    to { opacity: 0; transform: scale(0.2) rotate(25deg); }
-}
-
-/* Minimize and restore travel to the task button through --vd-minimize-dx/dy, set by the shell. */
-@keyframes vd-theme-crazy-window-minimize {
-    from { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-    to { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 16px)) rotate(180deg) scale(0.1); }
-}
-
-@keyframes vd-theme-crazy-window-restore {
-    0% { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 16px)) rotate(180deg) scale(0.1); }
-    75% { opacity: 1; transform: translate(0, 0) rotate(-4deg) scale(1.04); }
-    100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-}
-
-@keyframes vd-theme-crazy-menu-open {
-    0% { opacity: 0; transform: scale(0.82) rotate(-2deg); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    60% { opacity: 1; transform: scale(1.04) rotate(0.6deg); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes vd-theme-crazy-menu-close {
-    from { opacity: 1; transform: scale(1) rotate(0deg); }
-    to { opacity: 0; transform: scale(0.85) rotate(2deg); }
-}
-
-/* ---- Secondary surfaces: stickers with hard offset shadows ---------------------------------------- */
-
-
-/* Snap preview: a thick dashed frame and a bright fill; never rotated, it shows where the window lands. */
-.desktop-body[data-theme="crazy"] .vd-snap-overlay { border: 5px dashed var(--vd-crazy-yellow); border-radius: 16px; background: rgba(255, 43, 214, 0.16); box-shadow: 0 0 0 3px #12002B, inset 0 0 0 3px rgba(0, 229, 255, 0.55); }
-
-/* Selection: a hot dashed band; selected icons sit on a sticker plate. */
-.desktop-body[data-theme="crazy"] .vd-desktop-selection-marquee { border: 3px dashed var(--vd-crazy-yellow); border-radius: 8px; background: rgba(255, 43, 214, 0.22); box-shadow: 0 0 0 2px #12002B; }
-/* 1px border + 1px inset ring reads as a 2px frame without shrinking the box, so the glyph does not drop. */
-.desktop-body[data-theme="crazy"] .vd-icon.selected { border: 1px solid var(--vd-text); background: rgba(51, 16, 110, 0.92); box-shadow: inset 0 0 0 1px var(--vd-text), 3px 3px 0 var(--vd-crazy-pink); }
-
-/* Spotlight and the shortcuts overlay: sticker panels. */
-.desktop-body[data-theme="crazy"] :is(.vd-spotlight, .vd-shortcuts-panel) { border: 3px solid var(--vd-text); border-radius: 20px; background: #2A0A5C; box-shadow: 8px 8px 0 var(--vd-crazy-pink); }
-.desktop-body[data-theme="crazy"] .vd-spotlight-label { color: var(--vd-crazy-lime); font: 400 11px/1.6 var(--vd-crazy-font-pixel); padding-top: 16px; }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-heading { color: var(--vd-crazy-yellow); font: 800 18px/1.2 var(--vd-crazy-font-label); letter-spacing: 0.02em; padding-top: 16px; }
-.desktop-body[data-theme="crazy"] .vd-spotlight-input { border: 2px solid var(--vd-theme-border-strong); border-radius: 999px; padding-inline: 16px; }
-.desktop-body[data-theme="crazy"] .vd-spotlight-input:focus { border-color: var(--vd-crazy-pink); }
-.desktop-body[data-theme="crazy"] .vd-spotlight-results { border-top: 2px dashed rgba(182, 255, 0, 0.4); }
-.desktop-body[data-theme="crazy"] .vd-spotlight-item { padding-left: 22px; background-repeat: no-repeat; background-position: 6px center; background-size: 0 70%; transition: background-color 120ms ease, background-size 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.desktop-body[data-theme="crazy"] .vd-spotlight-item:is(.active, :hover) { background-color: var(--vd-crazy-pink); background-image: linear-gradient(180deg, #FFE600, #B6FF00, #00E5FF, #7A5CFF); background-size: 5px 70%; color: #000; }
-.desktop-body[data-theme="crazy"] .vd-spotlight-item:is(.active, :hover) .vd-spotlight-item-sub { color: #000; }
-.desktop-body[data-theme="crazy"] .vd-spotlight-item:focus-visible { outline: 2px solid var(--vd-bg); outline-offset: -4px; }
-
-/* Key caps: one colour per row. */
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list li { border-bottom: 2px dashed rgba(217, 194, 255, 0.2); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list kbd { --vd-crazy-cap: var(--vd-crazy-yellow); padding: 2px 8px; border: 2px solid #12002B; border-radius: 7px; background: var(--vd-crazy-cap); box-shadow: 0 3px 0 #12002B; color: #000; font-weight: 700; }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list li:nth-child(5n+2) kbd { --vd-crazy-cap: var(--vd-crazy-cyan); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list li:nth-child(5n+3) kbd { --vd-crazy-cap: var(--vd-crazy-lime); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list li:nth-child(5n+4) kbd { --vd-crazy-cap: var(--vd-crazy-pink); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-list li:nth-child(5n) kbd { --vd-crazy-cap: var(--vd-crazy-orange); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-close { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); color: #000; }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-close:hover { background: var(--vd-crazy-yellow); }
-
-/* Notification centre: unread entries are loud stickers with a rainbow bar, read ones stay quiet. */
-.desktop-body[data-theme="crazy"] .vd-notification-count { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); box-shadow: 2px 2px 0 var(--vd-crazy-cyan); color: #000; font-weight: 800; }
-.desktop-body[data-theme="crazy"] .vd-notification-clear { border: 2px solid rgba(217, 194, 255, 0.5); border-radius: 999px; }
-.desktop-body[data-theme="crazy"] .vd-notification-clear:hover:not(:disabled) { border-color: #12002B; background: var(--vd-crazy-yellow); color: #000; }
-.desktop-body[data-theme="crazy"] .vd-notification-policy { border-bottom: 2px dashed rgba(182, 255, 0, 0.4); }
-.desktop-body[data-theme="crazy"] .vd-notification-policy summary::after { color: var(--vd-crazy-cyan); opacity: 1; }
-.desktop-body[data-theme="crazy"] .vd-notification-list { gap: 9px; padding-inline: 10px 12px; }
-.desktop-body[data-theme="crazy"] .vd-notification-item { border: 2px solid rgba(217, 194, 255, 0.22); border-radius: 14px; }
-.desktop-body[data-theme="crazy"] .vd-notification-item:hover { border-color: rgba(255, 246, 253, 0.6); }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread { --vd-crazy-shadow: rgba(255, 43, 214, 0.8); border-color: var(--vd-crazy-pink); background: #46126F; box-shadow: 3px 3px 0 var(--vd-crazy-shadow); }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread:hover { background: #551784; }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread::before { width: 5px; border-radius: 999px; background: linear-gradient(180deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF); }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"] { --vd-crazy-shadow: var(--vd-crazy-orange); border-color: var(--vd-crazy-orange); background: #4A0B2E; }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"]::before { background: var(--vd-crazy-orange); }
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread .vd-notification-item-icon { border-radius: 10px; transform: rotate(-5deg); }
-
-/* Widgets: sticker cards that tilt when touched; the drawer shares the language. Sticky notes keep their paper. */
-.desktop-body[data-theme="crazy"] .vd-widget:not(.vd-sticky-note) { border: 2px solid rgba(255, 246, 253, 0.55); box-shadow: 4px 4px 0 rgba(255, 43, 214, 0.6); transition: height 200ms ease, rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease; }
-.desktop-body[data-theme="crazy"] .vd-widget:not(.vd-sticky-note):hover { rotate: -1deg; box-shadow: 6px 6px 0 var(--vd-crazy-cyan); }
-.desktop-body[data-theme="crazy"] .vd-widget-drawer-title { color: var(--vd-crazy-yellow); font-family: var(--vd-crazy-font-label); font-style: italic; }
-.desktop-body[data-theme="crazy"] .vd-widget-drawer { border-left: 4px solid transparent; border-image: linear-gradient(180deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF) 1; background: #2A0A5C; }
-.desktop-body[data-theme="crazy"] .vd-widget-drawer-card { border: 2px solid rgba(255, 246, 253, 0.4); border-radius: 14px; box-shadow: 3px 3px 0 rgba(255, 43, 214, 0.6); transition: translate 220ms cubic-bezier(0.34, 1.56, 0.64, 1), rotate 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease; }
-.desktop-body[data-theme="crazy"] .vd-widget-drawer-card:nth-child(even) { box-shadow: 3px 3px 0 rgba(0, 229, 255, 0.6); }
-.desktop-body[data-theme="crazy"] .vd-widget-drawer-card:hover { translate: -3px 0; rotate: -1deg; }
-
-/* Chunky rainbow scrollbars for the scrolling shell panels (auto widths hand the paint to the pseudo-elements). */
-.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-spotlight-results, .vd-notification-list, .vd-widget-drawer) { scrollbar-width: auto; scrollbar-color: auto; }
-.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-spotlight-results, .vd-notification-list, .vd-widget-drawer)::-webkit-scrollbar { width: 14px; height: 14px; }
-.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-spotlight-results, .vd-notification-list, .vd-widget-drawer)::-webkit-scrollbar-track { background: rgba(18, 0, 43, 0.55); border-radius: 999px; }
-.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-spotlight-results, .vd-notification-list, .vd-widget-drawer)::-webkit-scrollbar-thumb { border: 3px solid #12002B; border-radius: 999px; background: linear-gradient(180deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF); }
-.desktop-body[data-theme="crazy"] :is(.vd-scroll, .vd-spotlight-results, .vd-notification-list, .vd-widget-drawer)::-webkit-scrollbar-thumb:hover { background: var(--vd-crazy-yellow); }
-
-/* Text selection inside shell surfaces: black on yellow, 15:1. */
-.desktop-body[data-theme="crazy"] :is(.vd-start-menu, .vd-spotlight, .vd-shortcuts-panel, .vd-notification-center, .vd-modal, .vd-file-dialog, .vd-widget-drawer, .vd-context-menu) ::selection { background: var(--vd-crazy-yellow); color: #000; }
-
-/* Entrances: sticker pops, one shot each; backwards fill keeps the resting tilt and scale of the cards. */
-@media (prefers-reduced-motion: no-preference) {
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) :is(.vd-spotlight, .vd-shortcuts-panel) { animation: vd-theme-crazy-modal-in 420ms backwards; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-widget-drawer.open .vd-widget-drawer-card { animation: vd-theme-crazy-sticker-pop 300ms backwards; animation-delay: 140ms; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-widget-drawer.open .vd-widget-drawer-card:nth-child(n+2) { animation-delay: 190ms; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-widget-drawer.open .vd-widget-drawer-card:nth-child(n+3) { animation-delay: 240ms; }
-    .desktop-body[data-theme="crazy"]:not([data-animations="false"]) .vd-widget-drawer.open .vd-widget-drawer-card:nth-child(n+4) { animation-delay: 290ms; }
-}
-
-@keyframes vd-theme-crazy-sticker-pop {
-    0% { opacity: 0; transform: translateY(18px) scale(0.6); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-    60% { opacity: 1; transform: translateY(-3px) scale(1.07); animation-timing-function: ease-out; }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    .desktop-body[data-theme="crazy"]:not([data-shell="dock"]) .vd-taskbar::before { display: none; }
+    .desktop-body[data-theme="crazy"]:not([data-shell="dock"]) .vd-taskbar-system { border: 0; background: transparent; box-shadow: none; }
 }

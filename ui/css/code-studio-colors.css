@@ -39,8 +39,10 @@
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="amiga"] [data-cs-colors="desktop"] { --cs-syn-comment: #667080; }
 
-/* The limestone page of the harbour and the blue paper of the sketchbook are darker than white: the types need a deeper
-   green on the line of a caller. */
+/* The limestone page of the harbour, the blue paper of the sketchbook and the cream paper of the theatre are darker than
+   white: the types need a deeper green on the line of a caller. */
+.desktop-body[data-theme="crazy"],
+.desktop-body[data-theme="crazy"] [data-cs-colors="desktop"],
 .desktop-body[data-theme="electronic_dreams"],
 .desktop-body[data-theme="electronic_dreams"] [data-cs-colors="desktop"],
 .desktop-body[data-theme="voxel_world"],

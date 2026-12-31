@@ -178,10 +178,9 @@
 }
 
 .desktop-body[data-theme="crazy"] {
-    --cs-raise: var(--vd-mat-bar-color);
-    --cs-raise-2: color-mix(in srgb, var(--vd-mat-btn-color) 60%, var(--vd-mat-bar-color));
-    --cs-success-soft: color-mix(in srgb, #1fe08a 26%, transparent); /* 12 % of the green is grey on violet */
-    --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 24%, transparent);
+    --cs-canvas: var(--vd-mat-side-color);
+    --cs-raise: var(--vd-mat-canvas-color);
+    --cs-raise-2: color-mix(in srgb, #17110d 7%, var(--vd-mat-bar-color));
 }
 
 .desktop-body[data-theme="organic"] {
@@ -215,8 +214,9 @@
     --cs-raise-2: var(--vd-mat-bar-color);
 }
 
-/* The raised surfaces of these three are far darker than in the other light themes, so the state colours are too. */
+/* The raised surfaces of these four are far darker than in the other light themes, so the state colours are too. */
 .desktop-body[data-theme="amiga"],
+.desktop-body[data-theme="crazy"],
 .desktop-body[data-theme="electronic_dreams"],
 .desktop-body[data-theme="voxel_world"] {
     --cs-ai: #075f4e;
@@ -234,6 +234,7 @@
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="cyberpunk"],
 .desktop-body[data-theme="voxel_world"] { --cs-corner: 7px; }
+.desktop-body[data-theme="crazy"] { --cs-corner: 5px; }
 .desktop-body[data-theme="windows_xp"] { --cs-corner: 3px; }
 .desktop-body[data-theme="electronic_dreams"],
 .desktop-body[data-theme="minimal"],
@@ -988,8 +989,10 @@ select.cs-field,
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="amiga"] [data-cs-colors="desktop"] { --cs-syn-comment: #667080; }
 
-/* The limestone page of the harbour and the blue paper of the sketchbook are darker than white: the types need a deeper
-   green on the line of a caller. */
+/* The limestone page of the harbour, the blue paper of the sketchbook and the cream paper of the theatre are darker than
+   white: the types need a deeper green on the line of a caller. */
+.desktop-body[data-theme="crazy"],
+.desktop-body[data-theme="crazy"] [data-cs-colors="desktop"],
 .desktop-body[data-theme="electronic_dreams"],
 .desktop-body[data-theme="electronic_dreams"] [data-cs-colors="desktop"],
 .desktop-body[data-theme="voxel_world"],
