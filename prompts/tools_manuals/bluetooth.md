@@ -10,7 +10,7 @@ The schema is built dynamically from the current runtime and permissions.
 
 ## Operations
 
-- `status`: Return adapter, audio backend, and AuraGo playback state.
+- `status`: The outer `status` records call success. Read `adapter_status` for availability, adapter power and audio backend, and `playback` for AuraGo playback state. No adapter name, address or object path is provided.
 - `list`: List devices already known to BlueZ without scanning.
 - `discover`: Run a bounded scan. `timeout_seconds` is limited to 60 seconds.
 - `pair`: Pair the explicitly selected `device` using BlueZ “Just Works”.

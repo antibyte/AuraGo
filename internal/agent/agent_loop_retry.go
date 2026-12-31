@@ -165,7 +165,7 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 			"action", tc.Action,
 			"error", tc.NativeArgsError)
 		ledger := newAgentActionLedger(shortTermMem, currentLogger, broker, sessionID, s.runCfg.MessageSource)
-		action, actionErr := ledger.ProposeTool(agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount+1), tc)
+		action, actionErr := ledger.ProposeTool(s.agentActionTurnID(), tc)
 		if actionErr == nil {
 			failAgentToolAction(currentLogger, ledger, action, firstNonEmpty(tc.NativeArgsError, "invalid native tool arguments"))
 		} else {

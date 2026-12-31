@@ -109,6 +109,10 @@ func DescribeAction(tc ToolCall, dc *DispatchContext) ActionDescriptor {
 	case "package_manager":
 		a.Mutating = !oneOf(a.Operation, "detect", "search", "list_installed", "info")
 		a.HighRisk = a.Mutating
+	case "proxmox", "proxmox_ve":
+		a.Operation = decodeProxmoxArgs(tc).Operation
+		a.Mutating = !oneOf(a.Operation, "overview", "list_nodes", "list_vms", "vms", "list_containers", "lxc",
+			"status", "node_status", "cluster_resources", "resources", "storage", "list_snapshots", "snapshots", "task_log")
 	case "code_studio_workspace":
 		// run_command runs a shell on the remote host with the saved SSH identity.
 		if a.Operation == "run_command" {

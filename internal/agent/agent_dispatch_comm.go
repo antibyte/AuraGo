@@ -616,14 +616,18 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			}
 			type listed struct {
 				tools.SkillManifest
+				Kind             string `json:"kind"`
 				HasDocumentation bool   `json:"has_documentation"`
 				Enabled          *bool  `json:"enabled,omitempty"`
 				SecurityStatus   string `json:"security_status,omitempty"`
 				Executable       *bool  `json:"executable,omitempty"`
 			}
-			out := make([]listed, len(availableSkills))
-			for i, sk := range availableSkills {
-				item := listed{SkillManifest: sk, HasDocumentation: docFlags[sk.Name]}
+			out := make([]json.RawMessage, 0, len(availableSkills))
+			for _, sk := range availableSkills {
+				item := listed{SkillManifest: sk, HasDocumentation: docFlags[sk.Name], Kind: "script"}
+				if sk.Executable == "__builtin__" {
+					item.Kind = "builtin"
+				}
 				if mgr != nil {
 					if enabled, status, executable, found := mgr.SkillExecutionListing(sk.Name); found {
 						item.Enabled = &enabled
@@ -631,14 +635,35 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 						item.Executable = &executable
 					}
 				}
-				out[i] = item
+				data, err := json.Marshal(item)
+				if err != nil {
+					return fmt.Sprintf("Tool Output: ERROR serializing skill: %v", err)
+				}
+				// Withhold the entire offending record. The combined output still passes the normal Guardian.
+				if scan, held := security.GateScan(dc.Guardian, string(data)); held {
+					reason := security.QuarantineSuspicious
+					if scan.Incomplete {
+						reason = security.QuarantineIncomplete
+					}
+					security.ReportGuardianDecision("agent", "tool_output", "list_skills", "", security.ContentScanQuarantine(reason))
+					continue
+				}
+				out = append(out, data)
+			}
+			if len(out) == 0 {
+				setToolOutcome(ctx, ToolResultDenied)
+				return `Tool Output: {"status":"blocked","message":"Guardian withheld all skill entries. Availability is unknown."}`
 			}
 			b, err := json.MarshalIndent(out, "", "  ")
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR serializing skills list: %v", err)
 			}
 			setToolOutcome(ctx, ToolResultSuccess)
-			return fmt.Sprintf("Tool Output: Internal Skills Configuration (use get_skill_documentation for skills with has_documentation=true):\n%s", string(b))
+			notice := ""
+			if n := len(availableSkills) - len(out); n > 0 {
+				notice = fmt.Sprintf(" Guardian withheld %d entries. Report the incomplete list and do not infer absence.", n)
+			}
+			return fmt.Sprintf("Tool Output: Internal Skills Configuration (use get_skill_documentation for skills with has_documentation=true).%s\n%s", notice, b)
 
 		case "execute_skill":
 			logger.Info("LLM requested skill execution",

@@ -121,7 +121,7 @@ func (s *LandlockSandbox) PrepareExecCommand(binary string, args []string, workD
 	env, err := s.buildEnv(workDir, []string{
 		"AURAGO_SBX_EXEC_BIN=" + binary,
 		"AURAGO_SBX_EXEC_ARGS=" + string(argsJSON),
-	})
+	}, aptReadPaths(binary, args)...)
 	if err != nil {
 		s.logger.Error("Cannot build sandbox environment", "error", err)
 		cmd := blockedCommand("shell sandbox rejected a path: " + err.Error())
@@ -135,12 +135,31 @@ func (s *LandlockSandbox) PrepareExecCommand(binary string, args []string, workD
 	return cmd
 }
 
+// Only direct, fixed local queries need APT metadata. Never grant the whole
+// configuration directory (which includes auth.conf) or accept option arguments.
+func aptReadPaths(binary string, args []string) []string {
+	if len(args) != 2 {
+		return nil
+	}
+	cache := binary == "/usr/bin/apt-cache" && (args[0] == "show" || args[0] == "search") &&
+		args[1] != "" && !strings.HasPrefix(args[1], "-")
+	installed := binary == "/usr/bin/apt" && args[0] == "list" && args[1] == "--installed"
+	if !cache && !installed {
+		return nil
+	}
+	return []string{
+		"/etc/apt/apt.conf", "/etc/apt/apt.conf.d", "/etc/apt/sources.list", "/etc/apt/sources.list.d",
+		"/etc/apt/preferences", "/etc/apt/preferences.d", "/usr/share/dpkg", "/var/lib/dpkg/status",
+		"/var/lib/apt/lists", "/var/lib/apt/extended_states", "/var/cache/apt/pkgcache.bin",
+	}
+}
+
 // buildEnv creates the environment for the sandboxed helper process.
 // The work directory and every configured allowed path are canonicalized and
 // listed as required. Built-in defaults are canonicalized and stay optional.
 // An empty work directory is omitted: it is not a path, and the helper already
 // treats a missing work-directory variable as ".".
-func (s *LandlockSandbox) buildEnv(workDir string, extra []string) ([]string, error) {
+func (s *LandlockSandbox) buildEnv(workDir string, extra []string, readOnly ...string) ([]string, error) {
 	var rwPaths, roPaths, rwRequired, roRequired []string
 	home := workDir
 	if workDir != "" {
@@ -157,7 +176,7 @@ func (s *LandlockSandbox) buildEnv(workDir string, extra []string) ([]string, er
 			return nil, err
 		}
 	}
-	for _, path := range defaultReadOnlyPaths {
+	for _, path := range append(readOnly, defaultReadOnlyPaths...) {
 		if err := appendSandboxPath(&roPaths, &roRequired, path, false); err != nil {
 			return nil, err
 		}

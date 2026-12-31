@@ -10,6 +10,31 @@ import (
 	"aurago/internal/config"
 )
 
+func TestNetworkSharesDistinguishMissingRuntimeFromDisabled(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		cfg := &config.Config{}
+		cfg.NetworkShares.Enabled = enabled
+		cfg.Directories.SkillsDir = t.TempDir()
+		dc := &DispatchContext{Cfg: cfg, SessionID: fmt.Sprintf("%s-%t", t.Name(), enabled), Logger: testLogger}
+		schemas := dispatchCatalogSchemas(dc)
+		SetDiscoverToolsState(dc.SessionID, schemas, schemas, "", dc)
+		t.Cleanup(func() { ClearDiscoverToolsState(dc.SessionID) })
+		entry, ok := GetToolCatalogState(dc.SessionID).Get("network_shares")
+		if !ok || entry.Enabled || entry.Active {
+			t.Fatal("unavailable network shares must stay non-callable")
+		}
+		want, status := ToolResultDenied, ToolStatusDisabled
+		if enabled {
+			want, status = ToolResultNeedsSetup, ToolStatusNeedsSetup
+		}
+		call := ToolCall{Action: "network_shares", Operation: "status"}
+		result := DispatchToolCallResult(t.Context(), &call, dc, "fixture")
+		if result.Status != want || !result.IsError || entry.Status != status {
+			t.Errorf("enabled=%t: discovery=%s dispatch=%s %s", enabled, entry.Status, result.Status, result.Output)
+		}
+	}
+}
+
 func TestMissingDependencyAgreesAcrossDiscoveryAndDispatch(t *testing.T) {
 	for _, enabled := range []bool{true, false} {
 		for _, policyEnabled := range []bool{true, false} {

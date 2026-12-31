@@ -964,13 +964,14 @@ func HomepageWebServerStatus(cfg HomepageConfig, logger *slog.Logger) string {
 		if err == nil {
 			conn.Close()
 			out, _ := json.Marshal(map[string]interface{}{
+				"success": true,
 				"running": true,
 				"mode":    "python",
 				"url":     fmt.Sprintf("http://localhost:%d", port),
 			})
 			return string(out)
 		}
-		return `{"running":false,"mode":"python","exists":false}`
+		return `{"success":true,"running":false,"mode":"python","exists":false}`
 	}
 	dockerCfg := DockerConfig{Context: cfg.Context, Host: cfg.DockerHost}
 	return containerStatus(dockerCfg, homepageWebContainer)
@@ -1313,20 +1314,29 @@ func homepageBuildImage(dockerCfg DockerConfig) string {
 
 func containerStatus(dockerCfg DockerConfig, name string) string {
 	data, code, err := dockerRequest(dockerCfg, "GET", "/containers/"+name+"/json", "")
-	if err != nil || code != 200 {
-		return `{"running":false,"exists":false}`
+	if err != nil {
+		return errJSON("Failed to inspect homepage container: %v", err)
 	}
-	var info map[string]interface{}
-	if err := json.Unmarshal(data, &info); err != nil {
-		return `{"running":false,"exists":false}`
+	if code == http.StatusNotFound {
+		return `{"success":true,"running":false,"exists":false}`
 	}
-	state, _ := info["State"].(map[string]interface{})
-	running, _ := state["Running"].(bool)
-	status, _ := state["Status"].(string)
+	if code != http.StatusOK {
+		return errJSON("Homepage container inspection returned HTTP %d", code)
+	}
+	var info struct {
+		State struct {
+			Running *bool
+			Status  string
+		}
+	}
+	if json.Unmarshal(data, &info) != nil || info.State.Running == nil {
+		return errJSON("Invalid homepage container state")
+	}
 	result := map[string]interface{}{
+		"success": true,
 		"exists":  true,
-		"running": running,
-		"status":  status,
+		"running": *info.State.Running,
+		"status":  info.State.Status,
 	}
 	out, _ := json.Marshal(result)
 	return string(out)

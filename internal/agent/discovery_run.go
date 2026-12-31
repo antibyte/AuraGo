@@ -73,6 +73,10 @@ func dispatchCatalogSchemas(dc *DispatchContext) []openai.Tool {
 }
 
 func configuredNativeToolEnabled(dc *DispatchContext, name string) bool {
+	// The network shares schema is already filtered by the local SMB/NFS probe.
+	if name == "network_shares" {
+		return dc.Cfg != nil && dc.Cfg.NetworkShares.Enabled
+	}
 	schemas := BuildNativeToolSchemas(dc.Cfg.Directories.SkillsDir, dc.Manifest, buildToolFlagsFromConfig(dc.Cfg), dc.Logger)
 	for _, schema := range schemas {
 		if schema.Function != nil && canonicalActionName(schema.Function.Name) == canonicalActionName(name) {

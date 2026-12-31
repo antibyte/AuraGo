@@ -10,6 +10,10 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 
 ## Local Contracts
 
+- The action ledger assigns one opaque turn ID per loop and a separate action ID to each proposal, including retries, rejected arguments and batched calls. Message counts and timestamps can repeat. Verify `TestAgentActionTurnIDBelongsToOneRun`.
+- Use the dispatched Proxmox operation for the read allowlist. Keep unknown operations behind write policy. A missing local SMB/NFS backend on an enabled integration means `needs_setup` and never grants a callable schema.
+- A RuView status read can succeed with stale frames. A go2rtc status probe needs a usable API and an active context. Bluetooth returns its capability snapshot in `adapter_status` without identifying the adapter. Keep the outer `status` for the call.
+
 - Report final Guardian tool denials to SystemGuard after policy evaluation. Derive event tool and operation names from the active native catalog and keep arguments, session IDs, and judge prose outside the event. Reporting has no authority over the verdict.
 - `network_radar` (`native_tools_radar.go`, `agent_dispatch_radar.go`) is a read-only native tool gated by `virtual_desktop.enabled && virtual_desktop.radar.enabled && virtual_desktop.radar.agent_access` and `tools.RadarAvailable()`. Propagate `NetworkRadarEnabled` into `prompts.ContextFlags` and cache keys. Deny A2A peers in `tool_role_policy.go`, classify output as untrusted (`security.UntrustedContentTool`), and keep `prompts/tools_manuals/network_radar.md` and `tool_search_terms/infrastructure_a.yaml` aligned. Verify `go test ./internal/agent -run NetworkRadar -count=1`.
 - The user-configured Radar wake runs as the autonomous `radar` source under `radar:<monitor ID>`. Keep device observations isolated and separate from instructions. `LoopbackResult` reports completion or rejection without sharing replies. Verify `TestRadarAutonomousLoopbackReportsResult`.
@@ -208,6 +212,8 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   `web_path` may finish without `<done/>`. For ordinary post-tool corrections,
   a bare `<done/>` confirms only the preceding eligible visible answer. Keep
   that candidate run-local and discard it on another reply or tool call.
+  Ignore result fields and issue-summary bullets only when checking that
+  candidate for a plan. Remaining planned steps still disqualify it.
   Never recover it from hidden history or relax Studio completion rules.
   Verify `TestAgentLoopPostToolCompletion` and `TestPostToolConfirmationScope`.
 - Streaming waits for the first token within the call deadline, then renews
@@ -458,6 +464,9 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   intersection, skip private config bookkeeping. execute_skill retains its Go
   built-ins independently of Python. `list_skills` adds `enabled`,
   `security_status` and `executable` when the Skill Manager has that skill.
+  Identify scripts and built-ins by `kind`. Withhold a flagged manifest as a
+  whole, report the omission and still scan the combined list normally. Never
+  treat an incomplete listing as proof of absence.
   Verify TestRunTool* and
   TestExecuteSkillGoBuiltinStillWorksWithoutPython.
 

@@ -248,8 +248,17 @@ func TestAgentSkillManagerImportZipAndActivationPolicy(t *testing.T) {
 	if entry.Name != "zip-skill" || entry.SecurityStatus != SecurityClean || entry.Enabled {
 		t.Fatalf("entry=%+v, want clean disabled zip-skill", entry)
 	}
+	if found, err := mgr.ListAgentSkills(true, "Zip Skill"); err != nil || len(found) != 0 {
+		t.Fatalf("disabled display name search = %d, %v", len(found), err)
+	}
 	if err := mgr.EnableAgentSkill(entry.ID, true, "user"); err != nil {
 		t.Fatalf("clean skill should enable: %v", err)
+	}
+	for _, query := range []string{"Zip   Skill", "zip-skill", "CSV files"} {
+		found, err := mgr.ListAgentSkills(true, query)
+		if err != nil || len(found) != 1 || found[0].ID != entry.ID {
+			t.Errorf("search %q = %d matches, %v", query, len(found), err)
+		}
 	}
 }
 

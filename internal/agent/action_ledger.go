@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -116,7 +117,7 @@ func (l *agentActionLedger) ProposeTool(turnID string, tc ToolCall) (AgentAction
 	operation := strings.TrimSpace(firstNonEmpty(trackingTC.Operation, trackingTC.SubOperation))
 	subject := agentActionSubject(trackingTC)
 	stateHistory := []string{string(AgentActionStateProposed)}
-	id := newAgentActionID(l.sessionID, turnID, toolName, trackingTC.NativeCallID, argsHash)
+	id := "act_" + rand.Text()
 	action := AgentActionEvent{
 		ID:            id,
 		SessionID:     l.sessionID,
@@ -510,19 +511,6 @@ func hashToolCallArgs(tc ToolCall) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func newAgentActionID(sessionID, turnID, toolName, nativeCallID, argsHash string) string {
-	seed := strings.Join([]string{
-		strings.TrimSpace(sessionID),
-		strings.TrimSpace(turnID),
-		strings.TrimSpace(toolName),
-		strings.TrimSpace(nativeCallID),
-		strings.TrimSpace(argsHash),
-		time.Now().UTC().Format(time.RFC3339Nano),
-	}, "|")
-	sum := sha256.Sum256([]byte(seed))
-	return "act_" + hex.EncodeToString(sum[:8])
-}
-
 func truncateActionWireText(text string) string {
 	text = strings.TrimSpace(security.Scrub(text))
 	if len([]rune(text)) <= 300 {
@@ -546,12 +534,12 @@ func parseAgentActionTimestamp(raw string) (time.Time, error) {
 	return ts.UTC(), nil
 }
 
-func beginAgentToolAction(s *agentLoopState, tc ToolCall, turnID string) (*agentActionLedger, AgentActionEvent) {
+func beginAgentToolAction(s *agentLoopState, tc ToolCall) (*agentActionLedger, AgentActionEvent) {
 	if s == nil {
 		return nil, AgentActionEvent{}
 	}
 	ledger := newAgentActionLedger(s.runCfg.ShortTermMem, s.currentLogger, s.broker, s.runCfg.SessionID, s.runCfg.MessageSource)
-	action, err := ledger.ProposeTool(turnID, tc)
+	action, err := ledger.ProposeTool(s.agentActionTurnID(), tc)
 	if err != nil {
 		if s.currentLogger != nil {
 			s.currentLogger.Warn("Failed to propose agent action", "tool", tc.Action, "error", err)
@@ -654,6 +642,10 @@ func failAgentToolAction(logger *slog.Logger, ledger *agentActionLedger, action 
 	return next
 }
 
-func agentActionTurnID(sessionID string, reqMessageCount, toolCallCount int) string {
-	return fmt.Sprintf("%s:%d:%d", strings.TrimSpace(sessionID), reqMessageCount, toolCallCount)
+func (s *agentLoopState) agentActionTurnID() string {
+	// Message counts repeat after history trimming. All proposals in this run share one ID.
+	if s.actionTurnID == "" {
+		s.actionTurnID = rand.Text()
+	}
+	return s.actionTurnID
 }

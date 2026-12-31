@@ -42,6 +42,17 @@ func (b *typedActionLedgerCaptureBroker) SendTyped(eventType string, payload int
 	return true
 }
 
+func TestAgentActionTurnIDBelongsToOneRun(t *testing.T) {
+	first, next := &agentLoopState{}, &agentLoopState{}
+	call := ToolCall{Action: "list_processes"}
+	_, a := beginAgentToolAction(first, call)
+	_, b := beginAgentToolAction(first, call)
+	_, c := beginAgentToolAction(next, call)
+	if a.TurnID == "" || a.TurnID != b.TurnID || a.TurnID == c.TurnID || a.ID == b.ID {
+		t.Fatalf("unexpected action or turn identity: %q %q %q", a.TurnID, b.TurnID, c.TurnID)
+	}
+}
+
 func TestAgentActionLedgerRecordsLifecycleInAudit(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	stm, err := memory.NewSQLiteMemory(":memory:", logger)

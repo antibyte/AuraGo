@@ -10,6 +10,9 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ## Local Contracts
 
+- Docker stats derive `memory_percent` from the returned usage and limit in bytes. An unknown limit yields JSON null. Homepage web-server queries use `success` for the inspection and `running` for runtime state. A missing container is distinct from a failed inspection.
+- Agent Skill search matches a display name against its exact hyphenated package name in addition to the name and description search. Keep enabled and security filters on both paths.
+
 - Keep `desktop_dyndns_updates` on the system secret denylist. The Desktop updater alone uses its per-name credentials. Verify `TestIsPythonAccessibleSecret` and the server's `TestDesktopDynDNSIdentityAndRotation`.
 
 - `TranscribeAudio` handles `cohere_nano` before provider heuristics. Require an enabled local runtime, preserve the external-data wrapper and zero cloud cost, and propagate local failures without fallback to a provider. Keep the workspace path guard for `TranscribeAudioFile`.

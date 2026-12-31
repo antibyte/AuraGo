@@ -40,6 +40,24 @@ func useAvailableGo2RTCManager(t *testing.T, cfg *config.Config) {
 	t.Cleanup(func() { tools.SetDefaultGo2RTCManager(previous) })
 }
 
+func TestGo2RTCStatusOutcomeRequiresSuccessfulProbe(t *testing.T) {
+	cfg := detectionTestConfig()
+	useAvailableGo2RTCManager(t, cfg)
+	dc := &DispatchContext{Cfg: cfg, Logger: testLogger}
+	for _, canceled := range []bool{false, true} {
+		var outcome ToolResultStatus
+		ctx, cancel := context.WithCancel(context.WithValue(t.Context(), toolOutcomeKey{}, &outcome))
+		if canceled {
+			cancel()
+		}
+		out, handled := dispatchPlatform(ctx, ToolCall{Action: "go2rtc", Operation: "status"}, dc)
+		cancel()
+		if !handled || (outcome == ToolResultSuccess) == canceled || outcome == "" {
+			t.Fatalf("canceled=%t, status=%s, result=%s", canceled, outcome, out)
+		}
+	}
+}
+
 func TestGo2RTCDetectionOperationsRouteThroughTheTool(t *testing.T) {
 	cfg := detectionTestConfig()
 	useAvailableGo2RTCManager(t, cfg)

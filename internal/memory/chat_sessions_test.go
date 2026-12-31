@@ -432,6 +432,54 @@ func TestRotateChatSessions(t *testing.T) {
 	}
 }
 
+func TestRotateChatSessionsKeepsHistoryAheadOfBlankTabs(t *testing.T) {
+	stm := newTestSTM(t)
+	if _, err := stm.InsertMessage("default", "user", "keep this chat", false, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stm.db.Exec(`UPDATE chat_sessions SET message_count=0, preview='', last_active_at='2025-01-01' WHERE id='default'`); err != nil {
+		t.Fatal(err)
+	}
+	blank, err := stm.CreateChatSessionWithLimit(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := stm.CreateChatSessionWithLimit(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, keep := range map[string]bool{"default": true, blank.ID: false, fresh.ID: true} {
+		if got, err := stm.GetChatSession(id); err != nil || (got != nil) != keep {
+			t.Errorf("session %q present = %t, want %t, err = %v", id, got != nil, keep, err)
+		}
+	}
+	if msgs, err := stm.GetSessionMessages("default"); err != nil || len(msgs) != 1 {
+		t.Fatalf("older messages = %d, %v", len(msgs), err)
+	}
+}
+
+func TestRotateChatSessionsDefersActiveRun(t *testing.T) {
+	stm := newTestSTM(t)
+	_, release, err := stm.RegisterSessionRun(t.Context(), "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = stm.CreateChatSessionWithLimit(1)
+	release()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := stm.GetChatSession("default"); err != nil || got == nil {
+		t.Fatalf("active chat was rotated: %v", err)
+	}
+	if err := stm.RotateChatSessionsWithLimit(1); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := stm.GetChatSession("default"); err != nil || got != nil {
+		t.Fatalf("idle chat still present: %v", err)
+	}
+}
+
 func TestRotateChatSessionsArchivesBeforeDelete(t *testing.T) {
 	stm := newTestSTM(t)
 

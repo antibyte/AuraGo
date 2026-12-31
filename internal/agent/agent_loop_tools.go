@@ -45,7 +45,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 	if isHomepageRuleTool(ptc.Action) {
 		s.homepageUsedInChain = true
 	}
-	actionLedger, toolAction := beginAgentToolAction(s, ptc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+	actionLedger, toolAction := beginAgentToolAction(s, ptc)
 	broker.Send("thinking", fmt.Sprintf("[%d] Running %s...", s.toolCallCount, ptc.Action))
 	ptcJSON := ptc.RawJSON
 	if ptcJSON == "" {
@@ -177,7 +177,7 @@ func executeAgentToolTurn(
 	if isHomepageRuleTool(tc.Action) {
 		s.homepageUsedInChain = true
 	}
-	actionLedger, toolAction := beginAgentToolAction(s, tc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+	actionLedger, toolAction := beginAgentToolAction(s, tc)
 	broker.Send("thinking", fmt.Sprintf("[%d] Running %s...", s.toolCallCount, tc.Action))
 
 	// Persist tool call to history: native path synthesizes a text representation
@@ -406,7 +406,7 @@ func executeAgentToolTurn(
 			if isHomepageRuleTool(btc.Action) {
 				s.homepageUsedInChain = true
 			}
-			batchedLedger, batchedAction := beginAgentToolAction(s, btc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+			batchedLedger, batchedAction := beginAgentToolAction(s, btc)
 			broker.Send("thinking", fmt.Sprintf("[%d] Running %s (batched)...", s.toolCallCount, btc.Action))
 			broker.Send("tool_start", btc.Action)
 			if btc.Action != "" {

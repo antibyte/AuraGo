@@ -15,7 +15,7 @@ Run a registered skill for external data retrieval, processing, or automation.
 
 Always call `list_skills` first to discover available skills and their parameters. Skills are added dynamically — the list changes over time.
 
-Use the `list_skills` tool and inspect the returned skill names and parameter schemas.
+Use the `list_skills` tool and inspect the returned skill names and parameter schemas. `kind: builtin` is a native capability and `kind: script` denotes a script. Check execution permissions separately. Report partial listings if Guardian withholds entries. Omitted entries prove neither absence nor availability.
 
 ## Examples
 

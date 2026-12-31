@@ -12,6 +12,10 @@ Memory retrieval, hygiene, indexing, and maintenance.
 
 ## Local Contracts
 
+### Chat retention
+
+- Keep the newest session on rotation, breaking same-second ties by insertion order. Prefer chats with current or archived messages over empty tabs even when the preview count is stale. Defer active runs and retain transactional archival for evictions. Verify `TestRotateChatSessions*`.
+
 ### Legacy graph import
 
 - `graph.json` is bounded to 64 MiB and imported in one transaction. Invalid node identities, missing edge endpoints, conflicting existing records and any SQL/commit error abort the entire import. Identical records may be retried without overwriting SQLite data.
