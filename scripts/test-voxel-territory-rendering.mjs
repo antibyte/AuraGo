@@ -14,6 +14,7 @@ import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { Batch, masonry } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 import { flameStreams } from '../ui/js/desktop/apps/voxel-territory/flame-stream.js';
+import { blastVolumes } from '../ui/js/desktop/apps/voxel-territory/plumes.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
 
 function imageFiltering() {
@@ -143,6 +144,26 @@ function flameVolumes() {
         assert.ok(all.every(c => c.every(Number.isFinite)));
         stream(null, false, camera, camera, null, []);
         assert.ok(scene.children.every(child => !child.visible), 'no streams in menu');
+
+        // The same mesh and GPU record can be reused for a different source next frame.
+        const emit = blastVolumes(scene, { site: { fog: 0 } }, field, ultra);
+        const fire = { x: 0, y: 0, z: -5, size: 1, born: 0, life: 8, fuel: true };
+        function burn(time, reduced) {
+            emit([], [fire], time, reduced);
+            return gather(scene, overlay, { openings: [] }, null, vp, vp, camera.position, time).volumes[0];
+        }
+        const gas = burn(2, false);
+        assert.equal(gas[3], 2);
+        assert.equal(gas[11], 1, 'fuel produces heavier soot');
+        const fireOpacity = gas[7], flash = gas[10];
+        fire.fuel = false;
+        const dying = burn(7, true);
+        assert.equal(dying[11], 0, 'pooled wood fire must not inherit fuel');
+        assert.ok(dying[7] > 0 && dying[7] < fireOpacity && dying[10] < flash);
+        const debris = scene.getObjectByName('Debris fire');
+        assert.equal(debris.material.uniforms.clock.value, 0);
+        assert.equal(debris.material.uniforms.fuel.value, dying[11]);
+        debris.geometry.dispose();
         scene.children.forEach(child => {
             child.dispose();
             child.material.dispose();

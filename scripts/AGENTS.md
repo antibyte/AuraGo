@@ -214,7 +214,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   release, damage order, post contests and incremental route parity on
   all maps. `test-voxel-territory-rendering.mjs` checks WebGPU print filtering,
   mip reuse and disposal, quality-dependent glow bindings and odd-sized
-  target disposal, transparent draws
+  target disposal, jet bounds, pooled fire fuel and fade, transparent draws
   and re-entry, independent camera and sun culling, skipped shadow uploads,
   weather coverage after turns, zoom and roof changes,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,

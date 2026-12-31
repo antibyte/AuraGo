@@ -350,7 +350,9 @@ export function drawLists(cache) {
                 }
             } else {
                 const s = node.scale;
-                cloud(u.sustained.value ? 2 : 1, x, y, z, s.x, s.y, s.z, u.opacity.value, u.age.value, 0, u.flash.value);
+                // Fire and blast volumes use params.w for the fuel flag. Jets use it for time.
+                cloud(u.sustained.value ? 2 : 1, x, y, z, s.x, s.y, s.z, u.opacity.value,
+                    u.age.value, 0, u.flash.value, u.fuel.value);
             }
             return;
         }

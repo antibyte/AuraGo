@@ -6,6 +6,7 @@
 // A full resolution march then adds the shape, the self shadow of the folds
 // and the heat of the flames. The same pass darkens the ground under smoke.
 import { common } from './gpu-common.js';
+import { smokeField, fireField } from './gpu-plumes.js';
 import { jetWGSL } from './flame-shader.js';
 import { turbulenceTexture } from './smoke.js';
 import { tracing, tracingView, traceLayouts } from './gpu-trace.js';
@@ -23,28 +24,7 @@ struct Info { count: vec4f }
 @group(1) @binding(5) var repeatNoise: sampler;
 fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
 
-// Use the same rising, sheared eddies for the light volume and the camera.
-// The core stays dense while the outside separates into thin filaments.
-struct Plume { q: vec3f, large: f32, small: f32 }
-fn plume(p:vec3f, seed:vec3f, flow:vec3f) -> Plume {
-    let q=p*0.82+seed+flow+vec3f(-0.28,0.,0.12)*p.y*p.y;
-    let large=curl(q);
-    let small=curl((p*1.63+flow*1.81).zxy+seed.yzx+vec3f(0.57,-0.41,0.3)*(large-0.5));
-    return Plume(q,large,small);
-}
-fn smokeShape(p:vec3f, puff:Plume, erosion:f32) -> f32 {
-    let radius=length(p);
-    let edge=smoothstep(0.21,0.74,radius);
-    // The top drifts downwind and spreads, the stem stays closer to the source.
-    let lift=smoothstep(-0.45,0.92,p.y);
-    let axis=p.xz-vec2f(0.21,-0.09)*lift;
-    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93));
-    let noise=(puff.large-0.5)*1.58+(puff.small-0.5)*1.16+erosion;
-    let mass=smoothstep(-0.18,0.32,0.78-shape+noise*(0.57+0.69*edge));
-    let wisps=smoothstep(0.18,0.67,puff.small+erosion);
-    return mass*(1.-smoothstep(0.68,1.18,radius))*mix(1.,0.13+0.87*wisps,edge);
-}
-fn drift() -> vec3f { return vec3f(0.047,-0.12,0.036)*f.eye.w; }
+${smokeField}
 fn smokeFraction(c:Cloud) -> f32 {
     if(c.center.w==1.){return smoothstep(0.53,1.25,c.params.x);}
     return select(0.,1.,c.center.w==0. || c.center.w==4.);
@@ -74,8 +54,11 @@ fn bodyDepth(c: Cloud, p: vec3f, dir: vec3f) -> f32 {
     let t0=max((-b-root)/a,0.);
     let t1=(-b+root)/a;
     if(t1<=t0){return 0.;}
-    // Thinner towards the rim of the chord.
-    return (t1-t0)*thickness(kind,c.extent.w)*0.75*clamp(disc/(a*0.45),0.,1.);
+    // Glowing gas casts little shadow until it turns into soot.
+    var sigma=thickness(kind,c.extent.w);
+    if(kind==1){sigma*=smoothstep(0.08,0.68,c.params.x);}
+    if(kind==2){sigma*=select(0.046+0.058*c.params.w,0.006,c.params.y>0.5);}
+    return (t1-t0)*sigma*0.75*clamp(disc/(a*0.45),0.,1.);
 }
 `;
 
@@ -165,6 +148,7 @@ fn corner(i:u32) -> vec2f {
     return vec2f(f32(i&1u),f32(i>>1u))*2.-1.;
 }
 ${jetWGSL}
+${fireField}
 fn luminance(c: vec3f) -> f32 { return dot(c,vec3f(0.2126,0.7152,0.0722)); }
 fn surface(pixel: vec2i) -> vec3f {
     let z=textureLoad(zmap,clamp(pixel,vec2i(0),vec2i(f.size.xy)-1),0);
@@ -251,9 +235,9 @@ struct Matter { density: f32, heat: f32, soot: f32, folds: f32, q: vec3f, billow
 fn smokeMatter(c:Cloud, p:vec3f, detail:bool) -> Matter {
     let flow=drift();
     let puff=plume(p,c.center.xyz*0.073,flow);
-    let fine=curl(p*3.85+flow*2.7+vec3f(0.46,-0.28,0.63)*puff.small);
+    let fine=curl(puff.q.yzx*4.76+vec3f(0.46,-0.28,0.63)*puff.small);
     var erosion=(fine-0.5)*0.52;
-    if(detail){erosion+=(curl(p*8.3+flow*5.+vec3f(fine*0.45))-0.5)*0.22;}
+    if(detail){erosion+=(curl(puff.q*9.25+vec3f(fine*0.45))-0.5)*0.22;}
     let density=smokeShape(p,puff,erosion);
     return Matter(density,0.,0.,puff.small,puff.q,puff.large,erosion);
 }
@@ -274,7 +258,10 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
         // Integrate the decaying updraft over the blast's own lifetime.
         flow=vec3f(0.03,-0.1,0.02)*f.eye.w-vec3f(0.,0.25*(1.-exp(-age)),0.);
     }
-    if(kind==2){flow=vec3f(0.047,-0.62,0.036)*f.eye.w;}
+    if(kind==2){
+        let gas=burning(p,seed,c.params.w);
+        return Matter(gas.mass,gas.heat*0.87,gas.soot,gas.fold,gas.q,gas.roll,gas.fold-0.5);
+    }
     if(kind==5){flow=vec3f(-0.19,-0.032,0.021)*f.eye.w;}
     let q=base*0.7+seed+flow;
     let billow=curl(q);
@@ -295,22 +282,11 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
     if(kind==1){
         let flame=1.-smoothstep(0.1,0.76,age);
         let shape=length(p.xz)+abs(p.y+0.05)*0.63;
-        let heat=clamp(1.03+0.13*flame-shape+noise*1.25,0.,1.)*(1.-smoothstep(0.07,0.95,age));
+        let heat=clamp(1.03+0.13*flame-shape+noise*1.25,0.,1.)*(1.-smoothstep(0.07,0.92+0.23*c.params.w,age));
         // Cold soot folds cut through the flame and roll over it.
         let fold=curl(base*2.3+seed.yzx+flow*1.3+billow*0.8);
         m.soot=smoothstep(0.5,0.66,fold+(grain-0.5)*0.4+(radius-0.62)*0.4)*smoothstep(0.04,0.4,age);
         m.heat=clamp(heat*(1.06+(fine-0.5)*1.1+(grain-0.5)*0.7),0.,1.)*(1.-0.93*m.soot);
-    }
-    if(kind==2){
-        // Tongues: hot and narrow at the base, breaking up into soot above.
-        let tongue=curl(vec3f(p.x*2.1,p.y*0.72,p.z*2.1)+seed+vec3f(0,-1.15,0)*f.eye.w);
-        let lick=curl(vec3f(p.x*4.7,p.y*1.9,p.z*4.7)+seed.yzx+vec3f(0,-2.2,0)*f.eye.w);
-        let taper=max(0.,p.y+0.78)*0.42;
-        let shape=length(p.xz)*(1.+taper)+abs(p.y+0.55)*0.55;
-        let body=0.9-shape+(tongue-0.5)*3.+(lick-0.5)*1.7+noise*0.45;
-        m.heat=clamp(body,0.,1.)*0.69*(1.-smoothstep(0.35,0.95,p.y));
-        m.soot=smoothstep(-0.25,0.55,p.y+(billow-0.5)*1.4)*(1.-m.heat);
-        m.density*=1.-smoothstep(0.55,1.08,p.y);
     }
     return m;
 }
@@ -339,7 +315,8 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
         return;
     }
     let limit=select(1000.,distance(f.eye.xyz,world(uv,depth)),depth>0.);
-    let jitter=fract(fract(52.982919*fract(dot(vec2f(id.xy),vec2f(0.06711056,0.00583715))))+f32(u32(f.ray.x)%64u)*0.61803399);
+    let jitter=fract(52.982919*fract(dot(vec2f(id.xy),vec2f(0.06711056,0.00583715)))+
+        select(0.,f32(u32(f.ray.x)%64u)*0.61803399,f.eye.w>0.));
     let mu=dot(ray,f.sun.xyz);
     let forward=(1.-0.2025)/pow(1.2025-0.9*mu,1.5);
     let sun=f.glow.rgb*(0.55+0.4*forward);
@@ -403,7 +380,7 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
             var extinction=m.density*sigma;
             if(kind==1){extinction*=mix(0.5,3.6,max(m.soot,smoothstep(0.3,1.,age)));}
             // A torch burns clean, only a thin veil of soot leaves its tips.
-            if(kind==2){extinction*=select(mix(0.35,1.9,m.soot),0.09,c.params.y>0.5);}
+            if(kind==2){extinction*=select(mix(0.35,1.45+0.58*c.params.w,m.soot),0.09,c.params.y>0.5);}
             let opacity=1.-exp(-extinction*stride);
             if(opacity*trans>0.00015){
                 let light=lit(u32(n),p);
@@ -434,6 +411,7 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
             }
             if(m.heat>0.004){
                 var glow=blaze(m.heat);
+                if(kind==2){glow*=c.params.z;}
                 if(kind==1){glow=glow*c.params.z+vec3f(24.,17.,9.)*exp(-age*18.)*smoothstep(0.2,0.9,m.heat);}
                 let rate=select(1.15,5.,kind==1);
                 total+=trans*glow*(1.-exp(-stride*rate*m.density*strength*(0.25+m.heat)));

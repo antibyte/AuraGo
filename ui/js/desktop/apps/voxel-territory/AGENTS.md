@@ -501,7 +501,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `vegetation.js` supplies Ultra foliage. `plumes.js` supplies fire, smoke and dust
   volumes on every tier, including the overhead spectator view. WebGL integrates them
   in `plumes.js`. WebGPU integrates them in `gpu-mist.js`, or in `gpu-smoke.js` on the
-  ray-traced level.
+  ray-traced level. Both share the rising smoke and sustained flame fields in
+  `gpu-plumes.js`. For blasts and debris fires, `gpu-batches.js` packs the fuel
+  flag into `params.w` for cooling and soot. Jets reserve the same slot for time.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
   Keep blast centres and extents aligned with bot visibility via `heat.js`. Preserve
   transmittance in HDR alpha so hidden edges stay hidden after compositing.
@@ -1378,7 +1380,8 @@ search, before and after cuts.
   The ray-traced level keeps its smoke at full resolution. It lights the smoke after
   its rays and never feeds the smoke to them. Share the rising plume between
   light cells, ground shadows and camera samples in `gpu-smoke.js`. Keep the
-  centre opaque and blend both density and scattering as blasts cool.
+  centre opaque and blend both density and scattering as blasts cool. Keep the
+  shadow of a hot flame weaker than the shadow of the soot above it.
   Combine screen hits with voxel traversal, nearby lights and reprojection.
   Invalidate history on cuts, quality and map changes, large jumps and resize.
   The ray-traced level differs: a cut only speeds up its radiance cache, and its

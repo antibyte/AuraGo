@@ -74,17 +74,22 @@ const fragmentShader = `
         vec3 p = localPoint;
         float r = length(p);
         if (r >= 1.18) discard;
-        vec3 flow = vec3(.034, .108, -.024) * clock;
-        vec3 q = seed + p * .77 - flow;
+        float lift = smoothstep(-.45, .92, p.y);
+        vec2 axis = p.xz - vec2(.21, -.09) * lift;
+        vec3 flow = vec3(.047, -.12, .036) * clock;
+        vec3 q = seed + p * vec3(.82,.68,.82) + flow + vec3(-.19,0.,.084)*lift;
         float roll = texture(field, q).r;
-        vec3 eddy = p * 1.17 + seed.zxy - flow * 1.8 + (roll - .5) * .68;
+        vec3 eddy = q.zxy * 1.98 + seed.yzx + vec3(.73,-.49,.33) * (roll - .5);
         float curl = texture(field, eddy).r;
-        float wisp = texture(field, p * 3.25 + eddy.yzx + curl * .4 - flow).r;
-        float billow = (roll - .5) * 1.25 + (curl - .5) * .83 + (wisp - .5) * .36;
-        float shape = smoothstep(-.11, .46, .87 - r + billow);
+        float wisp = texture(field, q.yzx * 4.76 + vec3(.46,-.28,.63) * curl).r;
+        float billow = (roll - .5) * 1.58 + (curl - .5) * 1.16 + (wisp - .5) * .63;
+        float profile = length(vec3(axis * (1.17 - .29 * lift), p.y * .93));
+        float edge = smoothstep(.21, .74, r);
+        float shape = smoothstep(-.18, .32, .78 - profile + billow * (.57 + .69 * edge));
+        shape *= mix(1., .13 + .87 * smoothstep(.18,.67,curl+(wisp-.5)*.63), edge);
         // The last wisps break up along the turbulent folds, not at a moving rim.
         float thinning = mix(.38 + 1.24 * curl, 1., strength);
-        float density = shape * (1. - smoothstep(.83, 1.18, r)) * strength * thinning;
+        float density = shape * (1. - smoothstep(.68, 1.18, r)) * strength * thinning;
         if (density < .002) discard;
         // A second sample towards the sky shades pockets under the curls.
         float shadow = texture(field, q + vec3(.078, .125, -.043)).r;

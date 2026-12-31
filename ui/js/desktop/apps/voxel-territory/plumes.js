@@ -46,11 +46,11 @@ const fragmentShader = `
             return vec4(tint*(.70+.48*eddy+.17*p.y), wisp*opacity);
         #else
         float rise = p.y * .5 + .5;
-        float speed = sustained ? .53 : .29;
+        float speed = sustained ? .68 : .29;
         vec3 drift = clock * vec3(.064, speed, -.046);
-        vec3 q = p * vec3(.56, sustained ? 1.07 : .61, .56) + seed - drift;
+        vec3 q = p * (sustained ? vec3(.93,.51,.93) : vec3(.56,.61,.56)) + seed - drift;
         float n = texture(field, q).r;
-        vec3 warp = q.zxy * 1.94 + .71 * n - drift.yzx * .68;
+        vec3 warp = q.zxy * 1.94 + .71 * n - (sustained ? seed.yzx : drift.yzx * .68);
         float curl = texture(field, warp).r;
         float grain = texture(field, warp.yzx * 2.64 + .71 * curl).r;
         float billow = (n-.49)*1.48 + (curl-.5)*.81 + (grain-.5)*.41;
@@ -66,11 +66,13 @@ const fragmentShader = `
         if (sustained) {
             lateral -= vec2(.37,.13) * rise * rise + (vec2(n,curl)-.5)*(.35+rise*.45);
             float radial = length(lateral);
-            float column = .30 + .37*rise - radial + billow*.5;
-            mass = smoothstep(-.105,.18,column) * (1.-smoothstep(.38,.99,rise));
-            float flicker = texture(field,p*vec3(2.4,3.8,2.4)+seed-drift*2.7).r;
-            heat = (.35+.09*fuel-rise-radial*.49+billow*.44+.43*(flicker-.5))*2.;
-            mass *= mix(.32,1.,smoothstep(.045,.28,heat)) * (1.-smoothstep(.73,.98,length(p.xz)));
+            float flicker = (n-.5)*1.12 + (curl-.5)*1.8 + (grain-.5)*1.41;
+            float body = 1.055-1.51*radial-1.52*rise+.058*fuel+flicker*(.79+.98*rise);
+            heat = smoothstep(-.07,.97,body)*(1.-smoothstep(.46,.94,rise));
+            float column = .19+.46*rise+.13*fuel-radial+(n-.5)*1.3+(curl-.5)*.84;
+            float smoke = smoothstep(.16,.57,rise-.4*heat);
+            mass = mix(smoothstep(-.15,.21,body),smoothstep(-.13,.23,column),smoke);
+            mass *= (1.-smoothstep(.78,1.,length(p)))*(.54+.5*heat+.48*fuel*smoke);
         } else {
             // A broad rolling cap, a darker stem and uneven outer lobes.
             float crown = smoothstep(.17,.79,age);
@@ -105,7 +107,7 @@ const fragmentShader = `
             glow = mix(vec3(1.,.085,.002),vec3(1.6,.48,.012),smoothstep(.04,.53,heat));
             glow = mix(glow,vec3(1.6,1.21,.56),smoothstep(.52,.98,heat));
         #endif
-        vec3 color = mix(soot, glow * flash, smoothstep(-.12,.26,heat));
+        vec3 color = mix(soot, glow * flash, smoothstep(sustained ? .02 : -.12,.26,heat));
         return vec4(color, mass * opacity * (1.14 + .98*curl));
         #endif
     }
