@@ -182,6 +182,13 @@ const parts = {
             return [node.dataset.threadId, Math.round(node.getBoundingClientRect().top - top)];
         });
         await until(async () => (await place())[0] !== 't0', 'the list scrolled');
+        // Rows that were never on screen only have an estimated height; the place counts once the real ones are drawn.
+        await until(() => page.evaluate(async () => {
+            const rows = () => [...document.querySelectorAll('[data-list-rows] [data-thread-id]')].slice(0, 8).map(node => node.offsetHeight).join();
+            const before = rows();
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+            return rows() === before;
+        }), 'the rows keep their height');
         const held = await place();
         await find(row(held[0])).evaluate(node => { node.__kept = true; });
         box.arrive('fresh');
