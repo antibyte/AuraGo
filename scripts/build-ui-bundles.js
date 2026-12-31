@@ -49,6 +49,7 @@ const desktopMainParts = [
   'ui/js/desktop/core/fruity-dock-scroll.js',
   'ui/js/desktop/core/window-layouts-runtime.js',
   'ui/js/desktop/core/window-titlebar-slot.js',
+  'ui/js/desktop/core/window-layout-menu-runtime.js',
   'ui/js/desktop/core/window-interactions-runtime.js',
   'ui/js/desktop/core/window-ai-context.js',
   'ui/js/desktop/core/lifecycle-cleanup.js',
