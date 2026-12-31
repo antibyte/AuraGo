@@ -79,10 +79,13 @@
             tabs.scrollLeft += event.deltaY;
         }, { passive: false });
         tabs.addEventListener('scroll', () => fadeTabEdges(tabs), { passive: true });
-        const observer = new ResizeObserver(bind(() => {
+        const fit = bind(() => {
+            if (!tabs.isConnected) return;
             syncTabOverflow(tabs);
             revealActiveTab(tabs);
-        }));
+        });
+        // The button of the picker takes its room from the strip: not while the browser still tells the sizes, or it reports a loop.
+        const observer = new ResizeObserver(() => requestAnimationFrame(fit));
         observer.observe(tabs);
         registerDisposer(() => observer.disconnect());
     }

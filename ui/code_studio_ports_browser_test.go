@@ -359,10 +359,16 @@ func TestCodeStudioPortErrorsBrowser(t *testing.T) {
 		const heads=[...csRoot().querySelectorAll('.cs-dock-head')],drawn=[];
 		csInner('openPort')(8080,{path:'/says/unauthorized'});const frame=await lab.ready();
 		const watch=new MutationObserver(list=>drawn.push(...list));
+		for(let still=false,i=0;!still&&i<20;i++){ // what still comes of the opening is drawn before the watch begins
+			const late=[],wait=new MutationObserver(list=>late.push(...list));
+			heads.forEach(head=>wait.observe(head,{subtree:true,childList:true,attributes:true}));
+			await lab.pause(500);wait.disconnect();still=!late.length;
+		}
 		heads.forEach(head=>watch.observe(head,{subtree:true,childList:true,attributes:true}));
 		for(let i=0;i<400;i++)lab.page({type:'aurago:port-error',code:['unauthorized','desktop_readonly','docker_disabled'][i%3]});
 		await lab.pause(3000);watch.disconnect();
-		return {ok:lab.frame()===frame&&lab.stage()==='ready'&&!lab.card()&&!lab.line()&&!drawn.length,card:lab.card(),line:lab.line(),drawn:drawn.length};
+		const what=drawn.slice(0,6).map(m=>[m.type,m.attributeName,String(m.target.className),m.target.textContent.slice(0,40),...[...m.addedNodes].map(n=>String(n.className||n.data))].join('|'));
+		return {ok:lab.frame()===frame&&lab.stage()==='ready'&&!lab.card()&&!lab.line()&&!drawn.length,card:lab.card(),line:lab.line(),drawn:drawn.length,what};
 	}`)
 	d.count(t, "loads of a page that sends rules", pages.count("POST")-opened, 1)
 	d.step("a flood of notes is one line, and nothing else is drawn", `async()=>{
