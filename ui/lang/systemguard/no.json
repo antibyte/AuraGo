@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Serveren registrerer .ago-eksporter fra denne versjonen. Det er ikke bekreftet at filen ble lagret og kan gjenopprettes.",
   "systemguard.backup_failed": "Siste eksport av sikkerhetskopi mislyktes",
   "systemguard.backup_plain": "Siste vellykkede eksport var ukryptert",
-  "systemguard.backup_partial": "Databaser hoppet over ved sikkerhetskopiering",
+  "systemguard.backup_partial": "Det mangler filer i den siste sikkerhetskopien",
   "systemguard.backup_old": "Siste vellykkede eksport var for minst 7 dager siden",
   "systemguard.integrity_help": "Manuelle og ukentlige kontroller verifiserer nettgrensesnittet. Overvåking sammenligner program og utvidelser med den første målingen etter aktivering.",
   "systemguard.ui_integrity": "Nettgrensesnitt",

@@ -225,7 +225,7 @@ func (a *agoArchive) addFindItData(s *Server, sqlitePaths map[string]string, sta
 type agoSQLiteResult struct {
 	memoryConsistency string
 	userVersions      map[string]int
-	skipped           []string
+	skipped           []desktopbackup.Skipped
 }
 
 // addSQLiteDatabases adds consistent snapshots of every SQLite store, plus the Mailer attachments of its snapshot.
@@ -296,7 +296,7 @@ func (a *agoArchive) addSQLiteDatabases(s *Server, dirs restorepending.Dirs, con
 			}
 			if config.IsBestEffortSQLiteBackup(s.Cfg, absDB) {
 				a.logger.Warn("[Backup] Skipping an unreadable optional SQLite database", "path", absDB, "error", snapshotErr)
-				result.skipped = append(result.skipped, fmt.Sprintf("sqlite/%s skipped (snapshot failed)", filepath.Base(absDB)))
+				result.skipped = append(result.skipped, desktopbackup.Skipped{Path: "sqlite/" + filepath.Base(absDB), Reason: agoReasonDatabaseUnreadable})
 				continue
 			}
 			a.logger.Warn("[Backup] Failed to create SQLite snapshot", "path", absDB, "error", snapshotErr)
@@ -350,7 +350,9 @@ func (a *agoArchive) addSQLiteDatabases(s *Server, dirs restorepending.Dirs, con
 	if sqliteAdded > 0 {
 		a.contents = append(a.contents, fmt.Sprintf("sqlite/ (%d consistent database snapshot(s))", sqliteAdded))
 	}
-	a.contents = append(a.contents, result.skipped...)
+	for _, sk := range result.skipped {
+		a.contents = append(a.contents, sk.Path+agoSnapshotFailedSuffix)
+	}
 	return result, nil
 }
 

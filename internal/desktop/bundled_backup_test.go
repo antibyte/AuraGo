@@ -58,3 +58,30 @@ func TestUnchangedBundled(t *testing.T) {
 	write(nasscadDefaultDir+"/model.step", []byte("mine"))
 	check(nasscadDefaultDir+"/index.html", false)
 }
+
+func TestUnchangedBundledQuickAgreesOnPetFile(t *testing.T) {
+	useFullAssets(t) // the quick check takes sizes from the files themselves
+	ws := t.TempDir()
+	const rel = "Pets/openpets-default/spritesheet.webp"
+	full := filepath.Join(ws, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	data, err := petAssets.ReadFile("pets_assets/openpets-default/spritesheet.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(content []byte, want bool) {
+		t.Helper()
+		if err := os.WriteFile(full, content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		exact, err := UnchangedBundled(ws)(rel)
+		quick, quickErr := UnchangedBundledQuick(ws)(rel)
+		if err != nil || quickErr != nil || exact != want || quick != want {
+			t.Errorf("size %d: exact %v %v, quick %v %v; want %v", len(content), exact, err, quick, quickErr, want)
+		}
+	}
+	check(data, true)
+	check(append(data, 0), false)
+}

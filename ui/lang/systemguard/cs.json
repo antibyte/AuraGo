@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Server eviduje exporty .ago od této verze. Uložení souboru a možnost obnovy nejsou ověřeny.",
   "systemguard.backup_failed": "Poslední export zálohy selhal",
   "systemguard.backup_plain": "Poslední úspěšný export nebyl šifrován",
-  "systemguard.backup_partial": "Databáze vynechané při zálohování",
+  "systemguard.backup_partial": "V poslední záloze chybí soubory",
   "systemguard.backup_old": "Od posledního úspěšného exportu uplynulo alespoň 7 dní",
   "systemguard.integrity_help": "Ruční a týdenní kontroly ověřují webové rozhraní. Sledování porovnává program a rozšíření s prvním měřením po zapnutí.",
   "systemguard.ui_integrity": "Webové rozhraní",

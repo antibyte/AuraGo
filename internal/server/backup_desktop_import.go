@@ -94,9 +94,13 @@ func agoHasSpace(w http.ResponseWriter, dir string, need int64) bool {
 	if err != nil || free >= need {
 		return true
 	}
+	writeNoSpace(w, need)
+	return false
+}
+
+func writeNoSpace(w http.ResponseWriter, need int64) {
 	writeBackupError(w, http.StatusInsufficientStorage, "backup_no_space",
 		"Nicht genug freier Speicherplatz. Benötigt werden etwa "+agoFormatBytes(need)+".", map[string]any{"needed_bytes": need})
-	return false
 }
 
 // stageDesktop verifies the desktop entries, keeps them as the payload of the pending restore and says what they
@@ -131,10 +135,9 @@ func (s *Server) stageDesktop(ctx context.Context, w http.ResponseWriter, stagin
 	if err = errors.Join(err, opened.Close()); err != nil {
 		return fail(err)
 	}
-	for root, need := range changes.NeededBytes {
-		if need > 0 && !agoHasSpace(w, root, need+backupImportMargin) {
-			return nil, nil, desktoprestore.AppChanges{}, false
-		}
+	if short := changes.CheckSpace(backupFreeBytes); short != nil {
+		writeNoSpace(w, short.Need)
+		return nil, nil, desktoprestore.AppChanges{}, false
 	}
 	// A part without a single entry changes nothing and is not kept.
 	if info.Entries == 0 {

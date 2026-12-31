@@ -69,8 +69,8 @@ type agoManifest struct {
 	AppVersion string `json:"app_version,omitempty"`
 	// DBUserVersions maps archive paths of included SQLite files to their PRAGMA user_version.
 	DBUserVersions map[string]int `json:"db_user_versions,omitempty"`
-	// Skipped lists data that could not be included (for example a database
-	// outside the config root), so an incomplete backup is visible.
+	// Skipped names files and databases that could not be included, so an incomplete backup is visible.
+	// It is capped and ends with the total when more are missing.
 	Skipped []string `json:"skipped,omitempty"`
 }
 
@@ -674,7 +674,6 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			jsonError(w, failure.msg, failure.status)
 			return
 		}
-		sqliteSkipped := databases.skipped
 		archive.desktop.addProjects(r.Context(), archive, s)
 
 		// 5. VectorDB (optional — can be large)
@@ -748,9 +747,8 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 
 		// 10. Desktop files and app projects, last: they get what is left of the size limit.
 		var report desktopbackup.Report
-		for _, line := range sqliteSkipped {
-			name, _, _ := strings.Cut(line, " ")
-			report.Skip(name, agoReasonDatabaseUnreadable, 0)
+		for _, sk := range databases.skipped {
+			report.Skip(sk.Path, sk.Reason, sk.Size)
 		}
 		for _, sk := range archive.oversized {
 			report.Skip(sk.Path, sk.Reason, sk.Size)

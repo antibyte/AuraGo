@@ -15,7 +15,7 @@
   "systemguard.backup_help": "The server records .ago exports from this version onwards. Saving the file and restoring it remain unverified.",
   "systemguard.backup_failed": "Last backup export failed",
   "systemguard.backup_plain": "Last successful export was unencrypted",
-  "systemguard.backup_partial": "Databases skipped during backup",
+  "systemguard.backup_partial": "Files are missing from the last backup",
   "systemguard.backup_old": "Last successful export was at least 7 days ago",
   "systemguard.integrity_help": "Manual and weekly checks verify the web interface. Monitoring compares the program and extensions with the first measurement taken while enabled.",
   "systemguard.ui_integrity": "Web interface",

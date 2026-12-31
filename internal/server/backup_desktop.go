@@ -29,6 +29,7 @@ const (
 
 	agoReasonDatabaseUnreadable = "database_unreadable"
 	agoManifestSkippedLines     = 50
+	agoSnapshotFailedSuffix     = " skipped (snapshot failed)"
 
 	agoCYDDatabase  = config.SQLiteArchivePrefix + "cyd_creator_path.db"
 	agoGameDatabase = config.SQLiteArchivePrefix + "game_maker_path.db"
@@ -327,7 +328,7 @@ func agoManifestSkipped(report desktopbackup.Report) []string {
 			path = "…" + string(runes[len(runes)-300:])
 		}
 		if sk.Reason == agoReasonDatabaseUnreadable && strings.HasPrefix(path, "sqlite/") {
-			lines = append(lines, path+" skipped (snapshot failed)")
+			lines = append(lines, path+agoSnapshotFailedSuffix)
 			continue
 		}
 		text := agoReasonTexts[sk.Reason]

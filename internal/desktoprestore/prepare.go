@@ -45,25 +45,53 @@ func existing(dir string) string {
 	}
 }
 
-func checkSpace(plans []*rootPlan) error {
-	need, dirs := map[string]int64{}, map[string]string{}
-	for _, plan := range plans {
-		if plan.bytes > 0 {
-			key := volumeKey(plan.root)
-			need[key] += plan.bytes
-			dirs[key] = plan.root
+// volumeNeed is the new data of all roots that share one volume.
+type volumeNeed struct {
+	dir   string
+	bytes int64
+}
+
+func byVolume(perRoot map[string]int64) map[string]volumeNeed {
+	volumes := map[string]volumeNeed{}
+	for root, bytes := range perRoot {
+		if bytes > 0 {
+			key := volumeKey(root)
+			volumes[key] = volumeNeed{root, volumes[key].bytes + bytes}
 		}
 	}
-	for key, bytes := range need {
-		free, err := freeDiskBytes(dirs[key])
+	return volumes
+}
+
+// CheckSpace returns the first volume that cannot take the new data of all its
+// roots, or nil. It is the preview's form of the check in Prepare; unknown free
+// space passes. A nil free asks the file system.
+func (c Changes) CheckSpace(free func(dir string) (int64, error)) *NoSpaceError {
+	if free == nil {
+		free = freeDiskBytes
+	}
+	for _, v := range byVolume(c.NeededBytes) {
+		if n, err := free(existing(v.dir)); err == nil && n < v.bytes+spaceReserve {
+			return &NoSpaceError{Dir: v.dir, Need: v.bytes + spaceReserve, Free: n}
+		}
+	}
+	return nil
+}
+
+func checkSpace(plans []*rootPlan) error {
+	perRoot := map[string]int64{}
+	for _, plan := range plans {
+		perRoot[plan.root] += plan.bytes
+	}
+	for _, v := range byVolume(perRoot) {
+		free, err := freeDiskBytes(v.dir)
 		if errors.Is(err, errors.ErrUnsupported) {
 			continue
 		}
 		if err != nil {
 			return fmt.Errorf("check free space: %w", err)
 		}
-		if free < bytes+spaceReserve {
-			return &NoSpaceError{Dir: dirs[key], Need: bytes + spaceReserve, Free: free}
+		if free < v.bytes+spaceReserve {
+			return &NoSpaceError{Dir: v.dir, Need: v.bytes + spaceReserve, Free: free}
 		}
 	}
 	return nil

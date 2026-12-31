@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Le serveur enregistre les exports .ago depuis cette version. L’enregistrement et la restauration du fichier restent à vérifier.",
   "systemguard.backup_failed": "Échec du dernier export de sauvegarde",
   "systemguard.backup_plain": "Le dernier export réussi était non chiffré",
-  "systemguard.backup_partial": "Bases de données omises lors de la sauvegarde",
+  "systemguard.backup_partial": "Des fichiers manquent dans la dernière sauvegarde",
   "systemguard.backup_old": "Le dernier export réussi date d’au moins 7 jours",
   "systemguard.integrity_help": "Les contrôles manuels et hebdomadaires vérifient l’interface web. La surveillance compare le programme et les extensions à la première mesure après activation.",
   "systemguard.ui_integrity": "Interface web",

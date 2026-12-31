@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Der Server erfasst .ago-Exporte ab dieser Version. Ob die Datei gespeichert wurde und sich wiederherstellen lässt, bleibt offen.",
   "systemguard.backup_failed": "Letzter Backup-Export fehlgeschlagen",
   "systemguard.backup_plain": "Letzter erfolgreicher Export war unverschlüsselt",
-  "systemguard.backup_partial": "Datenbanken beim Backup übersprungen",
+  "systemguard.backup_partial": "Im letzten Backup fehlen Dateien",
   "systemguard.backup_old": "Letzter erfolgreicher Export liegt mindestens 7 Tage zurück",
   "systemguard.integrity_help": "Manuelle Scans und die wöchentliche Prüfung verifizieren die Weboberfläche. Für Programm und Erweiterungen dient die erste Messung bei aktiver Überwachung als Vergleich.",
   "systemguard.ui_integrity": "Weboberfläche",

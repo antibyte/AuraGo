@@ -15,7 +15,7 @@
   "systemguard.backup_help": "从此版本起，服务器会记录 .ago 导出情况。文件是否已保存以及能否恢复仍需确认。",
   "systemguard.backup_failed": "上次备份导出失败",
   "systemguard.backup_plain": "上次成功导出的备份未加密",
-  "systemguard.backup_partial": "备份时跳过的数据库",
+  "systemguard.backup_partial": "上次备份缺少文件",
   "systemguard.backup_old": "距上次成功导出已至少 7 天",
   "systemguard.integrity_help": "手动及每周检查会验证网页界面。监控会将程序和扩展与启用后的首次测量结果进行比较。",
   "systemguard.ui_integrity": "网页界面",

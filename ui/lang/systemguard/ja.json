@@ -15,7 +15,7 @@
   "systemguard.backup_help": "このバージョンからサーバーが .ago のエクスポートを記録します。ファイルの保存と復元の可否は未確認です。",
   "systemguard.backup_failed": "前回のバックアップのエクスポートに失敗しました",
   "systemguard.backup_plain": "最後に成功したエクスポートは暗号化されていません",
-  "systemguard.backup_partial": "バックアップでスキップされたデータベース",
+  "systemguard.backup_partial": "最新のバックアップに含まれていないファイルがあります",
   "systemguard.backup_old": "最後のエクスポート成功から 7 日以上経過しています",
   "systemguard.integrity_help": "手動および週次のチェックでウェブ画面を検証します。監視ではプログラムと拡張機能を有効化後の初回測定値と比較します。",
   "systemguard.ui_integrity": "ウェブ画面",

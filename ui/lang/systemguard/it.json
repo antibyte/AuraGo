@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Il server registra le esportazioni .ago da questa versione. Il salvataggio e il ripristino del file restano da verificare.",
   "systemguard.backup_failed": "Ultima esportazione del backup non riuscita",
   "systemguard.backup_plain": "Ultima esportazione riuscita senza cifratura",
-  "systemguard.backup_partial": "Database saltati durante il backup",
+  "systemguard.backup_partial": "Nell'ultimo backup mancano dei file",
   "systemguard.backup_old": "Sono passati almeno 7 giorni dall’ultima esportazione riuscita",
   "systemguard.integrity_help": "I controlli manuali e settimanali verificano l’interfaccia web. Il monitoraggio confronta programma ed estensioni con la prima misurazione dopo l’attivazione.",
   "systemguard.ui_integrity": "Interfaccia web",

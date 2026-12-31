@@ -15,7 +15,7 @@
   "systemguard.backup_help": "De server registreert .ago-exports vanaf deze versie. Of het bestand is opgeslagen en kan worden hersteld, is onbekend.",
   "systemguard.backup_failed": "Laatste back-upexport mislukt",
   "systemguard.backup_plain": "Laatste geslaagde export was onversleuteld",
-  "systemguard.backup_partial": "Databases overgeslagen bij de back-up",
+  "systemguard.backup_partial": "Er ontbreken bestanden in de laatste back-up",
   "systemguard.backup_old": "De laatste geslaagde export is minstens 7 dagen geleden",
   "systemguard.integrity_help": "Handmatige en wekelijkse controles verifiëren de webinterface. Bewaking vergelijkt het programma en de uitbreidingen met de eerste meting na activering.",
   "systemguard.ui_integrity": "Webinterface",

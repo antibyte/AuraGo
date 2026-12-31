@@ -15,7 +15,7 @@
   "systemguard.backup_help": "Od tej wersji serwer rejestruje eksporty .ago. Nie potwierdza zapisania pliku ani możliwości przywrócenia danych.",
   "systemguard.backup_failed": "Ostatni eksport kopii zapasowej nie powiódł się",
   "systemguard.backup_plain": "Ostatni udany eksport był nieszyfrowany",
-  "systemguard.backup_partial": "Bazy danych pominięte w kopii zapasowej",
+  "systemguard.backup_partial": "W ostatniej kopii zapasowej brakuje plików",
   "systemguard.backup_old": "Od ostatniego udanego eksportu minęło co najmniej 7 dni",
   "systemguard.integrity_help": "Kontrole ręczne i cotygodniowe weryfikują interfejs WWW. Monitorowanie porównuje program i rozszerzenia z pierwszym pomiarem po włączeniu.",
   "systemguard.ui_integrity": "Interfejs WWW",

@@ -15,7 +15,7 @@
   "systemguard.backup_help": "El servidor registra exportaciones .ago desde esta versión. Queda por comprobar si se guardó el archivo y si puede restaurarse.",
   "systemguard.backup_failed": "Falló la última exportación de la copia",
   "systemguard.backup_plain": "La última exportación correcta no estaba cifrada",
-  "systemguard.backup_partial": "Bases de datos omitidas en la copia",
+  "systemguard.backup_partial": "Faltan archivos en la última copia",
   "systemguard.backup_old": "Han pasado al menos 7 días desde la última exportación correcta",
   "systemguard.integrity_help": "Los controles manuales y semanales verifican la interfaz web. La supervisión compara el programa y las extensiones con la primera medición tras activarse.",
   "systemguard.ui_integrity": "Interfaz web",

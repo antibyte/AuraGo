@@ -15,7 +15,7 @@
   "systemguard.backup_help": "सर्वर इस संस्करण से .ago निर्यात दर्ज करता है। फ़ाइल सहेजे जाने और उसे बहाल करने की पुष्टि नहीं होती।",
   "systemguard.backup_failed": "पिछला बैकअप निर्यात विफल रहा",
   "systemguard.backup_plain": "पिछला सफल निर्यात एन्क्रिप्ट नहीं था",
-  "systemguard.backup_partial": "बैकअप में छूटे डेटाबेस",
+  "systemguard.backup_partial": "पिछले बैकअप में फ़ाइलें छूटी हैं",
   "systemguard.backup_old": "पिछले सफल निर्यात को कम से कम 7 दिन हो गए हैं",
   "systemguard.integrity_help": "मैन्युअल और साप्ताहिक जाँच वेब इंटरफ़ेस को सत्यापित करती हैं। निगरानी चालू होने के बाद प्रोग्राम और एक्सटेंशन की तुलना पहले माप से की जाती है।",
   "systemguard.ui_integrity": "वेब इंटरफ़ेस",
