@@ -30,6 +30,16 @@ func tubeWatchSettled(t *testing.T, s *Server) {
 	t.Fatal("TubeWatch did not apply the newest request")
 }
 
+// publishDesktopSwitch publishes a new configuration snapshot with the Virtual Desktop switched on or off,
+// the way a config save does. A published snapshot is immutable: the TubeWatch worker reads it without a lock.
+func publishDesktopSwitch(s *Server, enabled bool) {
+	s.CfgMu.Lock()
+	defer s.CfgMu.Unlock()
+	next := *s.ConfigSnapshot()
+	next.VirtualDesktop.Enabled = enabled
+	s.replaceConfigSnapshot(&next)
+}
+
 func TestTubeWatchInitAndCapabilities(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Directories.DataDir = t.TempDir()
@@ -113,25 +123,23 @@ func TestTubeWatchFollowsTheDesktopSwitch(t *testing.T) {
 	defer cancel()
 	s.startTubeWatch(ctx) // registers the server lifetime; the desktop is still off
 
-	s.syncTubeWatch(cfg) // desktop off: nothing starts
+	publishDesktopSwitch(s, false) // desktop off: nothing starts
 	tubeWatchSettled(t, s)
 	if s.tubeWatchService() != nil {
 		t.Fatal("TubeWatch started with the Virtual Desktop off")
 	}
-	cfg.VirtualDesktop.Enabled = true
-	s.syncTubeWatch(cfg)
+	publishDesktopSwitch(s, true)
 	tubeWatchSettled(t, s)
 	svc := s.tubeWatchService()
 	if svc == nil {
 		t.Fatal("switching the desktop on did not start TubeWatch")
 	}
-	s.syncTubeWatch(cfg) // already running: no second service
+	publishDesktopSwitch(s, true) // already running: no second service
 	tubeWatchSettled(t, s)
 	if s.tubeWatchService() != svc {
 		t.Fatal("syncTubeWatch replaced a running service")
 	}
-	cfg.VirtualDesktop.Enabled = false
-	s.syncTubeWatch(cfg)
+	publishDesktopSwitch(s, false)
 	tubeWatchSettled(t, s)
 	if s.tubeWatchService() != nil {
 		t.Fatal("switching the desktop off left the service running")
@@ -140,8 +148,7 @@ func TestTubeWatchFollowsTheDesktopSwitch(t *testing.T) {
 		t.Fatal("the closed service still answers")
 	}
 	s.closeTubeWatch()
-	cfg.VirtualDesktop.Enabled = true
-	s.syncTubeWatch(cfg) // the shutdown already ended the lifecycle
+	publishDesktopSwitch(s, true) // the shutdown already ended the lifecycle
 	tubeWatchSettled(t, s)
 	if s.tubeWatchService() != nil {
 		t.Fatal("a config publication after closeTubeWatch started TubeWatch again")
@@ -163,17 +170,15 @@ func TestTubeWatchNewestRequestWinsWithoutBlockingTheCaller(t *testing.T) {
 	s.tubeWatchLife.apply.Lock() // a start or stop is in flight
 	requests := make(chan struct{})
 	go func() {
-		cfg.VirtualDesktop.Enabled = true
-		s.syncTubeWatch(cfg)
-		cfg.VirtualDesktop.Enabled = false // the newest request must win over the pending start
-		s.syncTubeWatch(cfg)
+		publishDesktopSwitch(s, true)
+		publishDesktopSwitch(s, false) // the newest request must win over the pending start
 		close(requests)
 	}()
 	select {
 	case <-requests:
 	case <-time.After(10 * time.Second):
 		s.tubeWatchLife.apply.Unlock()
-		t.Fatal("syncTubeWatch waited for the running start or stop")
+		t.Fatal("the config publication waited for the running start or stop")
 	}
 	s.tubeWatchLife.apply.Unlock()
 	tubeWatchSettled(t, s)
