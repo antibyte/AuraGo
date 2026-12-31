@@ -15,6 +15,8 @@
 #include "cyd_private.h"
 
 #if CYD_AURAGO_LINK
+#include "cyd_net.h"
+
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -38,6 +40,10 @@ lv_obj_t* g_overlay_bar = nullptr;
 constexpr const char* kSysNs = "cyd_sys";
 constexpr uint32_t kBusyWatchdogMs = 15UL * 60UL * 1000UL;  // a job that never reports back
 constexpr size_t kMaxResponse = 4096;                       // heartbeat / ota-result answers
+// Total time of one request: the worker is also the app's only network task.
+constexpr uint32_t kJsonDeadlineMs = 45UL * 1000UL;  // heartbeat, ota-result
+// Below the busy watchdog, so a dripping download reports its failure itself.
+constexpr uint32_t kOtaDeadlineMs = 14UL * 60UL * 1000UL;
 
 struct LinkConfig {
   String url;  // without trailing slash
@@ -183,12 +189,13 @@ const char* reset_reason() {
 // the request (and the token) is sent. On success *http stays open for the
 // caller to read the body; the caller must call http->end().
 struct LinkConn {
+  net::Deadline deadline;  // used by client, so declared before it
   std::unique_ptr<WiFiClient> client;
   HTTPClient http;
 };
 
 // path must start with "/": it is appended to the configured URL.
-int link_open(LinkConn* c, bool post, const String& path, const String& body, String* err) {
+int link_open(LinkConn* c, bool post, const String& path, const String& body, uint32_t budget_ms, String* err) {
   if (path.length() == 0 || path[0] != '/') {
     *err = "bad path";
     return 0;
@@ -204,8 +211,9 @@ int link_open(LinkConn* c, bool post, const String& path, const String& body, St
     host = hostport.substring(0, colon);
     port = (uint16_t)hostport.substring(colon + 1).toInt();
   }
+  c->deadline = net::Deadline{millis(), budget_ms, false};
   if (scheme_len == 8) {
-    auto* tls = new WiFiClientSecure();
+    auto* tls = new net::DeadlineClient<WiFiClientSecure>(c->deadline);
     tls->setInsecure();  // trust comes from the pin check below, not from a CA
     tls->setHandshakeTimeout(15);
     c->client.reset(tls);
@@ -219,8 +227,10 @@ int link_open(LinkConn* c, bool post, const String& path, const String& body, St
       *err = "certificate changed";
       return 0;
     }
+    // HTTPClient would reconnect a dropped socket unverified and send the token.
+    tls->seal();
   } else {
-    c->client.reset(new WiFiClient());
+    c->client.reset(new net::DeadlineClient<WiFiClient>(c->deadline));
     if (!c->client->connect(host.c_str(), port)) {
       *err = "connect failed";
       return 0;
@@ -238,7 +248,7 @@ int link_open(LinkConn* c, bool post, const String& path, const String& body, St
     code = c->http.GET();
   }
   if (code <= 0) {
-    *err = HTTPClient::errorToString(code);
+    *err = c->deadline.hit ? String("timeout") : HTTPClient::errorToString(code);
     c->http.end();
     return 0;
   }
@@ -247,15 +257,15 @@ int link_open(LinkConn* c, bool post, const String& path, const String& body, St
 
 int link_json(bool post, const String& path, const String& body, JsonDocument* out, String* err) {
   LinkConn c;
-  int code = link_open(&c, post, path, body, err);
+  int code = link_open(&c, post, path, body, kJsonDeadlineMs, err);
   if (code <= 0) return 0;
   if (out != nullptr && code == 200) {
     if (c.http.getSize() > (int)kMaxResponse) {
       *err = "invalid response";
     } else {
       String text;  // the read is capped, also for chunked bodies
-      if (!detail::http_read_body(c.http, kMaxResponse, &text) || deserializeJson(*out, text)) {
-        *err = "invalid response";
+      if (!detail::http_read_body(c.http, kMaxResponse, c.deadline, &text) || deserializeJson(*out, text)) {
+        *err = c.deadline.hit ? "timeout" : "invalid response";
       }
     }
   }
@@ -362,7 +372,7 @@ void run_ota(UpdateOffer u) {
 
   LinkConn c;
   String err;
-  int code = link_open(&c, false, firmware_path(u), String(), &err);
+  int code = link_open(&c, false, firmware_path(u), String(), kOtaDeadlineMs, &err);
   if (code != 200) {
     if (code > 0) c.http.end();
     esp_ota_abort(handle);
@@ -377,7 +387,7 @@ void run_ota(UpdateOffer u) {
   if (stream == nullptr) {
     c.http.end();
     esp_ota_abort(handle);
-    return ota_fail(u, "connection lost");
+    return ota_fail(u, c.deadline.hit ? "timeout" : "connection lost");
   }
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
@@ -426,7 +436,7 @@ void run_ota(UpdateOffer u) {
   }
   if (done != u.size) {
     esp_ota_abort(handle);
-    return ota_fail(u, "download interrupted");
+    return ota_fail(u, c.deadline.hit ? "timeout" : "download interrupted");
   }
   char hex[65];
   for (int i = 0; i < 32; ++i) snprintf(hex + i * 2, 3, "%02x", digest[i]);

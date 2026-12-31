@@ -7,6 +7,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 
 ## Ownership
 
+- The sibling `voxel-territory.js` owns the lazy `window.VoxelTerritoryApp` window adapter. This folder owns simulation,
+  rendering, controls, sound, persistence and play tests. Keep the desktop runtime and
+  resources local. Only an explicit Multiplayer action opens the standalone game.
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   The desktop and Sites demo open the chosen official lobby only after a region click.
   Pin Germany to `https://auragobot.de` and Dallas to `https://us.auragobot.de`.
@@ -642,8 +645,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   underground sound. `horizon.js` plays six independent distant cues from the
   match clock. Alternate two takes per family, rotate families without adjacent
   repeats, pan in world space and fade indoors. Never queue past a map change.
-  `receiver.js` schedules a shared ducking envelope, separate
-  static and switch transients over the narrow-band German and English radio.
+  `receiver.js` groups each radio voice with its static and switch clicks.
+  Let tactical calls take priority over chatter and HQ over queued reports.
+  Duck active transmissions to 28% under newer calls and restore them after
+  the last covering carrier ends. Keep their captions and hold down world
+  effects through overlapping speech. Drop superseded queued acknowledgements.
+  Clear all lines on mute, team or scene changes.
   Use five takes per language for the 30-second warning, victory and defeat,
   three for airstrikes and four for other tactical messages. Preload only the
   next take for airstrikes and each closing call. Exhaust each shuffle before repeating. Preserve

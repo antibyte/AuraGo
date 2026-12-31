@@ -38,7 +38,7 @@ Server-owned HTTP and cross-component integration contracts.
 - `radar_monitor*.go` owns the admin `/monitors` subtree. Resolve each device from a stored or active scan, validate the revision on edits and deletion, and return channel names and compatible published entries only. Pause checks and deliveries when Desktop or Radar is disabled or read-only. Join the bounded probe, delivery and agent workers before closing the store. Read delivery history by sequence and reconcile accepted EasyDrag starts by run ID.
 
 - `/api/kaggle/` shares the native Kaggle/notebook services with agent dispatch. Authenticate Desktop scopes by operation semantics, including read-only POSTs; credentials require global admin and same-origin browser requests. Saves require revisions; transfers/jobs use the existing Desktop publication/revocation gate. SSE checks credentials again on heartbeats and announces expired replay windows. Close kernels before the platform ledger on shutdown. `internal/kaggle/AGENTS.md`, `internal/notebooks/AGENTS.md` and `documentation/kaggle.md` own the domain contracts. Verify `TestKaggle*` and the opt-in notebook browser smoke.
-- Kaggle browser fixtures cover invalid/conflicting creation, accessible editors, early SSE events, concurrent windows and save/output/source/draft races. `TestKaggleDesktopPolishBrowser` checks the desktop polish round against a synthetic catalogue: the sidebar job counter, the settings link, the overview tile that opens the job list, the public Kaggle page of a result row, the query shortcuts, the marked required field and the sticky status banner. Optional local manual-review URLs are bounded test fixtures, never production routes or external Kaggle writes; their flags are documented in `ui/js/desktop/apps/AGENTS.md`.
+- Kaggle browser fixtures cover invalid/conflicting creation, accessible editors, early SSE events, concurrent windows and save/output/source/draft races. `TestKaggleDesktopPolishBrowser` checks the desktop polish round against a synthetic catalogue: the sidebar job counter, the settings link, the overview tile that opens the job list, the public Kaggle page of a result row, the query shortcuts, the marked required field and the sticky status banner. Optional local manual-review URLs are bounded test fixtures, never production routes or external Kaggle writes; their flags are documented in `ui/js/desktop/apps/kaggle/AGENTS.md`.
 - Kaggle status exposes `event_cursor` for snapshot replay. `DELETE /api/kaggle/projects/{id}/files/{name}` needs Desktop write access, same-origin browser checks, enabled writable Kaggle, filesystem writes and a quoted listing stamp in `If-Match`. Protect Chibi Sensei staging and active notebooks. Verify `TestKaggleDeleteLocalFile`.
 - `POST /api/kaggle/jobs/{id}/resolve-unknown` requires Desktop write access, global admin and same-origin browser CSRF validation plus `confirmed_inactive: true`. Treat it as local cleanup (`desktopStop`) even when Kaggle is disabled/read-only or offline. Conflicting states return 409; repeats return the preserved `resolved_unknown` receipt. `status.can_resolve_unknown` reflects the caller's effective permission. Verify `TestKaggleUnknownResolution*` and `TestKaggleJobControlsBrowser`.
 
@@ -1702,7 +1702,7 @@ Server-owned HTTP and cross-component integration contracts.
   no LLM, SSE, caching or text logging. The client renders excerpts as canvas
   text only and never exposes them in diagnostics.
 - Audio mixing, spatial attenuation, hologram, atmosphere and lifecycle
-  contracts live in `ui/js/desktop/apps/AGENTS.md`. Verify with
+  contracts live in `ui/js/desktop/apps/system-world/AGENTS.md`. Verify with
   `TestSystemWorldVoice*` and `TestSystemWorldMemoryArtifacts*`.
 
 ### 3D Printer Integration Contract
@@ -2024,7 +2024,7 @@ Server-owned HTTP and cross-component integration contracts.
 
 Domain, storage, events and build rules live in `internal/cydcreator/AGENTS.md`; this section owns wiring,
 configuration, the HTTP API and the Docker adapter. The desktop client (`ui/js/desktop/apps/cyd-creator-*.js`)
-depends on the API, SSE and error contracts below; its side is in `ui/js/desktop/apps/AGENTS.md` (CYD Creator).
+depends on the API, SSE and error contracts below; its side is in `ui/js/desktop/apps/cyd-creator/AGENTS.md` (CYD Creator).
 
 - Wiring (`cyd_creator_service.go`): `initCYDCreator` runs after `initGameMaker` only when `cyd_creator.enabled` is
   on; projects live in the desktop workspace (`desktop.ConfigFromAuraConfig`), artefacts in

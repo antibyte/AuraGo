@@ -56,6 +56,7 @@ import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { programme, filmShot, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { stagedSquad } from '../ui/js/desktop/apps/voxel-territory/film-squad.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
+import { chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
 import { heartbeat } from '../ui/js/desktop/apps/voxel-territory/heartbeat.js';
 import { fieldVoices } from '../ui/js/desktop/apps/voxel-territory/field-voices.js';
@@ -2079,6 +2080,8 @@ async function sound() {
         decodeAudioData(data) {
             if (data.startsWith('briefing/')) return { path: data, duration: 15.43 };
             if (data.startsWith('pain/')) return { path: data, duration: 3 };
+            if (data.startsWith('radio/en-aside-')) return { path: data, duration: 6 };
+            if (data.startsWith('radio/en-tank-repair')) return { path: data, duration: 0.7 };
             if (data.startsWith('radio/') || data === 'foley/static.ogg') return { path: data, duration: 1.5 };
             if (!/^foley\/(stone|sand|wood|snow|mud)/.test(data)) return data;
             const buffer = context.createBuffer(1, 24000, 48000);
@@ -2486,6 +2489,44 @@ async function sound() {
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
+            // A report speaks over chatter, then HQ takes the foreground over both.
+            for (const code of chatterCodes[0]) VT_RADIO_SECONDS['en-aside-' + code] = 6;
+            const overlap = createAudio(path => path, { volume: 0.7 });
+            overlap.start(0);
+            const squad = actors.map(a => ({ ...a, team: 0, hp: 100, y: 0, hit: 0, disguise: 0, human: a.id === 1 }));
+            const frame = { ...scene, actors: squad, time: 100, winner: -1, remaining: 90 };
+            const offset = played.length, now = context.currentTime;
+            overlap.consume([], frame, world);
+            await flush();
+            const request = { ...message('medic', 100.5), team: 0 };
+            context.currentTime = now + 0.5;
+            overlap.consume([request, request], { ...frame, time: request.time }, world);
+            await flush();
+            context.currentTime = now + 1;
+            overlap.consume([{ ...message('tank-repair', 101), team: 0, command: true }], { ...frame, time: 101 }, world);
+            await flush();
+            const transmissions = played.slice(offset);
+            const [aside, reportVoice, pending, order] = transmissions.filter(n => /^radio\//.test(label(n)));
+            assert.match(label(aside), /en-aside-/);
+            assert.match(label(order), /en-tank-repair/);
+            assert.ok(!aside.stopped && !reportVoice.stopped && pending.stopped && !order.stopped);
+            assert.ok(Math.abs(reportVoice.at - aside.at - 0.5) < 1e-6 && Math.abs(order.at - aside.at - 1) < 1e-6);
+            const [carrier, reportCarrier, , lastCarrier] = transmissions.filter(n => label(n) === 'foley/static.ogg');
+            assert.equal(aside.next.next, carrier.next.next);
+            assert.equal(order.next.next, lastCarrier.next.next);
+            for (const voice of [aside, reportVoice]) {
+                const [gain, at] = voice.next.next.gain.moves[0];
+                assert.ok(gain > 0 && gain < 0.5 && at === lastCarrier.at);
+            }
+            assert.ok(carrier.until > reportCarrier.until && reportCarrier.until > lastCarrier.until);
+            for (const [voice, until] of [[aside, reportCarrier.until], [reportVoice, lastCarrier.until]]) {
+                const [gain, at] = voice.next.next.gain.moves.at(-1);
+                assert.ok(gain === 1 && Math.abs(at - until) < 1e-6);
+            }
+            overlap.consume([], { ...frame, time: 101.1, camera: { ...squad[1], team: 1 } }, world);
+            assert.ok(aside.stopped && reportVoice.stopped && order.stopped);
+            overlap.dispose();
+            context.currentTime = now;
             const listen = leg => audio.consume([message('medic', 1), message('contact', 2)],
                 { ...scene, leg }, world, e => captions.push(e.code));
             listen(0);

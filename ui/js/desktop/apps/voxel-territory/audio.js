@@ -506,25 +506,16 @@ export function createAudio(asset, options) {
             } else if (e.type === 'radio') {
                 // Time-sensitive contact calls never queue behind another report.
                 if (e.team !== p.team || (e.code === 'contact' && e.time < radioUntil)) continue;
-                // Do not lose an objective order to an occupied channel or a
-                // queued acknowledgement. The depot fuse is already running.
-                if (e.command) {
-                    radio?.clear();
-                    radioUntil = asideUntil = 0;
-                }
-                const wait = Math.max(e.delay || 0, radioUntil - e.time, 0);
+                // HQ takes priority over reports, reports over incidental chatter.
+                const priority = e.command || (e.time < asideUntil && e.time >= radioUntil);
+                const wait = Math.max(e.delay || 0, priority ? 0 : radioUntil - e.time, 0);
                 // A long HQ order can occupy the channel for over three seconds.
                 // Keep the warning queued during the ten-second approach.
                 if (wait > 3 && e.code !== 'airstrike') continue;
-                // An incoming tactical call always takes the channel immediately.
-                if (e.time < asideUntil) {
-                    radio?.clear();
-                    asideUntil = 0;
-                }
                 const clip = chooseRadio((e.team ? 'de-' : 'en-') + e.code);
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle?.({ ...e, clip, duration: VT_RADIO_SECONDS[clip] + radioPadding }, wait);
-                if (options.volume) radio?.call(clip, wait);
+                if (options.volume) radio?.call(clip, wait, priority);
             } else if ((e.type === 'load' || e.type === 'launch') && dist < reportRange) {
                 // Mortar load plays the continuous slide and report. The later
                 // launch event is for the flash and must not double the shot.

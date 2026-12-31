@@ -38,7 +38,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   access through the normal configuration draft. Its offline geometry self-test
   runs against saved settings via `/api/forma/selftest`. Keep Config copy in all
   sixteen `lang/config/forma` locales. Verify `TestConfigFormaStudioBrowser`.
-  The Desktop workbench and Game Maker picker follow `js/desktop/apps/AGENTS.md`.
+  The Desktop workbench and Game Maker picker follow `js/desktop/apps/forma-studio/AGENTS.md`.
 
 - Homelab security settings keep explicit grants and read-only priority visible in all sixteen locales. Composio's toolkit dialog saves an explicit active-account binding; empty means a single unambiguous active account. Manifest/OmniRoute help must explain interface plus browser URL for remote access. Home Assistant exposes its existing `readonly: false` default without changing stored grants. Paperless deletion uses the shared delete confirmation; connection-test failures show localized service/status feedback and never echo upstream response documents. Verify new grant defaults and save/reload with `TestHomelabSecurityConfigBrowser`, plus Paperless errors with `TestPaperlessConnectionErrorFeedbackBrowser` and `TestPaperlessErrorLocaleKeys`.
 
@@ -175,13 +175,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Synth Studio's optional Strudel workbench uses a locally bundled runtime and
   downloadable source archive under `js/vendor/strudel/`. Its evaluator runs in
   the server-owned sandbox document, with no external assets or API bridge.
-  Follow `js/desktop/apps/AGENTS.md` for scratchpad, transport and lifecycle rules.
+  Follow `js/desktop/apps/synth-studio/AGENTS.md` for scratchpad, transport and lifecycle rules.
 
 - Aura Drift (`aura-drift`, category `games`) is a first-party offline Virtual Desktop racer
   with a three.js 3D view (default) and a Canvas 2D fallback. Its three.js runtime
   (`js/vendor/aura-drift/`, three.js 0.188.0), lazy-loaded app modules, stylesheet, icon and
   `aura_drift.*` keys in all sixteen `lang/desktop/*.json` bundles are owned by
-  `js/desktop/apps/AGENTS.md`. The 3D models and sound pack are owned by
+  `js/desktop/apps/aura-drift/AGENTS.md`. The 3D models and sound pack are owned by
   `../ui/3d/aura-drift/` (payload) and `../assets/aura-drift/` (model kit and audio sources).
   The catalog entry belongs to `../internal/desktop/AGENTS.md`; the technical guide is
   `../documentation/aura-drift.md`; the superseded top-down plan is
@@ -205,7 +205,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Go guard count in step. Verify `go test ./ui -run '(?i)startrader' -count=1` and `npm run test:startrader`.
 
 - SVG Generator settings and SVG Magic lazy-load `js/shared/svg-magic-status.js` to show the setup phase, backend, known GPU memory, current file, transfer and next retry. Treat VRAM release and waiting as progress. A reclaimable `vram_busy` with explicit `can_convert` permits conversion. A status request failure has its own message. `lang/config/svg_generator/` and `lang/svg_magic/` cover all 16 locales. Verify `TestSVGMagicLocaleCoverage` and `TestDesktopSVGMagicBrowser`.
-- Chibi Sensei (`chibi-sensei`, category `ai`) is the small-model training studio; P1 ships projects, the Goal step and the dataset studio; P2 adds Kaggle training (preflight with admin enabling, license acceptance, confirmation with plan token, run monitor with loss chart, downloads); P3 adds the Test step (report card, evaluation examples, chat with the trained model and a side-by-side comparison with the base model in a local llama.cpp runtime the server supervises). Runtime: `js/desktop/apps/AGENTS.md` (Chibi Sensei); backend: `../internal/chibisensei/AGENTS.md`. Verify `go test ./ui -run '(?i)ChibiSensei'`, `node scripts/test-chibi-sensei-model.mjs` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestChibiSenseiAppRealServerBrowser -count=1 -timeout 15m`.
+- Chibi Sensei (`chibi-sensei`, category `ai`) is the small-model training studio; P1 ships projects, the Goal step and the dataset studio; P2 adds Kaggle training (preflight with admin enabling, license acceptance, confirmation with plan token, run monitor with loss chart, downloads); P3 adds the Test step (report card, evaluation examples, chat with the trained model and a side-by-side comparison with the base model in a local llama.cpp runtime the server supervises). Runtime: `js/desktop/apps/chibi-sensei/AGENTS.md` (Chibi Sensei); backend: `../internal/chibisensei/AGENTS.md`. Verify `go test ./ui -run '(?i)ChibiSensei'`, `node scripts/test-chibi-sensei-model.mjs` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestChibiSenseiAppRealServerBrowser -count=1 -timeout 15m`.
 
 - AgentMail exposes default-off `allow_delete` separately from readonly. Connection
   tests render only translated fixed error codes, with all sixteen email/AgentMail
@@ -225,13 +225,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   tables explain the required sender protocol; presets never enable it silently.
   Runtime/receipts: `../internal/webhooks/AGENTS.md`.
 
-- Kaggle configuration, Desktop and Dashboard use `/api/kaggle/status` and the same backend grants. `lang/kaggle/` owns all sixteen locale sets; `cfg/kaggle.js` keeps policy saves separate from Vault credential saves/removal and tests saved credentials only. The app loader includes its locale section, styles, DOMPurify and notebook editor. See `js/desktop/apps/AGENTS.md`, `../internal/kaggle/AGENTS.md` and `../documentation/kaggle.md`.
+- Kaggle configuration, Desktop and Dashboard use `/api/kaggle/status` and the same backend grants. `lang/kaggle/` owns all sixteen locale sets; `cfg/kaggle.js` keeps policy saves separate from Vault credential saves/removal and tests saved credentials only. The app loader includes its locale section, styles, DOMPurify and notebook editor. See `js/desktop/apps/kaggle/AGENTS.md`, `../internal/kaggle/AGENTS.md` and `../documentation/kaggle.md`.
 - Kaggle's passive configured state is not proof of connectivity. Credential acknowledgements belong to their mounted section and submitted value, never a new draft. Its native switch buttons retain Config switch geometry. Verify `TestKaggleConfigBrowser`; `AURAGO_KAGGLE_CONFIG_AUDIT_URL_FILE` exposes the same local fixture for a bounded review, ended through `<file>.stop`.
 - Kaggle numeric limits use the Config catalog validation rules in both inputs and draft validation, matching backend normalization. Verify `TestKaggleConfigLimits*`, including boundary saves and reloads.
 
 - Desktop Mailer routing distinguishes mailbox and compose windows. Use
   `MailerApp.open` for navigation in an existing mailbox. Its lazy bundle
-  and verification belong to `js/desktop/apps/AGENTS.md`.
+  and verification belong to `js/desktop/apps/mailer/AGENTS.md`.
 - Desktop file email actions use the common Mailer draft handoff and app-owned exporters defined in `js/desktop/apps/AGENTS.md`. The shared toolbar control is an envelope icon; the sixteen `desktop.email_*` strings stay its accessible name, tooltip and dialog titles. Keep native dialog accessibility, theme controls and version-bound delivery aligned.
 
 - The Guardian local-protection card keeps download and saved activation separate.
@@ -532,9 +532,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Speech to text mounts `cfg/local_asr.js` under `whisper`. Keep verified install, repair, testing, disablement and removal on the dedicated admin API. Show disk, RAM, VRAM and CPU consent before activation. Preserve unrelated drafts and guard asynchronous status by the mounted panel. Verify `TestConfigNanoBrowser`.
 - Chat resolves microphone policy before browser recognition. A Nano capture uses the server recorder and binds the upload to the chosen mode. Preserve explicit Speech Lab capture and its turn token. Regenerate the chat runtime and main bundles after changes.
 
-- Installed WasBas apps use the desktop registry, the fixed `wasbas-player` assets in `module-loader.js` and a dedicated window through `menus-and-routing.js`. Route only the reserved runtime and ID namespace. Never load JavaScript, HTML or a path from their manifests. Keep the generated main bundle aligned and test a fresh desktop launch without the IDE. See `js/desktop/apps/AGENTS.md`.
+- Installed WasBas apps use the desktop registry, the fixed `wasbas-player` assets in `module-loader.js` and a dedicated window through `menus-and-routing.js`. Route only the reserved runtime and ID namespace. Never load JavaScript, HTML or a path from their manifests. Keep the generated main bundle aligned and test a fresh desktop launch without the IDE. See `js/desktop/apps/wasbas/AGENTS.md`.
 - For installed WasBas programs, `appLogoIconKey` uses the shell's `wasBasIconURL` in `icon-theme-runtime.js`. Prefer the bounded PNG thumbnail or generate stable artwork from the program name. Override legacy JSON shortcut icons without changing saved positions. Verify `TestDesktopWasBasIconsBrowser` and `TestWasBasInstallBrowser`.
-- WasBas GGUF inference runs in a trusted player worker. Keep the model chooser, verified download, runtime and weights outside the opaque program frame. The dedicated download worker has its own server CSP. Use `npm run check:wasbas-vendor` and the WasBas browser checks in `js/desktop/apps/AGENTS.md`.
+- WasBas GGUF inference runs in a trusted player worker. Keep the model chooser, verified download, runtime and weights outside the opaque program frame. The dedicated download worker has its own server CSP. Use `npm run check:wasbas-vendor` and the WasBas browser checks in `js/desktop/apps/wasbas/AGENTS.md`.
 - WasBas `wb_host` jobs use the existing opaque iframe. The trusted parent owns credentials, CSRF, project selection and cancellation. Only return run-scoped results. Never add network access to the runner. Verify `TestWasBasHostBrowser` and all export modes.
 - Load `js/wasbas/runtime/preview.js` only in the authenticated runner. Capture the visible program surface inside the opaque iframe. Keep screenshots and simulated input on a private, per-run MessageChannel opened by the IDE. Never grant desktop capture, system input, network access or export the test driver. Check `TestWasBasPreviewBrowser` and `TestWasBasRunnerPageIsFrozen`.
 - Native WasBas exports reuse the standalone player. Keep playback controls in the bottom status disclosure, preserve the opaque iframe and measure the final text cell in `screen-view.js` for `data-wb-native` to avoid clipped columns in system WebViews. Check narrow portrait and desktop displays.
@@ -547,8 +547,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - WasBas WebGL2 keeps the picture in a persistent back buffer across `Flip`. Initialize only the default canvas before presenting. Verify `TestWasBasWebGLPresentBrowser` with an animation frame between drawing and presentation, including a 3D layer after its overlay disappears.
 - WasBas `runtime/qb-screen.js` keeps the six-argument Wasm ABI for `qb_present`. Snapshot low bytes before scratch reuse or memory growth, hash that snapshot on demand and give the device a separate RGBA copy. Command recording retains both full UTF-16 strings. Verify `node scripts/wasbas/test-runtime-unit.mjs`.
 - WasBas Release builds advertise `simd: true` only when the current browser validates the SIMD128 probe in `wasbas-run.js`. Leave the field absent on probe failure, Debug and IDE runs. Verify with `node scripts/wasbas/test-runner-unit.mjs` and `TestWasBasBuildSIMDNegotiation`.
-- The WasBas desktop or exported player owns microphone consent and capture. The sandbox receives only run-scoped `wb:levels` messages (four normalized numbers or null). Keep audio analysis local, never grant the frame microphone access, and test with simulated devices. See `js/desktop/apps/AGENTS.md` for lifecycle and `../internal/wasbas/AGENTS.md` for handbook and compiler checks.
-- WasBas loads its project library and command palette before the IDE root through `js/desktop/core/module-loader.js`. Keep the script order test and 16 WasBas locales aligned. Preview assets belong to one run and must be copied before transfer to the sandbox. See `js/desktop/apps/AGENTS.md` for library and editor behavior.
+- The WasBas desktop or exported player owns microphone consent and capture. The sandbox receives only run-scoped `wb:levels` messages (four normalized numbers or null). Keep audio analysis local, never grant the frame microphone access, and test with simulated devices. See `js/desktop/apps/wasbas/AGENTS.md` for lifecycle and `../internal/wasbas/AGENTS.md` for handbook and compiler checks.
+- WasBas loads its project library and command palette before the IDE root through `js/desktop/core/module-loader.js`. Keep the script order test and 16 WasBas locales aligned. Preview assets belong to one run and must be copied before transfer to the sandbox. See `js/desktop/apps/wasbas/AGENTS.md` for library and editor behavior.
 - WasBas player windows live inside one sandbox viewport. Keep a window's controls mounted when raising, dragging, closing or reopening it. Use pointer capture and keyboard movement on title bars. Clamp positions after resize and retain one shared graphics surface. Test overlapping windows, the window strip and headless behavior with the interpreter contract in `../internal/wasbas/AGENTS.md`.
 - WasBas `FileTransfer` binary import reads one user-selected file up to 4 MiB locally. Preserve each byte as a string code unit. Discard late reads on cancel or teardown, keep JSON/CSV at 16 KiB and prohibit binary export. P8 is a separate text-only export. Assemble the caption and up to seven 16 KiB parts, require the cartridge header, reject NULs and cap the confirmed download at 131072 code units. Check `scripts/wasbas/test-designer-adapters.mjs` and the C64, Spectrum and Pico Station browser tests.
 - WasBas forms share `js/wasbas/runtime/gui.js` and `css/wasbas-forms.css` between Design, the sandbox and standalone HTML. Use native controls, plain text and the existing graphics canvas. Keep all form palettes and stage artwork offline in the shared CSS. Apply only the fixed theme identifiers and preserve widget nodes, focus and canvas state on theme changes. Release the observer, DOM and event queue on stop, replacement or exit. Verify the desktop form test and offline export with timer, input, 2D and 3D.
@@ -558,8 +558,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 - Disk Management uses the Desktop app loader and `lang/disk_management`. The Virtual Desktop Config section sends the masked pairing field to `/api/vault/secrets` and checks the saved state through the existing disk inventory endpoint. Keep the field outside the config draft. The File Manager keeps `host_volume` mount IDs in tabs and favorites and refreshes source permissions on the mount-change event. Verify `TestDesktopDiskManagementBrowser`, `TestDesktopDiskManagementTranslations` and the existing cloud-storage smokes.
 
-- AuraGo DynDNS loads its script, CSS and `lang/dyndns` on demand. Keep it out of taskbar previews and window snapshots. Verify the app through `TestDesktopDynDNSLocales` and `TestDesktopDynDNSBrowser`. See `js/desktop/apps/AGENTS.md`.
-- SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan, Guardian event and monitoring views. Follow `js/desktop/apps/AGENTS.md` for lifecycle and verification.
+- AuraGo DynDNS loads its script, CSS and `lang/dyndns` on demand. Keep it out of taskbar previews and window snapshots. Verify the app through `TestDesktopDynDNSLocales` and `TestDesktopDynDNSBrowser`. See `js/desktop/apps/dyndns/AGENTS.md`.
+- SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan, Guardian event and monitoring views. Follow `js/desktop/apps/systemguard/AGENTS.md` for lifecycle and verification.
 - TurboFlash lazy-loads its own scripts, stylesheet and `lang/turboflash` dictionaries. Its Web Serial and WebUSB operations use the projected Desktop policy. See `js/desktop/apps/turboflash/AGENTS.md`.
 - ESPSDR loads `lang/espsdr` and `lang/turboflash`, the shared ESP modules and the local ESPARGOS receiver. The instrument has a theme-independent palette. See `js/desktop/apps/espsdr/AGENTS.md`.
 
@@ -621,7 +621,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Preserve touch scrolling, reachable filters/actions and existing app state;
   the mobile dock keeps its app-menu launcher and app-switching buttons visible.
   Dock hover headroom never takes the pointer, for touch or mouse (dock contract
-  in `js/desktop/apps/AGENTS.md`).
+  in `js/desktop/core/AGENTS.md`).
   The focus reveal for the on-screen keyboard (`ensureFocusedControlVisible` in
   `core/window-interactions-runtime.js`, wired to the document `focusin` in
   `core/sdk-events-bootstrap.js`) nudges a focused input, textarea, select or
@@ -745,13 +745,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
   readonly and remote timeout values; device traffic never renews authentication.
   Embedded apps retain `serial 'none'`. A missing grant names its config switch
   instead of showing an empty port list. Keep all sixteen serial/profile and
-  configuration translations aligned. See `js/desktop/apps/AGENTS.md` and
+  configuration translations aligned. See `js/desktop/apps/quick-connect/AGENTS.md` and
   `documentation/quick-connect-serial.md` for lifecycle and hardware acceptance.
 - Retro-Net in the Desktop Terminal follows the live `retronet_enabled` grant
   (bootstrap and `aurago:desktop-policy`; default on, off when readonly). The
   browser names only directory entry IDs, never a host or port. Keep all
   sixteen `desktop.terminal_retronet_*` and Config toggle translations aligned.
-  See `js/desktop/apps/AGENTS.md` (Terminal), `internal/retronet/AGENTS.md`
+  See `js/desktop/apps/terminal/AGENTS.md` (Terminal), `internal/retronet/AGENTS.md`
   and `documentation/retro-net.md`.
 - The Config CYD web flasher (`cfg/cyd.js`) needs a secure context,
   `navigator.serial` and a Permissions-Policy that allows `serial`
@@ -829,7 +829,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Chat history loads are session-generation bound through every rendered batch; a late fetch or animation-frame continuation cannot append to a newer session. Store dialogs clear input values and attributes on close/dispose, and late API responses cannot reopen them. Verify `TestChatHistorySwitchDropsLateBatchesBrowser` and `TestSoftwareStoreDisposesSensitiveDialogsBrowser`.
 
 - Radio, Personal Radio, and RTL-SDR use separate icon keys and assets in both Papirus and WhiteSur. Keep the backend app manifests, Desktop mappings, theme manifests, and generated main bundle aligned; verify `TestDesktopRadioAppsHaveDistinctThemeIcons`.
-- App-specific icons take precedence on shortcuts, launchers, title bars, the taskbar and the dock. Preserve app identity on refresh. `core/icon-theme-runtime.js` resolves installed Linux themes by name, size, scale and inheritance before bundled fallbacks. Keep private assets in the shell. Embedded SDK frames fall back to Papirus. Register installed FontFaces by opaque ID and drop them on removal. See `js/desktop/apps/AGENTS.md` for Icons and Fonts and `TestDesktopAppearanceBrowser` for coverage.
+- App-specific icons take precedence on shortcuts, launchers, title bars, the taskbar and the dock. Preserve app identity on refresh. `core/icon-theme-runtime.js` resolves installed Linux themes by name, size, scale and inheritance before bundled fallbacks. Keep private assets in the shell. Embedded SDK frames fall back to Papirus. Register installed FontFaces by opaque ID and drop them on removal. See `js/desktop/apps/appearance/AGENTS.md` for Icons and Fonts and `TestDesktopAppearanceBrowser` for coverage.
 - Resolve the appearance launchers by their built-in entries so a generated project can retain its original ID. Share pending index requests across the shell and picker. Recover failed layers without replacing healthy parents or applying late results to another theme. A failed FontFace needs a fresh instance. Verify `TestDesktopAppearanceRecoveryBrowser`, `TestDesktopAppearanceFontLoadingBrowser` and `node scripts/test-desktop-icon-refresh.mjs`.
 - Bundled app icon selection prefers an explicit themed app mapping, then app-owned artwork, then app-id or generic manifest aliases. App-id aliases must not replace declared artwork. WebAmp uses its own music-player logo while the native audio-player keeps its theme icon. `appLogoPaths` in `core/desktop-foundation.js` owns the original bundled artwork for Detective, Kaggle, Pet Picker, Retro Games, ByteStash and code-server. FindIt retains its metadata logo. Generic `search`, `code` or `heart` must never hide this artwork. Local logo URLs carry `BUILD_VERSION`, like theme images. Start-menu logos have no inner padding and share the themed icon size, including Fruity's 38 px tiles. Papirus/WhiteSur full-size `run` and `refresh` use a blue foreground for dark-menu visibility. Mini action icons remain separate. Verify `TestDesktopAppIdentityIconsBrowser` in both icon themes and schemes, plus the existing shortcut/store icon contracts. The Dock hover fixture declares a native fine-pointer/mouse profile. Touch profiles intentionally reserve no hover-label headroom.
 - Desktop app shortcuts use the current localized app label when the saved label still matches the app manifest default; custom shortcut and dashboard labels stay verbatim. The seeded Trash shortcut uses `desktop.notes_trash` only while its name remains `Trash`. Verify these labels and custom-name preservation in `TestDesktopAppIdentityIconsBrowser`.
@@ -892,7 +892,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   The hologram draws sanitized artifacts from `/api/desktop/system-world/memory-artifacts` as canvas text only.
   Tower speech is a quiet spatial voice from `/api/desktop/system-world/voice`; playback and requests stop on mute,
   hide or close. Rendering, lifecycle, module contracts and real-shell test commands live in
-  `js/desktop/apps/AGENTS.md`. `sysworld-layout.js` owns the shared road, plot and surface contract.
+  `js/desktop/apps/system-world/AGENTS.md`. `sysworld-layout.js` owns the shared road, plot and surface contract.
 
 - Desktop UI sounds are opt-in shell feedback: `core/sound-runtime.js` in
   `main.bundle.js`, synthesis in lazy `bundles/desktop-sounds.bundle.js`
@@ -923,7 +923,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   locales own `desktop.ha_*`; the Papirus/WhiteSur manifests register its icon.
   `TestHASwitchboardBrowser` covers the real shell with simulated HA responses;
   do not actuate arbitrary home devices for acceptance. App contracts live in
-  `js/desktop/apps/AGENTS.md`.
+  `js/desktop/apps/ha-switchboard/AGENTS.md`.
 
 - Speech Output lists the four effective routes under the provider. Each status says the route is configured, not that a live speech check succeeded. The classic telephone voice is chosen on the telephone page. It retains local CPU `sanotts` as a fallback, using English for unavailable
   local voices. Existing saved provider
@@ -1001,7 +1001,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   covered by `TestDesktopSheetsAppBrowser`; the Aurora fixture's
   `AURAGO_SHEETS_MATRIX=1` mode checks all three themes, both densities and
   desktop/touch sizes. Source and lifecycle contracts live in
-  `js/desktop/apps/AGENTS.md`.
+  `js/desktop/apps/sheets/AGENTS.md`.
 
 - Desktop sticky notes use the existing widget API/storage (`type: sticky-note`),
   plain `config.text`, and stable ID-derived paper wear. The background menu adds
@@ -1080,7 +1080,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   read-only, reads only the sanitized `/api/desktop/fritzbox/overview` endpoint,
   renders router text as text, keeps its traffic history in browser memory only and
   releases timers, observer and listeners on disposal. Its pager, polling and i18n
-  contract lives in `js/desktop/apps/AGENTS.md`. Verify with
+  contract lives in `js/desktop/core/AGENTS.md`. Verify with
   `go test ./ui -run TestDesktopFritzBoxWidget`.
 - The opt-in `builtin-network-cameras` widget lives in
   `js/desktop/core/widget-network-cameras-runtime.js` with styles in
@@ -1444,7 +1444,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - MeshCore connection tests show immediate busy feedback and a persistent result beside the action buttons, independently of the general runtime status. Successful transport tests still show required identity confirmation; they never confirm identity automatically.
 - MeshCore's synchronized node list has a viewport-bounded independent vertical scroll area, keyboard focus and wrapping full keys; large contact tables must not stretch the settings page over many screens.
 - MeshCore node search matches names and full keys locally. Click adoption adds the full key once to an explicitly selected trust or proactive-target draft list (default: send targets); only other chat nodes are eligible. Persist through the shared Save action and never enable proactive sending implicitly.
-- MeshCore Messenger is the builtin `meshcore` Desktop app, separate from connection/agent settings. Reuse its single manager, administrative Messenger API and metadata-only desktop events. Protected content requires explicit reveal; never render radio text as HTML. Private invitations are transient, explicit admin exports with no caching/storage. Keep all 16 `lang/desktop` locales, responsive chat layout and request/listener cleanup covered. Its "Mesh" visual system (scoped `--mc-*` tokens, grouping, opacity-only hover actions, keyboard navigation) is contracted in `js/desktop/apps/AGENTS.md`. The hidden-by-default `builtin-meshcore` widget shows the latest conversations read-only via the messenger bootstrap endpoint and `aurago:meshcore-change` events, never reveals protected previews, and opens the app with a validated conversation ID on click.
+- MeshCore Messenger is the builtin `meshcore` Desktop app, separate from connection/agent settings. Reuse its single manager, administrative Messenger API and metadata-only desktop events. Protected content requires explicit reveal; never render radio text as HTML. Private invitations are transient, explicit admin exports with no caching/storage. Keep all 16 `lang/desktop` locales, responsive chat layout and request/listener cleanup covered. Its "Mesh" visual system (scoped `--mc-*` tokens, grouping, opacity-only hover actions, keyboard navigation) is contracted in `js/desktop/apps/meshcore/AGENTS.md`. The hidden-by-default `builtin-meshcore` widget shows the latest conversations read-only via the messenger bootstrap endpoint and `aurago:meshcore-change` events, never reveals protected previews, and opens the app with a validated conversation ID on click.
 - MeshCore Config uses the shared saved/draft path, explicit device/channel binding confirmation, full-key trust lists and separate reply/proactive permissions. The trust list stores the contact; direct replies must be on before that contact starts the agent and may receive a radio reply. The direct-replies toggle explains this in every `lang/config/meshcore/` locale. Its inbox and discovered device names render external text with `textContent`; pairing PINs are transient. Discovery shows a live spinner and selectable results; selecting a device updates only the draft Bluetooth address/transport, never trust or pairing automatically. Device tests and pairing use saved settings, bounded fetches and inline status. Removing a device channel requires a confirmation, a clean Config draft and the active identity/slot/binding conversation; use the Messenger manager API, then rebase the saved MeshCore draft from device status. Removing an orphaned channel rule remains a draft-only Save action. Keep hardware acceptance visibly unverified and all locale files under `lang/config/meshcore/` complete.
 - Chat loads typed notifications from `/api/system/notifications`, renders `morning_briefing` separately from generic notices, and acknowledges only displayed IDs through `/api/system/notifications/read`. The legacy string endpoints remain server-compatible but are not the primary Chat UI path; generic notices must never be labeled as morning or system briefings.
 - The Knowledge todo editor sends `due_date` only when the picked day changed (`todoDueDateForSave`), so a stored time of day survives other edits. Verify `npm run test:ui-regressions`.
@@ -2180,7 +2180,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Browser Linux (unkernel) agent access
 
-- Patch 0005 (`scripts/unkernel/patches/0005-aurago-agent.patch`) adds the bridge client, the *AuraGo agent* window and the applet with the *Agent may control* switch to the vendored page. The page's own sources stay in `scripts/unkernel/`; never edit `ui/unkernel/` by hand. Ownership and the bridge contract: `ui/js/desktop/apps/AGENTS.md` and `internal/unkernel/AGENTS.md`.
+- Patch 0005 (`scripts/unkernel/patches/0005-aurago-agent.patch`) adds the bridge client, the *AuraGo agent* window and the applet with the *Agent may control* switch to the vendored page. The page's own sources stay in `scripts/unkernel/`; never edit `ui/unkernel/` by hand. Ownership and the bridge contract: `ui/js/desktop/apps/unkernel/AGENTS.md` and `internal/unkernel/AGENTS.md`.
 - Translations of the window, applet and notes are the locale area `ui/lang/unkernel/` (16 locales, `unkernel.<key>`, served as the i18n section `unkernel`). Translate every key into all 16 locales.
 - The Config UI has a toggle for `unkernel.agent_access`; `ui/config_unkernel_test.go` covers the unkernel Config strings.
 - The guest bridge accepts requests only while active. File writes use a staged replacement. Reads choose Base64 when UTF-8 text would exceed the JSON reply limit. Verify `TestDesktopUnkernelAgentBridgeBrowser` and `TestDesktopUnkernelTabHandoffBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
@@ -2188,7 +2188,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 ### Fritz Deluxe
 
 - Open the router window with `fritz-tv.js` and `fritz-deluxe.js`. Load the decoder, media helpers, catalog and playback policy through `loadFritzTVAssets` on entering TV. Keep the independent TeeVee launch path intact.
-- Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
+- Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/fritz-deluxe/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
 - With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
 
 ### Dashboard integration labels
@@ -2226,8 +2226,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - `img/personas/animated/AGENTS.md` - Reviewed Rive persona payloads, catalog
   mapping and the paired local runtime under `js/vendor/rive/`; authoring lives
   in the separate sibling `personas` project.
-- `js/desktop/apps/AGENTS.md` - Built-in Virtual Desktop application modules
-  and their lifecycle, asset, and app-specific contracts.
+- `js/desktop/apps/AGENTS.md` - Rules that the built-in Virtual Desktop apps share, and the index of the app guides. Each app has its
+  own guide at `js/desktop/apps/<app id>/AGENTS.md`; read only the guides of the apps you change.
+- `js/desktop/core/AGENTS.md` - Desktop shell runtimes: windows, taskbar, spaces, widgets, interface sounds.
+- `js/desktop/file-manager/AGENTS.md` - File Manager: views, transfers, trash and restore.
 - `js/desktop/apps/runenpfad/AGENTS.md` — 2D platformer runtime, asset pack manifest contracts, local save and locale contract.
 - `js/desktop/apps/startrader/AGENTS.md` — Space trading game modules, load-order contract, DOM-free core rules, text keys and the desktop locale bundles.
 - `../assets/startrader/AGENTS.md` — Ship and station model pipeline, the generated pack and picture files, and the text fragment sources.

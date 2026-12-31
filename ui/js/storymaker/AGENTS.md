@@ -1,7 +1,7 @@
 # Storymaker Player Runtime - Child DOX Contract
 
 The player draws a story in the browser: the app preview (a sandboxed iframe), the headless render page of the export and the
-fallback in the host realm all run the same code. The app side is `../desktop/apps/AGENTS.md` (Storymaker), the story format and
+fallback in the host realm all run the same code. The app side is `../desktop/apps/storymaker/AGENTS.md` (Storymaker), the story format and
 catalog index are `../../../internal/storymaker/AGENTS.md`, the generated catalog is `../../img/storymaker/` (`assets/storymaker`).
 
 ## Layout and build

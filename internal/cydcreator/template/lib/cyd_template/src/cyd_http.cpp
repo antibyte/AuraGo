@@ -6,6 +6,7 @@
 // not verified (no CA bundle on 4 MB boards); never send secrets through them.
 // The AuraGo link uses its own pinned connection (cyd_link.cpp).
 #include "cyd_private.h"
+#include "cyd_net.h"
 
 #include <HTTPClient.h>
 #include <WiFi.h>
@@ -54,6 +55,12 @@ class CapStream : public Stream {
   size_t cap_;
 };
 
+// True when the announced or fully decoded length has arrived (a chunked body
+// gets its size only with the last chunk).
+bool body_complete(HTTPClient& http, const String& body) {
+  return http.getSize() >= 0 && body.length() == (unsigned)http.getSize();
+}
+
 struct Response {
   int status = 0;
   String body;
@@ -67,14 +74,17 @@ Response do_request(bool post, const String& url, const String& body, uint32_t t
     r.error = "offline";
     return r;
   }
+  // timeout_ms limits each wait. The whole request, redirects and body included,
+  // gets twice that: connecting and waiting for the answer may each use it up.
+  net::Deadline deadline{millis(), 2 * timeout_ms, false};
   std::unique_ptr<WiFiClient> client;
   if (url.startsWith("https://")) {
-    auto* tls = new WiFiClientSecure();
+    auto* tls = new net::DeadlineClient<WiFiClientSecure>(deadline);
     tls->setInsecure();
     tls->setHandshakeTimeout((timeout_ms + 999) / 1000);
     client.reset(tls);
   } else if (url.startsWith("http://")) {
-    client.reset(new WiFiClient());
+    client.reset(new net::DeadlineClient<WiFiClient>(deadline));
   } else {
     r.error = "unsupported url";
     return r;
@@ -97,7 +107,7 @@ Response do_request(bool post, const String& url, const String& body, uint32_t t
     code = http.GET();
   }
   if (code <= 0) {
-    r.error = HTTPClient::errorToString(code);
+    r.error = deadline.hit ? String("timeout") : HTTPClient::errorToString(code);
     http.end();
     return r;
   }
@@ -110,9 +120,16 @@ Response do_request(bool post, const String& url, const String& body, uint32_t t
   }
   CapStream sink(CYD_HTTP_MAX_BODY);
   http.writeToStream(&sink);
+  // Without a length HTTPClient reports success for a body the deadline cut.
+  bool cut = deadline.hit && !body_complete(http, sink.body);
   http.end();
   if (sink.over) {
     r.error = "response too large";
+    return r;
+  }
+  if (cut) {
+    r.status = 0;
+    r.error = "timeout";
     return r;
   }
   r.body = sink.body;
@@ -161,10 +178,11 @@ void worker_begin() {
 }
 
 // For the AuraGo link: the same capped read, so a chunked body cannot exhaust the heap.
-bool http_read_body(HTTPClient& http, size_t cap, String* out) {
+bool http_read_body(HTTPClient& http, size_t cap, const net::Deadline& deadline, String* out) {
   CapStream sink(cap);
-  http.writeToStream(&sink);
-  if (sink.over) return false;
+  // A read error leaves a partial body that could still parse as JSON.
+  if (http.writeToStream(&sink) < 0 || sink.over) return false;
+  if (deadline.hit && !body_complete(http, sink.body)) return false;
   *out = sink.body;
   return true;
 }

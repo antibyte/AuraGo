@@ -172,7 +172,7 @@ OTA updates and the ZIP export and import.
   JSON from byte 8, zero padding to 4096. Both sides accept at most 4088 payload bytes.
   The four required strings are `url`, `device_id`, `token`, `cert_sha256`. Only a confirmed HTTP flash
   adds `allow_http_ota: true`. Missing consent leaves legacy HTTP status reports working but disables
-  update offers in firmware 1.0.1. The flag comes only from USB provisioning, never from a heartbeat.
+  update offers in firmware since 1.0.1. The flag comes only from USB provisioning, never from a heartbeat.
 - `DeviceConfig.validate` is firmware-compatible and strict for encode and decode alike: the URL starts with the
   literal lowercase `http://` or `https://`, is printable ASCII without quotes or backslashes, has no userinfo,
   query, fragment or IPv6 literal, a non-empty host of only letters, digits, dots and hyphens
@@ -295,7 +295,14 @@ OTA updates and the ZIP export and import.
   `Preferences::begin`, because Preferences logs a missing namespace (every lookup on a fresh device) as an error;
   `get_float` and key removal check `isKey` first for the same reason. Results are the same either way.
 - Link and worker state: the worker task only talks to the server and hands results to the loop task (mutex slot,
-  progress atomics, 15-minute busy watchdog); it never touches LVGL. Holding BOOT for 5 s during the splash erases
+  progress atomics, 15-minute busy watchdog); it never touches LVGL. That one task also runs app requests, so every
+  request has a wall-clock deadline (`cyd_net.h`, `DeadlineClient`: once expired the client looks closed, which ends
+  `HTTPClient`'s untimed loops): app requests 2 x `timeout_ms` in total including redirects, heartbeat and
+  ota-result 45 s, OTA download 14 minutes (below the watchdog, besides the 15 s no-data limit). A cut request fails
+  with `timeout`, never as a truncated success. Construct no bare `WiFiClient`/`WiFiClientSecure` there, and do not
+  add a second worker (no room for its stack and TLS session without PSRAM). After the pin check the link seals its
+  client: `HTTPClient` would reconnect a dropped socket unverified and send the token
+  (`TestTemplateLinkNeverReconnectsAfterThePinCheck`). Holding BOOT for 5 s during the splash erases
   the Wi-Fi credentials, including the IDF driver's own store.
 
 ### Generator
@@ -306,7 +313,8 @@ OTA updates and the ZIP export and import.
   It never writes `include/cyd_build_id.h` (cyd-build does) and emits C++ only. It reproduces
   `testdata/reference/basic` byte for byte for every board (`TestGenerateReproducesReference`); a change of
   generated output updates the reference (when affected) and the goldens in the same commit.
-- Runtime 1.0.1 also builds 1.0.0 layouts unchanged, with the patched link and generated headers.
+- The runtime also builds layouts of the versions in `compatibleTemplateVersions` (1.0.0, 1.0.1) unchanged, with its
+  own runtime and generated headers; a version bump that keeps format and app API adds the previous one.
 - Refusals, in order: an unsupported `template_version` is `CYD_INVALID_LAYOUT`
   (`details.reason`, `details.template_version`, `details.embedded`); asset problems are `CYD_BAD_REQUEST`;
   validation errors are `CYD_INVALID_LAYOUT` with `details.issues` (also in `GenerateOutput.Issues`; warnings never
@@ -918,7 +926,7 @@ OTA updates and the ZIP export and import.
   A new widget type or action
   kind must appear in the `all_widgets` golden (`TestAllWidgetsGoldenCoversCatalog` derives both from the catalog
   and `actionTypes`); a new event kind is only checked once it is added to that test's hard-coded event list.
-- The browser designer mirrors this package (`ui/js/desktop/apps/AGENTS.md`, "CYD Creator designer"). A catalog,
+- The browser designer mirrors this package (`ui/js/desktop/apps/cyd-creator/AGENTS.md`, "CYD Creator designer"). A catalog,
   theme, font, symbol, library, language or classic-CYD board change regenerates
   `ui/testdata/cyd_creator_designer_caps.json` (`go test ./ui -run TestCYDCreatorDesignerCapsFixtureMatchesCatalog
   -args -update-cyd-designer-caps`). A new widget type, group, prop, enum option, event, theme, font family, board
@@ -934,6 +942,7 @@ OTA updates and the ZIP export and import.
 
 ## Verification
 
+- Request deadlines in the device runtime: `TestTemplateRequestsHaveADeadline`.
 - Verify single-file recovery, devices and transfer with `TestLayoutSaveRecoversInterruptedVersionBump`,
   `TestLayoutSaveInterruptedBeforeRename`, `TestDeviceUpdatesRequireBuildTimeLink`,
   `TestLegacyFirmwareLink` and `TestImportProjectRoundTripsManySmallImages`.

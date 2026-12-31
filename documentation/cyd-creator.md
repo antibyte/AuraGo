@@ -4,7 +4,7 @@ CYD Creator is a builtin desktop app (`cyd-creator`, start-menu category Develop
 ESP32-S3 touch-display apps: a designer, an agent that plans and writes the code, builds in a Docker container,
 flashing over Web Serial and updates over Wi-Fi. User guide: [manual chapter 25](manuals/en/25-cyd-creator.md)
 ([German](manuals/de/25-cyd-creator.md)). Code-level contracts live in `internal/cydcreator/AGENTS.md`,
-`internal/server/AGENTS.md` (CYD Creator) and `ui/js/desktop/apps/AGENTS.md` (CYD Creator, CYD Creator designer).
+`internal/server/AGENTS.md` (CYD Creator) and `ui/js/desktop/apps/cyd-creator/AGENTS.md` (CYD Creator, CYD Creator designer).
 
 CYD Creator is not the older **Cheap Yellow Display** companion (`cyd:` config section, with its own flasher on the
 config page); the two share only the hardware.
@@ -154,7 +154,9 @@ A key that is written wrong is ignored silently: the loader does not complain ab
 A change of `docker.host` needs a restart too. Without a running service (switched on since the start, or a refused
 start) every save that keeps `enabled` on asks for a restart. The config page shows a restart note.
 
-Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`, part of backups). Next to it,
+Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`). Backups contain this database only:
+project files (`CYD/` in the desktop workspace), revision contents and firmware (`<data_dir>/cyd_creator/`) are not
+in them, so export a project as ZIP to keep a copy. Next to the database,
 `cyd_builder_image.json` records the image ID of AuraGo's own pull. CYD Creator refuses to start (the API answers
 `CYD_DISABLED` with a generic `details.problem`, AuraGo keeps running) when that file would lie inside the virtual
 desktop workspace or the agent's file root: an agent-written record could make a locally built image pass as the
@@ -183,7 +185,7 @@ The build takes about ten minutes (the prewarm compiles every board profile once
 reference without `/` (such as `aurago-cyd-builder:dev`) is a local-only tag the administrator chose: AuraGo uses it
 as it is and never pulls it.
 
-Contents (version `1.1.0`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
+Contents (version `1.1.1`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
 (hash-pinned), platform `espressif32@6.13.0` with Arduino-ESP32 2.0.17 (framework-arduinoespressif32
 3.20017.241212) and exactly pinned packages including SCons 4.11.1, LVGL 9.5.0, LovyanGFX 1.2.30,
 WiFiManager 2.0.17, ArduinoJson 7.4.3 and the curated libraries a project can enable in its settings:
@@ -434,6 +436,10 @@ only when the USB configuration explicitly allows it. With an older HTTP configu
 status and the token in clear text, but ignores updates. **Old firmware keeps its old behavior.** To protect
 an existing board, set the HTTPS URL, rebuild and flash the new build via USB. A matching partition table
 lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by another browser.
+
+Template 1.0.2 gives every network request a total time limit, so a web server that stops answering no longer
+stops check-ins and updates. It builds 1.0.0 and 1.0.1 projects without rewriting them. An existing board gets the
+fix only with a new build, flashed over USB or installed over the air.
 
 ## ZIP export and import
 

@@ -40,7 +40,7 @@ func TestLocalWikipediaGuideCoversOperatorTopics(t *testing.T) {
 		"CC BY-SA 4.0", "Wikimedia Foundation",
 		"ReadWritePaths", "/app/data/wikipedia", "aurago_data",
 		"max(1 GiB, 1 % of the edition size)",
-		"`local_wikipedia`", "ui/js/desktop/apps/AGENTS.md",
+		"`local_wikipedia`", "ui/js/desktop/apps/local-wikipedia/AGENTS.md",
 		"/api/local-wikipedia/install", "/api/desktop/local-wikipedia/content/",
 		"`readable`", "`loading`",
 	})
@@ -143,14 +143,15 @@ func TestLocalWikipediaContractIsRouted(t *testing.T) {
 	requireAll(t, "internal/localwiki/AGENTS.md", contract, []string{
 		"## Purpose", "## Ownership", "## Local Contracts", "### Local Wikipedia Contract", "## Verification", "## Child DOX Index",
 		"no CGO", "HTTPS only", "max(1 GiB, 1 % of size)", "refcounted", "`interrupted`", "Content-Security-Policy",
-		"`security.IsolateExternalData`", "GPL", "internal/zim", "ui/js/desktop/apps/AGENTS.md",
+		"`security.IsolateExternalData`", "GPL", "internal/zim", "ui/js/desktop/apps/local-wikipedia/AGENTS.md",
 	})
-	// The app section is slice 5's contract; it is only required once the app exists.
-	if _, err := os.Stat(repoPath("ui", "js", "desktop", "apps", "local-wikipedia.js")); err == nil {
-		if !strings.Contains(readRepoFile(t, "ui/js/desktop/apps/AGENTS.md"), "local-wikipedia") {
-			t.Error("ui/js/desktop/apps/AGENTS.md must carry the Local Wikipedia app section (slice 5)")
-		}
-	}
+	// The app has its own guide, and the index of the desktop apps names it.
+	requireAll(t, "ui/js/desktop/apps/AGENTS.md", readRepoFile(t, "ui/js/desktop/apps/AGENTS.md"), []string{
+		"`local-wikipedia/AGENTS.md`",
+	})
+	requireAll(t, "ui/js/desktop/apps/local-wikipedia/AGENTS.md", readRepoFile(t, "ui/js/desktop/apps/local-wikipedia/AGENTS.md"), []string{
+		"`local-wikipedia*.js`", "## Local Contracts",
+	})
 }
 
 func TestLocalWikipediaThirdPartyRecords(t *testing.T) {

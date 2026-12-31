@@ -35,11 +35,11 @@ export function radioRotation(random = Math.random) {
 export function receiver(context, bus, world, buffer) {
     const active = new Set();
     let queue = Promise.resolve(), epoch = 0, next = 0, offset = 0;
-    function emit(data, at, volume, length = 0, noise = false) {
+    function emit(line, data, at, volume, length = 0, noise = false) {
         if (!data) return;
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = data;
-        source.connect(gain).connect(bus);
+        source.connect(gain).connect(line.channel);
         gain.gain.value = volume;
         if (noise) {
             gain.gain.setValueAtTime(0, at);
@@ -57,10 +57,14 @@ export function receiver(context, bus, world, buffer) {
             gain.gain.setValueAtTime(volume, at + length - 0.042);
             gain.gain.linearRampToValueAtTime(0, at + length);
         }
-        active.add(source);
+        line.sources.add(source);
         source.onended = () => {
             source.disconnect();
-            active.delete(source);
+            line.sources.delete(source);
+            if (!line.sources.size) {
+                line.channel.disconnect();
+                active.delete(line);
+            }
         };
         if (noise) {
             source.loop = true;
@@ -70,7 +74,26 @@ export function receiver(context, bus, world, buffer) {
         if (length) source.stop(at + length);
     }
 
-    function call(clip, delay) {
+    // Work backwards so a short third call cannot bring back the first over the second.
+    function mix(at) {
+        let coveredUntil = at;
+        for (const line of [...active].reverse()) {
+            if (line.until <= at) continue;
+            const level = line.channel.gain;
+            level.cancelScheduledValues(at);
+            if (coveredUntil > at) level.setTargetAtTime(0.28, at, 0.02);
+            if (coveredUntil < line.until) level.setTargetAtTime(1, coveredUntil, 0.07);
+            coveredUntil = Math.max(coveredUntil, line.until);
+        }
+        world.gain.cancelScheduledValues(at);
+        if (coveredUntil > at) {
+            world.gain.setTargetAtTime(0.54, at, 0.029);
+            world.gain.setTargetAtTime(1, Math.max(at, coveredUntil - tail + 0.035), 0.19);
+        } else world.gain.setTargetAtTime(1, at, 0.025);
+    }
+
+    function call(clip, delay, priority = false) {
+        if (priority) reset(true);
         const id = epoch, due = context.currentTime + delay;
         const ready = Promise.all([buffer('radio/' + clip), buffer('foley/static'), buffer('foley/switch')]);
         // A later line may come out of the decode cache before the first one.
@@ -78,26 +101,31 @@ export function receiver(context, bus, world, buffer) {
             const [speech, noise, click] = await ready;
             if (id !== epoch || !speech || context.currentTime - due > 2.5) return;
             const start = Math.max(context.currentTime, due, next), end = start + lead + speech.duration;
-            world.gain.setTargetAtTime(0.54, start, 0.029);
-            world.gain.setTargetAtTime(1, end + 0.035, 0.19);
-            emit(noise, start, 0.15, speech.duration + radioPadding, true);
-            emit(click, start, 0.38, 0.105);
-            emit(speech, start + lead, 0.96);
-            emit(click, end, 0.28, 0.145);
-            next = end + tail;
+            const line = { channel: context.createGain(), sources: new Set(), start, until: end + tail };
+            line.channel.connect(bus);
+            active.add(line);
+            mix(start);
+            emit(line, noise, start, 0.15, speech.duration + radioPadding, true);
+            emit(line, click, start, 0.38, 0.105);
+            emit(line, speech, start + lead, 0.96);
+            emit(line, click, end, 0.28, 0.145);
+            next = line.until;
             return next;
         });
         return queue;
     }
 
-    function clear() {
+    function reset(keepPlaying) {
         epoch++;
         queue = Promise.resolve();
         next = 0;
-        world.gain.cancelScheduledValues(context.currentTime);
-        world.gain.setTargetAtTime(1, context.currentTime, 0.025);
-        for (const source of active) source.stop();
-        active.clear();
+        const now = context.currentTime;
+        for (const line of active) {
+            if (keepPlaying && line.start <= now) continue;
+            for (const source of line.sources) source.stop();
+            active.delete(line);
+        }
+        mix(now);
     }
-    return { call, clear };
+    return { call, clear: () => reset(false) };
 }
