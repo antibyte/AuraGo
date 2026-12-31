@@ -108,7 +108,7 @@ func TestConfigSpacingInteractionsBrowser(t *testing.T) {
 	page.MustEval(`() => { window.spacingHeading=document.querySelector('#wh-panel-outgoing > .cfg-topic-heading'); }`)
 	page.MustElement(`[onclick="ogShowModal(-1)"]`).MustClick()
 	page.MustElement("#og-f-name").MustInput("Home lab notification")
-	page.MustElement("#og-f-url").MustInput("https://webhook.fixture.invalid/notify")
+	typeConfigSecret(page, "#og-f-url", "https://webhook.fixture.invalid/notify")
 	page.MustElement(`[onclick="ogSave()"]`).MustClick()
 	waitForJSBool(t, page, `() => !!document.querySelector('#wh-outgoing-list .wh-card.cfg-object') && !document.getElementById('og-edit-dialog')`)
 	if !page.MustEval(`() => spacingHeading.isConnected && ogWebhooks[0].url==='••••••••'`).Bool() {

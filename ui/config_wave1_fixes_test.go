@@ -64,12 +64,13 @@ func TestConfigWave1StatusWordsBrowser(t *testing.T) {
 			supported: await run(200, {status: 'supported', message: 'Fine'}),
 			warned: await run(200, {status: 'installed', message: 'Fine', warnings: ['low disk']}),
 			unsupported: await run(200, {status: 'unsupported', message: 'Needs /dev/kvm'}),
+			blocked: await run(200, {status: 'unsupported', message: 'General requirements', result: {supported: false, issues: ['Ubuntu is required'], warnings: ['Docker is missing']}}),
 			unhealthy: await run(200, {status: 'unhealthy', message: 'Agent down'}),
 		};
 		window.fetch = original;
 		return out;
 	}`).Map()
-	for name, want := range map[string]string{"supported": "success", "warned": "warning", "unsupported": "warning", "unhealthy": "error"} {
+	for name, want := range map[string]string{"supported": "success", "warned": "warning", "unsupported": "warning", "blocked": "warning", "unhealthy": "error"} {
 		got := vc[name].Map()
 		if got["state"].Str() != want {
 			t.Errorf("virtual_computers %s: want %s, got %v", name, want, got)
@@ -80,6 +81,12 @@ func TestConfigWave1StatusWordsBrowser(t *testing.T) {
 	}
 	if !strings.Contains(vc["warned"].Map()["text"].Str(), "low disk") || !strings.Contains(vc["unsupported"].Map()["text"].Str(), "/dev/kvm") {
 		t.Errorf("virtual_computers warnings/unsupported reason missing: %v", vc)
+	}
+
+	// A real preflight answer names its blockers in result.issues; the general requirements text stays out.
+	blocked := vc["blocked"].Map()["text"].Str()
+	if !strings.Contains(blocked, "Ubuntu is required") || !strings.Contains(blocked, "Docker is missing") || strings.Contains(blocked, "General requirements") {
+		t.Errorf("virtual_computers preflight blockers missing: %v", blocked)
 	}
 
 	// virtual_computers sudo banner: it starts on checking and settles through cfgStatusBanner.check.
