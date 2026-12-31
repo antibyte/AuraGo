@@ -29,12 +29,44 @@ type mailAttempt struct {
 	at      time.Time
 }
 
+type nameCheck struct {
+	client netip.Addr
+	at     time.Time
+}
+
 type auth struct {
 	secret   []byte
 	send     func(context.Context, string, string, string) error
 	mu       sync.Mutex
 	sessions map[string]login
 	sent     []mailAttempt
+	checks   []nameCheck
+}
+
+// Keep public lookups separate from the email budget. IPv6 privacy addresses
+// on the same connection share a limit.
+func (a *auth) allowCheck(now time.Time, ip netip.Addr) bool {
+	if ip.Is6() {
+		ip = netip.PrefixFrom(ip, 64).Masked().Addr()
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	recent := a.checks[:0]
+	count := 0
+	for _, check := range a.checks {
+		if now.Sub(check.at) < time.Minute {
+			recent = append(recent, check)
+			if check.client == ip {
+				count++
+			}
+		}
+	}
+	a.checks = recent
+	if count >= 12 || len(recent) >= 4096 {
+		return false
+	}
+	a.checks = append(a.checks, nameCheck{ip, now})
+	return true
 }
 
 func token() string {

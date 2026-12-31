@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Comprobar disponibilidad",
+  "dyndns.checking": "Comprobando disponibilidad…",
+  "dyndns.existing": "Gestionar nombres existentes",
+  "dyndns.available": "El nombre está disponible por ahora. Puedes reservarlo después de iniciar sesión.",
   "dyndns.welcome": "Un nombre para tu red doméstica",
   "dyndns.intro": "Accede a tu red aunque cambie la dirección IP. Registra hasta tres nombres con un código por correo.",
   "dyndns.email": "Correo electrónico",

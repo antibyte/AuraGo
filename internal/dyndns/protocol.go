@@ -24,10 +24,11 @@ type Request struct {
 }
 
 type Reply struct {
-	Error string   `json:"error,omitempty"`
-	Token string   `json:"token,omitempty"`
-	Key   string   `json:"key,omitempty"`
-	Names []Record `json:"names,omitempty"`
+	Available *bool    `json:"available,omitempty"`
+	Error     string   `json:"error,omitempty"`
+	Token     string   `json:"token,omitempty"`
+	Key       string   `json:"key,omitempty"`
+	Names     []Record `json:"names,omitempty"`
 }
 
 type Record struct {

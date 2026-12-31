@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "空き状況を確認",
+  "dyndns.checking": "空き状況を確認中…",
+  "dyndns.existing": "登録済みの名前を管理",
+  "dyndns.available": "この名前は現在使用できます。ログイン後に予約できます。",
   "dyndns.welcome": "ホームネットワークに名前を付ける",
   "dyndns.intro": "IP アドレスが変わっても同じ名前で接続できます。メールの認証コードで最大 3 件まで登録できます。",
   "dyndns.email": "メールアドレス",

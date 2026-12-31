@@ -89,10 +89,13 @@ func (d *desktopDynDNS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "logout":
 			op = desktopStop
 		case "request", "verify":
-		case "reserve", "configure", "stop", "delete", "forget":
+		case "check", "reserve", "configure", "stop", "delete", "forget":
 			if !dyndns.ValidName(in.Name) {
 				jsonError(w, "invalid_name", 400)
 				return
+			}
+			if in.Action == "check" {
+				op = desktopRead
 			}
 		default:
 			jsonError(w, "invalid_request", 400)
@@ -101,6 +104,21 @@ func (d *desktopDynDNS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if !checkDesktopOperation(d.s, w, r, op) {
 			return
 		}
+	}
+	// No account, challenge cookie or local updater state participates in a check.
+	if in.Action == "check" {
+		out := d.api(r.Context(), dyndns.Request{Action: "check", Name: in.Name}, "")
+		switch {
+		case out.Error == "rate_limit":
+			jsonError(w, "rate_limit", http.StatusTooManyRequests)
+		case out.Error == "invalid_name":
+			jsonError(w, "invalid_name", http.StatusBadRequest)
+		case out.Error != "" || out.Available == nil:
+			jsonError(w, "unavailable", http.StatusBadGateway)
+		default:
+			_ = json.NewEncoder(w).Encode(dyndns.Reply{Available: out.Available})
+		}
+		return
 	}
 	res := result{Phase: phase, ReadOnly: cfg.VirtualDesktop.ReadOnly}
 	if in.Action == "logout" {

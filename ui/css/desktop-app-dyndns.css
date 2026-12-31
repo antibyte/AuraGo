@@ -56,7 +56,14 @@
 .dyn-art img { width: 100%; max-height: 235px; }
 .dyn-art b { font: 600 14px/1.35 ui-monospace, monospace; letter-spacing: .04em; }
 .dyn-intro form, .dyn-settings { display: grid; grid-template-columns: minmax(0,1fr); align-content: center; gap: 17px; padding: 26px; }
-.dyn-intro form { min-height: 306px; }
+.dyn-intro form { min-height: 306px; gap: 14px; }
+.dyn-intro [data-op="check"] .dyn-actions { display: grid; }
+.dyn-intro [data-check]:empty { display: none; }
+.dyn-intro [data-available] {
+    border-inline-start: 3px solid #10ac86;
+    background: color-mix(in srgb, #10ac86 12%, transparent);
+}
+.dyn-intro [data-available] strong { display: block; user-select: text; }
 .dyn-intro form .dyn-primary { flex: 1; }
 .dyn-app p, .dyn-app small, .dyn-line { color: var(--dyn-label); }
 .dyn-app small, .dyn-note, .dyn-line { font-size: 13px; overflow-wrap: anywhere; }
@@ -105,7 +112,8 @@
 .dyn-reserve, .dyn-record { padding: 15px 18px; }
 .dyn-reserve small { grid-column: 1/-1; }
 .dyn-input { display: flex; align-items: center; gap: 4px; padding: 0 10px; color: var(--dyn-label); }
-.dyn-input input { min-height: 36px; border: 0; background: transparent; padding: 3px 0; color: var(--vd-theme-text, currentColor); }
+.dyn-input input { flex: 1; min-height: 36px; border: 0; background: transparent; padding: 3px 0; color: var(--vd-theme-text, currentColor); }
+.dyn-input > span { white-space: nowrap; }
 .dyn-input input:focus-visible { outline: 0; }
 .dyn-record { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
 .dyn-record h3, .dyn-settings h2, .dyn-app code { user-select: text; }
@@ -125,15 +133,15 @@
 .dyn-line :is([data-state="revoked"], [data-state="offline"])::before { background: var(--dyn-danger); }
 .dyn-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .dyn-remove { justify-content: end; }
-.dyn-app .dyn-message, .dyn-error {
+.dyn-app .dyn-message, .dyn-error, .dyn-intro [data-available], .dyn-intro [data-check="error"] {
     border-radius: 8px;
     padding: 10px 13px;
     font-size: .95em;
     color: inherit;
-    background: color-mix(in srgb, #f8b23f 16%, transparent);
     overflow-wrap: anywhere;
 }
-.dyn-error { border-inline-start: 3px solid var(--dyn-danger); background: color-mix(in srgb, var(--dyn-danger) 12%, transparent); }
+.dyn-app .dyn-message { background: color-mix(in srgb, #f8b23f 16%, transparent); }
+.dyn-error, .dyn-intro [data-check="error"] { border-inline-start: 3px solid var(--dyn-danger); background: color-mix(in srgb, var(--dyn-danger) 12%, transparent); }
 @container (max-width: 590px) {
     .dyn-app header { padding: 9px 13px; }
     .dyn-body { padding: 14px; }

@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Tjek ledighed",
+  "dyndns.checking": "Tjekker, om navnet er ledigt…",
+  "dyndns.existing": "Administrer eksisterende navne",
+  "dyndns.available": "Navnet er ledigt lige nu. Du kan reservere det, når du er logget ind.",
   "dyndns.welcome": "Et navn til dit hjemmenetværk",
   "dyndns.intro": "Få adgang til dit netværk, selv når IP-adressen ændres. Registrer op til tre navne med en kode via e-mail.",
   "dyndns.email": "E-mailadresse",

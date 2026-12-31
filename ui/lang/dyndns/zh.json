@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "检查名称是否可用",
+  "dyndns.checking": "正在检查名称…",
+  "dyndns.existing": "管理已有名称",
+  "dyndns.available": "该名称目前可用。登录后即可预留。",
   "dyndns.welcome": "为家庭网络取个名字",
   "dyndns.intro": "即使 IP 地址变了，也能通过同一个名称访问家庭网络。可使用邮件验证码注册最多三个名称。",
   "dyndns.email": "电子邮箱",

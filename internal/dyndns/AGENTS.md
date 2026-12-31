@@ -11,6 +11,7 @@ Share the public hostname and the small wire format between the home client and 
 ## Local Contracts
 
 - Accept one normalized ASCII label under `dyn.aurago.org`. Keep infrastructure names reserved here and in the DNS update policy.
+- `check` takes just a name before sign-in. Return only `available` (true or false) or an error. A missing boolean is a failed check. Existing clients can still sign in directly.
 - Never accept a destination URL, nameserver or target address in account actions. The registrar derives addresses from the update connection.
 - A public key ID correlates records. It grants no permissions. Session tokens and update credentials are distinct.
 

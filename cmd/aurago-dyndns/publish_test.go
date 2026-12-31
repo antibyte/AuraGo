@@ -16,6 +16,13 @@ func TestWithdrawMustBeAcknowledged(t *testing.T) {
 	a := signIn(t, s, "a@example.org")
 	b := signIn(t, s, "b@example.org")
 	const reserve = `{"action":"reserve","name":"desk"}`
+	check := func(want bool) {
+		t.Helper()
+		out := api(t, s, "", `{"action":"check","name":"desk"}`)
+		if out.Available == nil || *out.Available != want {
+			t.Fatalf("wrong availability during withdrawal, want %t", want)
+		}
+	}
 	api(t, s, a, reserve)
 	k := api(t, s, a, `{"action":"configure","name":"desk","mode":"auto","family":"ipv4"}`).Key
 	if nic(s, "desk", k, "8.8.8.8", "") != "good 8.8.8.8" {
@@ -38,6 +45,7 @@ func TestWithdrawMustBeAcknowledged(t *testing.T) {
 	if api(t, s, b, reserve).Error != "taken" {
 		t.Fatal("released before acknowledgement")
 	}
+	check(false)
 	s.publish = func(_ context.Context, name, v4, v6 string) error {
 		if name != "desk" || v4 != "" || v6 != "" {
 			t.Fatal("wrong DNS state")
@@ -53,9 +61,11 @@ func TestWithdrawMustBeAcknowledged(t *testing.T) {
 	if api(t, s, b, reserve).Error != "taken" {
 		t.Fatal("released before TTL")
 	}
+	check(false)
 	if err := s.sweep(t.Context(), now.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
+	check(true)
 	if api(t, s, b, reserve).Error != "" {
 		t.Fatal("not released")
 	}

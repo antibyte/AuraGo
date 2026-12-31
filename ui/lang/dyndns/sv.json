@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Kontrollera tillgänglighet",
+  "dyndns.checking": "Kontrollerar om namnet är ledigt…",
+  "dyndns.existing": "Hantera befintliga namn",
+  "dyndns.available": "Namnet är ledigt just nu. Du kan reservera det när du har loggat in.",
   "dyndns.welcome": "Ett namn för ditt hemnätverk",
   "dyndns.intro": "Nå ditt nätverk även när IP-adressen ändras. Registrera upp till tre namn med en kod via e-post.",
   "dyndns.email": "E-postadress",

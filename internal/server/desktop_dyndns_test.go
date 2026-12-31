@@ -134,6 +134,41 @@ func TestDesktopDynDNSGuards(t *testing.T) {
 	dynCall(t, d, "", nil, 403)
 }
 
+func TestDesktopDynDNSCheckBeforeLogin(t *testing.T) {
+	d := newDynTest(t)
+	const query = `{"action":"check","name":"  Home-Office "}`
+	d.fetch = func(*http.Request) (*http.Response, error) { t.Fatal("unexpected lookup"); return nil, nil }
+	dynCall(t, d, query, nil, 403, func(r *http.Request) { r.Header.Set("Origin", "https://other.invalid") })
+	dynCall(t, d, query, nil, 403, func(r *http.Request) { r.Header.Set("Authorization", "Bearer agent") })
+	dynCall(t, d, `{"action":"check","name":"mail"}`, nil, 400)
+	dynCall(t, d, `{"action":"reserve","name":"home-office"}`, nil, 403)
+	d.s.Cfg.VirtualDesktop.ReadOnly = true
+	cookie := &http.Cookie{Name: "aurago_dyn_local", Value: "verify." + dynTestKey("a")}
+	answer := `{"available":true,"token":"ignore","key":"ignore","names":[{"name":"hidden"}]}`
+	d.fetch = func(r *http.Request) (*http.Response, error) {
+		raw, err := io.ReadAll(r.Body)
+		if err != nil || string(raw) != `{"action":"check","name":"home-office"}` ||
+			r.URL.String() != "https://dyn.aurago.org/api" || r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+			t.Fatal("name checks may transmit only the label and action")
+		}
+		return dynTestResponse(200, answer), nil
+	}
+	for _, c := range []*http.Cookie{nil, cookie} {
+		w := dynCall(t, d, query, c, 200)
+		if strings.TrimSpace(w.Body.String()) != `{"available":true}` || len(w.Result().Cookies()) != 0 {
+			t.Fatal("unexpected data or session change on lookup")
+		}
+	}
+	answer = `{"available":false}`
+	if strings.TrimSpace(dynCall(t, d, query, nil, 200).Body.String()) != answer {
+		t.Fatal("missing negative availability")
+	}
+	answer = `{}`
+	dynCall(t, d, query, nil, 502)
+	answer = `{"error":"rate_limit"}`
+	dynCall(t, d, query, nil, 429)
+}
+
 func TestDesktopDynDNSIdentityAndRotation(t *testing.T) {
 	d := newDynTest(t)
 	pending, session, auto, router := dynTestKey("a"), dynTestKey("b"), dynTestKey("c"), dynTestKey("d")

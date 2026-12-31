@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Ověřit dostupnost",
+  "dyndns.checking": "Ověřuji dostupnost…",
+  "dyndns.existing": "Spravovat stávající názvy",
+  "dyndns.available": "Název je zatím volný. Po přihlášení si ho můžete rezervovat.",
   "dyndns.welcome": "Název pro domácí síť",
   "dyndns.intro": "Připojte se k síti, i když se změní její IP adresa. Pomocí kódu z e-mailu si můžete zaregistrovat až tři názvy.",
   "dyndns.email": "E-mailová adresa",

@@ -173,6 +173,65 @@ func TestMailPrivacyMatchesDesktop(t *testing.T) {
 	}
 }
 
+func TestCheckNameBeforeLogin(t *testing.T) {
+	s := testRegistry(t, ":memory:")
+	const check = `{"action":"check","name":"  Home-Office "}`
+	for i := range 12 {
+		out := api(t, s, "", check)
+		if out.Error != "" || out.Available == nil || !*out.Available || out.Key != "" || out.Token != "" || len(out.Names) != 0 {
+			t.Fatalf("check %d did not return just availability: %s", i+1, out.Error)
+		}
+	}
+	if api(t, s, "", check).Error != "rate_limit" || len(s.auth.sessions) != 0 || len(s.auth.sent) != 0 {
+		t.Fatal("checks must be limited independently of email and login")
+	}
+	id := signIn(t, s, "user@example.org")
+	if api(t, s, id, `{"action":"reserve","name":"home-office"}`).Error != "" {
+		t.Fatal("checking should not have claimed the name or blocked reservation")
+	}
+}
+
+func TestCheckNameVisibility(t *testing.T) {
+	s := testRegistry(t, ":memory:")
+	id := signIn(t, s, "user@example.org")
+	for _, invalid := range []string{"mail", "ab", "bad--label", "other.test"} {
+		out := api(t, s, "", fmt.Sprintf(`{"action":"check","name":%q}`, invalid))
+		if out.Error != "invalid_name" || out.Available != nil {
+			t.Fatal("invalid or reserved name was accepted")
+		}
+	}
+	const check = `{"action":"check","name":"desk"}`
+	if out := api(t, s, id, `{"action":"reserve","name":"desk"}`); out.Error != "" {
+		t.Fatal(out.Error)
+	}
+	for _, login := range []string{"", id} {
+		b, err := json.Marshal(api(t, s, login, check))
+		if err != nil || string(b) != `{"available":false}` {
+			t.Fatal("a reserved name must be unavailable without exposing its record")
+		}
+	}
+	s.db.Close()
+	if out := api(t, s, "", check); out.Error != "unavailable" || out.Available != nil {
+		t.Fatal("database failure was reported as availability")
+	}
+}
+
+func TestNameCheckWindow(t *testing.T) {
+	var a auth
+	now := time.Now()
+	ip := netip.MustParseAddr("2001:db8:2::1")
+	for range 12 {
+		if !a.allowCheck(now, ip) {
+			t.Fatal("limit reached early")
+		}
+	}
+	if a.allowCheck(now.Add(59*time.Second), netip.MustParseAddr("2001:db8:2::2")) ||
+		!a.allowCheck(now, netip.MustParseAddr("2001:db8:2:1::1")) ||
+		!a.allowCheck(now.Add(time.Minute), ip) {
+		t.Fatal("wrong client scope or expiry")
+	}
+}
+
 func TestThreeNamesAndIsolation(t *testing.T) {
 	s := testRegistry(t, ":memory:")
 	id := signIn(t, s, "first@example.org")

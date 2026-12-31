@@ -72,6 +72,19 @@ func (s *registry) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			id = ""
 		}
 		switch in.Action {
+		case "check":
+			name := strings.ToLower(strings.TrimSpace(in.Name))
+			switch {
+			case !s.auth.allowCheck(now, ip):
+				out.Error = "rate_limit"
+			case !dyndns.ValidName(name):
+				out.Error = "invalid_name"
+			default:
+				// Even unpublished reservations and withdrawals awaiting DNS expiry occupy a label.
+				var free bool
+				err = s.db.QueryRowContext(ctx, "SELECT NOT EXISTS(SELECT 1 FROM hosts WHERE name=?)", name).Scan(&free)
+				out.Available = &free
+			}
 		case "request":
 			out.Token, out.Error = s.auth.start(ctx, now, ip, in.Email, in.Language)
 		case "verify":

@@ -23,6 +23,7 @@
         const date = (seconds, withTime) => new Date(seconds * 1000).toLocaleString(language,
             withTime ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'medium' });
         let data = {}, view = '', selected = '', busy = false, refresh, poll, retries = 0;
+        let wanted = '', emailStep = false, lookup;
         const locked = () => readonly || data.readonly;
         const root = document.createElement('section');
         root.className = 'dyn-app';
@@ -33,6 +34,7 @@
         }
         sessions.set(id, () => {
             stopRefresh();
+            lookup?.abort();
             controller.abort();
             root.replaceChildren();
         });
@@ -42,32 +44,44 @@
             readonly = data.readonly = e.detail.readonly;
             root.querySelector('[data-policy]')?.toggleAttribute('hidden', !readonly);
             root.querySelectorAll('button[type=submit],[data-dyn=manage],[data-dyn=forget],[data-dyn=stop],[data-dyn=delete]')
-                .forEach(b => { b.disabled = readonly; });
+                .forEach(b => { b.disabled = readonly && !b.closest('[data-op=check]'); });
         }, { signal });
 
         const btn = (key, action, name = '', variant = '', disabled = false) =>
             `<button type="button" class="${variant}" data-dyn="${action}" data-name="${esc(name)}"${disabled ? ' disabled' : ''}>${txt(key)}</button>`;
         const submit = (key, variant = 'dyn-primary') =>
-            `<button type="submit" class="${variant}"${locked() ? ' disabled' : ''}>${txt(key)}</button>`;
+            `<button type="submit" class="${variant}"${locked() && key !== 'check' ? ' disabled' : ''}>${txt(key)}</button>`;
         const banner = (message) => `<p class="dyn-message" role="status">${message}</p>`;
         const record = () => data.names?.find(n => n.name === selected);
         const fqdn = name => esc(name) + '<wbr>.' + zone;
+        const nameField = () => `<label>${txt('name')}
+            <span class="dyn-input"><input name="name" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(wanted)}"><span>.${zone}</span></span></label>`;
 
         function signIn() {
             const verify = data.phase === 'verify';
-            return `<div class="dyn-intro">
-                <div class="dyn-art" aria-hidden="true"><img src="/img/desktop-icons/dyndns-network.svg" alt=""><b>dyn.aurago.org</b></div>
-                <form data-op="${verify ? 'verify' : 'request'}">
+            const form = !verify && !emailStep ? `
+                <form data-op="check">
+                    <h2>${txt('welcome')}</h2>
+                    <p>${txt('intro')}</p>
+                    ${nameField()}
+                    <small>${txt('rules')}</small>
+                    <div data-check role="status"></div>
+                    <div class="dyn-actions">${submit('check')}${btn('existing', 'login')}</div>
+                </form>` : `<form data-op="${verify ? 'verify' : 'request'}">
                     <h2>${txt(verify ? 'verify_title' : 'welcome')}</h2>
-                    <p>${txt(verify ? 'verify_intro' : 'intro')}</p>
+                    ${wanted && !verify ? `<div data-available role="status"><strong>${fqdn(wanted)}</strong>${txt('available')}</div>` :
+                        `<p>${txt(verify ? 'verify_intro' : 'intro')}</p>`}
                     <label>${txt(verify ? 'code' : 'email')}
                     ${verify
                         ? '<input type="text" name="code" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="one-time-code" placeholder="00000000">'
                         : '<input type="email" name="email" required autocomplete="email" maxlength="254">'}</label>
                     ${verify ? '' : '<small data-mail-privacy>' + txt('email_privacy') + '</small>'}
                     <div class="dyn-actions">${submit(verify ? 'verify' : 'request')}
-                        ${verify ? btn('back', 'logout') : ''}</div>
-                </form>
+                        ${btn('back', verify ? 'logout' : 'choose')}</div>
+                </form>`;
+            return `<div class="dyn-intro">
+                <div class="dyn-art" aria-hidden="true"><img src="/img/desktop-icons/dyndns-network.svg" alt=""><b>${zone}</b></div>
+                ${form}
             </div><p class="dyn-note">${txt('privacy')}</p>`;
         }
 
@@ -100,11 +114,10 @@
             const signed = data.phase === 'manage';
             const names = data.names || [];
             const locals = (data.local || []).filter(l => !names.some(n => l.key_id === n.key_id && n.name === l.name));
-            const reserve = `<form class="dyn-reserve" data-op="reserve"><label>${txt('name')}
-                <span class="dyn-input"><input name="name" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"><span>.${zone}</span></span></label>
+            const reserve = `<form class="dyn-reserve" data-op="reserve">${nameField()}
                 ${submit('reserve')}<small>${txt('rules')}</small></form>`;
             return (signed ? `<div class="dyn-heading"><h2>${txt('names')}</h2><strong>${names.length} / 3</strong></div>
-                ${names.length < 3 ? reserve : ''}
+                ${names.length < 3 ? reserve : wanted ? banner(txt('limit')) : ''}
                 ${names.map(n => item(n, false)).join('')}
                 <p class="dyn-note">${txt('limit_info')}</p>` : signIn())
                 + (locals.length ? `<h3 class="dyn-subhead">${txt('local')}</h3>${locals.map(n => item(n, true)).join('')}` : '');
@@ -203,16 +216,35 @@
         async function run(action, attrs = {}, quiet = false) {
             if (busy || signal.aborted) return;
             stopRefresh();
-            const pendingPoll = quiet ? (poll = new AbortController()) : null;
+            const feedback = action === 'check' && root.querySelector('[data-check]');
+            const request = quiet || feedback ? new AbortController() : controller;
+            if (quiet) poll = request;
+            if (feedback) {
+                lookup = request;
+                feedback.dataset.check = 'pending';
+                feedback.textContent = word('checking');
+            }
             busy = !quiet;
             if (!quiet) root.setAttribute('aria-busy', 'true');
             try {
-                let out = await send(action, attrs, pendingPoll?.signal);
+                let out = await send(action, attrs, request.signal);
                 if (!action && out.phase === 'manage') {
                     data = out;
                     out = await send('list');
                 }
-                if (signal.aborted || pendingPoll?.signal.aborted) return;
+                if (request.signal.aborted) return;
+                if (feedback) {
+                    if (out.available !== true) throw new Error(out.available === false ? 'taken' : 'unavailable');
+                    wanted = attrs.name;
+                    emailStep = true;
+                    draw();
+                    root.querySelector('[name=email]')?.focus();
+                    return;
+                }
+                if (action === 'reserve' || action === 'logout') {
+                    wanted = '';
+                    emailStep = false;
+                }
                 const key = out.key;
                 delete out.key;
                 if (action === 'forget' && out.phase === 'manage') out.names = data.names;
@@ -225,14 +257,21 @@
                 draw(key, attrs.family);
                 if (!quiet) root.querySelector('input[name="code"], .dyn-settings select, .dyn-settings input')?.focus();
             } catch (e) {
-                if (signal.aborted || pendingPoll?.signal.aborted) return;
+                if (request.signal.aborted) return;
+                if (feedback) {
+                    feedback.dataset.check = 'error';
+                    feedback.textContent = word(['invalid_name', 'taken', 'rate_limit', 'forbidden'].includes(e.message) ? e.message : 'unavailable');
+                    return;
+                }
                 if (!action || e.message === 'expired' || e.message === 'desktop_readonly') {
                     view = '';
+                    emailStep = false;
                     data = { local: data.local, readonly: data.readonly || e.message === 'desktop_readonly' };
                     draw();
                 }
                 warn(e.message);
             } finally {
+                if (feedback) lookup = undefined;
                 if (!quiet) {
                     root.removeAttribute('aria-busy');
                     busy = false;
@@ -247,11 +286,11 @@
         }, { signal });
         root.addEventListener('submit', e => {
             e.preventDefault();
-            if (busy || locked()) return;
             const form = e.target, op = form.dataset.op;
+            if (busy || (locked() && op !== 'check')) return;
             const values = Object.fromEntries(new FormData(form));
             if (op === 'request') values.language = language.toLowerCase().split('-')[0];
-            if (op === 'reserve') values.name = values.name.trim().toLowerCase();
+            if (op === 'reserve' || op === 'check') values.name = values.name.trim().toLowerCase();
             if (view) values.name = selected;
             if (op === 'delete' && values.confirm !== selected) {
                 form.elements.confirm.setCustomValidity(word('confirm', { name: selected }));
@@ -262,6 +301,12 @@
         }, { signal });
         root.addEventListener('input', e => {
             e.target.setCustomValidity?.('');
+            const feedback = root.querySelector('[data-check]');
+            if (feedback) {
+                lookup?.abort();
+                feedback.dataset.check = '';
+                feedback.textContent = '';
+            }
             stopRefresh();
         }, { signal });
         root.addEventListener('focusin', stopRefresh, { signal });
@@ -269,6 +314,13 @@
             const button = e.target.closest('[data-dyn]');
             if (!button || busy || button.disabled) return;
             const action = button.dataset.dyn;
+            if (action === 'login' || action === 'choose') {
+                emailStep = action === 'login';
+                if (emailStep) wanted = '';
+                draw();
+                root.querySelector('.dyn-intro input')?.focus();
+                return;
+            }
             if (action === 'refresh') return run(data.phase === 'manage' ? 'list' : '');
             if (action === 'logout') return run('logout');
             if (action === 'copy' || action === 'show') {

@@ -4,10 +4,11 @@
 
 Open **AuraGo DynDNS** in the Desktop Start menu under Communications. Use an authenticated admin session. An installation with authentication off only accepts a local browser on a loopback-only server.
 
-1. Request an eight-digit code by email. Enter it in the same browser session within ten minutes. Five incorrect attempts invalidate it. Sign in again after 30 minutes to make further changes.
-2. Reserve up to three names per verified email address. For `home-office.dyn.aurago.org`, enter `home-office`. Use 3–32 ASCII letters, digits or single internal hyphens, starting with a letter. Names are case-insensitive. Infrastructure names are reserved.
-3. Pick this AuraGo installation or your router. Select IPv4, IPv6 or both, then activate. A reservation alone publishes no IP address.
-4. Refresh the list to see the addresses, publication state and renewal deadline. Updates extend the reservation to four calendar months from the latest update, with unchanged-address renewals coalesced within an hour. Use a periodic update even when the IP rarely changes.
+1. For `home-office.dyn.aurago.org`, enter `home-office` and select **Check availability**. Use 3–32 ASCII letters, digits or single internal hyphens, starting with a letter. Names are case-insensitive. Infrastructure names are reserved. To sign in without choosing a new name, select **Manage existing names**.
+2. Request an eight-digit code by email. Enter it in the same browser session within ten minutes. Five incorrect attempts invalidate it. Sign in again after 30 minutes to make further changes.
+3. Confirm the prefilled name with **Reserve**. Checking a name does not hold it. If someone else claimed it in the meantime, choose another name while signed in. You can reserve up to three names per verified email address.
+4. Pick this AuraGo installation or your router. Select IPv4, IPv6 or both, then activate. A reservation alone publishes no IP address.
+5. Refresh the list to see the addresses, publication state and renewal deadline. Updates extend the reservation to four calendar months from the latest update, with unchanged-address renewals coalesced within an hour. Use a periodic update even when the IP rarely changes.
 
 **Email privacy.** The DynDNS account stores only a keyed hash of the normalized email address (HMAC-SHA-256). The service uses the address in memory to send the code and to recognize the same mailbox on a later sign-in. Mail delivery requires the address while the message is queued. The recipient’s mail provider processes the message independently.
 
@@ -33,6 +34,7 @@ For both families the app puts [two URLs separated by one space](https://fritz.s
 - **Disconnect locally** removes this installation's saved key. Sign in to withdraw published addresses and invalidate the remote credential.
 - **Release name** requires typing the label. Withdrawal also runs on expiry. Reuse waits for DNS acknowledgement and at least one TTL. During DNS trouble, pending changes retry automatically.
 - If the code expires, request another. Avoid repeated requests. The limits are one per minute and four per hour per address, eight per hour per network and 120 per day for the service.
+- You can check up to 12 names per minute from the same IPv4 address or IPv6 /64. These checks do not count toward the email limits.
 
 ## Operating the hosted service
 

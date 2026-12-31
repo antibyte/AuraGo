@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Sprawdź dostępność",
+  "dyndns.checking": "Sprawdzanie dostępności…",
+  "dyndns.existing": "Zarządzaj istniejącymi nazwami",
+  "dyndns.available": "Ta nazwa jest obecnie wolna. Możesz ją zarezerwować po zalogowaniu.",
   "dyndns.welcome": "Nazwa dla Twojej sieci domowej",
   "dyndns.intro": "Łącz się ze swoją siecią nawet po zmianie adresu IP. Zarejestruj do trzech nazw za pomocą kodu z wiadomości e-mail.",
   "dyndns.email": "Adres e-mail",

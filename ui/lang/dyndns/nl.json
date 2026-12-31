@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Beschikbaarheid controleren",
+  "dyndns.checking": "Beschikbaarheid wordt gecontroleerd…",
+  "dyndns.existing": "Bestaande namen beheren",
+  "dyndns.available": "Deze naam is nu vrij. Na het aanmelden kun je de naam reserveren.",
   "dyndns.welcome": "Een naam voor je thuisnetwerk",
   "dyndns.intro": "Bereik je netwerk ook als je IP-adres verandert. Registreer met een e-mailcode maximaal drie namen.",
   "dyndns.email": "E-mailadres",

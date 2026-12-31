@@ -1,4 +1,8 @@
 {
+  "dyndns.check": "Verfügbarkeit prüfen",
+  "dyndns.checking": "Name wird geprüft…",
+  "dyndns.existing": "Bestehende Namen verwalten",
+  "dyndns.available": "Der Name ist derzeit frei. Nach der Anmeldung kannst Du ihn reservieren.",
   "dyndns.welcome": "Ein Name für Dein Heimnetz",
   "dyndns.intro": "Erreiche Dein Netzwerk auch bei wechselnder IP-Adresse. Mit einem E-Mail-Code kannst Du bis zu drei Namen registrieren.",
   "dyndns.email": "E-Mail-Adresse",
