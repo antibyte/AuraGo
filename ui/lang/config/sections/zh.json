@@ -589,6 +589,7 @@
   "config.ollama.endpoint_help": "托管模式会自动设置 URL。测试或重建前请保存更改。",
   "config.ollama.test_connection": "测试连接",
   "config.ollama.connection_ok": "Ollama {version} · {count} 个模型",
+  "config.ollama.connection_ok_one": "Ollama {version} · {count} 个模型",
   "config.ollama.recreate_confirm": "重建已保存的容器？推理将中断，模型卷会保留。",
   "config.ollama.docker_readonly": "Docker 处于只读模式。请允许写入以管理 Ollama。",
   "config.ollama.container_unverified": "容器正在运行，请测试 API 连接。",

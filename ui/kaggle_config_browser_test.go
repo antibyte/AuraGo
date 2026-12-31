@@ -52,11 +52,11 @@ func TestKaggleConfigBrowser(t *testing.T) {
  const fetchOriginal=window.fetch;
  window.fetch=async(url,options={})=>String(url)==='/api/kaggle/credentials'?new Promise(resolve=>window.releaseKaggleSave=()=>resolve(new Response('{}',{headers:{'Content-Type':'application/json'}}))):fetchOriginal(url,options);
 }`)
-	page.MustElement("#kaggle-token").MustInput("fixture-only-credential")
+	typeConfigSecret(page, "#kaggle-token", "fixture-only-credential")
 	page.MustElement("#kaggle-secret-save").MustClick()
 	waitForJSBool(t, page, `()=>!!window.releaseKaggleSave`)
 	page.MustEval(`async()=>{await selectSection('server');await selectSection('kaggle');}`)
-	page.MustElement("#kaggle-token").MustInput("newer-fixture-draft")
+	typeConfigSecret(page, "#kaggle-token", "newer-fixture-draft")
 	page.MustEval(`()=>window.releaseKaggleSave()`)
 	page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
 	if page.MustElement("#kaggle-token").MustProperty("value").Str() != "newer-fixture-draft" {

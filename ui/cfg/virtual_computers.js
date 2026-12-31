@@ -703,7 +703,10 @@ function vcCfgPostSetup(url, buttonID, showElapsed) {
             const warnings = body.warnings || (body.result && body.result.warnings) || (body.setup && body.setup.preflight && body.setup.preflight.warnings) || [];
             const message = buttonID === 'vc-preflight-btn' ? vcCfgPreflightSummary(body) : (body.message || t('config.virtual_computers.status_ok'));
             // unsupported: the check itself ran, the host just cannot run it -> warning (not a failed request) with the reason.
-            if (body.status === 'unsupported') return { state: 'warning', reason: warnings.join('; ') };
+            if (body.status === 'unsupported') {
+                const issues = (body.result && body.result.issues) || [];
+                return { state: 'warning', reason: (issues.length ? issues : [body.message]).concat(warnings).filter(Boolean).join('; ') };
+            }
             if (body.status === 'supported' || body.status === 'installed') {
                 if (!warnings.length) return { state: 'success', reason: '' };
                 return { state: 'warning', reason: warnings.join('; ') };

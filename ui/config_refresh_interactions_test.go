@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
@@ -201,7 +202,8 @@ func TestConfigRefreshInteractionsBrowser(t *testing.T) {
 		t.Fatalf("failed test lost inputs or showed a vault hint for a dock secret: %s", page.MustEval(`() => JSON.stringify({u:document.querySelector('[data-path="adguard.url"]')?.value, s:!!document.querySelector('.cfg-save-scope'), r:document.getElementById('adguard-test-result').textContent})`).String())
 	}
 	// A credential typed into the field joins the save dock: one config PUT carries it, no own Vault POST.
-	page.MustEval(`() => {window.__writes=[]; window.fetch=(url,opts)=>{if(opts?.method==='POST' || opts?.method==='PUT'){window.__writes.push(String(url)+' '+String(opts.body||''));} return String(url)==='/api/config' && opts?.method==='PUT' ? Promise.resolve(new Response('{"status":"ok"}',{headers:{'Content-Type':'application/json'}})) : window.__originalFetch(url,opts);}; const input=document.getElementById('adguard-password'); input.value='local-fixture-only'; input.dispatchEvent(new Event('input',{bubbles:true}));}`)
+	page.MustEval(`() => {window.__writes=[]; window.fetch=(url,opts)=>{if(opts?.method==='POST' || opts?.method==='PUT'){window.__writes.push(String(url)+' '+String(opts.body||''));} return String(url)==='/api/config' && opts?.method==='PUT' ? Promise.resolve(new Response('{"status":"ok"}',{headers:{'Content-Type':'application/json'}})) : window.__originalFetch(url,opts);}; }`)
+	typeConfigSecret(page, "#adguard-password", "local-fixture-only")
 	if !page.MustEval(`() => document.getElementById('adguard-password').dataset.path==='adguard.password' && hasUnsavedConfigChanges() && !document.querySelector('.cfg-save-btn') && !document.querySelector('[onclick*="adgSavePassword"]')`).Bool() {
 		t.Fatal("typed credential did not join the save dock")
 	}
@@ -322,5 +324,14 @@ func TestConfigRefreshInteractionsBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !document.getElementById('sidebar').inert && !document.getElementById('sidebar-backdrop').classList.contains('open')`)
 	if !page.MustEval(`() => [...document.querySelectorAll('.sidebar-group.collapsed .sidebar-item')].every(el=>getComputedStyle(el).visibility==='hidden')`).Bool() {
 		t.Fatal("collapsed navigation items remain keyboard-visible")
+	}
+}
+
+// typeConfigSecret enters a credential with real key presses: the settings page
+// discards secret input that did not follow a trusted gesture.
+func typeConfigSecret(page *rod.Page, selector, value string) {
+	page.MustElement(selector).MustFocus()
+	for _, key := range value {
+		page.Keyboard.MustType(input.Key(key))
 	}
 }

@@ -589,6 +589,7 @@
   "config.ollama.endpoint_help": "管理モードではURLが自動設定されます。接続テストや再作成の前に変更を保存してください。",
   "config.ollama.test_connection": "接続テスト",
   "config.ollama.connection_ok": "Ollama {version} · モデル数: {count}",
+  "config.ollama.connection_ok_one": "Ollama {version} · モデル数: {count}",
   "config.ollama.recreate_confirm": "保存済みのコンテナを再作成しますか？推論は中断されますが、モデルのボリュームは保持されます。",
   "config.ollama.docker_readonly": "Dockerは読み取り専用です。Ollamaを管理するには書き込みを許可してください。",
   "config.ollama.container_unverified": "コンテナは実行中です。API接続をテストしてください。",
