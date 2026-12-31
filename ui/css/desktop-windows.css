@@ -523,9 +523,6 @@
     .desktop-body .vd-window .vd-window-menubar .vd-window-menu-button { min-width: 0; padding: 0 6px; flex-shrink: 1; overflow: hidden; text-overflow: clip; }
     .desktop-body .vd-window.has-window-menu-compact .vd-window-menubar > .vd-window-menu-compact > .vd-window-menu-button { padding: 0 8px; flex-shrink: 0; overflow: visible; }
     :where(.vd-window) .vd-window-menubar .vd-window-menu-button { font-size: 12.5px; } /* low specificity: a skin with its own menu type size keeps it */
-
-    /* A closed absolute popover would widen the sideways-scrolling compact workspace. */
-    .vd-window-menu:not(.open) > .vd-window-menu-popover { display: none; }
 }
 
 .vd-window-menu-popover {
@@ -566,6 +563,11 @@
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);
+}
+
+/* Same query that lets .vd-workspace scroll sideways (desktop-icons.css): a closed popover that stays laid out would widen it. */
+@media (max-width: 820px), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
+    .vd-window-menu:not(.open) > .vd-window-menu-popover { display: none; }
 }
 
 .vd-window-menu-submenu {
