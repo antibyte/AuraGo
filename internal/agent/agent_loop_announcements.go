@@ -6,6 +6,9 @@ import (
 )
 
 var planLinePattern = regexp.MustCompile(`(?m)^\s*(?:[-*]|\d+[.)])\s+\S`)
+var reportItemPattern = regexp.MustCompile(`(?im)^[ \t]*(?:[-*]|\d+[.)])[ \t]+([*_]*(?:` +
+	`(?:result|ergebnis|status|tool|werkzeug|title|titel|problems?|probleme|issues?)\b[*_]*(?:[:=]|[ \t]+\d)|` +
+	`[\p{L}\d_.-]+[*_]*[:=][*_ \t]*\d|(?:keine (?:probleme|auffälligkeiten)|no (?:issues|problems))\b))`)
 var pathLikePattern = regexp.MustCompile(`(?i)(?:[A-Za-z]:\\|/|\.{1,2}/|[A-Za-z0-9_-]+\.(?:go|ts|tsx|js|jsx|css|html|json|yaml|yml|md|log|txt|png|jpg|jpeg|webp|svg))`)
 var urlLikePattern = regexp.MustCompile(`(?i)\bhttps?://`)
 var resultMetricPattern = regexp.MustCompile(`(?i)\b\d+\s+(?:bytes?|files?|lines?|matches?|entries?|tests?|warnings?|errors?|items?|records?|results?|seconds?|minutes?|hours?|ms|kb|mb|gb)\b`)
@@ -42,8 +45,10 @@ func (s *agentLoopState) postToolAnswerCandidate(content string, tc ToolCall, pa
 		return ""
 	}
 	text = stripTTSMarkup(text)
+	// Ignore report bullets only for confirmation. A remaining planned step still disqualifies the answer.
+	prose := reportItemPattern.ReplaceAllString(text, "$1")
 	if generatedImageMarkdown.MatchString(text) || actionPromisePattern.MatchString(text) ||
-		isAnnouncementOnlyResponse(text, tc, parsed.UseNativePath, s.lastResponseWasTool, s.lastUserMsg) {
+		isAnnouncementOnlyResponse(prose, tc, parsed.UseNativePath, s.lastResponseWasTool, s.lastUserMsg) {
 		return ""
 	}
 	return text

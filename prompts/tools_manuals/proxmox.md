@@ -16,7 +16,7 @@ Manage Proxmox VE virtual machines and containers.
 | `shutdown` | Graceful shutdown | `node`, `vmid`, `vm_type` |
 | `reboot` | Reboot | `node`, `vmid`, `vm_type` |
 | `suspend` / `resume` | Suspend/resume | `node`, `vmid`, `vm_type` |
-| `node_status` | Node resource usage | `node` |
+| `node_status` | Read node resource usage, including in read-only mode | `node` or configured default |
 | `cluster_resources` | Cluster overview | `resource_type` |
 | `storage` | Storage info | `node` |
 | `create_snapshot` | Create snapshot | `node`, `vmid`, `name`, `description` |

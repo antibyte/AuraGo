@@ -12,6 +12,10 @@ func toolRuntimeUnavailable(dc *DispatchContext, name string) string {
 		return ""
 	}
 	switch name {
+	case "network_shares":
+		if dc.Cfg != nil && dc.Cfg.NetworkShares.Enabled && !dc.Cfg.Runtime.NetworkShares.Usable {
+			return "Network shares are enabled, but no configured SMB or NFS backend is usable."
+		}
 	case "s3_storage", "s3":
 		if state := tools.S3RuntimeAvailability(dc.Cfg); !state.Available {
 			return state.Reason

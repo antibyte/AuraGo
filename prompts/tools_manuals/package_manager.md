@@ -32,6 +32,8 @@ Manage local system packages with a structured cross-platform wrapper. The tool 
 
 ### Platform Behavior
 
+APT `info` and `search` use local package metadata without refreshing it. A version returned by `info` alone does not establish that it is installed. Use `list_installed` only when authorized.
+
 - Linux: supports `apt`, `dnf`, `yum`, `pacman`, `zypper`, and `apk`. Mutating operations use `execute_sudo` internally with the vault key `sudo_password` and require system-wide writes to be explicitly enabled.
 - macOS: supports Homebrew (`brew`) and runs as the current user.
 - Windows: supports `winget`, `choco`, and `scoop` in that order.

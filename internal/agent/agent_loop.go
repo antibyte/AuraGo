@@ -121,6 +121,7 @@ type agentLoopState struct {
 	promptGuideVersions   map[string]string
 	ctx                   context.Context
 	loopStartedAt         time.Time
+	actionTurnID          string
 	stream                bool
 	broker                FeedbackBroker
 	runCfg                RunConfig

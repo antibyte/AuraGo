@@ -2,6 +2,8 @@
 
 Lists enabled Agent Skills packages that have an acceptable security status.
 
+Search by name, description or full display name. For example, `Modern Web Guidance` also matches `modern-web-guidance`.
+
 Use this when you need to discover package-first `SKILL.md` skills. The output contains only catalog metadata. Load full instructions with `activate_agent_skill`.
 
 ## Agent Skill Manager workflow

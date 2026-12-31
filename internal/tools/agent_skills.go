@@ -1071,9 +1071,9 @@ func (m *AgentSkillManager) ListAgentSkills(enabledOnly bool, search string) ([]
 		query += " AND enabled = 1 AND security_status IN ('clean','warning')"
 	}
 	if strings.TrimSpace(search) != "" {
-		query += " AND (name LIKE ? OR description LIKE ?)"
+		query += " AND (name LIKE ? OR description LIKE ? OR name = ? COLLATE NOCASE)"
 		term := "%" + strings.TrimSpace(search) + "%"
-		args = append(args, term, term)
+		args = append(args, term, term, strings.Join(strings.Fields(search), "-"))
 	}
 	query += " ORDER BY name ASC"
 	rows, err := m.db.Query(query, args...)

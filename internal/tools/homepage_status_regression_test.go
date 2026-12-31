@@ -36,5 +36,38 @@ func TestHomepageStatusDistinguishesSuccessfulQueryFromRunningServer(t *testing.
 		if result.Status != "ok" || result.Docker || result.Python.Running != running {
 			t.Fatalf("query status and runtime conflated: %s", raw)
 		}
+		var web struct{ Success, Running bool }
+		raw = HomepageWebServerStatus(cfg, slogDiscard())
+		if err := json.Unmarshal([]byte(raw), &web); err != nil || !web.Success || web.Running != running {
+			t.Fatalf("web server status: %s, %v", raw, err)
+		}
+	}
+}
+
+func TestHomepageContainerStatusDistinguishesAbsenceFromFailure(t *testing.T) {
+	configureDockerSecurityTestPermissions(t, true)
+	for _, tt := range []struct {
+		code            int
+		body            string
+		success, exists bool
+	}{
+		{200, `{"State":{"Running":false,"Status":"exited"}}`, true, true},
+		{404, `{}`, true, false},
+		{403, `{}`, false, false},
+		{200, `{}`, false, false},
+	} {
+		host := fakeDockerHost(t, func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(tt.code)
+			w.Write([]byte(tt.body))
+		})
+		raw := containerStatus(DockerConfig{Host: host}, homepageWebContainer)
+		var got struct {
+			Success, Exists bool
+			Status          string
+		}
+		if err := json.Unmarshal([]byte(raw), &got); err != nil || got.Success != tt.success || got.Exists != tt.exists ||
+			!tt.success && got.Status != "error" || tt.exists && got.Status != "exited" {
+			t.Errorf("inspection HTTP %d returned %s, %v", tt.code, raw, err)
+		}
 	}
 }

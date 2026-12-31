@@ -54,6 +54,8 @@ does not accept host wildcards.
 
 ## Linux requirements
 
+If sharing is enabled but neither configured backend is usable, agent discovery reports `needs_setup`. The tool remains unavailable until a backend passes the runtime check.
+
 ### Samba
 
 Install Samba's `net` and `smbcontrol` commands and run an active `smbd`

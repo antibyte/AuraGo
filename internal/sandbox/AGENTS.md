@@ -17,6 +17,11 @@ direct executable and MCP startup paths.
 - Keep distribution-owned `/usr/share/python-wheels`, `/etc/debian_version` and
   `/etc/mime.types` readable, never writable, so Debian/Ubuntu `ensurepip` and
   pip's metadata probes can bootstrap a private venv under Landlock. All stay optional.
+- Only fixed direct `/usr/bin/apt-cache show`, `apt-cache search` and
+  `/usr/bin/apt list --installed` queries get optional read access to APT
+  metadata. Keep authentication files, shell commands, alternative binaries,
+  extra options and writes out of this grant. Verify `TestAPTReadPathsAreLimitedToNativeQueries`
+  and `TestSandboxHelperReadsLocalAPTMetadata` on Debian or Ubuntu.
 - Verify `TestLandlockRulesAcceptDirectoryFileDeviceAndSocket` and
   `TestSandboxHelperEnforcesIsolationAndLowMemoryLimit` and
   `TestSandboxHelperBootstrapsDistributionPip` on an actual Linux kernel,
