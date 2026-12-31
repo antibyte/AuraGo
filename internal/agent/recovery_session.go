@@ -218,21 +218,18 @@ func FormatMissedToolInFenceFeedback() string {
 
 // FormatAnnouncementFeedback returns the feedback message for text-only mid-task responses.
 func FormatAnnouncementFeedback(useNativeFunctions bool, recentTools []string) string {
-	var feedbackMsg string
+	feedbackMsg := "Your last response contained neither a tool call nor the <done/> completion signal. "
 	if useNativeFunctions {
-		feedbackMsg = "ERROR: Your last response was text-only — it contained neither a tool call nor the <done/> completion signal. " +
-			"If you want to call a tool, use the native function-calling mechanism NOW. " +
-			"Append <done/> only if the requested work is fully complete and no more tool calls are needed."
+		feedbackMsg += "If the current request needs a permitted tool, use native function-calling. "
 	} else {
-		feedbackMsg = "ERROR: Your last response was text-only — it contained neither a tool call (raw JSON starting with {) nor the <done/> completion signal. " +
-			"If you want to call a tool, output the raw JSON object NOW (starting with {). " +
-			"Append <done/> only if the requested work is fully complete and no more tool calls are needed."
+		feedbackMsg += "If the current request needs a permitted tool, output only the raw JSON object (starting with {). "
 	}
 	if len(recentTools) > 0 {
-		lastTool := recentTools[len(recentTools)-1]
-		feedbackMsg += fmt.Sprintf(" NOTE: '%s' already ran successfully this turn — do NOT call it again. Continue with the next step.", lastTool)
+		// Recent names include blocked and failed requests.
+		feedbackMsg += fmt.Sprintf("A request for '%s' was already recorded this turn. Check its result and do NOT call it again. ", recentTools[len(recentTools)-1])
 	}
-	return feedbackMsg
+	return feedbackMsg + "Only claim execution with evidence from this request. Report missing evidence or errors. " +
+		"For a final reply, give the full answer and never send <done/> alone. Append <done/> only if the requested work is fully complete and no more tool calls are needed."
 }
 
 func FormatDesktopAnnouncementCompletionFeedback(useNativeFunctions bool) string {

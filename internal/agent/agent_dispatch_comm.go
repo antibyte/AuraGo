@@ -622,7 +622,8 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				SecurityStatus   string `json:"security_status,omitempty"`
 				Executable       *bool  `json:"executable,omitempty"`
 			}
-			out := make([]json.RawMessage, 0, len(availableSkills))
+			out := make([]string, 0, len(availableSkills))
+			kinds := make(map[string][]string)
 			for _, sk := range availableSkills {
 				item := listed{SkillManifest: sk, HasDocumentation: docFlags[sk.Name], Kind: "script"}
 				if sk.Executable == "__builtin__" {
@@ -648,13 +649,15 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 					security.ReportGuardianDecision("agent", "tool_output", "list_skills", "", security.ContentScanQuarantine(reason))
 					continue
 				}
-				out = append(out, data)
+				kinds[item.Kind] = append(kinds[item.Kind], sk.Name)
+				out = append(out, string(data))
 			}
 			if len(out) == 0 {
 				setToolOutcome(ctx, ToolResultDenied)
 				return `Tool Output: {"status":"blocked","message":"Guardian withheld all skill entries. Availability is unknown."}`
 			}
-			b, err := json.MarshalIndent(out, "", "  ")
+			// Keep the type index in the preview and each complete manifest on one line.
+			index, err := json.Marshal(kinds)
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR serializing skills list: %v", err)
 			}
@@ -663,7 +666,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if n := len(availableSkills) - len(out); n > 0 {
 				notice = fmt.Sprintf(" Guardian withheld %d entries. Report the incomplete list and do not infer absence.", n)
 			}
-			return fmt.Sprintf("Tool Output: Internal Skills Configuration (use get_skill_documentation for skills with has_documentation=true).%s\n%s", notice, b)
+			return fmt.Sprintf("Tool Output: Internal Skills Configuration (use get_skill_documentation for skills with has_documentation=true).%s\nVisible skill kinds (not execution grants): %s\n[\n%s\n]", notice, index, strings.Join(out, ",\n"))
 
 		case "execute_skill":
 			logger.Info("LLM requested skill execution",

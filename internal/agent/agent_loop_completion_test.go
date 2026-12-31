@@ -17,6 +17,9 @@ func TestAgentLoopPostToolCompletion(t *testing.T) {
 	const numbered = "1. Result 42\n2. No issues observed."
 	const bullet = "- Ergebnis 42\n- Keine Probleme beobachtet."
 	const measurements = "Ergebnis:\n- **Online:** 42\n- Offline: 0\nProbleme:\n- Keine Probleme beobachtet."
+	const sourced = "Report\n- Ergebnis: online\n- Quelle: direkt\n- Verwendetes Werkzeug/Operation: list_processes / list\nProbleme:\n- Keine Probleme beobachtet"
+	const columns = "- Spaltenname: sample\n- Zeilenzahl: 1\n- Ergebnis: 42\n- Verwendetes Werkzeug/Operation: list_processes / list\nProbleme:\n- Keine Probleme beobachtet"
+	const provenance = "- **Result:** online\n- **Source:** direct\n- **Tool / Operation:** list_processes / list\n- **Problems:** no issues"
 	for _, tt := range []struct {
 		name, tool, result, answer, confirmation, want string
 		rounds                                         int
@@ -28,6 +31,9 @@ func TestAgentLoopPostToolCompletion(t *testing.T) {
 		{"numbered result", "list_processes", `{"count":42}`, numbered, "<done/>", numbered, 4},
 		{"bullet result", "list_processes", `{"count":42}`, bullet, "<done/>", bullet, 4},
 		{"labelled numbers", "list_processes", `{"count":42}`, measurements, "<done/>", measurements, 4},
+		{"sourced status", "list_processes", `{"online":true}`, sourced, "<done/>", sourced, 4},
+		{"column report", "list_processes", `{"sample":42}`, columns, "<done/>", columns, 4},
+		{"formatted provenance", "list_processes", `{"online":true}`, provenance, "<done/>", provenance, 4},
 		{"revised report", "list_processes", `{"count":42}`, report, "Result 42. <done/>", "Result 42.", 4},
 		{"private reasoning", "list_processes", `{"status":"success"}`, "<think>private</think>" + shortAnswer, " <done/> ", shortAnswer, 4},
 		{"revised answer", "list_processes", `{"status":"success"}`, shortAnswer, "Der Prozess ist beendet. <done/>", "Der Prozess ist beendet.", 4},
@@ -107,6 +113,8 @@ func TestPostToolConfirmationScope(t *testing.T) {
 		{"plan", "1. Check logs\n2. Restart service", false},
 		{"plan with footer", "1. Check logs\n2. No issues observed.", false},
 		{"mixed plan", "- Ergebnis 42\n- Dienst neu starten", false},
+		{"labelled next step", "- Ergebnis: online\n- Quelle: direkt\n- Nächster Schritt: Dienst neu starten", false},
+		{"numbered steps", "1. Step 1: check logs\n2. Step 2: restart service", false},
 		{"promised report", "Ich prüfe das jetzt.\n- Keine Probleme beobachtet.", false},
 		{"fabricated output", "<tool_response>success</tool_response>", false},
 		{"unconfirmed image", "![Alien](/files/generated_images/other.png)", false},

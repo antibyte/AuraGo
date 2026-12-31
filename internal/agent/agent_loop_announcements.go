@@ -7,7 +7,8 @@ import (
 
 var planLinePattern = regexp.MustCompile(`(?m)^\s*(?:[-*]|\d+[.)])\s+\S`)
 var reportItemPattern = regexp.MustCompile(`(?im)^[ \t]*(?:[-*]|\d+[.)])[ \t]+([*_]*(?:` +
-	`(?:result|ergebnis|status|tool|werkzeug|title|titel|problems?|probleme|issues?)\b[*_]*(?:[:=]|[ \t]+\d)|` +
+	`(?:result|ergebnis|status|title|titel|source|quelle|column(?: name)?|spaltenname|` +
+	`(?:(?:used|verwendetes|genutztes)[ \t]+)?(?:tool|werkzeug)(?:[ \t]*/[ \t]*operation)?|problems?|probleme|issues?)\b[*_]*(?:[:=]|[ \t]+\d)|` +
 	`[\p{L}\d_.-]+[*_]*[:=][*_ \t]*\d|(?:keine (?:probleme|auffälligkeiten)|no (?:issues|problems))\b))`)
 var pathLikePattern = regexp.MustCompile(`(?i)(?:[A-Za-z]:\\|/|\.{1,2}/|[A-Za-z0-9_-]+\.(?:go|ts|tsx|js|jsx|css|html|json|yaml|yml|md|log|txt|png|jpg|jpeg|webp|svg))`)
 var urlLikePattern = regexp.MustCompile(`(?i)\bhttps?://`)

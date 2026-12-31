@@ -212,10 +212,14 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   `web_path` may finish without `<done/>`. For ordinary post-tool corrections,
   a bare `<done/>` confirms only the preceding eligible visible answer. Keep
   that candidate run-local and discard it on another reply or tool call.
-  Ignore result fields and issue-summary bullets only when checking that
-  candidate for a plan. Remaining planned steps still disqualify it.
+  Ignore result fields, source and tool/operation labels, and issue-summary
+  bullets only when checking that candidate for a plan. Remaining planned
+  steps still disqualify it. Generic recovery asks for the full answer and
+  evidence from this request. Recent tool names include failed and blocked
+  requests and cannot establish success.
   Never recover it from hidden history or relax Studio completion rules.
-  Verify `TestAgentLoopPostToolCompletion` and `TestPostToolConfirmationScope`.
+  Verify `TestAgentLoopPostToolCompletion`, `TestPostToolConfirmationScope`
+  and `TestAnnouncementFeedbackRequiresEvidenceAndVisibleReply`.
 - Streaming waits for the first token within the call deadline, then renews
   its idle timeout only on output/tool/completion progress. Empty keepalives
   cannot keep a stalled run alive. Measured throughput may extend the base
@@ -464,7 +468,9 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   intersection, skip private config bookkeeping. execute_skill retains its Go
   built-ins independently of Python. `list_skills` adds `enabled`,
   `security_status` and `executable` when the Skill Manager has that skill.
-  Identify scripts and built-ins by `kind`. Withhold a flagged manifest as a
+  Put the visible names grouped by `kind` before the single-line manifests so
+  a shortened view retains the distinction between scripts and built-ins.
+  Only index records that passed Guardian. Withhold a flagged manifest as a
   whole, report the omission and still scan the combined list normally. Never
   treat an incomplete listing as proof of absence.
   Verify TestRunTool* and
