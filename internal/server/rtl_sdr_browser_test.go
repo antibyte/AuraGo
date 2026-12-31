@@ -159,6 +159,8 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 	page.MustElement(`[data-sdr="transcribe"]`).MustClick()
 	page.MustElement(`.sdr-job-form button[type="submit"]`).MustClick()
 	wait(`()=>document.querySelector('[data-sdr="jobs"]').textContent.includes('Noon news')`)
+	// The list can show the recording before its request is through; until then the app takes no other job.
+	wait(`()=>!document.querySelector('.sdr-job-form button[type="submit"]').disabled`)
 	page.MustElement(`[data-tab="schedules"]`).MustClick()
 	page.MustElement(`[data-sdr="name"]`).MustInput("Daily news")
 	page.MustElement(`.sdr-job-form button[type="submit"]`).MustClick()
