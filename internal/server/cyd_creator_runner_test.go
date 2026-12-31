@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -25,7 +24,6 @@ import (
 	"aurago/internal/llm"
 	"aurago/internal/memory"
 	"aurago/internal/tools"
-	"aurago/ui"
 
 	"github.com/sashabaranov/go-openai"
 )
@@ -509,7 +507,7 @@ func startCYDJob(t *testing.T, f *cydTestFixture, projectID string, in cydcreato
 // A provider failure reaches the job chat only as a generic reason: the
 // provider's address, account path and response body stay in the server log.
 func TestCYDCreatorRunnerKeepsProviderErrorsOutOfTheChat(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	provider := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
 		w.Header().Set("Content-Type", "application/json")

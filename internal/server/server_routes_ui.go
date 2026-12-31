@@ -729,7 +729,7 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 	} else {
 
 		// Load i18n translations from embedded ui/lang/ directory
-		loadI18N(uiFS, s.Logger)
+		loadRouteTranslations(uiFS, s.Logger)
 
 		tmpl, err := template.ParseFS(uiFS, "index.html")
 		if err != nil {

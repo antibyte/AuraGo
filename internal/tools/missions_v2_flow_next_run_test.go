@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -35,8 +36,11 @@ func newFlowCronManager(t *testing.T) (*MissionManagerV2, *CronManager) {
 func TestNextFlowScheduleRunByFlowID(t *testing.T) {
 	mm, cronMgr := newFlowCronManager(t)
 	mm.SetFlowHooks(newFakeFlowHooks())
+	// The first node fires once a year, about half a year from now, so the daily node is the
+	// earlier one on every date (a fixed month would win over it on the eve of that month).
+	yearly := fmt.Sprintf("0 0 1 %d *", (int(time.Now().Month())+5)%12+1)
 	specs := []FlowTriggerSpec{
-		{NodeID: "n_aaaaaaaa", TriggerType: FlowTriggerSchedule, Schedule: "0 0 1 1 *"},
+		{NodeID: "n_aaaaaaaa", TriggerType: FlowTriggerSchedule, Schedule: yearly},
 		{NodeID: "n_bbbbbbbb", TriggerType: FlowTriggerSchedule, Schedule: "30 6 * * *"},
 		{NodeID: "n_cccccccc", TriggerType: FlowTriggerDateTime},
 	}

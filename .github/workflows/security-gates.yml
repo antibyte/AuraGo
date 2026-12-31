@@ -332,10 +332,14 @@ jobs:
             package: llm
             run: '.'
             skip: '^$'
-          - name: server A-G
+          - name: server A-D
             package: server
-            run: '^Test[A-G]'
+            run: '^Test[A-D]'
             skip: '^TestCodeStudio'
+          - name: server E-G
+            package: server
+            run: '^Test[E-G]'
+            skip: '^$'
           - name: server Code Studio
             package: server
             run: '^TestCodeStudio'
