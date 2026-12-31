@@ -21,16 +21,17 @@ func (s *easyDragSmoke) stopsVisible() int {
 		return [...ed.root.querySelectorAll('button')].filter(b=>!b.closest('.ed-modal-backdrop')&&vis(b)&&(['cancel','stop-viewed'].includes(b.dataset.edCmd)||b.hasAttribute('data-ed-run-stop')||words.includes(b.textContent.trim())||words.includes(b.getAttribute('aria-label')||''))).length;}`).Int()
 }
 
-// waitStop waits until the header Stop can be pressed: visible, enabled, not busy, and at the same place in two
-// samples in a row (the header repaints on every run event; a click on a button that was just replaced fails with
-// "element has no visible shape").
+// waitStop waits until the header Stop can be pressed: visible, enabled, not busy, and at the same place for 300 ms.
+// The header repaints on every run event; a click on a button that was just replaced fails with "element has no visible
+// shape". The dock also slides aside while a side panel opens; a click during the slide is released beside the button.
 func (s *easyDragSmoke) waitStop() {
 	s.t.Helper()
 	s.wait(`()=>{` + easyDragVisibleJS + `
 		const b=document.querySelector('[data-ed-cmd="cancel"]');
-		if(!vis(b)||b.disabled||b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-busy')==='true'){window.__stopRect='';return false;}
+		if(!vis(b)||b.disabled||b.getAttribute('aria-disabled')==='true'||b.getAttribute('aria-busy')==='true'){window.__stopRect=null;return false;}
 		const r=b.getBoundingClientRect(),key=[r.left,r.top,r.width,r.height].map(Math.round).join(',');
-		const same=window.__stopRect===key;window.__stopRect=key;return same;}`)
+		if(!window.__stopRect||window.__stopRect.key!==key){window.__stopRect={key,since:performance.now()};return false;}
+		return performance.now()-window.__stopRect.since>=300;}`)
 }
 
 // clickStop clicks the real header Stop once it is ready, and tries again when the page repainted under the click.
