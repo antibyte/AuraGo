@@ -930,6 +930,10 @@ Tools are defined in `internal/tools/`:
   `query_memory` manual. A recap can use the current conversation without
   troubleshooting. These instructions guide the model. Runtime authorization
   still comes from tool policy. Verify `TestPromptToolLimitsApplyToRecallAndRecovery`.
+- Describe rejected native arguments without ordering another call. Both recovery
+  paths share `FormatInvalidNativeToolArgsFeedback`. Preserve the field diagnosis,
+  the generic tool-result fallback and the user's retry limits. A later success
+  does not erase the rejection. Verify `TestInvalidNativeArgsRespectRetryLimits`.
 
 - `browser_linux` drift: its schema (`native_tools_browserlinux.go`), its prompt-roster line (`system_prompt_cache.go`), its overview row (`tool_categories.go`) and its manual `prompts/tools_manuals/browser_linux.md` change together with the flag `BrowserLinuxEnabled`. `TestBrowserLinuxManualExamplesMatchTheSchema` parses the manual's JSON examples against the schema.
 - Task-rule keywords match whole words (`internal/rules/keyword.go`) in

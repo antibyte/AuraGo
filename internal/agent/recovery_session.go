@@ -154,13 +154,7 @@ func FormatRawCodeFeedback() string {
 
 // FormatInvalidNativeToolFeedback returns the feedback message for invalid native tool calls.
 func FormatInvalidNativeToolFeedback(toolName string) string {
-	if toolName == "" {
-		toolName = "the requested tool"
-	}
-	return fmt.Sprintf(
-		"ERROR: Your last native function call for %q had invalid function arguments JSON and was discarded. Emit the function call again with valid JSON arguments only. Do not include source code, XML/HTML, or prose inside the function name or outside the JSON arguments.",
-		toolName,
-	)
+	return FormatInvalidNativeToolArgsFeedback(toolName, "")
 }
 
 // FormatNonNativeToolCallFeedback returns the feedback message for text/JSON

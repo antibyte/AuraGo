@@ -444,9 +444,7 @@ func (h *ConsolidatedRecoveryHandler) buildFeedbackMessage(
 		} else {
 			recoveryTool = Truncate(strings.ReplaceAll(strings.ReplaceAll(recoveryTool, "\n", " "), "\r", " "), 80)
 		}
-		return fmt.Sprintf(
-			"ERROR: Your last native function call for %q had invalid function arguments JSON and was discarded. Emit the function call again with valid JSON arguments only. Do not include source code, XML/HTML, or prose inside the function name or outside the JSON arguments.",
-			recoveryTool)
+		return FormatInvalidNativeToolArgsFeedback(recoveryTool, tc.NativeArgsError)
 
 	case "tool_in_fence":
 		if useNativeFunctions {
