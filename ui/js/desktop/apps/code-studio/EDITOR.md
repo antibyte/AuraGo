@@ -98,7 +98,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     page get a separate key too. Before it takes, replaces or deletes one of another page it asks over a
     `BroadcastChannel` whether the text is on screen there. Of texts nobody shows, the one of this page comes back, else the
     newest readable one. Opening or comparing keeps the original IDs. Keep other copies for comparison.
-    Retire a previous key by ID only after both writes commit.
+    Retire a previous key by ID only after both writes commit. The new copy names the keys and IDs it replaces (`replaces`), so
+    that giving up its text retires them too: a page can end between writing the new copy and removing the old one.
   - Check sensitive paths and private key content before storing, including the last flush. A rejected edit leaves a prior safe copy alone.
   - Recovery combines local draft metadata with `GET history?recovery=`. Read a text only on demand. Save a separate copy with
     `createOnly`, ask before discarding an unshown draft, and recheck ownership. Verify `ui/code_studio_recovery_browser_test.go`.

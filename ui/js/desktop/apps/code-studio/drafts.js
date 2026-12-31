@@ -16,6 +16,7 @@
     const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
     const DRAFTS_ASK_MS = 120;
     const DRAFTS_ADOPT_MS = 1500;
+    const DRAFTS_REPLACED = 8;
 
     function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
@@ -86,6 +87,13 @@
         await new Promise(resolve => setTimeout(resolve, DRAFTS_ASK_MS));
         draftStore.questions.delete(question);
         return shown;
+    }
+
+    // The copies that another one has replaced, unless somebody shows their text.
+    async function retireDrafts(replaced) {
+        if (!replaced?.length) return;
+        const shown = await shownDrafts(replaced.map(old => old.key));
+        for (const old of replaced) if (!shown.has(old.key)) await removeDraft(old);
     }
 
     function listenToDraftPages() {
@@ -172,7 +180,7 @@
     }
 
     // One copy for each text: when it gets another key, because the file was renamed or the text came from another page, the
-    // old copy goes after the new one is written.
+    // old copy goes after the new one is written. The new copy names it in "replaces", because the page may end before that.
     function writeDraft(owner, kind, path, content, version) {
         const before = owner.draft;
         // Two windows on this page can edit one file independently. Keep the second key stable across writes.
@@ -183,8 +191,11 @@
         const draft = {
             key: draftKey(state, kind, path, owner), kind, workspace: state.workspaceId, path, page: owner.draftPage || draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
-        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        putDraft(draft, content, before);
+        const replaces = [...(before?.replaces || []), ...(before && before.key !== draft.key ? [{ key: before.key, id: before.id }] : [])]
+            .filter(old => old.key !== draft.key).slice(-DRAFTS_REPLACED);
+        if (replaces.length) draft.replaces = replaces;
+        owner.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: owner.revision || 0, replaces };
+        putDraft(draft, content);
     }
 
     function dropDraft(owner) {
@@ -193,7 +204,9 @@
         const { draft } = owner;
         owner.draft = owner.restored = null;
         owner.draftExcluded = false;
-        if (draft) removeDraft(draft);
+        if (!draft) return;
+        removeDraft(draft);
+        retireDrafts(draft.replaces);
     }
 
     // The page is hidden, left or closed: what still waits for a pause is written now.
@@ -258,7 +271,7 @@
         tab.size = text.length;
         tab.preview = false;
         tab.restored = { at: draft.at, alternatives };
-        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
+        tab.draft = { key: draft.key, page: draft.page, id: draft.id, sha: draft.sha, revision: tab.revision || 0, replaces: draft.replaces };
         updateTabModified(tab);
     }
 
