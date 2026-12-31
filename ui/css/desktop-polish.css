@@ -33,7 +33,7 @@
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
 .desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 176, 184, 206; --vd-ambient-bottom: 46, 140, 142; --vd-ambient-glow: 255, 214, 142; }
-.desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 14, 18, 44; --vd-ambient-bottom: 4, 6, 16; --vd-ambient-glow: 92, 225, 255; }
+.desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 8, 10, 16; --vd-ambient-bottom: 48, 38, 32; --vd-ambient-glow: 236, 196, 150; }
 .desktop-body[data-wallpaper="dimension"] { --vd-ambient-top: 85, 151, 214; --vd-ambient-bottom: 20, 33, 79; --vd-ambient-glow: 126, 223, 255; }
 .desktop-body[data-wallpaper="giger"] { --vd-ambient-top: 106, 101, 80; --vd-ambient-bottom: 15, 17, 15; --vd-ambient-glow: 131, 224, 202; }
 .desktop-body[data-wallpaper="minimal"] { --vd-ambient-top: 242, 241, 236; --vd-ambient-bottom: 235, 234, 228; --vd-ambient-glow: 22, 22, 22; }
@@ -950,13 +950,6 @@
         color: var(--vd-mat-heading-color);
         letter-spacing: var(--vd-mat-heading-tracking);
     }
-    .desktop-body[data-theme="orbit"] .vd-start-section-label::after {
-        height: 7px;
-        background:
-            radial-gradient(circle at 20% 50%, white 1px, #70dfff 1.5px, transparent 3.5px),
-            var(--vd-mat-rule) center / 100% 1px no-repeat;
-        opacity: .8;
-    }
 }
 
 /* Focus links a window to its launcher. Use the same silhouette and timing on both
@@ -1030,11 +1023,11 @@
     --vd-emblem-duration: 190ms;
 }
 .desktop-body[data-theme="orbit"] {
-    --vd-emblem-radius: 50%;
+    --vd-emblem-radius: 7px;
     --vd-emblem-size: 2px;
-    --vd-emblem-shadow: 0 0 0 1px #68e3ff66, 0 0 10px #62d8ff52;
-    --vd-emblem-motion: vd-emblem-twist;
-    --vd-emblem-duration: 480ms;
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
+    --vd-emblem-duration: 200ms;
 }
 .desktop-body[data-theme="dimension"] {
     --vd-emblem-radius: 42% 27%;

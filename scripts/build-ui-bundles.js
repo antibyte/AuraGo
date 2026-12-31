@@ -309,14 +309,10 @@ const jsBundles = [
       'ui/js/desktop/theme-fx/voxel-harbour-scene.js',
       'ui/js/desktop/theme-fx/voxel-harbour-blocks.js',
       'ui/js/desktop/theme-fx/voxel_world.js',
-      'ui/js/desktop/theme-fx/orbit-choreo.js',
-      'ui/js/desktop/theme-fx/orbit-particles.js',
+      'ui/js/desktop/theme-fx/orbit-stage.js',
       'ui/js/desktop/theme-fx/orbit-shaders.js',
-      'ui/js/desktop/theme-fx/orbit-textures.js',
       'ui/js/desktop/theme-fx/orbit-models.js',
-      'ui/js/desktop/theme-fx/orbit-recovery.js',
       'ui/js/desktop/theme-fx/orbit-scene.js',
-      'ui/js/desktop/theme-fx/orbit-windows.js',
       'ui/js/desktop/theme-fx/orbit.js'
     ]
   },
