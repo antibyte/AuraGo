@@ -191,7 +191,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 - Official native install/update paths automatically provision a size/SHA-256-pinned verifier and trust its embedded public key. Missing/invalid signatures fail before shutdown or payload execution. `scripts/build-release-verifier.py` owns generated bootstrap blocks in `install.sh`, `update.sh`, `repair-update.sh`; retain its immutable bootstrap prereleases. See `internal/releaseverify/AGENTS.md` and `documentation/release-signatures.md`.
 - Default Windows release dispatch needs Git, GitHub CLI authentication and PowerShell, not a local signing profile. Optional local maintainer signing uses explicit key configuration and `scripts/setup-release-signing.ps1`; keys stay in the user-only LocalAppData profile with a DPAPI-protected password. Actual builders preflight signing before cleanup/build. See `documentation/release-signatures.md` and `internal/upkeep/AGENTS.md`.
 - Set `AURAGO_KEEP_RELEASES=1` when publishing without authorization to delete older releases; both Windows builders then skip retention entirely.
-- Release cleanup preserves `deploy/docker` sources and verified `deploy/phonon` inputs. A clean worktree needs the ignored Phonon inputs copied from the prepared checkout before packaging; never bypass the dirty-worktree guard to include unrelated changes.
+- Release cleanup preserves every versioned folder under `deploy/` (`docker`, `dyndns`) and verified `deploy/phonon` inputs; add a new one to both Windows release scripts (`scripts/test-prepare-phonon.py`). A clean worktree needs the ignored Phonon inputs copied from the prepared checkout before packaging; never bypass the dirty-worktree guard to include unrelated changes.
 
 ## Shared runtime contracts
 
