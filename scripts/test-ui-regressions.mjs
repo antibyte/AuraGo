@@ -5645,70 +5645,50 @@ function testVoxelHarbour() {
   for (const [name, source] of Object.entries(shaders)) if (typeof source === 'string' && /void main/.test(source)) assert.match(source, /^#version 300 es/, name + ' is a WebGL2 shader');
 }
 
-// The Orbit choreography and the particle system are DOM-free and run in plain Node.
-async function testOrbitChoreoAndParticles() {
+// The Orbit stage is DOM-free: camera, hit test, rings, ring ice, sky and flight plan run in plain Node.
+async function testOrbitStage() {
   const context = { window: {} };
   vm.createContext(context);
-  for (const part of ['orbit-choreo', 'orbit-particles']) vm.runInContext(read('ui/js/desktop/theme-fx/' + part + '.js'), context);
-  const { AuraOrbitChoreo: C, AuraOrbitParticles: P } = context.window;
-  assert.ok(C && P, 'orbit modules attach their globals');
+  vm.runInContext(read('ui/js/desktop/theme-fx/orbit-stage.js'), context);
+  const S = context.window.AuraOrbitStage, plain = value => JSON.parse(JSON.stringify(value));
+  assert.ok(S, 'the stage attaches its global');
 
-  const a = C.createRng(42), b = C.createRng(42);
-  for (let i = 0; i < 5; i++) assert.equal(a(), b(), 'rng is deterministic');
+  // The composition: on wide screens the planet stands at the right edge and the station left of it, clear of its limb.
+  for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1080], [820, 1180], [390, 844]]) {
+    const v = S.view(width, height), wide = width > height;
+    assert.ok(v.cx >= width * .6 && v.cx - v.radius > (wide ? width * .3 : -v.radius), `planet at ${width}x${height}`);
+    assert.ok(Math.hypot(v.station.x - v.cx, v.station.y - v.cy) > v.radius + v.station.size * .3, `the station clears the planet at ${width}x${height}`);
+    assert.ok(v.station.x - v.station.size * .5 > -1 && v.station.y - v.station.size * .5 > -height * .06, `the station stays in the picture at ${width}x${height}`);
+    // Hit test and projection agree.
+    const hit = S.pick(v, v.cx - v.radius * .3, v.cy - v.radius * .3), back = S.project(v, plain(hit.point));
+    assert.equal(hit.kind, 'planet');
+    assert.ok(Math.hypot(back.x - (v.cx - v.radius * .3), back.y - (v.cy - v.radius * .3)) < 1, 'project undoes pick');
+  }
+  const v = S.view(1920, 1080);
+  assert.equal(S.pick(v, 420, 640).kind, 'sky');
+  assert.equal(S.pick(v, 300, 940).kind, 'rings');
 
-  const wide = C.composition(1920, 1080), tall = C.composition(1080, 1920);
-  assert.ok(wide.planet.x > 0.65 && wide.planet.y > 0.65, 'planet sits lower right on wide screens');
-  assert.ok(wide.station.x < 0.35 && wide.station.y < 0.4, 'station sits upper left');
-  assert.ok(tall.planet.radius < wide.planet.radius, 'portrait planet is smaller');
+  const rings = S.rings(1024);
+  assert.equal(rings.length, 4096);
+  const density = r => rings[Math.round((r - S.constants.RING_IN) / (S.constants.RING_OUT - S.constants.RING_IN) * 1024) * 4 + 3];
+  assert.ok(density(1.9) > 150 && density(2.05) < 40, 'a wide gap divides the rings');
+  assert.deepEqual(plain(Array.from(S.rings(64))), plain(Array.from(S.rings(64))), 'the rings are the same on every start');
 
-  assert.equal(C.shuttleState(10).phase, 'docked');
-  assert.equal(C.shuttleState(50).phase, 'cruise');
-  assert.equal(C.shuttleState(96 + 10).cycle, 1);
-  const docked = C.shuttleOffset(C.shuttleState(5));
-  assert.deepEqual([docked.x, docked.y, docked.z], [0, 0, 0]);
-  const loopStart = C.shuttleOffset({ phase: 'cruise', progress: 0, cycle: 0 });
-  const loopEnd = C.shuttleOffset({ phase: 'cruise', progress: 1, cycle: 0 });
-  assert.ok(Math.hypot(loopStart.x - loopEnd.x, loopStart.y - loopEnd.y, loopStart.z - loopEnd.z) < 1e-6, 'cruise loop is closed');
+  const grains = S.grains(3000);
+  for (let i = 5; i < grains.length; i += 5) assert.ok(grains[i + 3] >= grains[i - 2], 'the ice is sorted by size, so a lower quality can drop the end');
+  assert.ok(grains[grains.length - 2] <= .0085 + 1e-6, 'no piece of ice fills the picture');
+  assert.ok(S.drift(1.4) > S.drift(2.1), 'inner ice overtakes outer ice');
 
-  const e1 = C.eventsBetween(7, 'comet', 0, 600), e2 = C.eventsBetween(7, 'comet', 0, 600);
-  assert.deepEqual(JSON.parse(JSON.stringify(e1)), JSON.parse(JSON.stringify(e2)), 'events are deterministic');
-  assert.ok(e1.length >= 8 && e1.length <= 30, 'about one comet per 38 s');
-  const split = C.eventsBetween(7, 'comet', 0, 300).concat(C.eventsBetween(7, 'comet', 300, 600));
-  assert.equal(split.length, e1.length, 'queries are window independent');
-
-  let s = { value: 0, velocity: 0 };
-  for (let i = 0; i < 120; i++) s = C.spring(s, 1, 1 / 60);
-  assert.ok(Math.abs(s.value - 1) < 0.01, 'spring settles within 2 s');
-  s = { value: 0, velocity: 0 };
-  s = C.spring(s, 1, 0.5);
-  assert.ok(Number.isFinite(s.value) && Math.abs(s.value) < 2, 'large dt stays stable');
-  const tilt = C.tiltFromVelocity(5000, 0);
-  assert.ok(tilt.y > 8.5 && tilt.y <= 9 && Math.abs(tilt.x) < 1e-9, 'tilt saturates at maxDeg');
-
-  const sys = P.createSystem({ capacity: 300, seed: 3 });
-  const rect = { x: 100, y: 80, width: 400, height: 300 };
-  sys.emitMaterialize(rect, { count: 120, duration: 0.5 });
-  assert.equal(sys.stats().live, 120);
-  for (let t = 0; t < 0.44; t += 1 / 60) sys.update(1 / 60);
-  let near = 0, total = 0;
-  sys.forEach(p => {
-    total++;
-    const dx = Math.max(rect.x - p.x, 0, p.x - (rect.x + rect.width));
-    const dy = Math.max(rect.y - p.y, 0, p.y - (rect.y + rect.height));
-    const inside = dx === 0 && dy === 0;
-    const edge = inside ? Math.min(p.x - rect.x, rect.x + rect.width - p.x, p.y - rect.y, rect.y + rect.height - p.y) : Math.hypot(dx, dy);
-    if (edge < 6) near++;
-  });
-  assert.ok(total > 0 && near / total > 0.9, 'materialize converges onto the frame');
-  sys.emitDissolve(rect, { count: 260, duration: 0.95 });
-  assert.ok(sys.stats().live <= 300, 'pool capacity holds');
-  for (let t = 0; t < 1.2; t += 1 / 30) sys.update(1 / 30);
-  assert.equal(sys.stats().live, 0, 'everything expires');
-  sys.emitPing({ x: 10, y: 10 });
-  assert.equal(sys.rings().length, 1);
-  sys.update(0.5);
-  assert.ok(sys.rings()[0].radius > 20, 'ring grows (dt clamped to 0.05 per call)');
-  P.drawCanvas2D({}, sys, 1);
+  const cycle = S.constants.COURIER_CYCLE;
+  assert.equal(S.courier(2).docked, true);
+  assert.equal(S.courier(cycle * .4).docked, false);
+  assert.deepEqual(plain(S.courier(cycle * .4)), plain(S.courier(cycle * 1.4)), 'the flight repeats');
+  let previous = null;
+  for (let t = 0; t < cycle; t += .1) {
+    const at = plain(S.courier(t).at);
+    if (previous) assert.ok(Math.hypot(...at.map((c, i) => c - previous[i])) < .12, `the courier jumps at ${t.toFixed(1)} s`);
+    previous = at;
+  }
 }
 
 // Detective: the selected revision belongs to the view, and a stale selection falls back to the
@@ -6080,7 +6060,7 @@ const tests = [
   ['Green Slime simulation: geometry, bubbles, strands, pools and splats', testGreenSlimeSimulation],
   ['Voxel World: light of the day, boat lanes and blocks of the harbour', testVoxelHarbour],
   ['Electronic Dreams: circuit, machine and light of the night sketchbook', testNightSketchbook],
-  ['Orbit: choreography, schedules and particle system', testOrbitChoreoAndParticles],
+  ['Orbit: camera, rings, ring ice and courier flight', testOrbitStage],
   ['Chat defers the optional PromptSec advisory until the conversation is under way', testChatOptionalAdvisoryWaitsForConversation],
   ['Setup wizard batch 4: badges, advanced step 0, passwords, personalities, local Ollama plan', testSetupWizardBatch4],
   ['Game Maker waiting_preview keeps the job active and replays a missed preview reload', testGameMakerWaitingPreviewKeepsJobAliveAndCatchesUpReload],

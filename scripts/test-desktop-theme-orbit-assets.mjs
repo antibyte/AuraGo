@@ -1,188 +1,45 @@
-// Verifies the Orbit desktop theme Blender model pack shipped in ui/3d/desktop-theme-orbit/v1.
-// No dependencies: parses the GLB containers directly and checks the contract the runtime relies on.
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+// Verifies the pictures and models of the Orbit desktop theme in ui/img/themes/orbit (built by assets/desktop-theme-orbit).
+// No dependencies: reads the WebP headers and the model file directly and checks what the scene relies on.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const packDir = path.join(root, 'ui', '3d', 'desktop-theme-orbit', 'v1');
-const BUDGET_BYTES = 1572864;
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'img', 'themes', 'orbit');
+const files = { 'planet.webp': 1500000, 'flow.webp': 120000, 'speck.webp': 140000, 'models.bin': 2200000, 'models.json': 4000 };   // largest size in bytes
+assert.deepEqual(readdirSync(dir).sort(), Object.keys(files).sort(), 'the pack holds exactly these files');
+const read = Object.fromEntries(Object.keys(files).map(name => [name, readFileSync(path.join(dir, name))]));
+for (const [name, limit] of Object.entries(files)) assert.ok(read[name].length > 200 && read[name].length <= limit, `${name}: ${read[name].length} bytes, at most ${limit}`);
 
-const FILES = {
-  'station.glb': {
-    nodes: ['RingRotor', 'BeaconRed', 'BeaconGreen', 'DockPort'],
-    maxTriangles: 26000,
-    emissive: true,
-  },
-  'shuttle.glb': {
-    nodes: ['EngineGlow', 'Exhaust'],
-    maxTriangles: 7000,
-    emissive: true,
-  },
-  'satellite.glb': {
-    nodes: ['Dish'],
-    maxTriangles: 5000,
-    emissive: false,
-  },
-  'asteroids.glb': {
-    nodes: ['Rock0', 'Rock1', 'Rock2', 'Rock3', 'Rock4'],
-    maxTriangles: Infinity,
-    maxNodeTriangles: 800,
-    emissive: false,
-  },
-};
-
-const failures = [];
-function fail(message) {
-  failures.push(message);
+function webpSize(bytes) {
+  assert.equal(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12), 'RIFFWEBP');
+  const kind = bytes.toString('latin1', 12, 16);
+  if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const b = bytes.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >>> 14) & 0x3fff) + 1]; }
+  return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
 }
+const power = n => n > 0 && (n & (n - 1)) === 0;
+const planet = webpSize(read['planet.webp']), speck = webpSize(read['speck.webp']);
+assert.ok(power(planet[0]) && planet[0] >= 2048 && planet[0] <= 4096, `planet.webp is ${planet} wide: every WebGL2 device takes up to 4096`);
+assert.deepEqual(speck, [512, 512], 'speck.webp repeats');
+assert.equal(webpSize(read['flow.webp'])[0], 512);
 
-function readPack(name) {
-  try {
-    return readFileSync(path.join(packDir, name));
-  } catch (error) {
-    fail(`${name}: cannot read (${error.code || error.message}); run the Blender generator`);
-    return null;
-  }
+const { stride, parts, points } = JSON.parse(read['models.json']), bin = read['models.bin'];
+assert.equal(stride, 16);
+assert.deepEqual(Object.keys(parts), ['rotor', 'body', 'ship', 'ice0', 'ice1', 'ice2', 'ice3']);
+const budget = { rotor: 9000, body: 38000, ship: 6000 };                 // triangles; the rotor is drawn six times
+let end = 0;
+for (const [name, part] of Object.entries(parts)) {
+  const size = part.wide ? 4 : 2;
+  assert.ok(part.scale > 0 && part.indices % 3 === 0 && part.indices / 3 <= (budget[name] || 1500), `${name}: ${part.indices / 3} triangles`);
+  assert.ok(part.wide || part.vertices <= 65536, `${name} needs wide indices`);
+  assert.ok(part.vertexOffset >= end && part.indexOffset >= part.vertexOffset + part.vertices * stride && part.indexOffset % size === 0, `${name} overlaps`);
+  end = part.indexOffset + part.indices * size;
+  assert.ok(end <= bin.length, `${name} ends behind the file`);
+  for (let i = 0; i < part.indices; i++) { const at = part.indexOffset + i * size, index = size === 4 ? bin.readUInt32LE(at) : bin.readUInt16LE(at); if (index >= part.vertices) assert.fail(`${name}: index ${index} of ${part.vertices} vertices`); }
 }
-
-function parseGLB(name, bytes) {
-  if (bytes.length < 20) {
-    fail(`${name}: file is too short to be a GLB`);
-    return null;
-  }
-  if (bytes.toString('ascii', 0, 4) !== 'glTF') {
-    fail(`${name}: missing glTF magic`);
-    return null;
-  }
-  if (bytes.readUInt32LE(4) !== 2) {
-    fail(`${name}: GLB version ${bytes.readUInt32LE(4)} is not 2`);
-    return null;
-  }
-  if (bytes.readUInt32LE(8) !== bytes.length) {
-    fail(`${name}: GLB header length ${bytes.readUInt32LE(8)} != file size ${bytes.length}`);
-    return null;
-  }
-  let offset = 12;
-  while (offset + 8 <= bytes.length) {
-    const length = bytes.readUInt32LE(offset);
-    const type = bytes.readUInt32LE(offset + 4);
-    offset += 8;
-    if (type === 0x4e4f534a) {
-      try {
-        return JSON.parse(bytes.toString('utf8', offset, offset + length).replace(/[\u0000 ]+$/, ''));
-      } catch (error) {
-        fail(`${name}: JSON chunk does not parse (${error.message})`);
-        return null;
-      }
-    }
-    offset += length;
-  }
-  fail(`${name}: no JSON chunk`);
-  return null;
+for (const name of ['hangar', 'hangarOut', 'mast', 'wingRed', 'wingGreen', 'keel', ...points.engines.keys()]) {
+  const p = typeof name === 'number' ? points.engines[name] : points[name];
+  assert.ok(Array.isArray(p) && p.length === 3 && p.every(Number.isFinite), `point ${name}`);
 }
-
-function primitiveTriangles(json, primitive) {
-  if (primitive.mode !== undefined && primitive.mode !== 4) return 0;
-  if (primitive.indices !== undefined) return json.accessors[primitive.indices].count / 3;
-  return json.accessors[primitive.attributes.POSITION].count / 3;
-}
-
-function meshTriangles(json, mesh) {
-  return (mesh.primitives || []).reduce((sum, primitive) => sum + primitiveTriangles(json, primitive), 0);
-}
-
-let manifest = null;
-const manifestBytes = readPack('manifest.json');
-if (manifestBytes) {
-  try {
-    manifest = JSON.parse(manifestBytes.toString('utf8'));
-  } catch (error) {
-    fail(`manifest.json: does not parse (${error.message})`);
-  }
-}
-if (manifest) {
-  if (manifest.version !== 1) fail(`manifest.json: version ${manifest.version} is not 1`);
-  const listed = (manifest.files || []).map(entry => entry.name).sort();
-  const expected = Object.keys(FILES).sort();
-  if (JSON.stringify(listed) !== JSON.stringify(expected)) {
-    fail(`manifest.json: lists [${listed.join(', ')}] but must list exactly [${expected.join(', ')}]`);
-  }
-}
-readPack('LICENSE.txt');
-
-let total = 0;
-for (const [name, rule] of Object.entries(FILES)) {
-  const bytes = readPack(name);
-  if (!bytes) continue;
-  total += bytes.length;
-
-  const entry = manifest && (manifest.files || []).find(file => file.name === name);
-  if (manifest && !entry) {
-    fail(`${name}: not listed in manifest.json`);
-  } else if (entry) {
-    if (entry.bytes !== bytes.length) fail(`${name}: manifest bytes ${entry.bytes} != actual ${bytes.length}`);
-    const digest = createHash('sha256').update(bytes).digest('hex');
-    if (entry.sha256 !== digest) fail(`${name}: manifest sha256 does not match the file`);
-  }
-
-  const json = parseGLB(name, bytes);
-  if (!json) continue;
-
-  for (const key of ['images', 'textures', 'samplers']) {
-    if (json[key] && json[key].length) fail(`${name}: must not contain ${key} (the runtime has no blob image path)`);
-  }
-
-  const nodes = json.nodes || [];
-  const names = new Set(nodes.map(node => node.name));
-  for (const required of rule.nodes) {
-    if (!names.has(required)) fail(`${name}: required node "${required}" is missing`);
-  }
-
-  const meshes = json.meshes || [];
-  const triangles = meshes.reduce((sum, mesh) => sum + meshTriangles(json, mesh), 0);
-  // Triangles actually placed in the scene graph (a mesh referenced twice counts twice).
-  let placed = 0;
-  for (const node of nodes) {
-    if (node.mesh !== undefined) placed += meshTriangles(json, meshes[node.mesh]);
-  }
-  const counted = Math.max(triangles, placed);
-  if (counted > rule.maxTriangles) fail(`${name}: ${counted} triangles exceed the ${rule.maxTriangles} budget`);
-  if (entry && entry.triangles !== undefined && entry.triangles !== counted) {
-    fail(`${name}: manifest triangles ${entry.triangles} != counted ${counted}`);
-  }
-  if (rule.maxNodeTriangles) {
-    for (const required of rule.nodes) {
-      const node = nodes.find(candidate => candidate.name === required);
-      if (!node) continue;
-      if (node.mesh === undefined) {
-        fail(`${name}: node "${required}" carries no mesh`);
-        continue;
-      }
-      const count = meshTriangles(json, meshes[node.mesh]);
-      if (count > rule.maxNodeTriangles) {
-        fail(`${name}: "${required}" has ${count} triangles, over the ${rule.maxNodeTriangles} per-rock budget`);
-      }
-      if (count < 100) fail(`${name}: "${required}" has only ${count} triangles`);
-    }
-  }
-
-  if (rule.emissive) {
-    const glowing = (json.materials || []).filter(material => {
-      if (!/Emissive/.test(material.name || '')) return false;
-      const factor = material.emissiveFactor || [0, 0, 0];
-      return factor.some(value => value > 0);
-    });
-    if (!glowing.length) fail(`${name}: needs a material named *Emissive* with a non-zero emissiveFactor`);
-  }
-}
-
-if (total > BUDGET_BYTES) fail(`pack is ${total} bytes, over the ${BUDGET_BYTES} byte budget`);
-
-if (failures.length) {
-  console.error('Orbit model pack check failed:');
-  for (const message of failures) console.error(`  - ${message}`);
-  process.exit(1);
-}
-console.log(`Verified orbit model pack (${total} bytes)`);
+console.log(`Orbit assets OK: planet ${planet.join('x')}, ${Object.values(parts).reduce((n, p) => n + p.indices / 3, 0)} triangles, ${Math.round(Object.values(read).reduce((n, b) => n + b.length, 0) / 1024)} KB`);

@@ -33,13 +33,13 @@
     text-shadow: 0 1px 2px rgba(0, 16, 18, .8);
 }
 /* Orbit: the poster (a render of the still scene) shows while the live scene loads and wherever WebGL is unavailable; the
-   scene host fades in over it. Cool labels on a dark glass plate. */
+   scene host fades in over it. White labels on a dark plate. */
 .desktop-body[data-wallpaper="orbit"] {
-    background: #03040c url('/img/wallpapers/themes/orbit.webp') center / cover no-repeat fixed;
+    background: #05060a url('/img/wallpapers/themes/orbit.webp') center / cover no-repeat fixed;
 }
 .desktop-body[data-wallpaper="orbit"] .vd-icon-label {
-    color: #eaf6ff;
-    background: rgba(6, 10, 26, .62);
+    color: #f7f8fa;
+    background: rgba(8, 10, 15, .6);
     text-shadow: 0 1px 2px #000;
 }
 /* Minimal: paper or graphite with one barely visible light, following the colour scheme. */
@@ -66,6 +66,7 @@
     background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
 }
 @media (max-aspect-ratio: 1/1) {
+    .desktop-body[data-wallpaper="orbit"] { background-image: url('/img/wallpapers/themes/orbit-portrait.webp'); }
     .desktop-body[data-wallpaper="electronic_dreams"] { background-image: url('/img/wallpapers/themes/electronic_dreams-portrait.webp'); }
     .desktop-body[data-wallpaper="dimension"] {
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');

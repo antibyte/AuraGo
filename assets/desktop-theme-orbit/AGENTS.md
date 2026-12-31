@@ -1,60 +1,36 @@
-# Orbit desktop theme model pack
+# Orbit desktop theme artwork
 
 ## Purpose
-Own the original Blender model pack of the Orbit desktop theme (space station, shuttle,
-satellite, asteroid rocks), its deterministic generator and the editable source scene.
+Own the computed pictures and models of the Orbit desktop theme: cloud map and flow map of the
+gas giant, surface noise, space station, courier ship and ring ice.
 
 ## Ownership
-- Authoring: this directory (`generate.py`, `orbit-models.blend`).
-- Runtime payload: `ui/3d/desktop-theme-orbit/v1/` (four GLBs, `manifest.json`, `LICENSE.txt`).
-- Consumer: `ui/js/desktop/theme-fx/orbit-scene.js` loads the GLBs by node name.
+- Authoring: this directory (`planet.mjs`, `mesh.mjs`, `models.mjs`, `pack.py`).
+- Runtime payload: `ui/img/themes/orbit/` (`planet.webp`, `flow.webp`, `speck.webp`, `models.bin`, `models.json`).
+- Consumer: `ui/js/desktop/theme-fx/orbit-{models,scene,shaders}.js`; behaviour and skin belong to `ui/AGENTS.md`.
 - Check: `scripts/test-desktop-theme-orbit-assets.mjs` (part of `npm run check:desktop-themes`).
-- Preview renders go outside the repository (use a scratch directory), never into the tree.
 
 ## Local Contracts
-- Blender 5.2 LTS; original geometry and materials under MIT, no third-party content.
-- Everything is built from code in metres in the glTF frame (Y up, +Z forward) and exported
-  with `export_yup`. No textures, no UVs, no images or samplers in any GLB: detail comes from
-  geometry, bevels, inset faces and vertex colours (`COLOR_0`, linear, multiplied onto the
-  material base colour). Materials are exported single-sided.
-- Re-running the generator with the same Blender version must reproduce identical GLB
-  hashes (seeded `random.Random`, `mathutils.noise` with fixed offsets, explicit exporter
-  options). The manifest pins SHA-256, bytes and triangles per file and the Blender version;
-  regenerate after any generator edit.
-- Budgets: whole pack at most 1,572,864 bytes; triangles station 26,000, shuttle 7,000,
-  satellite 5,000, every `RockN` mesh 800 (they are built at 752).
-- Required node names (the runtime looks them up): station `RingRotor` (empty, the habitat
-  ring, spokes, pods, ring windows and ring lights are its children and spin about Y),
-  `BeaconRed`, `BeaconGreen`, `DockPort` (empty at `(0, -0.85, 0)`, docking axis -Y);
-  shuttle `EngineGlow`, `Exhaust` (empty 0.02 behind the nozzle mouths); satellite `Dish`
-  (empty at the gimbal, boresight +Z, holds `DishReflector` and `DishFeed`); asteroids
-  `Rock0` .. `Rock4`.
-- Material names are shared across the files and drive runtime behaviour: `HullWhite`,
-  `HullDark`, `GoldFoil`, `SolarPanel`, `Glass`, `Rock` (white base, vertex colour carries
-  the albedo) and the emissive `WindowsEmissive`, `DockLightsEmissive`,
-  `BeaconRedEmissive`, `BeaconGreenEmissive`, `EngineEmissive`. Emissive materials export a
-  non-zero `emissiveFactor` plus `KHR_materials_emissive_strength`; keep `Emissive` in the
-  name of every glowing material.
-- Frames: the station spin axis is Y, ring centreline radius 1.0, spine y from -0.85 to
-  +0.85 (dish mast reaches about 1.09), solar wings along +-X at y = 0.55 out to |x| = 1.725.
-  The shuttle faces +Z and its origin is the tip of the nose docking probe (it docks nose
-  first; body toward -Z). The asteroid meshes are centred on their own origin (radius about
-  1, extents up to 1.43) and their nodes sit at x = 0, 3, 6, 9, 12 only for layout.
-- Meshes are merged per material (one draw call per material and group); keep the split
-  between static hull parts and the rotor group, and keep emissive parts in their own meshes
-  (`RingWindows`, `RingLights`, `SpineWindows`, `DockLights`, `AccentLights`, `EngineGlow`,
-  `NoseLights`, the nav lights and beacons) so the runtime can drive them separately.
-- The asteroid rocks place their vertices on purpose (crater floor/wall/rim rings plus an
-  even background, triangulated by a spherical convex hull) rather than decimating an
-  icosphere, so crater rims survive at 752 triangles.
+- Everything is original and computed: seeds only, no clock, no third-party picture, model or scan. MIT like the project.
+- `planet.webp` covers half the globe (it repeats after 180 degrees) between the latitudes -0.99 and 1.27 rad.
+  `planet.mjs`, `orbit-scene.js` (`LAT`) and `orbit-shaders.js` use the same numbers. At most 4096 px wide, so every
+  WebGL2 device can load it.
+- `flow.webp` holds the wind for the moving clouds and stays lossless.
+- `models.bin` has 16 bytes per vertex (position, occlusion, normal, material, surface coordinates). `models.json` lists scale, counts and
+  offsets per part and the named points (`hangar`, `hangarOut`, `mast`, `wingRed`, `wingGreen`, `keel`, `engines`).
+  The material numbers in `models.mjs` match `orbit-shaders.js`.
+- Parts are `rotor` (one of six equal sections of the habitat ring, drawn six times), `body`, `ship` and `ice0` to `ice3`.
+  Budgets are in the asset check.
+- Raw pictures and previews stay outside the repository.
+
+## Work Guidance
+- Change shapes and clouds here, never in the packed files. Keep large quiet surfaces next to dense detail: the station
+  is about 400 px wide on a common screen.
 
 ## Verification
-- `& 'D:/Blender 5.2/blender.exe' --background --factory-startup --python assets/desktop-theme-orbit/generate.py`
+- Build commands: `README.md`.
 - `node scripts/test-desktop-theme-orbit-assets.mjs`
-- Determinism: run the generator twice and compare the SHA-256 of the four GLBs.
-- Visual review: append `-- --preview <scratch dir>` to render EEVEE 1024 x 768 previews of
-  every model (hero view plus close-ups); the Khronos validator (`gltf-validator`) must
-  report no errors on the GLBs.
+- After visible changes: `TestDesktopOrbitPosterBrowser` and the gallery preview (`documentation/desktop-themes.md`).
 
 ## Child DOX Index
 None.

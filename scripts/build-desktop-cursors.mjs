@@ -18,7 +18,7 @@ const palettes = {
   voxel_world: { ink: '#0b3a3c', edge: '#fff6df', top: '#fffaf0', bottom: '#e3cf9f', accent: '#b5822a', bg: '#0f4a4b' },
   dimension: { ink: '#122447', edge: '#eafcff', top: '#ffffff', bottom: '#71c9fc', accent: '#6756d8', bg: '#152847' },
   giger: { ink: '#181914', edge: '#f4ecd8', top: '#e6d9bb', bottom: '#817966', accent: '#24685d', bg: '#20231e' },
-  orbit: { ink: '#06102a', edge: '#c9f4ff', top: '#5ce1ff', bottom: '#7a5cff', accent: '#ffb547', bg: '#070b1a' }
+  orbit: { ink: '#10151e', edge: '#eef3fa', top: '#f8f3ea', bottom: '#a9b8cc', accent: '#c4702c', bg: '#0c1017' }
 };
 const arrows = {
   amiga: 'M4 3H7V6H10V9H13V12H16V15H19V18H13V21H16V27H12V23H9V19H7V23H4Z',

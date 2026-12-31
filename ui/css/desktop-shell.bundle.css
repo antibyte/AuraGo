@@ -14961,13 +14961,13 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     text-shadow: 0 1px 2px rgba(0, 16, 18, .8);
 }
 /* Orbit: the poster (a render of the still scene) shows while the live scene loads and wherever WebGL is unavailable; the
-   scene host fades in over it. Cool labels on a dark glass plate. */
+   scene host fades in over it. White labels on a dark plate. */
 .desktop-body[data-wallpaper="orbit"] {
-    background: #03040c url('/img/wallpapers/themes/orbit.webp') center / cover no-repeat fixed;
+    background: #05060a url('/img/wallpapers/themes/orbit.webp') center / cover no-repeat fixed;
 }
 .desktop-body[data-wallpaper="orbit"] .vd-icon-label {
-    color: #eaf6ff;
-    background: rgba(6, 10, 26, .62);
+    color: #f7f8fa;
+    background: rgba(8, 10, 15, .6);
     text-shadow: 0 1px 2px #000;
 }
 /* Minimal: paper or graphite with one barely visible light, following the colour scheme. */
@@ -14994,6 +14994,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
 }
 @media (max-aspect-ratio: 1/1) {
+    .desktop-body[data-wallpaper="orbit"] { background-image: url('/img/wallpapers/themes/orbit-portrait.webp'); }
     .desktop-body[data-wallpaper="electronic_dreams"] { background-image: url('/img/wallpapers/themes/electronic_dreams-portrait.webp'); }
     .desktop-body[data-wallpaper="dimension"] {
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');
@@ -23871,17 +23872,16 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 /* ui/css/desktop-theme-orbit.css */
-/* desktop-theme-orbit.css - Orbit shell skin (theme id "orbit"): a maximal, live 3D space theme.
-   Behind the shell a WebGL scene shows a ringed giant, a space station and drifting dust (theme-fx: orbit.js,
-   orbit-scene.js); a Canvas 2D particle layer and a window bridge (orbit-particles.js, orbit-windows.js) add sparks and
-   drag tilt. This file styles the DOM: dark glass windows with cyan and violet hairlines, a HUD taskbar, and the 3D
-   open, close and minimize keyframes. Windows are flat at rest; the third dimension exists only while they move.
-   Every rule is rooted at .desktop-body[data-theme="orbit"]; ui/desktop_theme_css_contract_test.go enforces the
-   contract: the bare root rule comes first and carries every token, every animation sits behind
-   :not([data-animations="false"]) on the root compound, and keyframes (vd-theme-orbit-*) animate only transform,
-   opacity, offset and animation-timing-function.
-   Palette: deep space #03040c to #0b1020, glass panels #0e1428, ice text #e8f1ff, signal cyan #5ce1ff (accent),
-   nebula violet #8b7bff, ring amber #ffb547.
+/* desktop-theme-orbit.css - Orbit shell skin (theme id "orbit"): the flight deck of the ring station.
+   Behind the shell a WebGL2 scene shows the ringed giant, the station and the ring ice (theme-fx: orbit*.js). This file
+   styles the DOM: windows are graphite hull panels with a machined edge, the focused one carries a short strip of the warm
+   window light of the station; the taskbar is a floating console and the start button a small ringed planet.
+   Speed is part of the design. The scene moves behind everything all the time, so no surface here blurs its backdrop, no
+   style follows the pointer and nothing animates in a loop: every surface is close to opaque, motion lasts 250ms at most
+   and moves only transform and opacity.
+   Every rule is rooted at .desktop-body[data-theme="orbit"]; ui/desktop_theme_css_contract_test.go enforces the contract:
+   the bare root rule comes first and carries every token, every animation sits behind :not([data-animations="false"]).
+   Palette: hull #12161e / #1a202b / #232b38, ivory text #edf0f4, steel #a7b2c3, ice #8cc8ff (accent), window light #f0ab62.
    Fonts: Geist (Vercel, SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md) and Barlow Condensed
    (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1, see /fonts/BarlowCondensed-LICENSE.txt. Geist leaves Greek out, see fonts/fonts.css. */
 
@@ -23918,104 +23918,109 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 .desktop-body[data-theme="orbit"] {
+    --vd-shell-feedback-ease: cubic-bezier(.2, .7, .2, 1);
     color-scheme: dark;
 
     /* Core */
-    --vd-bg: #060913;
-    --vd-surface: rgba(14, 20, 40, .62);
-    --vd-surface-strong: rgba(14, 20, 40, .88);
-    --vd-border: rgba(92, 225, 255, .22);
-    --vd-border-bright: rgba(139, 123, 255, .55);
-    --vd-text: #e8f1ff;
-    --vd-muted: #9fb0cc;
-    --vd-shadow: 0 0 0 1px rgba(92, 225, 255, .08), 0 18px 48px rgba(0, 0, 8, .6);
-    --vd-shadow-window: 0 0 0 1px rgba(92, 225, 255, .16), 0 0 28px rgba(92, 225, 255, .1), 0 28px 70px rgba(0, 0, 8, .68);
-    --vd-inner-glow: inset 0 1px 0 rgba(200, 230, 255, .1);
-    --vd-window-radius: 14px;
+    --vd-bg: #05070b;
+    --vd-surface: #151a23;
+    --vd-surface-strong: #1a202b;
+    --vd-border: rgba(190, 208, 232, .15);
+    --vd-border-bright: rgba(190, 212, 240, .34);
+    --vd-text: #edf0f4;
+    --vd-muted: #a7b2c3;
+    --vd-shadow: 0 14px 34px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4);
+    --vd-shadow-window: 0 22px 54px rgba(0, 0, 0, .58), 0 3px 10px rgba(0, 0, 0, .42);
+    --vd-inner-glow: inset 0 1px 0 rgba(226, 236, 250, .07);
+    --vd-window-radius: 10px;
+    --vd-amber: #f0ab62;
     --vd-font-ui: "Desktop Theme Geist", "Segoe UI", system-ui, sans-serif;
 
-    /* Fixed accent: signal cyan */
-    --vd-accent: #5ce1ff;
-    --vd-accent-r: 92;
-    --vd-accent-g: 225;
+    /* Fixed accent: ice */
+    --vd-accent: #8cc8ff;
+    --vd-accent-r: 140;
+    --vd-accent-g: 200;
     --vd-accent-b: 255;
-    --vd-accent-glow: rgba(92, 225, 255, .45);
-    --vd-accent-contrast: #04121a; /* text on the accent: near-black on cyan */
+    --vd-accent-glow: rgba(140, 200, 255, .26);
+    --vd-accent-contrast: #06131f; /* text on the accent */
 
     /* Theme bridge */
-    --vd-theme-app-bg: #0b1020;
-    --vd-theme-panel-bg: #0e1428;
-    --vd-theme-panel-bg-strong: rgba(14, 20, 40, .94);
-    --vd-theme-chrome-bg: rgba(8, 12, 28, .74);
-    --vd-theme-overlay-bg: rgba(3, 5, 14, .68);
-    --vd-theme-control-bg: rgba(92, 225, 255, .06);
-    --vd-theme-control-hover: rgba(92, 225, 255, .14);
-    --vd-theme-border: rgba(92, 225, 255, .22);
-    --vd-theme-border-strong: rgba(139, 123, 255, .55);
-    --vd-theme-muted: #9fb0cc;
-    --vd-theme-accent-soft: rgba(var(--vd-accent-r, 92), var(--vd-accent-g, 225), var(--vd-accent-b, 255), .14);
-    --vd-theme-accent-border: rgba(var(--vd-accent-r, 92), var(--vd-accent-g, 225), var(--vd-accent-b, 255), .5);
-    --vd-theme-radius-panel: 14px;
-    --vd-theme-radius-modal: 18px;
-    --vd-theme-shadow-panel: 0 0 0 1px rgba(92, 225, 255, .12), 0 16px 40px rgba(0, 0, 8, .6);
-    --vd-theme-shadow-modal: 0 0 0 1px rgba(139, 123, 255, .28), 0 0 36px rgba(92, 225, 255, .12), 0 28px 80px rgba(0, 0, 8, .72);
-    --vd-theme-blur: blur(18px) saturate(1.2);
-    --vd-theme-overlay-blur: blur(12px) saturate(1.1);
+    --vd-theme-app-bg: #10141c;
+    --vd-theme-panel-bg: #151a23;
+    --vd-theme-panel-bg-strong: #1a202b;
+    --vd-theme-chrome-bg: #1a202b;
+    --vd-theme-overlay-bg: rgba(3, 5, 9, .66);
+    --vd-theme-control-bg: rgba(200, 216, 238, .06);
+    --vd-theme-control-hover: rgba(200, 216, 238, .13);
+    --vd-theme-border: rgba(190, 208, 232, .15);
+    --vd-theme-border-strong: rgba(190, 212, 240, .34);
+    --vd-theme-muted: #a7b2c3;
+    --vd-theme-accent-soft: rgba(140, 200, 255, .14);
+    --vd-theme-accent-border: rgba(140, 200, 255, .5);
+    --vd-theme-radius-panel: 10px;
+    --vd-theme-radius-modal: 12px;
+    --vd-theme-shadow-panel: 0 16px 40px rgba(0, 0, 0, .54), 0 2px 8px rgba(0, 0, 0, .4);
+    --vd-theme-shadow-modal: 0 28px 80px rgba(0, 0, 0, .66), 0 4px 14px rgba(0, 0, 0, .45);
+    --vd-theme-blur: none;
+    --vd-theme-overlay-blur: none;
 
     /* Chrome */
-    --vd-chrome-highlight: inset 0 1px 0 rgba(210, 235, 255, .14);
-    --vd-chrome-ring: inset 0 0 0 1px rgba(92, 225, 255, .28);
-    --vd-chrome-hairline: linear-gradient(90deg, transparent, rgba(92, 225, 255, .7) 20%, rgba(139, 123, 255, .6) 80%, transparent);
+    --vd-chrome-highlight: inset 0 1px 0 rgba(226, 236, 250, .1);
+    --vd-chrome-ring: inset 0 0 0 1px rgba(190, 212, 240, .2);
+    --vd-chrome-hairline: linear-gradient(90deg, transparent, rgba(190, 212, 240, .3) 20%, rgba(190, 212, 240, .3) 80%, transparent);
 
     /* Design system */
-    --ds-color-fg-primary: #e8f1ff;
-    --ds-color-fg-secondary: #c3d2ea;
-    --ds-color-fg-muted: #9fb0cc;
-    --ds-color-fg-disabled: #6d7e9c;
-    --ds-color-bg-canvas: #060913;
-    --ds-color-bg-raised: #0b1020;
-    --ds-color-bg-overlay: #0e1428;
-    --ds-color-bg-modal: #121a33;
-    --ds-color-surface-0: #0b1020;
-    --ds-color-surface-1: #0e1428;
-    --ds-color-surface-2: #121a33;
-    --ds-color-surface-3: #18213f;
-    --ds-color-border-subtle: rgba(92, 225, 255, .12);
-    --ds-color-border-default: rgba(92, 225, 255, .26);
-    --ds-color-border-strong: rgba(139, 123, 255, .55);
-    --ds-color-border-focus: #5ce1ff;
-    --ds-color-accent-500: #5ce1ff;
-    --ds-color-accent-600: #2fb8dc;
-    --ds-color-accent-glow: rgba(92, 225, 255, .3);
-    --ds-color-control-active: rgba(92, 225, 255, .24);
-    --ds-color-inner-highlight: rgba(210, 235, 255, .1);
+    --ds-color-fg-primary: #edf0f4;
+    --ds-color-fg-secondary: #ccd4df;
+    --ds-color-fg-muted: #a7b2c3;
+    --ds-color-fg-disabled: #717d8f;
+    --ds-color-bg-canvas: #0c0f15;
+    --ds-color-bg-raised: #10141c;
+    --ds-color-bg-overlay: #151a23;
+    --ds-color-bg-modal: #1a202b;
+    --ds-color-surface-0: #10141c;
+    --ds-color-surface-1: #151a23;
+    --ds-color-surface-2: #1a202b;
+    --ds-color-surface-3: #232b38;
+    --ds-color-border-subtle: rgba(190, 208, 232, .1);
+    --ds-color-border-default: rgba(190, 208, 232, .19);
+    --ds-color-border-strong: rgba(190, 212, 240, .38);
+    --ds-color-border-focus: #8cc8ff;
+    --vd-accessibility-focus: #8cc8ff; /* keyboard ring of the shell */
+    --ds-color-accent-500: #8cc8ff;
+    --ds-color-accent-600: #5fa6e4;
+    --ds-color-accent-glow: rgba(140, 200, 255, .24);
+    --ds-color-control-active: rgba(140, 200, 255, .24);
+    --ds-color-inner-highlight: rgba(226, 236, 250, .08);
     /* Status text: the dark defaults. */
     --ds-color-success-fg: #4ad29c;
     --ds-color-warning-fg: #f2b84b;
     --ds-color-danger-fg: #ff7a72;
     --ds-color-info-fg: #5aa9ff;
-    --ds-elevation-1: 0 0 0 1px rgba(92, 225, 255, .1), 0 2px 6px rgba(0, 0, 8, .5);
-    --ds-elevation-2: 0 0 0 1px rgba(92, 225, 255, .12), 0 6px 16px rgba(0, 0, 8, .55);
-    --ds-elevation-3: 0 0 0 1px rgba(92, 225, 255, .14), 0 12px 32px rgba(0, 0, 8, .6);
-    --ds-elevation-4: 0 0 0 1px rgba(92, 225, 255, .16), 0 0 18px rgba(92, 225, 255, .08), 0 20px 50px rgba(0, 0, 8, .66);
-    --ds-elevation-5: 0 0 0 1px rgba(139, 123, 255, .26), 0 0 28px rgba(92, 225, 255, .12), 0 28px 70px rgba(0, 0, 8, .72);
-    --ds-blur-fine: blur(12px) saturate(1.2);
-    --ds-blur-coarse: blur(6px);
+    --ds-elevation-1: 0 1px 3px rgba(0, 0, 0, .42);
+    --ds-elevation-2: 0 3px 9px rgba(0, 0, 0, .44);
+    --ds-elevation-3: 0 8px 22px rgba(0, 0, 0, .48);
+    --ds-elevation-4: 0 16px 40px rgba(0, 0, 0, .54);
+    --ds-elevation-5: 0 28px 80px rgba(0, 0, 0, .66);
+    --ds-blur-fine: none;
+    --ds-blur-coarse: none;
 
     /* Geometry and type of this skin: the taskbar floats 10px above the screen edge, so the work area
        (maximized windows, start menu, workspace padding) reserves bar height plus that offset. */
     --vd-taskbar-height: 56px;
     --vd-taskbar-offset: 10px;
     --vd-maximized-window-reserve: var(--vd-taskbar-gap, 66px);
-    --vd-start-button-size: 40px;
-    --vd-orbit-bar: 40px;
+    --vd-start-button-size: 42px;
+    --vd-orbit-bar: 38px;
     --vd-orbit-menubar: 28px;
     --vd-orbit-display: "Desktop Theme Barlow Condensed", "Barlow Condensed", "Desktop Theme Geist", system-ui, sans-serif;
-    --vd-orbit-edge: linear-gradient(135deg, #5ce1ff, #8a6bff 45%, #ffb547 80%, #5ce1ff);
-    --vd-orbit-hair: rgba(140, 200, 255, .22);
+    --vd-orbit-line: rgba(190, 208, 232, .15);
+    --vd-orbit-hover: rgba(140, 200, 255, .13);
+    --vd-orbit-panel: linear-gradient(180deg, rgba(226, 236, 250, .035), transparent 90px), #151a23;
+    --vd-orbit-edge: inset 0 1px 0 rgba(226, 236, 250, .1);
 }
 
-.desktop-body[data-theme="orbit"][data-density="compact"] { --vd-taskbar-height: 50px; --vd-start-button-size: 36px; }
+.desktop-body[data-theme="orbit"][data-density="compact"] { --vd-taskbar-height: 50px; --vd-start-button-size: 38px; }
 
 @media (pointer: coarse) {
     .desktop-body[data-theme="orbit"] { --vd-orbit-bar: 48px; }
@@ -24025,180 +24030,91 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     .desktop-body[data-theme="orbit"] { --vd-orbit-bar: 52px; --vd-orbit-menubar: 32px; }
 }
 
-/* === Windows: smoked glass, a 1px hairline at rest, a holographic edge on the active one ===
-   Pseudo-elements: ::before is the holographic ring (masked 1px gradient), ::after the travelling glint; the
-   scan line of the open animation lives on .vd-window-content::after. data-polish is off for Orbit, so the
-   shared polish layer does not claim ::before. Every window is flat (no transform) at rest. */
+/* === Windows: hull panels. One machined edge of light at the top; the focused window carries the strip of warm window
+   light (::before). data-polish is off for Orbit, so the shared polish layer does not claim ::before. === */
 .desktop-body[data-theme="orbit"] .vd-window {
-    --vd-orbit-bracket: rgba(92, 225, 255, .28);
-    --vd-orbit-sheen: transparent;
     isolation: isolate;
     grid-template-rows: var(--vd-orbit-bar) minmax(0, 1fr);
-    border: 1px solid var(--vd-orbit-hair);
-    border-radius: 14px;
-    background: rgba(10, 14, 32, .58);
-    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(92, 225, 255, .06);
-    -webkit-backdrop-filter: blur(22px) saturate(1.6);
-    backdrop-filter: blur(22px) saturate(1.6);
+    border: 1px solid rgba(190, 208, 232, .17);
+    border-radius: var(--vd-window-radius);
+    background: var(--vd-theme-app-bg);
+    box-shadow: var(--vd-shadow-window);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 .desktop-body[data-theme="orbit"] .vd-window.has-window-menu { grid-template-rows: calc(var(--vd-orbit-bar) + var(--vd-orbit-menubar)) minmax(0, 1fr); }
-.desktop-body[data-theme="orbit"] .vd-window.no-titlebar { grid-template-rows: minmax(0, 1fr); border: 1px solid var(--vd-orbit-hair); background: var(--vd-theme-app-bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
-
-.desktop-body[data-theme="orbit"] .vd-window.active {
-    --vd-orbit-bracket: rgba(92, 225, 255, .7);
-    --vd-orbit-sheen: rgba(255, 255, 255, .08);
-    border-color: transparent;
-    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(92, 225, 255, .06), 0 0 24px rgba(92, 225, 255, .25);
-}
-
-.desktop-body[data-theme="orbit"] .vd-window.active.no-titlebar { border-color: rgba(92, 225, 255, .5); }
-/* Integrated GPUs: orbit.js publishes the scene's quality level on the body; at 2 and below the frame loses its backdrop
-   blur (the costly part of glass over a moving scene) and gets a more opaque fill. */
-.desktop-body[data-theme="orbit"]:is([data-orbit-quality="2"], [data-orbit-quality="3"], [data-orbit-quality="4"]) .vd-window:not(.no-titlebar) { background: rgba(10, 14, 32, .84); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.desktop-body[data-theme="orbit"] .vd-window.maximized.active,
+.desktop-body[data-theme="orbit"] .vd-window.no-titlebar { grid-template-rows: minmax(0, 1fr); }
+.desktop-body[data-theme="orbit"] .vd-window.active { border-color: rgba(190, 214, 244, .34); box-shadow: 0 30px 74px rgba(0, 0, 0, .66), 0 4px 14px rgba(0, 0, 0, .46); }
 .desktop-body[data-theme="orbit"] .vd-window.maximized { border-radius: 0; box-shadow: none; }
-.desktop-body[data-theme="orbit"] .vd-window.vd-window-file-drop-target { border-color: #5ce1ff; box-shadow: 0 0 0 2px rgba(92, 225, 255, .35), 0 0 32px rgba(92, 225, 255, .3); }
-.desktop-body[data-theme="orbit"] .vd-window.vd-window-file-drop-reject { border-color: #ff6b8a; box-shadow: 0 0 0 2px rgba(255, 107, 138, .35), 0 0 32px rgba(255, 107, 138, .25); }
-.desktop-body[data-theme="orbit"] .vd-window.dragging { box-shadow: 0 46px 110px -34px rgba(0, 0, 0, .9), 0 0 32px rgba(92, 225, 255, .32) !important; }
+.desktop-body[data-theme="orbit"] .vd-window.vd-window-file-drop-target { border-color: #8cc8ff; box-shadow: 0 0 0 2px rgba(140, 200, 255, .45), var(--vd-shadow-window); }
+.desktop-body[data-theme="orbit"] .vd-window.vd-window-file-drop-reject { border-color: #ff7a72; box-shadow: 0 0 0 2px rgba(255, 122, 114, .4), var(--vd-shadow-window); }
 
-/* The holographic edge: a 1px ring cut out of the gradient with a double mask (exclude the content box). */
 .desktop-body[data-theme="orbit"] .vd-window.active:not(.no-titlebar)::before {
     content: "";
     position: absolute;
-    inset: -1px;
+    left: 14px;
+    top: 0;
     z-index: 5;
-    padding: 1px;
-    border-radius: 14px;
-    background: var(--vd-orbit-edge);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    width: 46px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: linear-gradient(90deg, #ffd9a6 0 12px, transparent 12px 15px, #f0ab62 15px 27px, transparent 27px 30px, #c98245 30px 42px, transparent 42px);
     pointer-events: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-window.maximized::before,
-.desktop-body[data-theme="orbit"] .vd-window.maximized::after { display: none; }
-
-/* Titlebar: 40px of smoked glass with a scan-line texture, HUD corner brackets (8 hairline gradients, no extra
-   DOM) and, on the active window, a pointer sheen that follows --vd-orbit-mx/--vd-orbit-my (set on body). */
 .desktop-body[data-theme="orbit"] .vd-window-titlebar {
     min-height: var(--vd-orbit-bar);
-    padding: 0 8px 0 14px;
-    gap: 10px;
-    border-bottom: 1px solid rgba(140, 200, 255, .14);
-    background:
-        radial-gradient(circle 240px at var(--vd-orbit-mx, 50%) var(--vd-orbit-my, 0%), var(--vd-orbit-sheen), transparent 70%) 0 0 / auto no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top 6px / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top 6px / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px bottom 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px bottom 6px / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px bottom 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px bottom 6px / 1px 10px no-repeat,
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px) 0 0 / auto,
-        rgba(14, 22, 48, .55);
+    padding: 0 6px 0 13px;
+    gap: 9px;
+    border-bottom: 1px solid rgba(0, 0, 0, .5);
+    background: #161b24;
+    box-shadow: inset 0 1px 0 rgba(226, 236, 250, .06);
 }
 
-.desktop-body[data-theme="orbit"] .vd-window.active .vd-window-titlebar { border-bottom-color: rgba(92, 225, 255, .3); }
-.desktop-body[data-theme="orbit"] .vd-window.has-window-menu .vd-window-titlebar { grid-template-rows: var(--vd-orbit-bar) var(--vd-orbit-menubar); padding: 0 8px 0 14px; gap: 0 10px; }
-/* With a menu row the lower brackets frame the title row (they would run through the menu labels at the foot of the taller bar). */
-.desktop-body[data-theme="orbit"] .vd-window.has-window-menu .vd-window-titlebar {
-    background:
-        radial-gradient(circle 240px at var(--vd-orbit-mx, 50%) var(--vd-orbit-my, 0%), var(--vd-orbit-sheen), transparent 70%) 0 0 / auto no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top 6px / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top 6px / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top 6px / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top calc(var(--vd-orbit-bar) - 7px) / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) left 6px top calc(var(--vd-orbit-bar) - 16px) / 1px 10px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top calc(var(--vd-orbit-bar) - 7px) / 10px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-bracket), var(--vd-orbit-bracket)) right 6px top calc(var(--vd-orbit-bar) - 16px) / 1px 10px no-repeat,
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px) 0 0 / auto,
-        rgba(14, 22, 48, .55);
-}
+.desktop-body[data-theme="orbit"] .vd-window.active .vd-window-titlebar { background: linear-gradient(180deg, #262e3b 0, #1c222d 100%); box-shadow: inset 0 1px 0 rgba(226, 236, 250, .15); }
+.desktop-body[data-theme="orbit"] .vd-window.has-window-menu .vd-window-titlebar { grid-template-rows: var(--vd-orbit-bar) var(--vd-orbit-menubar); padding: 0 6px 0 13px; gap: 0 9px; }
+.desktop-body[data-theme="orbit"] .vd-window-title { color: #a7b2c3; font: 600 15.5px/1.2 var(--vd-orbit-display); letter-spacing: .025em; }
+.desktop-body[data-theme="orbit"] .vd-window.active .vd-window-title { color: #f4f1ea; }
+.desktop-body[data-theme="orbit"] .vd-window-subtitle { color: var(--vd-theme-muted); font: 500 11.5px/1.2 var(--vd-font-ui); }
 
-.desktop-body[data-theme="orbit"] .vd-window-title {
-    color: #cfe9ff;
-    font: 600 14px/1.2 var(--vd-orbit-display);
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-.desktop-body[data-theme="orbit"] .vd-window.active .vd-window-title { text-shadow: 0 0 10px rgba(92, 225, 255, .35); }
-.desktop-body[data-theme="orbit"] .vd-window-subtitle { color: var(--vd-theme-muted); font: 500 11px/1.2 var(--vd-orbit-display); letter-spacing: .1em; }
-
-/* Window buttons: 14px glass discs in the 28px (44px on touch) hit box. */
-.desktop-body[data-theme="orbit"] .vd-window > .vd-window-titlebar > .vd-window-actions { gap: 0; }
-
-.desktop-body[data-theme="orbit"] .vd-window-button:not(.vd-window-ai-button) {
-    --vd-orbit-disc: 92, 225, 255;
-    border: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, rgba(var(--vd-orbit-disc), .26) 0 5.5px, rgba(var(--vd-orbit-disc), .9) 6px 6.5px, transparent 7px);
-    color: #dff3ff;
-    overflow: visible;
-    transition: filter 140ms ease, color 140ms ease, background 140ms ease;
-}
-
-.desktop-body[data-theme="orbit"] .vd-window-button[data-action="minimize"] { --vd-orbit-disc: 138, 107, 255; }
-.desktop-body[data-theme="orbit"] .vd-window-button[data-action="close"] { --vd-orbit-disc: 255, 181, 71; }
+/* Window buttons: quiet glyphs in a 28px (44px on touch) key; the key shows on hover. */
+.desktop-body[data-theme="orbit"] .vd-window > .vd-window-titlebar > .vd-window-actions { gap: 2px; }
+.desktop-body[data-theme="orbit"] .vd-window-button:not(.vd-window-ai-button) { border: 0; border-radius: 7px; background: transparent; color: #a7b2c3; overflow: visible; transition: background-color 120ms ease, color 120ms ease; }
+.desktop-body[data-theme="orbit"] .vd-window.active .vd-window-button:not(.vd-window-ai-button) { color: #d5dce6; }
 .desktop-body[data-theme="orbit"] .vd-window-button::after { display: none; }
-.desktop-body[data-theme="orbit"] .vd-window-button .vd-window-control-icon { width: 8px; height: 8px; }
-.desktop-body[data-theme="orbit"] .vd-window:not(.active) .vd-window-button:not(.vd-window-ai-button) { filter: saturate(.55); opacity: .75; }
+.desktop-body[data-theme="orbit"] .vd-window-button .vd-window-control-icon { width: 10px; height: 10px; }
+.desktop-body[data-theme="orbit"] .vd-window-button:not(.vd-window-ai-button):hover { background: rgba(200, 216, 238, .16); color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-window-button[data-action="close"]:hover { background: #d1493f; color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-window-ai-button { color: #8cc8ff; }
+.desktop-body[data-theme="orbit"] .vd-window-ai-button:hover { border-color: rgba(140, 200, 255, .4); background: var(--vd-orbit-hover); }
 
-.desktop-body[data-theme="orbit"] .vd-window-button:not(.vd-window-ai-button):hover {
-    background: radial-gradient(circle at 50% 50%, rgba(var(--vd-orbit-disc), .75) 0 5.5px, rgba(var(--vd-orbit-disc), .95) 6px 6.5px, transparent 7px);
-    color: #03101a;
-    filter: drop-shadow(0 0 6px rgba(var(--vd-orbit-disc), .9));
-}
-
-.desktop-body[data-theme="orbit"] .vd-window-ai-button { color: #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-window-ai-button:hover { border-color: rgba(92, 225, 255, .4); background: rgba(92, 225, 255, .12); }
-
-.desktop-body[data-theme="orbit"] .vd-window-menubar { margin: 0 -8px 0 -14px; padding: 0 10px; border-top: 1px solid rgba(140, 200, 255, .12); }
-.desktop-body[data-theme="orbit"] .vd-window-menu-button { color: var(--vd-theme-muted); font-weight: 500; }
-
+.desktop-body[data-theme="orbit"] .vd-window-menubar { margin: 0 -6px 0 -13px; padding: 0 8px; border-top: 1px solid rgba(0, 0, 0, .34); background: #171c26; }
+.desktop-body[data-theme="orbit"] .vd-window-menu-button { border-radius: 6px; color: #b9c3d2; font-weight: 500; }
 .desktop-body[data-theme="orbit"] :is(.vd-window-menu.open > .vd-window-menu-button),
-.desktop-body[data-theme="orbit"] :where(.vd-window-menu-button:is(:hover, :focus-visible)):not(._):not(._):not(._) {
-    border-color: rgba(92, 225, 255, .35);
-    background: rgba(92, 225, 255, .1);
-    color: #fff;
-}
-
-/* App content areas stay opaque so text keeps its contrast on top of the glass. */
+.desktop-body[data-theme="orbit"] :where(.vd-window-menu-button:is(:hover, :focus-visible)):not(._):not(._):not(._) { border-color: transparent; background: rgba(200, 216, 238, .13); color: #ffffff; }
 .desktop-body[data-theme="orbit"] .vd-window-content { background: var(--vd-theme-app-bg); }
 
-/* === Taskbar: a floating glass console, inset 10px from the screen edges === */
+/* === Taskbar: a floating console, inset 10px from the screen edges === */
 .desktop-body[data-theme="orbit"] .vd-taskbar {
     left: 10px;
     right: 10px;
     bottom: 10px;
-    padding: 0 12px 0 10px;
-    border: 1px solid rgba(140, 200, 255, .18);
-    border-radius: 18px;
-    background: rgba(8, 12, 30, .55);
-    box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .75), 0 0 0 1px rgba(92, 225, 255, .05), inset 0 1px 0 rgba(210, 235, 255, .08);
-    -webkit-backdrop-filter: blur(22px) saturate(1.5);
-    backdrop-filter: blur(22px) saturate(1.5);
+    padding: 0 10px 0 8px;
+    border: 1px solid rgba(190, 208, 232, .16);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(34, 41, 53, .95), rgba(17, 21, 29, .95));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(226, 236, 250, .12);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-taskbar::before { top: -1px; left: 36px; right: 36px; background: var(--vd-chrome-hairline); box-shadow: 0 0 12px rgba(92, 225, 255, .4); }
+.desktop-body[data-theme="orbit"] .vd-taskbar::before { display: none; }
 .desktop-body[data-theme="orbit"] .vd-taskbar-apps { padding: 4px 2px; }
-.desktop-body[data-theme="orbit"] .vd-taskbar-system { gap: 8px; padding-left: 12px; border-left: 1px solid rgba(140, 200, 255, .14); }
+.desktop-body[data-theme="orbit"] .vd-taskbar-system { gap: 6px; padding-left: 12px; border-left: 1px solid rgba(190, 208, 232, .13); }
 
-/* Start button: a small ringed planet drawn with gradients (::before the globe, ::after the ring). */
-.desktop-body[data-theme="orbit"] .vd-start-button {
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-    overflow: visible;
-    transform: none;
-    filter: drop-shadow(0 0 6px rgba(92, 225, 255, .35));
-}
-
+/* Start button: the planet of the scene with its ring (::before the globe, ::after the ring). */
+.desktop-body[data-theme="orbit"] .vd-start-button { border: 0; border-radius: 12px; background: transparent; box-shadow: none; overflow: visible; transform: none; }
 .desktop-body[data-theme="orbit"] .vd-start-button .vd-start-glyph,
 .desktop-body[data-theme="orbit"] .vd-start-button .vd-sprite-start,
 .desktop-body[data-theme="orbit"] .vd-start-button .vd-papirus-icon { display: none; }
@@ -24208,12 +24124,12 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 30%, #c4f5ff 0, #5ce1ff 26%, #6a62ff 62%, #171c52 100%);
-    box-shadow: inset -3px -3px 5px rgba(3, 4, 20, .55), 0 0 10px rgba(92, 225, 255, .45);
+    background: radial-gradient(circle at 24% 34%, transparent 42%, rgba(12, 7, 8, .55) 72%, rgba(6, 5, 9, .92) 100%), linear-gradient(168deg, #f3e3cb 0 20%, #cf8f58 26% 34%, #f1dcbd 40% 48%, #a8502c 54% 66%, #ecd2ac 72% 84%, #b9713f 92%);
+    box-shadow: 0 0 0 .5px rgba(150, 190, 240, .5), -1px 0 5px rgba(140, 190, 250, .4);
     pointer-events: none;
 }
 
@@ -24223,60 +24139,38 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 32px;
+    width: 38px;
     height: 11px;
-    margin: -5.5px 0 0 -16px;
-    border: 2px solid rgba(255, 181, 71, .4);
-    border-bottom-color: #ffb547;
+    margin: -5.500px 0 0 -19px;
+    border: 2px solid transparent;
+    border-bottom-color: #e6d3bb;
+    border-left-color: rgba(230, 211, 187, .6);
     border-radius: 50%;
     background: none;
     opacity: 1;
-    transform: rotate(-24deg);
-    transition: transform 320ms cubic-bezier(.2, .9, .25, 1);
+    transform: rotate(-16deg);
+    transition: transform 200ms cubic-bezier(.2, .7, .2, 1);
     pointer-events: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-start-button:hover { background: transparent; box-shadow: none; transform: none; filter: drop-shadow(0 0 10px rgba(92, 225, 255, .75)); }
-.desktop-body[data-theme="orbit"] .vd-start-button:hover::after { opacity: 1; transform: rotate(-12deg); }
-.desktop-body[data-theme="orbit"] .vd-start-button[data-active="true"] { box-shadow: none; transform: none; filter: drop-shadow(0 0 9px rgba(255, 181, 71, .6)); }
+.desktop-body[data-theme="orbit"] .vd-start-button:hover { background: rgba(200, 216, 238, .1); box-shadow: none; transform: none; }
+.desktop-body[data-theme="orbit"] .vd-start-button:hover::after { opacity: 1; transform: rotate(-24deg); }
+.desktop-body[data-theme="orbit"] .vd-start-button[data-active="true"] { background: rgba(200, 216, 238, .16); box-shadow: none; transform: none; }
 
-.desktop-body[data-theme="orbit"] .vd-task-button {
-    position: relative;
-    border: 1px solid rgba(140, 200, 255, .12);
-    border-radius: 12px;
-    background: rgba(92, 225, 255, .04);
-    color: var(--vd-text);
-    font-weight: 500;
-    transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms cubic-bezier(.2, .9, .25, 1);
-}
-
+/* Task buttons: keys of the console. An open window has a dim lamp, the focused one a lit strip of window light. */
+.desktop-body[data-theme="orbit"] .vd-task-button { position: relative; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #d9dfe8; font-weight: 500; transition: background-color 120ms ease, border-color 120ms ease; }
 .desktop-body[data-theme="orbit"] .vd-agent-button { min-width: 0; } /* the base reserves 122px; the content decides, the row gets the room */
+.desktop-body[data-theme="orbit"] .vd-task-button:hover { border-color: rgba(190, 208, 232, .14); background: rgba(200, 216, 238, .1); color: #ffffff; box-shadow: none; transform: none; }
+.desktop-body[data-theme="orbit"] .vd-task-button.active { border-color: rgba(190, 208, 232, .2); background: rgba(200, 216, 238, .14); color: #ffffff; box-shadow: inset 0 1px 0 rgba(226, 236, 250, .1); }
+.desktop-body[data-theme="orbit"] .vd-task-button.running::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 6px; height: 2px; margin-left: -3px; border-radius: 1px; background: rgba(190, 208, 232, .55); pointer-events: none; }
+.desktop-body[data-theme="orbit"] .vd-task-button.active::after { width: 18px; margin-left: -9px; background: #f0ab62; }
 
-.desktop-body[data-theme="orbit"] .vd-task-button:hover { border-color: rgba(92, 225, 255, .35); background: rgba(92, 225, 255, .1); transform: translateY(-2px); }
-.desktop-body[data-theme="orbit"] .vd-task-button:hover:active { transform: translateY(-1px) scale(.96); }
-.desktop-body[data-theme="orbit"] .vd-task-button.active { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .12); box-shadow: 0 0 16px rgba(92, 225, 255, .18), inset 0 1px 0 rgba(210, 235, 255, .1); }
-
-/* A dim star for an open window and a cyan core for the focused window. */
-.desktop-body[data-theme="orbit"] .vd-task-button.running::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 3px;
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
-    border-radius: 50%;
-    background: rgba(140, 200, 255, .5);
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-task-button.active::after { background: #dcfcff; box-shadow: 0 0 0 1px #5ce1ff, 0 0 7px 2px #5ce1ffab; }
-
-.desktop-body[data-theme="orbit"] .vd-clock { color: #cfe9ff; font: 600 15px/1 var(--vd-orbit-display); letter-spacing: .08em; text-shadow: 0 0 8px rgba(92, 225, 255, .45); }
+.desktop-body[data-theme="orbit"] .vd-clock { border-radius: 9px; color: #f4f1ea; font: 600 16.5px/1 var(--vd-orbit-display); letter-spacing: .04em; transition: background-color 120ms ease; }
+.desktop-body[data-theme="orbit"] .vd-clock:hover { background: rgba(200, 216, 238, .1); color: #ffffff; }
 /* 420 px: the tray scrolls inside the pill when it is wider than 100vw - 152px, which hid the agent button: tighter gaps and tracking keep it whole. */
 @media (max-width: 520px) {
     .desktop-body[data-theme="orbit"] .vd-taskbar-system { gap: 3px; padding-left: 4px; }
-    .desktop-body[data-theme="orbit"] .vd-taskbar-system .vd-clock { padding-inline: 2px; font-size: 14px; letter-spacing: .03em; }
+    .desktop-body[data-theme="orbit"] .vd-taskbar-system .vd-clock { padding-inline: 2px; font-size: 14px; letter-spacing: .02em; }
 }
 
 .desktop-body[data-theme="orbit"] .vd-fullscreen-button,
@@ -24288,343 +24182,197 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="orbit"] .vd-agent-button,
 .desktop-body[data-theme="orbit"] .vd-taskbar-widget-btn,
 .desktop-body[data-theme="orbit"] .vd-live-speech-button,
-.desktop-body[data-theme="orbit"] .vd-taskbar-pin {
-    border: 1px solid rgba(140, 200, 255, .16);
-    border-radius: 10px;
-    background: rgba(92, 225, 255, .05);
-    color: var(--vd-muted);
-    box-shadow: none;
-}
-
+.desktop-body[data-theme="orbit"] .vd-taskbar-pin { border: 1px solid transparent; border-radius: 9px; background: transparent; color: #bcc6d4; box-shadow: none; }
 .desktop-body[data-theme="orbit"] :is(.vd-fullscreen-button:enabled):hover,
 .desktop-body[data-theme="orbit"] :where(.vd-leafy-shell):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-notification-button):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-quick-settings-button):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-show-desktop-btn):hover:not(._):not(._),
+.desktop-body[data-theme="orbit"] :where(.vd-space-pager-btn):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-live-speech-button):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-agent-button):hover:not(._):not(._),
 .desktop-body[data-theme="orbit"] :where(.vd-taskbar-widget-btn):hover:not(._):not(._),
-.desktop-body[data-theme="orbit"] :where(.vd-taskbar-pin):hover:not(._):not(._) { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .14); color: #fff; }
-.desktop-body[data-theme="orbit"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .18); box-shadow: 0 0 10px rgba(92, 225, 255, .22); color: #cfe9ff; }
-.desktop-body[data-theme="orbit"] .vd-space-pager-btn:is(.active, [aria-pressed="true"]) { border-color: rgba(92, 225, 255, .5); color: #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-agent-dot { background: #ffb547; box-shadow: 0 0 6px rgba(255, 181, 71, .75); }
-.desktop-body[data-theme="orbit"] .vd-notification-badge { background: #ffb547; color: #1a1000; }
+.desktop-body[data-theme="orbit"] :where(.vd-taskbar-pin):hover:not(._):not(._) { border-color: rgba(190, 208, 232, .14); background: rgba(200, 216, 238, .1); color: #ffffff; box-shadow: none; }
+.desktop-body[data-theme="orbit"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: rgba(190, 208, 232, .22); background: rgba(200, 216, 238, .16); color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-space-pager-btn:is(.active, [aria-pressed="true"]) { border-color: rgba(190, 208, 232, .24); background: rgba(200, 216, 238, .14); color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-agent-dot { background: #f0ab62; box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-notification-badge { background: #f0ab62; color: #1c1004; }
 
-/* === Panels: smoked glass with the same hairline ring as the active window (::after); the start menu's
-   ::before is the light cone above the start button === */
+/* === Panels: the same hull plate everywhere === */
 .desktop-body[data-theme="orbit"] .vd-start-menu,
 .desktop-body[data-theme="orbit"] .vd-context-menu,
 .desktop-body[data-theme="orbit"] .vd-context-submenu-popover,
 .desktop-body[data-theme="orbit"] .vd-window-menu-popover,
 .desktop-body[data-theme="orbit"] .vd-notification-center,
+.desktop-body[data-theme="orbit"] .vd-quick-settings,
 .desktop-body[data-theme="orbit"] .vd-clock-popup,
 .desktop-body[data-theme="orbit"] .vd-taskbar-thumbnail,
 .desktop-body[data-theme="orbit"] .vd-spotlight,
 .desktop-body[data-theme="orbit"] .vd-shortcuts-panel,
-.desktop-body[data-theme="orbit"] .vd-toast {
-    border: 1px solid rgba(140, 200, 255, .1);
-    border-radius: 14px;
-    background: rgba(10, 16, 36, .72);
-    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .8), 0 0 0 1px rgba(92, 225, 255, .05), inset 0 1px 0 rgba(210, 235, 255, .08);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
-}
-
-/* Modal panels sit on an already blurred backdrop: a denser fill instead of a second blur. */
+.desktop-body[data-theme="orbit"] .vd-toast,
 .desktop-body[data-theme="orbit"] .vd-modal,
 .desktop-body[data-theme="orbit"] .vd-file-dialog,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-modal {
-    position: relative;
-    border: 1px solid rgba(140, 200, 255, .1);
-    border-radius: 18px;
-    background: rgba(12, 18, 40, .9);
-    box-shadow: var(--vd-theme-shadow-modal);
+.desktop-body[data-theme="orbit"] .vd-shortcuts-modal,
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-panel,
+.desktop-body[data-theme="orbit"] .vd-widget-manager {
+    border: 1px solid rgba(190, 208, 232, .2);
+    border-radius: 10px;
+    background: var(--vd-orbit-panel);
+    box-shadow: var(--vd-theme-shadow-panel), var(--vd-orbit-edge);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
 
-.desktop-body[data-theme="orbit"] .vd-spotlight,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-panel { position: relative; }
-
-.desktop-body[data-theme="orbit"] .vd-start-menu::after,
-.desktop-body[data-theme="orbit"] .vd-context-menu::after,
-.desktop-body[data-theme="orbit"] .vd-context-submenu-popover::after,
-.desktop-body[data-theme="orbit"] .vd-window-menu-popover::after,
-.desktop-body[data-theme="orbit"] .vd-notification-center::after,
-.desktop-body[data-theme="orbit"] .vd-clock-popup::after,
-.desktop-body[data-theme="orbit"] .vd-spotlight::after,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-panel::after,
-.desktop-body[data-theme="orbit"] .vd-modal::after,
-.desktop-body[data-theme="orbit"] .vd-file-dialog::after,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-modal::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 6;
-    padding: 1px;
-    border-radius: inherit;
-    background: var(--vd-orbit-edge);
-    opacity: .75;
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-toast { border-left: 3px solid #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"] { border-color: rgba(255, 107, 138, .4); border-left-color: #ff6b8a; }
-.desktop-body[data-theme="orbit"] .vd-toast::after { background: linear-gradient(90deg, #5ce1ff, #8a6bff, #ffb547); }
-.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"]::after { background: #ff6b8a; }
-
-/* Backdrops: dark veil, radial vignette and a light blur. */
+.desktop-body[data-theme="orbit"] .vd-start-menu,
+.desktop-body[data-theme="orbit"] .vd-modal,
+.desktop-body[data-theme="orbit"] .vd-file-dialog,
+.desktop-body[data-theme="orbit"] .vd-shortcuts-modal,
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-panel { border-radius: 12px; box-shadow: var(--vd-theme-shadow-modal), var(--vd-orbit-edge); }
+/* Tray popovers overlap the bar: the shadow falls upwards so it does not dim the bell, pager and clock below. */
+.desktop-body[data-theme="orbit"] .vd-clock-popup,
+.desktop-body[data-theme="orbit"] .vd-notification-center,
+.desktop-body[data-theme="orbit"] .vd-quick-settings { box-shadow: 0 -14px 40px -14px rgba(0, 0, 0, .6), var(--vd-orbit-edge); }
 .desktop-body[data-theme="orbit"] .vd-modal-backdrop,
 .desktop-body[data-theme="orbit"] .vd-file-dialog-backdrop,
 .desktop-body[data-theme="orbit"] .vd-shortcuts-overlay,
 .desktop-body[data-theme="orbit"] .vd-spotlight-backdrop,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-help {
-    background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(0, 0, 8, .5) 100%), rgba(2, 4, 14, .55);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-}
+.desktop-body[data-theme="orbit"] .vd-shortcuts-help { background: rgba(3, 5, 9, .62); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Titles in the engraved face; copper for small labels, ivory for headings. */
+.desktop-body[data-theme="orbit"] :where(.vd-notification-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-modal-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-shortcuts-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-clock-popup-head):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-spaces-overview-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-widget-drawer-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :where(.vd-wm-title):not(._):not(_),
+.desktop-body[data-theme="orbit"] :is(.vd-form-dialog h2) { color: #f4ece0; font: 600 1.12rem/1.2 var(--vd-orbit-display); letter-spacing: .02em; }
+.desktop-body[data-theme="orbit"] .vd-start-pane-title,
+.desktop-body[data-theme="orbit"] .vd-start-recent-label,
+.desktop-body[data-theme="orbit"] .vd-spotlight-label,
+.desktop-body[data-theme="orbit"] .vd-shortcuts-heading,
+.desktop-body[data-theme="orbit"] .vd-clock-popup-section,
+.desktop-body[data-theme="orbit"] .vd-space-column-head { color: #dcae7c; font: 600 .92rem/1.2 var(--vd-orbit-display); letter-spacing: .035em; opacity: 1; }
+.desktop-body[data-theme="orbit"] .vd-toast-title { font: 600 1rem/1.2 var(--vd-orbit-display); letter-spacing: .02em; }
 
 .desktop-body[data-theme="orbit"] .vd-start-menu { left: 10px; }
+.desktop-body[data-theme="orbit"] .vd-start-menu-backdrop { background: rgba(3, 5, 9, .5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="orbit"] .vd-start-search { border-bottom: 1px solid var(--vd-orbit-line); }
+.desktop-body[data-theme="orbit"] .vd-start-rail { border-right: 1px solid var(--vd-orbit-line); background: rgba(0, 0, 0, .2); }
+.desktop-body[data-theme="orbit"] .vd-start-rail-indicator { background: rgba(140, 200, 255, .14); box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-start-rail-indicator::before { background: #f0ab62; box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-start-category[aria-selected="true"] { color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-start-category-count { background: rgba(200, 216, 238, .1); color: #bcc6d4; }
+.desktop-body[data-theme="orbit"] .vd-start-category[aria-selected="true"] .vd-start-category-count { background: rgba(140, 200, 255, .24); color: #ffffff; }
+.desktop-body[data-theme="orbit"] .vd-start-recent-item { border-left-color: transparent; background: rgba(200, 216, 238, .06); }
 
-/* The light cone: a trapezoid of cyan light rising from the start button into the menu; it flashes on open. */
-.desktop-body[data-theme="orbit"] .vd-start-menu::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    z-index: 0;
-    width: 300px;
-    height: 280px;
-    background: linear-gradient(to top, rgba(92, 225, 255, .34), transparent);
-    clip-path: polygon(14px 100%, 46px 100%, 100% 0, 0 0);
-    opacity: .5;
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-start-search { border-bottom: 1px solid rgba(140, 200, 255, .14); }
-.desktop-body[data-theme="orbit"] .vd-start-rail { border-right: 1px solid rgba(140, 200, 255, .14); background: rgba(4, 8, 22, .3); }
-.desktop-body[data-theme="orbit"] .vd-start-rail-indicator { background: rgba(92, 225, 255, .1); box-shadow: inset 0 0 0 1px rgba(92, 225, 255, .18); }
-.desktop-body[data-theme="orbit"] .vd-start-rail-indicator::before { background: #5ce1ff; box-shadow: 0 0 8px #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-start-category { font: 600 14px/1.2 var(--vd-orbit-display); letter-spacing: .06em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-start-category[aria-selected="true"] { color: #fff; }
-.desktop-body[data-theme="orbit"] .vd-start-category-count { background: rgba(92, 225, 255, .1); color: #8fdcf5; }
-.desktop-body[data-theme="orbit"] .vd-start-category[aria-selected="true"] .vd-start-category-count { background: rgba(92, 225, 255, .22); color: #fff; }
-.desktop-body[data-theme="orbit"] .vd-start-pane-title,
-.desktop-body[data-theme="orbit"] .vd-start-recent-label { color: #5ce1ff; font: 600 14px/1.2 var(--vd-orbit-display); letter-spacing: .1em; text-transform: uppercase; opacity: 1; }
-.desktop-body[data-theme="orbit"] .vd-start-recent-item { border-left-color: #5ce1ff; background: rgba(92, 225, 255, .05); }
-
-/* Rows: a soft cyan fill and a 2px light bar on the left. */
 .desktop-body[data-theme="orbit"] .vd-start-item,
 .desktop-body[data-theme="orbit"] .vd-start-category,
 .desktop-body[data-theme="orbit"] .vd-context-item,
 .desktop-body[data-theme="orbit"] .vd-window-menu-item,
 .desktop-body[data-theme="orbit"] .vd-spotlight-item,
 .desktop-body[data-theme="orbit"] .vd-notification-item,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar-item { border-radius: 8px; }
-
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar-item { border-radius: 7px; }
 .desktop-body[data-theme="orbit"] .vd-start-item:is(:hover, :focus-visible),
 .desktop-body[data-theme="orbit"] .vd-start-category:is(:hover, :focus-visible),
 .desktop-body[data-theme="orbit"] .vd-spotlight-item:is(:hover, :focus-visible),
 .desktop-body[data-theme="orbit"] .vd-context-item:is(:hover, :focus-visible):not(:disabled),
-.desktop-body[data-theme="orbit"] .vd-window-menu-item:is(:hover, :focus-visible):not(:disabled) {
-    background: rgba(92, 225, 255, .12);
-    color: #fff;
-    box-shadow: inset 2px 0 0 #5ce1ff;
-}
-
+.desktop-body[data-theme="orbit"] .vd-window-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--vd-orbit-hover); color: #ffffff; box-shadow: none; }
 .desktop-body[data-theme="orbit"] .vd-context-separator,
 .desktop-body[data-theme="orbit"] .vd-window-menu-separator,
-.desktop-body[data-theme="orbit"] .vd-start-rail-separator { background: rgba(140, 200, 255, .16); }
-.desktop-body[data-theme="orbit"] .vd-notification-header,
-.desktop-body[data-theme="orbit"] .vd-clock-popup-head,
-.desktop-body[data-theme="orbit"] .vd-clock-popup-section,
-.desktop-body[data-theme="orbit"] .vd-spotlight-label,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-heading,
-.desktop-body[data-theme="orbit"] .vd-modal-title,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-title,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-title,
-.desktop-body[data-theme="orbit"] .vd-toast-title { font-family: var(--vd-orbit-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-modal-title,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-title,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-title { color: #5ce1ff; }
-/* The condensed face runs small at the shell's body size: titles get a larger size, the header buttons go back to the UI face. */
-.desktop-body[data-theme="orbit"] .vd-notification-title,
-.desktop-body[data-theme="orbit"] .vd-modal-title,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-title,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-title,
-.desktop-body[data-theme="orbit"] .vd-clock-popup-head { font-size: 1.05rem; }
+.desktop-body[data-theme="orbit"] .vd-start-rail-separator { background: var(--vd-orbit-line); }
+
 .desktop-body[data-theme="orbit"] .vd-notification-header { gap: 10px; padding: 12px 14px; }
-.desktop-body[data-theme="orbit"] .vd-notification-clear, .desktop-body[data-theme="orbit"] .vd-clock-popup-open { font: 500 12.5px/1.25 var(--vd-font-ui); letter-spacing: .01em; text-transform: none; }
-
-/* Tray popovers overlap the bar: the shadow falls upwards so it does not dim the bell, pager and clock below. */
-.desktop-body[data-theme="orbit"] .vd-clock-popup,
-.desktop-body[data-theme="orbit"] .vd-notification-center,
-.desktop-body[data-theme="orbit"] .vd-quick-settings { box-shadow: 0 -18px 50px -20px rgba(0, 0, 8, .8), 0 0 0 1px rgba(92, 225, 255, .05), inset 0 1px 0 rgba(210, 235, 255, .08); }
-.desktop-body[data-theme="orbit"] .vd-clock { border-radius: 10px; } /* the focus ring follows the pill */
-.desktop-body[data-theme="orbit"] .vd-form-dialog h2 { color: #5ce1ff; font: 600 1.05rem/1.2 var(--vd-orbit-display); letter-spacing: .08em; text-transform: uppercase; }
-
-/* Spaces overview: smoked glass panel, condensed cyan title, rounded glass columns and cards. */
-.desktop-body[data-theme="orbit"] .vd-spaces-overview-panel { border: 1px solid rgba(140, 200, 255, .18); border-radius: 18px; background: rgba(10, 16, 36, .82); box-shadow: var(--vd-theme-shadow-modal); }
-.desktop-body[data-theme="orbit"] .vd-spaces-overview-title { color: #5ce1ff; font: 600 1.05rem/1.2 var(--vd-orbit-display); letter-spacing: .08em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-spaces-overview-close, .desktop-body[data-theme="orbit"] .vd-toast-action { border: 1px solid rgba(140, 200, 255, .25); border-radius: 10px; background: rgba(92, 225, 255, .06); color: var(--vd-text); }
-.desktop-body[data-theme="orbit"] .vd-spaces-overview-close:hover,
-.desktop-body[data-theme="orbit"] .vd-toast-action:hover { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .16); color: #fff; }
-.desktop-body[data-theme="orbit"] .vd-spaces-overview-header { border-bottom: 1px solid rgba(92, 225, 255, .28); background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
-.desktop-body[data-theme="orbit"] .vd-space-column { border-radius: 14px; border-color: rgba(140, 200, 255, .16); background: rgba(92, 225, 255, .04); }
-/* The current space: a cyan ring with a thin arc of light across its top. */
-.desktop-body[data-theme="orbit"] .vd-space-column.active { border-color: rgba(92, 225, 255, .62); background: radial-gradient(120% 70px at 50% 0, rgba(92, 225, 255, .18), transparent 70%), rgba(92, 225, 255, .05); box-shadow: inset 0 1px 0 rgba(190, 240, 255, .5), 0 0 18px rgba(92, 225, 255, .16); }
+.desktop-body[data-theme="orbit"] .vd-notification-clear,
+.desktop-body[data-theme="orbit"] .vd-clock-popup-open { font: 500 12.5px/1.25 var(--vd-font-ui); }
+.desktop-body[data-theme="orbit"] .vd-clock-popup-time { color: #f4ece0; font-family: var(--vd-orbit-display); letter-spacing: .03em; }
 /* Entries: a read one is a faint outline, an unread one keeps the lit card; errors carry the danger colour in frame and title. */
-.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) { border-color: rgba(140, 200, 255, .1); }
-.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #b9cbe2; font-weight: 500; }
-.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] { border-color: rgba(255, 107, 138, .6); }
-.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #ff9db1; }
-/* Let the webkit thumb apply: the base's thin scrollbar draws arrow buttons inside the glass. */
-.desktop-body[data-theme="orbit"] .vd-notification-list { scrollbar-width: auto; scrollbar-color: auto; }
-.desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar { width: 8px; }
-.desktop-body[data-theme="orbit"] .vd-space-column-head { color: #5ce1ff; font: 600 .95rem/1.2 var(--vd-orbit-display); letter-spacing: .08em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-space-window-card:hover { border-color: rgba(92, 225, 255, .5); box-shadow: inset 2px 0 0 #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-clock-popup-time { font-family: var(--vd-orbit-display); letter-spacing: .08em; text-shadow: 0 0 8px rgba(92, 225, 255, .4); }
+.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) { border-color: rgba(190, 208, 232, .1); }
+.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #bcc6d4; font-weight: 500; }
+.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] { border-color: rgba(255, 122, 114, .5); }
+.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #ffa49e; }
+
+/* A toast carries the strip of window light on its left edge, an error a red one. */
+.desktop-body[data-theme="orbit"] .vd-toast { border-left: 3px solid #f0ab62; }
+.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"] { border-left-color: #ff7a72; }
+.desktop-body[data-theme="orbit"] .vd-toast::after { background: #f0ab62; }
+.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"]::after { background: #ff7a72; }
+
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-header { border-bottom: 1px solid var(--vd-orbit-line); background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
+.desktop-body[data-theme="orbit"] .vd-space-column { border-radius: 10px; border-color: var(--vd-orbit-line); background: rgba(200, 216, 238, .04); }
+.desktop-body[data-theme="orbit"] .vd-space-column.active { border-color: rgba(140, 200, 255, .55); background: rgba(140, 200, 255, .08); box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-space-window-card:hover { border-color: rgba(140, 200, 255, .5); background: var(--vd-orbit-hover); box-shadow: none; }
+
 .desktop-body[data-theme="orbit"] .vd-file-dialog-header,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-footer { background: rgba(14, 22, 48, .6); border-color: rgba(140, 200, 255, .14); }
-.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar { background: rgba(4, 8, 22, .4); border-right-color: rgba(140, 200, 255, .14); }
+.desktop-body[data-theme="orbit"] .vd-file-dialog-footer { background: rgba(200, 216, 238, .035); border-color: var(--vd-orbit-line); }
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar { background: rgba(0, 0, 0, .2); border-right-color: var(--vd-orbit-line); }
+
+.desktop-body[data-theme="orbit"] .vd-spotlight-results { border-top-color: var(--vd-orbit-line); }
+.desktop-body[data-theme="orbit"] .vd-spotlight-item { border-bottom-color: transparent; }
+.desktop-body[data-theme="orbit"] .vd-spotlight-empty { padding: 14px; color: var(--vd-muted); }
+.desktop-body[data-theme="orbit"] .vd-spotlight-item.active { background: rgba(140, 200, 255, .18); color: #ffffff; box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-spotlight-item.active .vd-spotlight-item-sub { color: #c6dcf2; }
+.desktop-body[data-theme="orbit"] .vd-shortcuts-list li { border-bottom-color: rgba(190, 208, 232, .1); }
+.desktop-body[data-theme="orbit"] .vd-shortcuts-list kbd { padding: 2px 7px; border: 1px solid rgba(190, 208, 232, .26); border-radius: 5px; background: #232b38; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .34); color: #edf0f4; }
 
 /* Fields and buttons */
 .desktop-body[data-theme="orbit"] :is(.vd-start-search input),
 .desktop-body[data-theme="orbit"] :where(.vd-modal-input):not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-spotlight-input):not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-file-dialog-search):not(._):not(_),
-.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):not(._):not(_) { border: 1px solid rgba(140, 200, 255, .22); border-radius: 10px; background: rgba(3, 6, 18, .6); color: var(--vd-text); }
+.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):not(._):not(_) { border: 1px solid rgba(190, 208, 232, .24); border-radius: 8px; background: #0b0e14; color: var(--vd-text); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5); }
 .desktop-body[data-theme="orbit"] :is(.vd-start-search input):hover,
 .desktop-body[data-theme="orbit"] :where(.vd-modal-input):hover:not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-spotlight-input):hover:not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-file-dialog-search):hover:not(._):not(_),
-.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):hover:not(._):not(_) { border-color: rgba(92, 225, 255, .45); background: rgba(3, 6, 18, .72); }
+.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):hover:not(._):not(_) { border-color: rgba(190, 212, 240, .4); background: #0b0e14; }
 .desktop-body[data-theme="orbit"] :is(.vd-start-search input):focus,
 .desktop-body[data-theme="orbit"] :where(.vd-modal-input):focus:not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-spotlight-input):focus:not(._):not(_),
 .desktop-body[data-theme="orbit"] :where(.vd-file-dialog-search):focus:not(._):not(_),
-.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):focus:not(._):not(_) { border-color: #5ce1ff; background: rgba(3, 6, 18, .8); box-shadow: 0 0 0 3px rgba(92, 225, 255, .14); }
+.desktop-body[data-theme="orbit"] :where(.vd-file-dialog-filter):focus:not(._):not(_) { border-color: #8cc8ff; background: #0b0e14; box-shadow: 0 0 0 3px rgba(140, 200, 255, .18); }
 .desktop-body[data-theme="orbit"] .vd-button,
 .desktop-body[data-theme="orbit"] .vd-notification-clear,
 .desktop-body[data-theme="orbit"] .vd-clock-popup-open,
 .desktop-body[data-theme="orbit"] .vd-shortcuts-close,
 .desktop-body[data-theme="orbit"] .vd-file-dialog-close,
-.desktop-body[data-theme="orbit"] .vd-toast-close { border: 1px solid rgba(140, 200, 255, .25); border-radius: 10px; background: rgba(92, 225, 255, .06); color: var(--vd-text); box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-toast-close,
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-close,
+.desktop-body[data-theme="orbit"] .vd-toast-action { border: 1px solid rgba(190, 208, 232, .24); border-radius: 8px; background: #252d3a; color: var(--vd-text); box-shadow: inset 0 1px 0 rgba(226, 236, 250, .08); }
 .desktop-body[data-theme="orbit"] .vd-button:hover:not(:disabled),
 .desktop-body[data-theme="orbit"] .vd-notification-clear:hover:not(:disabled),
 .desktop-body[data-theme="orbit"] .vd-clock-popup-open:hover:not(:disabled),
 .desktop-body[data-theme="orbit"] .vd-shortcuts-close:hover:not(:disabled),
 .desktop-body[data-theme="orbit"] .vd-file-dialog-close:hover:not(:disabled),
-.desktop-body[data-theme="orbit"] .vd-toast-close:hover:not(:disabled) { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .16); color: #fff; }
+.desktop-body[data-theme="orbit"] .vd-toast-close:hover:not(:disabled),
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-close:hover:not(:disabled),
+.desktop-body[data-theme="orbit"] .vd-toast-action:hover:not(:disabled) { border-color: rgba(190, 212, 240, .42); background: #303a4a; color: #ffffff; }
 .desktop-body[data-theme="orbit"] :where(.vd-button-primary):not(._):not(._),
-.desktop-body[data-theme="orbit"] .vd-button.primary { border-color: #5ce1ff; background: linear-gradient(135deg, rgba(92, 225, 255, .38), rgba(138, 107, 255, .3)); color: #fff; }
+.desktop-body[data-theme="orbit"] .vd-button.primary { border-color: #a6d4ff; background: #8cc8ff; color: #06131f; }
+.desktop-body[data-theme="orbit"] :where(.vd-button-primary):hover:not(:disabled):not(._):not(._),
+.desktop-body[data-theme="orbit"] .vd-button.primary:hover:not(:disabled) { border-color: #cbe6ff; background: #a9d6ff; color: #06131f; }
 
-/* Desktop icons: a cyan frame for hover and selection. */
-.desktop-body[data-theme="orbit"] .vd-icon:hover { border-color: rgba(92, 225, 255, .3); background: rgba(92, 225, 255, .07); box-shadow: none; }
-.desktop-body[data-theme="orbit"] .vd-icon.selected { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .13); box-shadow: 0 0 16px rgba(92, 225, 255, .2); }
-.desktop-body[data-theme="orbit"] .vd-desktop-selection-marquee { border-color: rgba(92, 225, 255, .8); background: rgba(92, 225, 255, .1); }
+/* Desktop icons, selection frame, snap zones: a plain ice frame. */
+.desktop-body[data-theme="orbit"] .vd-icon:hover { border-color: rgba(200, 216, 238, .16); background: rgba(160, 186, 220, .13); box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-icon.selected { border-color: rgba(140, 200, 255, .5); background: rgba(110, 170, 230, .24); box-shadow: none; }
+.desktop-body[data-theme="orbit"] .vd-icon-label { padding: 1px 6px; border-radius: 5px; font-family: var(--vd-orbit-display); font-size: .94rem; font-weight: 600; letter-spacing: .015em; }
+.desktop-body[data-theme="orbit"] .vd-desktop-selection-marquee { border: 1px solid rgba(140, 200, 255, .8); border-radius: 2px; background: rgba(140, 200, 255, .13); }
+.desktop-body[data-theme="orbit"] .vd-snap-overlay { border: 1px solid rgba(140, 200, 255, .7); border-radius: 10px; background: rgba(140, 200, 255, .15); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* Targeting reticle: four corner ticks around the glyph (::before, hidden at rest) snap in on hover; labels read as HUD tags. */
-.desktop-body[data-theme="orbit"] .vd-icon {
-    --vd-orbit-g: linear-gradient(#5ce1ff, #5ce1ff);
-    --vd-orbit-ret: calc(var(--vd-icon-glyph-size) + 8px);
-}
-
-.desktop-body[data-theme="orbit"] .vd-icon::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 3px;
-    width: var(--vd-orbit-ret);
-    height: var(--vd-orbit-ret);
-    margin-left: calc(var(--vd-orbit-ret) / -2);
-    background-image: var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g), var(--vd-orbit-g);
-    background-size: 7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px;
-    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
-    background-repeat: no-repeat;
-    opacity: 0;
-    transition: opacity 140ms ease;
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-icon:is(:hover, :focus-visible, .selected)::before { opacity: .85; }
-.desktop-body[data-theme="orbit"] .vd-icon-label { padding: 1px 5px; border-radius: 6px; font-family: var(--vd-orbit-display); font-size: .9rem; font-weight: 600; letter-spacing: .04em; }
-
-/* Menu rows: a small cyan marker slides in from the left next to the 2px light bar. */
-.desktop-body[data-theme="orbit"] .vd-context-item,
-.desktop-body[data-theme="orbit"] .vd-window-menu-item { position: relative; }
-
-.desktop-body[data-theme="orbit"] .vd-context-item::before,
-.desktop-body[data-theme="orbit"] .vd-window-menu-item::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 50%;
-    width: 4px;
-    height: 4px;
-    margin-top: -2px;
-    background: #5ce1ff;
-    box-shadow: 0 0 6px rgba(92, 225, 255, .8);
-    opacity: 0;
-    transform: translateX(-6px) rotate(45deg);
-    transition: opacity 140ms ease, transform 160ms cubic-bezier(.2, .9, .25, 1);
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-context-item:is(:hover, :focus-visible):not(:disabled)::before,
-.desktop-body[data-theme="orbit"] .vd-window-menu-item:is(:hover, :focus-visible):not(:disabled)::before { opacity: 1; transform: rotate(45deg); }
-
-/* Toasts: HUD ticks in the left corners (background layers, cyan or red) and one scan line (::before) that crosses on arrival. */
-.desktop-body[data-theme="orbit"] .vd-toast {
-    --vd-orbit-tick: #5ce1ff;
-    background:
-        linear-gradient(var(--vd-orbit-tick), var(--vd-orbit-tick)) left 8px top 6px / 7px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-tick), var(--vd-orbit-tick)) left 8px top 6px / 1px 7px no-repeat,
-        linear-gradient(var(--vd-orbit-tick), var(--vd-orbit-tick)) left 8px bottom 8px / 7px 1px no-repeat,
-        linear-gradient(var(--vd-orbit-tick), var(--vd-orbit-tick)) left 8px bottom 8px / 1px 7px no-repeat,
-        rgba(10, 16, 36, .72);
-}
-
-.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"] { --vd-orbit-tick: #ff6b8a; }
-
-.desktop-body[data-theme="orbit"] .vd-toast::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent calc(100% - 48px), rgba(92, 225, 255, .14) calc(100% - 2px), rgba(205, 248, 255, .85) 100%);
-    opacity: 0;
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-toast[data-type="error"]::before { background: linear-gradient(90deg, transparent calc(100% - 48px), rgba(255, 107, 138, .14) calc(100% - 2px), rgba(255, 190, 205, .85) 100%); }
-
-/* Unread notifications: a radar ring (::after) leaves the entry's icon when the list renders; the clock warms up on hover. */
-.desktop-body[data-theme="orbit"] .vd-notification-item.unread::after {
-    content: "";
-    position: absolute;
-    left: 12px;
-    top: 10px;
-    width: 30px;
-    height: 30px;
-    box-sizing: border-box;
-    border: 1px solid #5ce1ff;
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-clock { transition: text-shadow 160ms ease, color 160ms ease; }
-.desktop-body[data-theme="orbit"] .vd-clock:hover { color: #fff; text-shadow: 0 0 12px rgba(92, 225, 255, .8); }
+/* Widgets and their drawer */
+.desktop-body[data-theme="orbit"] .vd-widget { border-color: rgba(190, 208, 232, .16); background: linear-gradient(180deg, rgba(30, 36, 47, .93), rgba(18, 22, 30, .93)); box-shadow: 0 14px 32px rgba(0, 0, 0, .42), var(--vd-orbit-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="orbit"] .vd-widget-drawer { border-left: 1px solid rgba(190, 208, 232, .2); background: #131821; box-shadow: -18px 0 46px rgba(0, 0, 0, .5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desktop-body[data-theme="orbit"] .vd-widget-drawer-header { padding-bottom: 8px; border-bottom: 1px solid var(--vd-orbit-line); }
+.desktop-body[data-theme="orbit"] .vd-widget-drawer-card { border-color: var(--vd-orbit-line); background: rgba(200, 216, 238, .045); transition: border-color 120ms ease, background-color 120ms ease; }
+.desktop-body[data-theme="orbit"] .vd-widget-drawer-card:hover { border-color: rgba(190, 212, 240, .34); background: rgba(200, 216, 238, .1); box-shadow: none; }
 
 /* Focus, selection and scrollbars */
-.desktop-body[data-theme="orbit"] ::selection { background: rgba(92, 225, 255, .32); color: #fff; }
+.desktop-body[data-theme="orbit"] ::selection { background: rgba(110, 176, 240, .42); color: #ffffff; }
 .desktop-body[data-theme="orbit"] :is(.vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-titlebar, .vd-window-menubar, .vd-window-menu-popover, .vd-modal, .vd-file-dialog, .vd-shortcuts-modal, .vd-shortcuts-panel, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-toast, .vd-icons) :where(a):focus-visible:not(._),
 .desktop-body[data-theme="orbit"] :is(.vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-titlebar, .vd-window-menubar, .vd-window-menu-popover, .vd-modal, .vd-file-dialog, .vd-shortcuts-modal, .vd-shortcuts-panel, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-toast, .vd-icons) :where(button):focus-visible:not(._),
 .desktop-body[data-theme="orbit"] :is(.vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-titlebar, .vd-window-menubar, .vd-window-menu-popover, .vd-modal, .vd-file-dialog, .vd-shortcuts-modal, .vd-shortcuts-panel, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-toast, .vd-icons) :where(select):focus-visible:not(._),
-.desktop-body[data-theme="orbit"] :is(.vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-titlebar, .vd-window-menubar, .vd-window-menu-popover, .vd-modal, .vd-file-dialog, .vd-shortcuts-modal, .vd-shortcuts-panel, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-toast, .vd-icons) [tabindex]:focus-visible { outline: 2px solid #5ce1ff !important; outline-offset: 2px; }
+.desktop-body[data-theme="orbit"] :is(.vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-titlebar, .vd-window-menubar, .vd-window-menu-popover, .vd-modal, .vd-file-dialog, .vd-shortcuts-modal, .vd-shortcuts-panel, .vd-notification-center, .vd-clock-popup, .vd-spotlight, .vd-toast, .vd-icons) [tabindex]:focus-visible { outline: 2px solid #8cc8ff !important; outline-offset: 2px; }
 .desktop-body[data-theme="orbit"] .vd-start-menu input:focus-visible,
 .desktop-body[data-theme="orbit"] .vd-modal input:focus-visible,
 .desktop-body[data-theme="orbit"] .vd-file-dialog input:focus-visible,
@@ -24642,330 +24390,132 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-theme="orbit"] .vd-window-titlebar textarea:focus-visible,
 .desktop-body[data-theme="orbit"] .vd-window-menubar textarea:focus-visible,
 .desktop-body[data-theme="orbit"] .vd-notification-center textarea:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-clock-popup textarea:focus-visible { outline: 2px solid #5ce1ff !important; outline-offset: -1px; }
-.desktop-body[data-theme="orbit"] .vd-taskbar button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-start-menu button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-modal button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-file-dialog button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-panel button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-spotlight button:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-taskbar select:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-start-menu select:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-modal select:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-file-dialog select:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-panel select:focus-visible,
-.desktop-body[data-theme="orbit"] .vd-spotlight select:focus-visible { box-shadow: 0 0 0 4px rgba(92, 225, 255, .16), 0 0 14px rgba(92, 225, 255, .4); }
+.desktop-body[data-theme="orbit"] .vd-clock-popup textarea:focus-visible { outline: 2px solid #8cc8ff !important; outline-offset: -1px; }
 .desktop-body[data-theme="orbit"] .vd-taskbar-apps .vd-task-button:focus-visible,
 .desktop-body[data-theme="orbit"] .vd-taskbar-apps .vd-taskbar-pin:focus-visible { outline-offset: -3px; }
+/* The base sets scrollbar-width and scrollbar-color, which make Chrome ignore the ::-webkit-scrollbar rules and draw arrows. */
+.desktop-body[data-theme="orbit"] .vd-window-content,
+.desktop-body[data-theme="orbit"] :is(.vd-window-content *),
+.desktop-body[data-theme="orbit"] .vd-scroll,
+.desktop-body[data-theme="orbit"] .vd-start-apps,
+.desktop-body[data-theme="orbit"] .vd-start-rail,
+.desktop-body[data-theme="orbit"] .vd-notification-list,
+.desktop-body[data-theme="orbit"] .vd-spotlight-results,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-list,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar,
+.desktop-body[data-theme="orbit"] .vd-context-menu { scrollbar-width: auto; scrollbar-color: auto; }
+.desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-scroll::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-start-apps::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-start-rail::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-spotlight-results::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-list::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar::-webkit-scrollbar,
+.desktop-body[data-theme="orbit"] .vd-context-menu::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+.desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-button { display: none; }
+.desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-corner { background: transparent; }
 .desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-track,
-.desktop-body[data-theme="orbit"] .vd-start-apps ::-webkit-scrollbar-track,
-.desktop-body[data-theme="orbit"] .vd-start-rail ::-webkit-scrollbar-track,
-.desktop-body[data-theme="orbit"] .vd-notification-list ::-webkit-scrollbar-track,
-.desktop-body[data-theme="orbit"] .vd-context-menu ::-webkit-scrollbar-track,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-list ::-webkit-scrollbar-track { background: rgba(92, 225, 255, .04); }
+.desktop-body[data-theme="orbit"] .vd-scroll::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-start-apps::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-start-rail::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-spotlight-results::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-list::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar::-webkit-scrollbar-track,
+.desktop-body[data-theme="orbit"] .vd-context-menu::-webkit-scrollbar-track { background: transparent; }
 .desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-start-apps ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-start-rail ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-notification-list ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-context-menu ::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-list ::-webkit-scrollbar-thumb { background: rgba(92, 225, 255, .34); background-clip: padding-box; border-radius: 8px; }
-.desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="orbit"] .vd-start-apps ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="orbit"] .vd-start-rail ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="orbit"] .vd-notification-list ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="orbit"] .vd-context-menu ::-webkit-scrollbar-thumb:hover,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-list ::-webkit-scrollbar-thumb:hover { background: rgba(92, 225, 255, .6); background-clip: padding-box; }
+.desktop-body[data-theme="orbit"] .vd-scroll::-webkit-scrollbar-thumb,
 .desktop-body[data-theme="orbit"] .vd-start-apps::-webkit-scrollbar-thumb,
 .desktop-body[data-theme="orbit"] .vd-start-rail::-webkit-scrollbar-thumb,
 .desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar-thumb,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-list::-webkit-scrollbar-thumb { background: rgba(92, 225, 255, .34); background-clip: padding-box; border-radius: 8px; }
+.desktop-body[data-theme="orbit"] .vd-spotlight-results::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-list::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar::-webkit-scrollbar-thumb,
+.desktop-body[data-theme="orbit"] .vd-context-menu::-webkit-scrollbar-thumb { min-height: 36px; border: 3px solid transparent; border-radius: 6px; background: rgba(190, 208, 232, .32); background-clip: padding-box; }
+.desktop-body[data-theme="orbit"] .vd-window-content ::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-scroll::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-start-apps::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-start-rail::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-spotlight-results::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-list::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-file-dialog-sidebar::-webkit-scrollbar-thumb:hover,
+.desktop-body[data-theme="orbit"] .vd-context-menu::-webkit-scrollbar-thumb:hover { background: rgba(190, 212, 240, .55); background-clip: padding-box; }
 
-/* === Compact touch layout: the shared floating island and bottom sheet keep their geometry, in glass === */
+/* === Compact touch layout: the shared floating island and bottom sheet keep their geometry === */
 @media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse) {
     .desktop-body[data-theme="orbit"]:not([data-shell="dock"]) .vd-taskbar { left: 50%; right: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 28px); border-radius: 999px; transform: translateX(-50%); }
-    .desktop-body[data-theme="orbit"] .vd-taskbar::before { display: none; }
     .desktop-body[data-theme="orbit"] .vd-taskbar-system { padding-left: 0; border-left: 0; }
-    .desktop-body[data-theme="orbit"] .vd-window::before,
-    .desktop-body[data-theme="orbit"] .vd-window::after,
-    .desktop-body[data-theme="orbit"] .vd-start-menu::before { display: none; }
+    .desktop-body[data-theme="orbit"] .vd-window::before { display: none; }
     .desktop-body[data-theme="orbit"] .vd-start-menu { border-radius: 20px 20px 0 0; }
 }
 
-/* === Motion: windows fly in from depth and fall away, menus unfold, modals open like a hatch ===
-   All of it sits behind data-animations and prefers-reduced-motion. Each duration is 20 ms under the JS
-   fallback timer of the theme registry; the keyframes move only transform and opacity (the glint moves along
-   offset), and every window is flat again (transform: none) when the class comes off. */
+/* === Motion: short and weightless. Each duration is 20 ms under the JS fallback timer of the theme registry. === */
 @media (prefers-reduced-motion: no-preference) {
-    /* The glint: a streak of light that circles the frame of the focused window, turning with the corners
-       (offset-rotate: auto). It sits under the window content (z-index 0), so it lights the outer edge and the
-       translucent titlebar but never the app. Without offset-path support it stays unpainted. */
-    @supports (offset-path: inset(0)) {
-        .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window.active:not(.maximized):not(.no-titlebar)::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            z-index: 0;
-            width: 120px;
-            height: 24px;
-            background: radial-gradient(ellipse closest-side, rgba(255, 255, 255, .9) 0, rgba(150, 236, 255, .5) 28%, rgba(92, 225, 255, 0) 100%);
-            offset-path: inset(0 round 14px);
-            offset-rotate: auto;
-            pointer-events: none;
-            animation: vd-theme-orbit-glint 7s linear infinite;
-        }
-    }
-
-    /* Drag tilt: JS sets data-orbit-tilt and the three properties on the dragged window. The shell's transform
-       transition is replaced so the window follows the pointer without lag. */
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window[data-orbit-tilt] {
-        transform: perspective(1600px) translateZ(var(--vd-orbit-lift, 0px)) rotateX(var(--vd-orbit-tilt-x, 0deg)) rotateY(var(--vd-orbit-tilt-y, 0deg));
-        transition: box-shadow 160ms ease;
-        box-shadow: 0 60px 120px -40px rgba(0, 0, 0, .9), 0 0 36px rgba(92, 225, 255, .35), 0 0 0 1px rgba(92, 225, 255, .1);
-    }
-
-    /* Modals open like a hatch; their backdrops fade in. */
     .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-modal-backdrop,
 .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-file-dialog-backdrop,
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-shortcuts-overlay { animation: vd-theme-orbit-fade 260ms ease-out both; }
+.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-shortcuts-overlay { animation: vd-theme-orbit-fade 140ms ease-out both; }
     .desktop-body[data-theme="orbit"]:not([data-animations="false"]) :is(.vd-modal-backdrop .vd-modal),
 .desktop-body[data-theme="orbit"]:not([data-animations="false"]) :is(.vd-file-dialog-backdrop .vd-file-dialog),
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) :is(.vd-shortcuts-overlay .vd-shortcuts-modal) { transform-origin: 50% 0; animation: vd-theme-orbit-hatch 420ms cubic-bezier(.25, .46, .45, .94) both; }
+.desktop-body[data-theme="orbit"]:not([data-animations="false"]) :is(.vd-shortcuts-overlay .vd-shortcuts-modal),
+.desktop-body[data-theme="orbit"]:not([data-animations="false"]) :where(.vd-spotlight):not(._):not(._) { animation: vd-theme-orbit-rise 200ms cubic-bezier(.2, .8, .2, 1) both; }
 }
 
 /* Roomy layouts only: the compact touch layout keeps the shell's own gentle motion. */
 @media (prefers-reduced-motion: no-preference) and (min-width: 821px), (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-opening { transform-origin: 50% 60%; animation: vd-theme-orbit-window-open 620ms linear both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-closing { transform-origin: 50% 60%; animation: vd-theme-orbit-window-close 520ms linear both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-minimizing { transform-origin: 50% 50%; animation: vd-theme-orbit-window-minimize 460ms linear both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-restoring { transform-origin: 50% 50%; animation: vd-theme-orbit-window-restore 480ms linear both; }
-
-    /* The runtime ends a motion class on the first animationend or transitionend of the window itself. A window that takes
-       focus while it opens starts 200ms transitions (border, shadow), which would end the 620ms flight after 200ms. */
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-opening { transform-origin: 50% 50%; animation: vd-theme-orbit-window-open 240ms cubic-bezier(.16, .84, .24, 1) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-closing { transform-origin: 50% 50%; animation: vd-theme-orbit-window-close 150ms cubic-bezier(.4, 0, 1, 1) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-minimizing { transform-origin: 50% 50%; animation: vd-theme-orbit-window-minimize 220ms cubic-bezier(.4, 0, .8, .5) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-restoring { transform-origin: 50% 50%; animation: vd-theme-orbit-window-restore 240ms cubic-bezier(.16, .84, .24, 1) both; }
+    /* The runtime ends a motion class on the first animationend or transitionend of the window itself: a window that takes
+       focus while it opens starts border and shadow transitions, which would end the flight early. */
     .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-opening,
 .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-closing,
 .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-minimizing,
 .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-restoring { transition: none; }
 
-    /* The hologram scan line: a cyan bar with a trailing glow sweeps once over the content of an opening window. */
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-opening .vd-window-content::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 40;
-        background: linear-gradient(180deg, transparent calc(100% - 96px), rgba(92, 225, 255, .16) calc(100% - 3px), rgba(205, 248, 255, .95) calc(100% - 2px), rgba(92, 225, 255, .3) 100%);
-        opacity: 0;
-        pointer-events: none;
-        animation: vd-theme-orbit-scan 620ms cubic-bezier(.45, 0, .25, 1) both;
-    }
-
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening { transform-origin: 0 0; animation: vd-theme-orbit-unfold 260ms cubic-bezier(.2, .9, .25, 1) both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-menu.open > .vd-window-menu-popover:not(.vd-window-menu-popover-closing) { transform-origin: 0 0; animation: vd-theme-orbit-unfold 220ms cubic-bezier(.2, .9, .25, 1) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening { transform-origin: 0 0; animation: vd-theme-orbit-menu-in 130ms cubic-bezier(.2, .8, .2, 1) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-menu.open > .vd-window-menu-popover:not(.vd-window-menu-popover-closing) { transform-origin: 0 0; animation: vd-theme-orbit-menu-in 130ms cubic-bezier(.2, .8, .2, 1) both; }
     .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-closing,
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-menu-popover-closing { transform-origin: 0 0; animation: vd-theme-orbit-fold 180ms cubic-bezier(.5, 0, .75, .4) both; }
-
-    /* The rows fly in one after the other. 8ms per row and 150ms per row keep row 12 inside the 260ms of the menu,
-       so no row is cut short when the runtime removes the opening class. */
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > * { animation: vd-theme-orbit-item-in 150ms cubic-bezier(.2, .9, .25, 1) both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(1) { animation-delay: 8ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(2) { animation-delay: 16ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(3) { animation-delay: 24ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(4) { animation-delay: 32ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(5) { animation-delay: 40ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(6) { animation-delay: 48ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(7) { animation-delay: 56ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(8) { animation-delay: 64ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(9) { animation-delay: 72ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(10) { animation-delay: 80ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(11) { animation-delay: 88ms; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-context-menu-opening > :nth-child(n+12) { animation-delay: 96ms; }
-
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-start-menu-opening { transform-origin: 50% 100%; animation: vd-theme-orbit-hologram 380ms cubic-bezier(.25, .46, .45, .94) both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-start-menu-closing { transform-origin: 8% 100%; animation: vd-theme-orbit-collapse 240ms cubic-bezier(.5, 0, .75, .4) both; }
-    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-start-menu-opening::before { animation: vd-theme-orbit-cone 380ms ease-out both; }
+.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-window-menu-popover-closing { animation: vd-theme-orbit-fade-out 90ms ease-in both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-start-menu-opening { transform-origin: 0 100%; animation: vd-theme-orbit-rise 200ms cubic-bezier(.2, .8, .2, 1) both; }
+    .desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-start-menu-closing { transform-origin: 0 100%; animation: vd-theme-orbit-sink 120ms cubic-bezier(.4, 0, 1, 1) both; }
 }
 
-@keyframes vd-theme-orbit-glint {
-    from { offset: inset(0 round 14px) 0% auto; }
-    to { offset: inset(0 round 14px) 100% auto; }
-}
-
-/* The easing sits on the steps (the animation-level curve would restart on every step and finish the flight in the
-   first 100ms): an ease-out into each pose, an ease-in where the window accelerates away. */
 @keyframes vd-theme-orbit-window-open {
-    0% { opacity: 0; transform: perspective(1600px) translate3d(0, 60px, -900px) rotateX(34deg) rotateY(-16deg) scale(.72); animation-timing-function: cubic-bezier(.25, .46, .45, .94); }
-    55% { opacity: 1; transform: perspective(1600px) translate3d(0, -6px, 40px) rotateX(-4deg) rotateY(2deg) scale(1.015); animation-timing-function: cubic-bezier(.35, 0, .3, 1); }
-    78% { transform: perspective(1600px) translate3d(0, 2px, -8px) rotateX(1.2deg) rotateY(-.6deg) scale(.998); animation-timing-function: cubic-bezier(.25, .6, .3, 1); }
-    100% { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translateY(10px) scale(.955); }
+    to { opacity: 1; transform: none; }
 }
 
 @keyframes vd-theme-orbit-window-close {
-    0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-    30% { opacity: 1; transform: perspective(1600px) translate3d(0, -8px, 30px) rotateX(-6deg) rotateZ(0deg) scale(1.02); animation-timing-function: cubic-bezier(.55, 0, .75, .3); }
-    100% { opacity: 0; transform: perspective(1600px) translate3d(0, 40px, -1100px) rotateX(48deg) rotateZ(-4deg) scale(.6); }
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(6px) scale(.965); }
 }
 
-/* Minimize and restore travel along --vd-minimize-dx/dy (set by the runtime). The perspective shrinks a point at
-   -300px to 1400/1700 of its offset, so the deltas are scaled by 1.2143 to land on the task button. */
+/* Minimize and restore travel along --vd-minimize-dx/dy (set by the runtime) to and from the task button. */
 @keyframes vd-theme-orbit-window-minimize {
-    0% { opacity: 1; transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) scale(1); animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
-    35% { opacity: 1; transform: perspective(1400px) translate3d(calc(var(--vd-minimize-dx, 0px) * .15), calc(var(--vd-minimize-dy, 60vh) * .15), -60px) rotateX(24deg) scale(.86); animation-timing-function: cubic-bezier(.5, 0, .75, .5); }
-    100% { opacity: 0; transform: perspective(1400px) translate3d(calc(var(--vd-minimize-dx, 0px) * 1.2143), calc(var(--vd-minimize-dy, 60vh) * 1.2143), -300px) rotateX(72deg) scale(.16); }
+    0% { opacity: 1; transform: none; }
+    60% { opacity: .85; }
+    100% { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 60vh)) scale(.14); }
 }
 
 @keyframes vd-theme-orbit-window-restore {
-    0% { opacity: 0; transform: perspective(1400px) translate3d(calc(var(--vd-minimize-dx, 0px) * 1.2143), calc(var(--vd-minimize-dy, 60vh) * 1.2143), -300px) rotateX(72deg) scale(.16); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
-    60% { opacity: 1; transform: perspective(1400px) translate3d(0, -6px, 24px) rotateX(-5deg) scale(1.03); animation-timing-function: cubic-bezier(.35, 0, .3, 1); }
-    80% { opacity: 1; transform: perspective(1400px) translate3d(0, 2px, -6px) rotateX(1.5deg) scale(.995); animation-timing-function: cubic-bezier(.25, .6, .3, 1); }
+    0% { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 60vh)) scale(.14); }
+    45% { opacity: 1; }
     100% { opacity: 1; transform: none; }
 }
 
-@keyframes vd-theme-orbit-scan {
-    0% { opacity: 0; transform: translateY(-100%); }
-    12% { opacity: 1; }
-    82% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(0); }
-}
+@keyframes vd-theme-orbit-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vd-theme-orbit-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vd-theme-orbit-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes vd-theme-orbit-rise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes vd-theme-orbit-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
 
-@keyframes vd-theme-orbit-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes vd-theme-orbit-hatch {
-    0% { opacity: 0; transform: perspective(1400px) rotateX(-75deg) translateZ(-120px); }
-    70% { opacity: 1; transform: perspective(1400px) rotateX(6deg) translateZ(0); }
-    100% { opacity: 1; transform: none; }
-}
-
-@keyframes vd-theme-orbit-unfold {
-    from { opacity: 0; transform: perspective(900px) rotateX(-55deg) scale(.92); }
-    to { opacity: 1; transform: none; }
-}
-
-@keyframes vd-theme-orbit-fold {
-    from { opacity: 1; transform: none; }
-    to { opacity: 0; transform: perspective(900px) rotateX(-40deg) scale(.94); }
-}
-
-@keyframes vd-theme-orbit-item-in {
-    from { opacity: 0; transform: perspective(400px) translate3d(-10px, 0, -60px); }
-    to { opacity: 1; transform: none; }
-}
-
-@keyframes vd-theme-orbit-hologram {
-    0% { opacity: 0; transform: perspective(1200px) rotateX(70deg) scaleY(.02); }
-    60% { opacity: 1; transform: perspective(1200px) rotateX(-4deg) scaleY(1.02); }
-    100% { opacity: 1; transform: none; }
-}
-
-@keyframes vd-theme-orbit-collapse {
-    from { opacity: 1; transform: none; }
-    to { opacity: 0; transform: perspective(1200px) rotateX(60deg) scale(.3, .02); }
-}
-
-@keyframes vd-theme-orbit-cone {
-    0% { opacity: 0; }
-    40% { opacity: .9; }
-    100% { opacity: .5; }
-}
-
-/* === Secondary surfaces: docking frame, scan box and holo cards share one reticle (::before, four corner ticks) === */
-.desktop-body[data-theme="orbit"] .vd-snap-overlay::before,
-.desktop-body[data-theme="orbit"] .vd-desktop-selection-marquee::before,
-.desktop-body[data-theme="orbit"] .vd-widget::before {
-    --vd-orbit-c: 12px;
-    content: "";
-    position: absolute;
-    inset: var(--vd-orbit-in, 5px);
-    background: linear-gradient(#5ce1ff, #5ce1ff) 0 0 / var(--vd-orbit-c) 1px, linear-gradient(#5ce1ff, #5ce1ff) 0 0 / 1px var(--vd-orbit-c), linear-gradient(#5ce1ff, #5ce1ff) 100% 0 / var(--vd-orbit-c) 1px, linear-gradient(#5ce1ff, #5ce1ff) 100% 0 / 1px var(--vd-orbit-c), linear-gradient(#5ce1ff, #5ce1ff) 0 100% / var(--vd-orbit-c) 1px, linear-gradient(#5ce1ff, #5ce1ff) 0 100% / 1px var(--vd-orbit-c), linear-gradient(#5ce1ff, #5ce1ff) 100% 100% / var(--vd-orbit-c) 1px, linear-gradient(#5ce1ff, #5ce1ff) 100% 100% / 1px var(--vd-orbit-c);
-    background-repeat: no-repeat;
-    pointer-events: none;
-}
-
-.desktop-body[data-theme="orbit"] .vd-snap-overlay { --vd-orbit-in: 8px; border: 1px solid rgba(92, 225, 255, .55); border-radius: 12px; background: repeating-linear-gradient(0deg, rgba(92, 225, 255, .05) 0 1px, transparent 1px 4px), rgba(92, 225, 255, .08); box-shadow: inset 0 0 40px rgba(92, 225, 255, .1), 0 0 24px rgba(92, 225, 255, .2); }
-.desktop-body[data-theme="orbit"] .vd-desktop-selection-marquee { --vd-orbit-in: -1px; border: 1px solid rgba(92, 225, 255, .45); border-radius: 2px; background: repeating-linear-gradient(0deg, rgba(92, 225, 255, .06) 0 1px, transparent 1px 4px), rgba(92, 225, 255, .07); }
-.desktop-body[data-theme="orbit"] .vd-desktop-selection-marquee::before { --vd-orbit-c: 9px; }
-.desktop-body[data-theme="orbit"] .vd-icon.selected::before { filter: drop-shadow(0 0 3px #5ce1ff); }
-
-
-/* Spotlight console and shortcuts: cyan label, a bar on the active row, holo key caps. */
-.desktop-body[data-theme="orbit"] .vd-spotlight-label,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-heading { color: #5ce1ff; font-size: .8rem; }
-.desktop-body[data-theme="orbit"] .vd-spotlight-results { border-top-color: rgba(140, 200, 255, .16); }
-.desktop-body[data-theme="orbit"] .vd-spotlight-item { border-bottom-color: rgba(140, 200, 255, .08); border-radius: 0; transition: background-color 120ms ease; }
-.desktop-body[data-theme="orbit"] .vd-spotlight-item.active { background: rgba(92, 225, 255, .12); color: #fff; box-shadow: inset 2px 0 0 #5ce1ff, inset 0 0 24px rgba(92, 225, 255, .06); }
-.desktop-body[data-theme="orbit"] .vd-spotlight-item-sub { font-family: var(--vd-orbit-display); font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-spotlight-item.active .vd-spotlight-item-sub { color: #8fdcf5; }
-.desktop-body[data-theme="orbit"] .vd-shortcuts-list li { border-bottom-color: rgba(140, 200, 255, .1); }
-.desktop-body[data-theme="orbit"] .vd-shortcuts-list kbd { padding: 2px 7px; border: 1px solid rgba(92, 225, 255, .4); border-radius: 4px; background: rgba(92, 225, 255, .08); box-shadow: inset 0 -2px 0 rgba(92, 225, 255, .22); color: #cfe9ff; }
-
-/* Widgets are HUD instruments (reticle from above, hairline header); the drawer is a HUD side panel. */
-.desktop-body[data-theme="orbit"] .vd-widget { --vd-orbit-in: 4px; --vd-orbit-c: 8px; border-color: rgba(140, 200, 255, .2); background: rgba(10, 16, 36, .72); box-shadow: 0 16px 40px -14px rgba(0, 0, 8, .8), inset 0 1px 0 rgba(210, 235, 255, .08); }
-.desktop-body[data-theme="orbit"] .vd-widget::before { opacity: .55; }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer-title,
-.desktop-body[data-theme="orbit"] .vd-wm-title { font-family: var(--vd-orbit-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer-title,
-.desktop-body[data-theme="orbit"] .vd-wm-title { color: #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer { border-left: 1px solid rgba(92, 225, 255, .35); background: linear-gradient(90deg, rgba(92, 225, 255, .06), transparent 40px), rgba(8, 12, 28, .94); box-shadow: -20px 0 50px -16px rgba(0, 0, 8, .8), -1px 0 14px rgba(92, 225, 255, .14); }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer-header { padding-bottom: 8px; border-bottom: 1px solid rgba(92, 225, 255, .22); }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer-card { border-color: rgba(140, 200, 255, .14); background: rgba(92, 225, 255, .04); transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
-.desktop-body[data-theme="orbit"] .vd-widget-drawer-card:hover { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .1); box-shadow: inset 2px 0 0 #5ce1ff; }
-.desktop-body[data-theme="orbit"] .vd-widget-manager { border-color: rgba(140, 200, 255, .22); background: rgba(12, 18, 40, .94); }
-.desktop-body[data-theme="orbit"] .vd-scroll { scrollbar-width: thin; scrollbar-color: rgba(92, 225, 255, .4) transparent; }
-
-/* HUD details: reticle snap, toast sweep, radar ping (twice), and one slow beacon on the focused task button's dot. */
-@keyframes vd-theme-orbit-tick-in {
-    from { opacity: 0; transform: scale(1.3); }
-    to { opacity: .85; transform: none; }
-}
-
-@keyframes vd-theme-orbit-sweep {
-    0% { opacity: 0; transform: translateX(-100%); }
-    15% { opacity: 1; }
-    85% { opacity: 1; }
-    100% { opacity: 0; transform: translateX(100%); }
-}
-
-@keyframes vd-theme-orbit-ping {
-    from { opacity: .8; transform: scale(.5); }
-    to { opacity: 0; transform: scale(2.4); }
-}
-
-@keyframes vd-theme-orbit-beacon {
-    0%, 100% { opacity: 1; }
-    50% { opacity: .35; }
-}
-
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-icon:is(:hover, :focus-visible)::before { animation: vd-theme-orbit-tick-in 140ms cubic-bezier(.2, .9, .25, 1) both; }
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-toast::before { animation: vd-theme-orbit-sweep 700ms cubic-bezier(.45, 0, .25, 1) 80ms both; }
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-notification-item.unread::after { animation: vd-theme-orbit-ping 900ms ease-out 120ms 2 forwards; }
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-task-button.active::after { animation: vd-theme-orbit-beacon 3.6s ease-in-out infinite; }
-
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-spotlight { transform-origin: 50% 0; animation: vd-theme-orbit-unfold 220ms cubic-bezier(.2, .9, .25, 1) both; }
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-snap-overlay::before,
-.desktop-body[data-theme="orbit"]:not([data-animations="false"]) .vd-desktop-selection-marquee::before { animation: vd-theme-orbit-tick-in 180ms cubic-bezier(.2, .9, .25, 1) both; }
-
-/* Reduced transparency: the glass turns into solid panels without the backdrop blur. */
+/* Reduced transparency: the last translucent surfaces turn solid. */
 @media (prefers-reduced-transparency: reduce) {
-    .desktop-body[data-theme="orbit"] .vd-window,
-.desktop-body[data-theme="orbit"] .vd-taskbar,
-.desktop-body[data-theme="orbit"] .vd-start-menu,
-.desktop-body[data-theme="orbit"] .vd-context-menu,
-.desktop-body[data-theme="orbit"] .vd-context-submenu-popover,
-.desktop-body[data-theme="orbit"] .vd-window-menu-popover,
-.desktop-body[data-theme="orbit"] .vd-notification-center,
-.desktop-body[data-theme="orbit"] .vd-clock-popup,
-.desktop-body[data-theme="orbit"] .vd-taskbar-thumbnail,
-.desktop-body[data-theme="orbit"] .vd-spotlight,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-panel,
-.desktop-body[data-theme="orbit"] .vd-toast { background: #0b1020; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .desktop-body[data-theme="orbit"] .vd-window-titlebar { background-color: #0e1630; }
-    .desktop-body[data-theme="orbit"] .vd-modal-backdrop,
-.desktop-body[data-theme="orbit"] .vd-file-dialog-backdrop,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-overlay,
-.desktop-body[data-theme="orbit"] .vd-spotlight-backdrop,
-.desktop-body[data-theme="orbit"] .vd-shortcuts-help { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .desktop-body[data-theme="orbit"] .vd-taskbar,
+.desktop-body[data-theme="orbit"] .vd-widget { background: #151a23; }
 }
 
 /* ui/css/desktop-sculpture.css */
@@ -28562,85 +28112,84 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 }
 
 /* ui/css/desktop-materials-orbit.css */
-/* desktop-materials-orbit.css - Orbit app materials: deep-space smoked glass inside every app window.
- * Canvas with star specks and a violet nebula glow, glass bars with a cyan underline glow, a side rail lit in violet,
- * cards with cyan HUD corner brackets, recessed wells, a glowing cyan primary and Barlow Condensed headings. Text is
- * #E8F1FF with #9FB0CC for muted; the fonts are declared in desktop-theme-orbit.css. Only custom properties live
- * here; the vocabulary and the rules are in docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
+/* desktop-materials-orbit.css - Orbit app materials: graphite hull plates inside every app window.
+ * A quiet dark canvas, machined bars with one edge of light, recessed wells, copper labels, ivory Barlow Condensed headings
+ * and an ice primary. Text is #EDF0F4 with #A7B2C3 for muted; the fonts are declared in desktop-theme-orbit.css. Only custom
+ * properties live here; the vocabulary and the rules are in docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
 
 .desktop-body[data-theme="orbit"] {
-    /* Canvas: two star tiles of different periods (white, ice and lilac specks), a violet nebula top right, an ice haze bottom left */
-    --vd-mat-canvas-color: #0B1020;
-    --vd-mat-canvas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='14' cy='30' r='.8' fill-opacity='.75'/%3E%3Ccircle cx='88' cy='12' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='160' cy='54' r='1' fill-opacity='.85'/%3E%3Ccircle cx='42' cy='112' r='.6' fill-opacity='.45'/%3E%3Ccircle cx='118' cy='96' r='.8' fill-opacity='.6'/%3E%3Ccircle cx='196' cy='140' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='70' cy='180' r='1' fill-opacity='.7'/%3E%3Ccircle cx='150' cy='204' r='.6' fill-opacity='.4'/%3E%3C/g%3E%3Ccircle cx='132' cy='160' r='1.1' fill='%235CE1FF' fill-opacity='.65'/%3E%3Ccircle cx='36' cy='70' r='.9' fill='%23B9A2FF' fill-opacity='.6'/%3E%3C/svg%3E") 0 0 / 220px 220px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='347' height='347'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='40' r='.7' fill-opacity='.6'/%3E%3Ccircle cx='300' cy='200' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='120' cy='260' r='.9' fill-opacity='.7'/%3E%3Ccircle cx='260' cy='320' r='.6' fill-opacity='.45'/%3E%3Ccircle cx='20' cy='190' r='.6' fill-opacity='.5'/%3E%3C/g%3E%3Ccircle cx='210' cy='90' r='1.1' fill='%235CE1FF' fill-opacity='.7'/%3E%3C/svg%3E") 60px 40px / 347px 347px, radial-gradient(ellipse 70% 62% at 100% 0%, rgba(140, 92, 255, 0.3), rgba(140, 92, 255, 0.11) 45%, transparent 78%), radial-gradient(ellipse 40% 34% at 82% 6%, rgba(255, 140, 220, 0.07), transparent 70%), radial-gradient(ellipse 55% 50% at 0% 100%, rgba(92, 225, 255, 0.11), transparent 70%), var(--vd-mat-canvas-color);
+    /* Canvas: hull graphite, a breath of light from above and of copper from the planet side */
+    --vd-mat-canvas-color: #10141C;
+    --vd-mat-canvas: radial-gradient(ellipse 70% 46% at 100% 100%, rgba(224, 162, 99, 0.045), transparent 72%), linear-gradient(180deg, rgba(200, 216, 238, 0.035) 0, transparent 220px), var(--vd-mat-canvas-color);
 
-    /* Bars: smoked glass with a light sheen, a holographic cyan to violet line and a cyan underline glow */
-    --vd-mat-bar-color: #0E1530;
-    --vd-mat-bar: linear-gradient(90deg, #5CE1FF, #8C5CFF 55%, rgba(140, 92, 255, 0)) 0 100% / 62% 2px no-repeat, linear-gradient(180deg, rgba(180, 225, 255, 0.13) 0, rgba(180, 225, 255, 0.04) 50%, rgba(0, 0, 0, 0.16) 100%), linear-gradient(90deg, rgba(140, 92, 255, 0.14), rgba(140, 92, 255, 0) 42%), var(--vd-mat-bar-color);
-    --vd-mat-bar-edge: inset 0 -1px 0 rgba(92, 225, 255, 0.7), inset 0 1px 0 rgba(210, 235, 255, 0.14), 0 1px 12px -2px rgba(92, 225, 255, 0.32);
+    /* Bars: a machined plate with a light top edge and a dark seam below */
+    --vd-mat-bar-color: #1A202B;
+    --vd-mat-bar: linear-gradient(180deg, rgba(200, 216, 238, 0.055) 0, rgba(0, 0, 0, 0.09) 100%), var(--vd-mat-bar-color);
+    --vd-mat-bar-edge: inset 0 -1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(226, 236, 250, 0.08), 0 1px 0 rgba(200, 216, 238, 0.05);
 
-    /* Sides: the darkest glass, a violet glow from the top and a violet rail on the right edge */
-    --vd-mat-side-color: #080D1C;
-    --vd-mat-side: linear-gradient(180deg, rgba(140, 92, 255, 0.16) 0, rgba(140, 92, 255, 0) 55%), linear-gradient(90deg, rgba(92, 225, 255, 0.04), rgba(92, 225, 255, 0) 60%), var(--vd-mat-side-color);
-    --vd-mat-side-edge: inset -1px 0 0 rgba(140, 92, 255, 0.9), inset -10px 0 16px -10px rgba(140, 92, 255, 0.42);
+    /* Sides: the darkest plate with one bright seam */
+    --vd-mat-side-color: #0C1017;
+    --vd-mat-side: linear-gradient(180deg, rgba(200, 216, 238, 0.03) 0, transparent 160px), var(--vd-mat-side-color);
+    --vd-mat-side-edge: inset -1px 0 0 rgba(190, 208, 232, 0.14);
 
-    /* Cards: lifted glass panels, cyan HUD brackets top left and bottom right, glows in the opposite corners */
-    --vd-mat-card-color: #121B38;
-    --vd-mat-card: linear-gradient(rgba(92, 225, 255, 0.92), rgba(92, 225, 255, 0.92)) 3px 3px / 12px 2px no-repeat, linear-gradient(rgba(92, 225, 255, 0.92), rgba(92, 225, 255, 0.92)) 3px 3px / 2px 12px no-repeat, linear-gradient(rgba(92, 225, 255, 0.92), rgba(92, 225, 255, 0.92)) right 3px bottom 3px / 12px 2px no-repeat, linear-gradient(rgba(92, 225, 255, 0.92), rgba(92, 225, 255, 0.92)) right 3px bottom 3px / 2px 12px no-repeat, radial-gradient(ellipse 80% 70% at 0% 0%, rgba(92, 225, 255, 0.1), transparent 60%), radial-gradient(ellipse 70% 60% at 100% 100%, rgba(140, 92, 255, 0.13), transparent 65%), var(--vd-mat-card-color);
-    --vd-mat-card-border: rgba(92, 225, 255, 0.24);
-    --vd-mat-card-radius: 6px;
-    --vd-mat-card-shadow: 0 0 0 1px rgba(92, 225, 255, 0.06), 0 12px 30px rgba(0, 0, 10, 0.55), inset 0 1px 0 rgba(210, 235, 255, 0.1);
+    /* Cards: a raised plate */
+    --vd-mat-card-color: #1A202B;
+    --vd-mat-card: linear-gradient(180deg, rgba(200, 216, 238, 0.04) 0, transparent 100%), var(--vd-mat-card-color);
+    --vd-mat-card-border: rgba(190, 208, 232, 0.17);
+    --vd-mat-card-radius: 9px;
+    --vd-mat-card-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(226, 236, 250, 0.07);
 
-    /* Wells: a dark recess with a few stars, a violet glow in one corner and a lit rim */
-    --vd-mat-well-color: #070B1A;
-    --vd-mat-well: radial-gradient(ellipse 70% 60% at 100% 0%, rgba(140, 92, 255, 0.12), transparent 70%), var(--vd-mat-well-color);
-    --vd-mat-well-shadow: inset 0 0 0 1px rgba(92, 225, 255, 0.18), inset 0 10px 24px -6px rgba(0, 0, 12, 0.8);
+    /* Wells: a recess in the plate */
+    --vd-mat-well-color: #0A0D13;
+    --vd-mat-well: var(--vd-mat-well-color);
+    --vd-mat-well-shadow: inset 0 0 0 1px rgba(190, 208, 232, 0.1), inset 0 2px 7px rgba(0, 0, 0, 0.55);
 
-    /* Fields: near-black glass with an ice rim */
-    --vd-mat-field-color: #050912;
-    --vd-mat-field: linear-gradient(180deg, rgba(0, 0, 10, 0.5) 0, transparent 60%), var(--vd-mat-field-color);
-    --vd-mat-field-border: rgba(92, 225, 255, 0.36);
-    --vd-mat-field-radius: 5px;
-    --vd-mat-field-shadow: inset 0 1px 4px rgba(0, 0, 12, 0.75);
+    /* Fields */
+    --vd-mat-field-color: #0B0E14;
+    --vd-mat-field: var(--vd-mat-field-color);
+    --vd-mat-field-border: rgba(190, 208, 232, 0.3);
+    --vd-mat-field-radius: 7px;
+    --vd-mat-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
 
-    /* Buttons: indigo glass with a cyan rim */
-    --vd-mat-btn-color: #131C3A;
-    --vd-mat-btn: linear-gradient(180deg, rgba(92, 225, 255, 0.17) 0, rgba(92, 225, 255, 0.03) 100%), var(--vd-mat-btn-color);
-    --vd-mat-btn-hover: linear-gradient(180deg, rgba(92, 225, 255, 0.32) 0, rgba(92, 225, 255, 0.11) 100%), var(--vd-mat-btn-color);
-    --vd-mat-btn-border: rgba(92, 225, 255, 0.5);
-    --vd-mat-btn-radius: 6px;
-    --vd-mat-btn-shadow: inset 0 1px 0 rgba(210, 235, 255, 0.14), 0 0 0 1px rgba(0, 0, 12, 0.4);
-    --vd-mat-btn-text: #DFF7FF;
+    /* Buttons: a key of the console */
+    --vd-mat-btn-color: #252D3A;
+    --vd-mat-btn: linear-gradient(180deg, rgba(200, 216, 238, 0.07) 0, rgba(0, 0, 0, 0.06) 100%), var(--vd-mat-btn-color);
+    --vd-mat-btn-hover: linear-gradient(180deg, rgba(200, 216, 238, 0.16) 0, rgba(200, 216, 238, 0.07) 100%), var(--vd-mat-btn-color);
+    --vd-mat-btn-border: rgba(190, 208, 232, 0.28);
+    --vd-mat-btn-radius: 7px;
+    --vd-mat-btn-shadow: inset 0 1px 0 rgba(226, 236, 250, 0.09), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --vd-mat-btn-text: #EDF0F4;
 
-    /* Primary: signal cyan, near-black caption, a cyan glow */
-    --vd-mat-primary-color: #5CE1FF;
-    --vd-mat-primary: linear-gradient(180deg, #98EFFF 0, #5CE1FF 100%), var(--vd-mat-primary-color);
-    --vd-mat-primary-hover: linear-gradient(180deg, #B6F4FF 0, #7AE9FF 100%), var(--vd-mat-primary-color);
-    --vd-mat-primary-text: #04121A;
-    --vd-mat-primary-border: #8EEEFF;
-    --vd-mat-primary-shadow: 0 0 18px rgba(92, 225, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    /* Primary: ice with a near-black caption */
+    --vd-mat-primary-color: #8CC8FF;
+    --vd-mat-primary: linear-gradient(180deg, #A9D7FF 0, #83C0F8 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary-hover: linear-gradient(180deg, #C2E3FF 0, #A0D1FF 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary-text: #06131F;
+    --vd-mat-primary-border: #B4DCFF;
+    --vd-mat-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
 
-    /* Selection and hover: a deep blue row lit from the marker, a cyan marker */
-    --vd-mat-selected-color: #16244A;
-    --vd-mat-selected: linear-gradient(90deg, rgba(92, 225, 255, 0.16) 0, rgba(92, 225, 255, 0) 80%), var(--vd-mat-selected-color);
-    --vd-mat-selected-text: #F2FAFF;
-    --vd-mat-selected-edge: inset 3px 0 0 #5CE1FF, inset 0 0 0 1px rgba(92, 225, 255, 0.18);
-    --vd-mat-hover: rgba(92, 225, 255, 0.1);
+    /* Selection and hover: a lit row with a bar of window light */
+    --vd-mat-selected-color: #26374C;
+    --vd-mat-selected: var(--vd-mat-selected-color);
+    --vd-mat-selected-text: #F6FAFF;
+    --vd-mat-selected-edge: inset 3px 0 0 #F0AB62;
+    --vd-mat-hover: rgba(200, 216, 238, 0.09);
 
-    /* Lines and type: ice separators, a cyan to violet rule, Barlow Condensed headings, violet Geist labels */
-    --vd-mat-divider: rgba(140, 200, 255, 0.22);
-    --vd-mat-rule: linear-gradient(90deg, #5CE1FF, #8C5CFF 55%, rgba(140, 92, 255, 0));
+    /* Lines and type */
+    --vd-mat-divider: rgba(190, 208, 232, 0.16);
+    --vd-mat-rule: linear-gradient(90deg, #F0AB62 0 34px, rgba(190, 208, 232, 0.2) 34px, rgba(190, 208, 232, 0));
     --vd-mat-heading-font: "Desktop Theme Barlow Condensed", "Barlow Condensed", "Desktop Theme Geist", system-ui, sans-serif;
     --vd-mat-heading-weight: 600;
-    --vd-mat-heading-color: #BFF3FF;
-    --vd-mat-heading-tracking: 0.08em;
-    --vd-mat-heading-transform: uppercase;
+    --vd-mat-heading-color: #F4ECE0;
+    --vd-mat-heading-tracking: 0.015em;
+    --vd-mat-heading-transform: none;
     --vd-mat-label-font: "Desktop Theme Geist", "Segoe UI", system-ui, sans-serif;
-    --vd-mat-label-color: #B9A2FF;
-    --vd-mat-label-tracking: 0.14em;
-    --vd-mat-label-transform: uppercase;
+    --vd-mat-label-color: #DCAE7C;
+    --vd-mat-label-tracking: 0.02em;
+    --vd-mat-label-transform: none;
     --vd-mat-mono-font: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    --vd-mat-accent-2: #A78BFF;
-    --vd-mat-glow: 0 0 16px rgba(92, 225, 255, 0.45);
+    --vd-mat-accent-2: #E6B07A;
+    --vd-mat-glow: 0 0 0 1px rgba(140, 200, 255, 0.35);
 }
 
 /* ui/css/desktop-materials-dimension.css */
@@ -29214,7 +28763,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
 .desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 176, 184, 206; --vd-ambient-bottom: 46, 140, 142; --vd-ambient-glow: 255, 214, 142; }
-.desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 14, 18, 44; --vd-ambient-bottom: 4, 6, 16; --vd-ambient-glow: 92, 225, 255; }
+.desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 8, 10, 16; --vd-ambient-bottom: 48, 38, 32; --vd-ambient-glow: 236, 196, 150; }
 .desktop-body[data-wallpaper="dimension"] { --vd-ambient-top: 85, 151, 214; --vd-ambient-bottom: 20, 33, 79; --vd-ambient-glow: 126, 223, 255; }
 .desktop-body[data-wallpaper="giger"] { --vd-ambient-top: 106, 101, 80; --vd-ambient-bottom: 15, 17, 15; --vd-ambient-glow: 131, 224, 202; }
 .desktop-body[data-wallpaper="minimal"] { --vd-ambient-top: 242, 241, 236; --vd-ambient-bottom: 235, 234, 228; --vd-ambient-glow: 22, 22, 22; }
@@ -30215,13 +29764,6 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
         color: var(--vd-mat-heading-color);
         letter-spacing: var(--vd-mat-heading-tracking);
     }
-    .desktop-body[data-theme="orbit"] .vd-start-section-label::after {
-        height: 7px;
-        background:
-            radial-gradient(circle at 20% 50%, white 1px, #70dfff 1.5px, transparent 3.5px),
-            var(--vd-mat-rule) center / 100% 1px no-repeat;
-        opacity: .8;
-    }
 }
 
 /* Focus links a window to its launcher. Use the same silhouette and timing on both
@@ -30295,11 +29837,11 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     --vd-emblem-duration: 190ms;
 }
 .desktop-body[data-theme="orbit"] {
-    --vd-emblem-radius: 50%;
+    --vd-emblem-radius: 7px;
     --vd-emblem-size: 2px;
-    --vd-emblem-shadow: 0 0 0 1px #68e3ff66, 0 0 10px #62d8ff52;
-    --vd-emblem-motion: vd-emblem-twist;
-    --vd-emblem-duration: 480ms;
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
+    --vd-emblem-duration: 200ms;
 }
 .desktop-body[data-theme="dimension"] {
     --vd-emblem-radius: 42% 27%;

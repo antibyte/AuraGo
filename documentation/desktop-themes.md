@@ -20,7 +20,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Windows XP | Taskbar | Light | Windows XP | Fixed blue | Luna blue gradients, a green Start button, warm controls, balloon-style notifications, Luna caption bars on dialogs and a two-column Start menu. |
 | Green Slime | Taskbar | Dark | Papirus | Fixed lime | Glossy lime drips, mossy frames and soft, squishy controls. |
 | Voxel World | Taskbar | Light | Voxel Harbour | Fixed petrol | A live harbour city of small cubes that follows the clock from dawn to lantern light, ivory windows in stone and brass mouldings, a limestone taskbar with lanterns and ivy, and a symbol set of its own. |
-| Orbit | Taskbar | Dark | Papirus | Fixed ice cyan | A live 3D orbit behind the shell: a ringed gas giant, a space station, a shuttle and asteroids, with smoked-glass windows that fly in and out in 3D. |
+| Orbit | Taskbar | Dark | Papirus | Fixed ice blue | A live 3D space scene behind the shell: a ringed gas giant, a turning space station, a courier ship and drifting ring ice, with calm graphite windows in front. |
 | Dimension | Taskbar | Dark | WhiteSur | Ice blue | A glass trefoil winds around a mirrored sphere. A cut lens turns in the Start button and a chrome ornament reflects the pointer in the active title bar. |
 | Giger | Taskbar | Dark | Papirus | Sea green | An original biomechanical mask, bony arches and corrugated hoses. An iris follows the pointer in the active window and the Start button. |
 | Minimal | Taskbar | Light or dark | Papirus | Fixed ink | Paper or graphite, hairlines and typography, nothing else. |
@@ -50,7 +50,7 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
 - **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
-- **Theme motion.** The Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
+- **Theme motion.** The Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
 ## Developer Guide
@@ -96,7 +96,7 @@ or Escape to stop. Changing volume keeps the preview playing.
 | Voxel World | Block-edged pointer in earth and green tones | Wooden block taps, stone ticks and dull earth knocks |
 | Dimension | Silver point with a violet facet | Black Gloss, with glass notes and a short spatial tail |
 | Giger | Bone crest with green ribs | Workshop, with mechanical clicks, air and servos |
-| Orbit | Sleek cyan-violet arrow with an amber orbit ring | Soft tine and mellow synth tones over a pad, drifting whooshes, airlock hiss and quiet sonar pings |
+| Orbit | Ivory and steel arrow with a dark outline and a copper orbit ring | Soft tine and mellow synth tones over a pad, drifting whooshes, airlock hiss and quiet sonar pings |
 
 Crystal (glass chimes, a breath of air and a bright but soft hall) is the set of Standard,
 Fruity and Minimal. Wood (rosewood marimba phrases, woodblock taps and felt clicks), Analog
@@ -476,7 +476,6 @@ Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-
 | `data-fruity-mode` | `light`, `dark` | Fruity rules |
 | `data-accent` | `theme`, `teal`, `orange`, `blue`, `violet`, `green` | accent palette in `desktop-base.css`; `theme` has no rule, so the theme's own colour applies |
 | `data-animations` | `true`, `false` | every theme animation and the effects (*Window animations*) |
-| `data-orbit-quality` | `0` to `4`, only while Orbit's scene runs | Orbit skin: from quality 2 the window frames drop their backdrop blur and get a more opaque fill |
 
 ### Descriptor Reference
 
@@ -609,7 +608,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 | Windows XP | Luna cream | Luna toolbar gradient | Light blue task pane | White panel with blue header band, radius 3 | Luna blue gel, white text | Blue Trebuchet headings, Tahoma labels |
 | Green Slime | Moss with sparse soft gel bubbles | Glossy moss with a lime gel lip, fat drops hanging in, staggered by width | Swamp with a glossy gel rail on the right, teardrop beads sliding down | Blobby gel shape, squishy shade | Lime gel, dark text | Bold lime Trebuchet headings |
 | Voxel World | Ivory plaster with sparse trowel marks | Limestone blocks | Pale plaster shelf | Ivory key with a brass edge, radius 8 to 10 px | Petrol enamel with a brass line | Bold petrol headings |
-| Orbit | Deep space with stars and a violet nebula | Smoked glass with cyan underline glow | Dark glass with violet rail | Dark glass with cyan HUD corners, radius 6 | Cyan, near-black text, glow | Barlow Condensed capitals, violet labels |
+| Orbit | Hull graphite with a breath of copper light | Machined plate with a light top edge | Darkest plate with one bright seam | Raised hull plate | Ice blue, near-black text | Barlow Condensed titles, Geist text |
 | Minimal | White; graphite in dark | Paper with hairline | Paper with hairline | Plain, hairline border, no shadow | Solid ink, paper text | Geist 600, muted tracked labels |
 
 **Tests.**
@@ -658,7 +657,7 @@ Standard and Fruity add only hover, press and motion states, in the block at the
 - **Windows XP:** balloon toasts, a Luna caption strip on dialogs, the notification centre and the clock popup, menus that fade in, a Start menu that slides up, and short fades and scales for windows.
 - **Green Slime:** icon labels on gel pills, panels as gel slabs with a glossy top lip and a lime bottom rim, squishy hover and press states, and a jelly settle on menus, the start menu and toasts.
 - **Voxel World:** plaster panels in a thin rendered moulding for menus, popovers, dialogs and toasts, ivory taskbar buttons that turn to petrol enamel for the active window, and icon labels on dark rounded plates.
-- **Orbit:** targeting-reticle corners on hovered desktop icons, a marker that slides in on hovered menu rows, a scan line across new toasts, radar rings on unread notifications, and a slow beacon blink on the active task dot.
+- **Orbit:** a short strip of warm window light on the focused window and the active task button, the planet of the scene as start button, and a strip of window light on the edge of a toast (red for an error). Nothing in the skin loops.
 - **Minimal:** the hairline under the active task button draws in, press feedback of 1 px, an underline on hovered icon labels, and monochrome bells on the notification cards, with no ring for read entries.
 
 Crazy's `menuOpen` timer is 300 ms. Green Slime's `menuOpen` and `startOpen` timers are 240 ms and 280 ms, because their menu animations need that time.
@@ -689,7 +688,7 @@ Round 5 themed the secondary shell surfaces, which until then only took the them
 - **Cyberpunk:** switcher entries are HUD chips with corner ticks and a yellow marker bar on the active one. The snap preview is a docking frame with yellow brackets and a scan hairline; this is the theme's one new infinite animation, and it runs only while the preview is shown. The marquee is a targeting box. Spotlight has a `>` prompt. Key caps are yellow on black. Widgets are HUD panels. The drawer and the file dialog use marker bars. Scrollbars are square and cyan. `::selection` is yellow.
 - **Electronic Dreams:** overviews, Spotlight, the widget drawer and widgets are cream notes on the blueprint. The snap preview and the marquee are dashed pencil, and selected icons get a ring in white pencil. Key caps are paper labels. Scrollbar thumbs are a pencil line in a dotted groove.
 - **Black Gloss:** switcher tiles are glass, with an accent hairline and a floor glow under the active one. The snap preview is a glass slab with an accent hairline. Selected icons sit on a glass plate. Spotlight is a glass bar with one specular sweep when it appears. Key caps are glossy. Widgets, the drawer and the widget manager are glass slabs. This is the skin's first scrollbar and `::selection` styling.
-- **Orbit:** the snap preview is a docking frame, and the marquee is a scan box whose reticle corners tick in. Selected icons have a locked reticle. Switcher cards are holo cards with reticle corners and a beacon on the active one. Spotlight unfolds when it appears. Key caps are holo. Widgets are HUD instruments.
+- **Orbit:** the snap preview and the marquee are plain ice-blue frames. Panels, menus, Spotlight, switcher and widgets are the same graphite hull plate, titles use Barlow Condensed.
 - **Crazy:** switcher entries are sticker cards, tilted alternately. The active one is straight, larger and has a rainbow frame, and the cards pop in staggered. The snap frame and the marquee are dashed yellow. Spotlight and the F1 overlay are sticker panels. Key caps come in five colours. Widgets tilt on hover. Scrollbars are chunky and rainbow. `::selection` is black on yellow.
 - **Lollipop:** switcher entries are candy capsules, and the active one is glossy and hops. The snap frame is dotted pink, and the marquee is dotted in pastel colours. Spotlight and the F1 overlay are candy panels with sprinkles. Spotlight has a pill input, and key caps are jelly. Widgets are marshmallow cards. Scrollbars are candy pills. `::selection` is pink.
 - **Organic:** switcher entries are wooden tiles in brass frames. The active one has a brass inlay and an amber glow. The snap preview is an amber sheet in a brass inlay frame. The marquee is a brass hairline. Spotlight has a brass search plate, and its rows have a brass inlay line. Key caps are round and brass. The drawer is a wooden side board. Scrollbar thumbs are brass.
@@ -949,104 +948,67 @@ AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_RECORDINGS=1 go test ./ui -run '^TestDes
 
 ### Orbit
 
-Orbit has three layers: a live 3D space scene behind the shell, a Canvas 2D particle layer and 3D window motion. Its effect is registered as `orbit` and declares `staticFx: true`, so reduced motion and disabled animations keep a still frame (see *Effects API*). Windows are flat at rest. The third dimension appears only in motion: while a window opens, closes, moves, minimizes or restores, and while menus and modals open.
+Orbit has two parts: a live 3D space scene behind the shell and a calm graphite skin, the flight deck of the ring station. The effect is registered as `orbit` and declares `staticFx: true`, so reduced motion and disabled animations keep a still picture (see *Effects API*).
 
-**Scene.** The scene draws on its own canvas, `.vd-fx-orbit-scene`, at z-index -1, so it sits behind the whole shell. It is built only with the Orbit wallpaper and fades in when its first frame is drawn. It shows:
+**Scene.** The scene draws on one canvas, `.vd-fx-orbit-scene`, at z-index -1, behind the whole shell. It is built only with the Orbit wallpaper and fades in when its first picture is finished. It shows:
 
-- a gas giant with banded clouds, storms, night-side lights, lightning, an atmosphere glow and aurorae;
-- a ring system with a shadow and dust, and a moon;
-- a nebula sky, three star layers, the sun with lens flares, comets and meteors;
-- a space station with a turning habitat ring and beacons;
-- a shuttle on a 96 s cycle (docked, undock, cruise, approach and dock), with engine glow and exhaust;
-- a satellite that crosses the foreground;
-- an asteroid belt drawn as instanced rocks.
+- a gas giant at the right edge, with cloud bands that flow, a lit limb with a thin blue atmosphere, and a night side;
+- its rings, with gaps, the shadow of the planet and thousands of single pieces of ice in the foreground;
+- a space station with a turning habitat ring, lit windows, solar wings and position lights;
+- a courier ship on a 150 s round trip: docked, out over the planet and back;
+- a small moon, stars and a dim band of the galaxy.
 
-Post-processing adds bloom, a vignette, chromatic aberration, film grain and a scanner pulse. The planet's surface and the nebula are baked once into textures. The cloud decks turn with a differential shear that swings back and forth on a 360 s period, so the shear stays bounded (about 7 degrees) and the planet looks the same after hours. The sky sways about half a degree on a 900 s period.
+**How it stays smooth.** The scene is raw WebGL2 without a library. The slow parts (sky, planet, rings, moon) are painted in thin strips into a backdrop picture, and two finished backdrops are cross-faded. A display frame copies that picture and adds only what moves fast: ring ice, station, ship and lights. Three rules keep the desktop itself fast, and `TestDesktopOrbitBrowser` checks them:
 
-**Models.** Four Blender models load from `ui/3d/desktop-theme-orbit/v1/`: `station.glb`, `shuttle.glb`, `satellite.glb` and `asteroids.glb`. `assets/desktop-theme-orbit/generate.py` (Blender 5.2, deterministic) builds them. `manifest.json` records the SHA-256 hash, size and triangle count of each file. Every model is optional. A model that fails to load is reported as `error`, and the rest of the scene keeps working.
+- No surface of the skin uses `backdrop-filter`. The scene changes all the time, so a blur over it would be computed again for every frame.
+- The effect writes no style, attribute or custom property outside its own canvas while the pointer moves or a window is dragged. A property on `<body>` restyles the whole desktop.
+- A window that covers more than 98.5% of the desktop above the taskbar puts the scene to rest. It also rests while the page is hidden.
 
-**Window choreography.** `orbit-windows.js` turns the `aurago:desktop-window` events into motion. It never changes application state or intercepts input.
+**Quality.** The scene first measures the natural pace of the display, then follows it. It steps down only when frames take clearly longer than both that pace and the wanted one, so a slow remote screen alone is no reason. It steps back up after a long run of quick frames.
 
-- **Open:** the window flies in from depth over 620 ms. A hologram scan line crosses its content once, and particles converge on its frame.
-- **Close:** the window tilts back and falls into depth over 520 ms, and particles burst from its frame.
-- **Minimize and restore:** the window folds to its taskbar slot over 460 ms and comes back over 480 ms. Particles stream along the path.
-- **Drag:** a spring tilts the window by up to 9° from its drag velocity. The runtime sets `data-orbit-tilt` and `--vd-orbit-tilt-x`, `--vd-orbit-tilt-y` and `--vd-orbit-lift`, and a thruster glows at the trailing edge. After release the window settles flat and the properties are removed.
-- **Modals** open like a hatch over 420 ms, above a backdrop that fades in. **Context menus** unfold with their rows in a stagger. The **start menu** appears as a hologram with a light cone over 380 ms.
-- A **glint** circles the frame of the focused window every 7 s.
-- A silent event, such as a restoration, emits no particles and no sound.
+| Level | Picture size | Frames per second | Pieces of ring ice |
+| --- | --- | --- | --- |
+| 0 | full, device ratio up to 2, at most 3840 px per side | up to 60 | 14000 |
+| 1 | 80% | up to 60 | 10000 |
+| 2 | 66% | up to 30 | 6500 |
+| 3 | 50% | up to 30 | 3500 |
 
-**Particles.** `orbit-particles.js` draws up to 900 particles on a Canvas 2D overlay, `.vd-fx-orbit-particles`, in the effect layer. The pool is a ring buffer: when it is full, the oldest particle is overwritten. The particles are additive and come in cyan, violet and amber. Up to four sonar rings run at once. The emitters are materialize, dissolve, stream, thruster, spark and stardust. Each emitter draws from a seeded generator, so a given sequence repeats.
+**Interaction.** A click on the bare desktop sends a signal. What it hits decides the picture and the size of the `orbit.ping` sound, panned to the click position: lightning in the clouds of the planet (`large`), a wave that runs through the rings (`medium`) or a flash in the sky (`small`). Pings are at least 350 ms apart. Clicks on windows, icons, widgets, bars, menus, dialogs and controls do nothing. A mouse or pen signals on press; a touch only as a tap of at most 500 ms and 8 px. Without motion there are no signals.
 
-**Interaction.**
+**Shell.** Graphite hull plates (`#12161e` to `#232b38`) with one light edge, ivory text (`#edf0f4`), ice blue (`#8cc8ff`) with near-black text as accent, and warm window light (`#f0ab62`) for the focused window and the active task button. Barlow Condensed sets titles and labels, Geist the text. Windows, menus and panels move for at most 240 ms with transform and opacity only.
 
-- A click on the empty desktop sends a sonar ping and an `orbit.ping` sound (medium, panned to the click position). Pings are at least 350 ms apart. Clicks on windows, icons, widgets, bars, menus, dialogs and controls do nothing. While the live scene is on screen, the scene's scanner pulse (`inspect().scene.pulse`) is the only ring, and the particle layer adds 24 sparks only (`inspect().particles.rings` stays 0). Without a live scene (the poster, quality 4 or software GL), the particle layer draws the ring too. Motion-off mode has no particle layer.
-- A mouse or pen pings on press. A touch pings only as a tap: it must end within 500 ms and move less than 8 px.
-- Pointer travel over the empty desktop leaves faint stardust motes, one for each 18 px.
-- The pointer moves the camera slightly (parallax). It also sets the pointer sheen through `--vd-orbit-mx` and `--vd-orbit-my` on `<body>`.
+**Wallpaper and fallback.** `/img/wallpapers/themes/orbit.webp` and the upright `orbit-portrait.webp` are still pictures of the scene at t = 87 s (set in `css/desktop-wallpaper-themes.css`). They show while the scene loads, on phones, without WebGL2 and with a software renderer (SwiftShader, llvmpipe, lavapipe, softpipe, or a GPU string that contains "software" or "basic render"). `window.__auraOrbitSoftwareGL = true` lets the scene run anyway; the browser tests use it. A lost WebGL context hides the scene, and the restored one builds it again. With another wallpaper the theme has no scene. Reduced motion and disabled animations show one still picture and run no loop.
 
-**Shell.** The skin is dark glass: deep-blue panels with cyan and violet hairlines, and a HUD taskbar. The signal colour is cyan (`#5CE1FF`), with near-black text on it. Barlow Condensed SemiBold sets the uppercase dialog, popup and panel headings. Geist sets the text.
+**Commands.** Tests and screenshots drive the effect through `AuraDesktopThemeFx.command(name, payload)`. Without a scene every command returns `null`.
 
-**Wallpaper and fallback.** The *Orbit* wallpaper is the poster `/img/wallpapers/themes/orbit.webp` (set in `css/desktop-wallpaper-themes.css`): a still frame of the scene at t = 44 s, from the neutral camera and without film grain. It shows while the live scene loads, without WebGL, with software GL and at quality 4. The live canvas fades in over it. With any other wallpaper, the theme keeps the particles and the window motion and builds no scene.
+- `orbit.freeze` `{t: seconds | null}` holds the scene clock at `t`, or releases it.
+- `orbit.quality` `{level: 0..3 | null}` locks the quality level, or releases it.
+- `orbit.ping` `{x, y}` signals at that point, even inside the 350 ms interval, and returns `'planet'`, `'rings'` or `'sky'`.
+- `orbit.capture` `{type, quality}` returns the scene as a data URL in canvas size.
+- `orbit.finish` draws one frame and waits until the graphics chip has finished it, for measurements.
 
-**Performance.**
+`AuraDesktopThemeFx.inspect()` reports `renderer` (`webgl2`, `poster` or `none`), `coverage`, `pings` and `scene` (backend, GPU, frames, quality, canvas size, `displayMs`, `costMs`, covered, courier and composition).
 
-- The scene runs at about 30 fps at Q0 and Q1, and at about 24 fps at Q2.
-- The quality ladder follows the frame cadence, as in Voxel World. The scene steps down when frames run slow and steps back up after a sustained run of fast frames. One stalled frame (a gap over 250 ms) does not step down: two of the last four samples must stall. Window actions (open, close, minimize, restore, maximize, snap, focus) are not sampled for 700 ms, because the shell's own animation says nothing about the scene. Large screens start at Q1 (above about 4.2 million pixels at the capped pixel ratio).
-- The pixel ratio is the lowest of the device ratio, the level's cap and the ratio at which the window fits the level's budget (3.7, 3.0, 2.2 and 1.6 million pixels for Q0 to Q3).
-- The loop drops to 2 fps while a window covers 96% or more of the usable desktop, the viewport without the taskbar band.
-- The loop pauses while the page is hidden.
-- The `<body>` carries `data-orbit-quality` with the current level (see *Body attributes*). From Q2 the window frames drop their backdrop blur and get a more opaque fill.
+**Files.** In `ui/js/desktop/theme-fx/` unless noted, loaded by the `desktop-theme-fx` bundle in this order:
 
-| Level | Behaviour |
-| --- | --- |
-| Q0 | Full bloom, two-sample multisampling, a pixel ratio of up to 1.5, 140 asteroids |
-| Q1 | Half bloom, a pixel ratio of up to 1.25, 90 asteroids |
-| Q2 | No bloom, a pixel ratio of up to 1, 50 asteroids, reduced planet detail and half the stars |
-| Q3 | No frame loop, with a pixel ratio of up to 0.85 and a probe render every 1 s that can step back up |
-| Q4 | Scene hidden; the poster shows |
+- `orbit-stage.js`: DOM-free composition, hit test, rings, ring ice, stars and the flight plan of the courier;
+- `orbit-shaders.js`: the GLSL sources;
+- `orbit-models.js`: loads the model file, meshes, instances and lights;
+- `orbit-scene.js`: the renderer, its pace and the quality ladder;
+- `orbit.js`: the connection to the desktop, registered as `orbit`;
+- `ui/img/themes/orbit/`: cloud map, flow map, surface noise and models, built by `assets/desktop-theme-orbit/` (see its `README.md`);
+- `ui/css/desktop-theme-orbit.css` and `ui/css/desktop-materials-orbit.css`: skin and app materials;
+- `ui/js/desktop/sound/theme-orbit.js`: the sound theme (data only; see *Matching cursors and sounds*).
 
-**Fallbacks.**
-
-- With reduced motion or disabled animations, the scene shows one still frame (t = 44 s) and refreshes it every 60 s. Without motion there are no particles and no window bridge.
-- Software GL is refused: SwiftShader, llvmpipe, lavapipe, softpipe, or a GPU string that contains "software" or "basic render". The scene stays hidden and the poster shows. `window.__auraOrbitSoftwareGL = true` overrides the check, and the browser tests use it.
-- If WebGL is missing, the scene fails to build or the vendor bundle does not load, the poster stays. A lost WebGL context hides the scene. When the browser restores the context, the scene rebuilds what lived in GPU memory only (the baked plates, the filtered environment and the post chain) and returns. A context that does not come back within 2.5 s gets a fresh canvas and renderer, at most twice; after that the poster stays.
-- The particle layer and the CSS window motion do not need WebGL.
-
-**Commands.** Tests and screenshots drive the effect through `AuraDesktopThemeFx.command(name, payload)`. The scene commands return `null` when the Orbit wallpaper builds no scene.
-
-- `orbit.time` `{t: seconds | null}` freezes the scene clock at `t`, or releases it.
-- `orbit.quality` `{level: 0..4 | null}` locks the quality level, or releases the lock.
-- `orbit.capture` `{width, height, grain}` returns the scene as a PNG data URL, or `null` before the scene is built. The default size is 1920 × 1080, at most 4096 px per side. `grain` sets the film grain for that capture (the poster uses 0); without it the scene's own grain stays.
-- `orbit.ping` `{x, y}` sends a ping at that point, even inside the 350 ms interval. It returns `true`, or `null` without numeric coordinates.
-- `orbit.burst` `{kind: 'materialize' | 'dissolve', windowId}` emits the burst over that window's rectangle. It returns `true`, or `null` for an unknown window or kind.
-
-`AuraDesktopThemeFx.inspect()` reports `scene` (backend, GPU, quality, pixels, fps, frames, build time, triangles, models, bloom, throttled and coverage), `particles` (live, emitted, capacity and rings) and `windows` (tracked and tilting).
-
-**Files.** All in `ui/js/desktop/theme-fx/` unless noted. The `desktop-theme-fx` bundle loads the Orbit parts after `voxel_world.js`, in this order: `orbit-choreo`, `orbit-particles`, `orbit-shaders`, `orbit-textures`, `orbit-models`, `orbit-recovery`, `orbit-scene`, `orbit-windows` and `orbit`.
-
-- `orbit-choreo.js`: DOM-free schedules (the shuttle cycle, comets, meteors and lightning), the camera composition, the spring and the drag tilt.
-- `orbit-particles.js`: the DOM-free particle pool and its Canvas 2D renderer.
-- `orbit-shaders.js`: the GLSL sources.
-- `orbit-textures.js`: the noise and ring textures computed on the CPU.
-- `orbit-models.js`: loads and animates the four models.
-- `orbit-recovery.js`: the WebGL context events of the scene canvas, the restore path and the fresh canvas for a context that never comes back.
-- `orbit-scene.js`: the WebGL renderer, camera, post chain and quality ladder. It is about 1,095 lines. Keep it under 1,100 and put new code in a part of its own.
-- `orbit-windows.js`: the window bridge (springs, tilt and thrusters).
-- `orbit-runtime-entry.js`: entry of the vendor bundle.
-- `orbit.js`: the orchestrator, registered as `orbit`.
-- `ui/js/vendor/desktop-themes/orbit-runtime.js`: the vendor bundle with Three.js 0.188.0, GLTFLoader and the post passes, built by `scripts/build-desktop-theme-vendor.mjs`. It loads only when the scene starts.
-- `ui/css/desktop-theme-orbit.css`: the skin.
-- `ui/img/wallpapers/themes/orbit.webp`: the poster, regenerated by `TestDesktopOrbitPosterBrowser` (see *Tests*).
-- `ui/js/desktop/sound/theme-orbit.js`: the Orbit sound theme (data only; see *Matching cursors and sounds*).
-- `assets/desktop-theme-orbit/generate.py` and `ui/3d/desktop-theme-orbit/v1/`: the model source, the GLBs, the manifest and the licence.
+`orbit-runtime-entry.js` and `ui/js/vendor/desktop-themes/orbit-runtime.js` carry the Orbit name for historical reasons only: they are the Three.js bundle of Dimension and Giger. Orbit does not load them.
 
 **Tests.**
 
-- `node scripts/test-ui-regressions.mjs` covers the choreography and the particle system. It needs no browser.
-- `node scripts/test-desktop-theme-orbit-assets.mjs` checks the GLBs against `manifest.json`. `npm run check:desktop-themes` runs it too.
-- The browser tests in `ui/desktop_theme_orbit_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: `TestDesktopOrbitBrowser`, `TestDesktopOrbitReducedMotionBrowser` and `TestDesktopOrbitSoftwareFallbackBrowser`. The other tests set `window.__auraOrbitSoftwareGL`, so the scene runs on SwiftShader. That is slow, so these tests check behaviour, not frame rate. The software-fallback test does not set the flag and checks that the scene is refused.
-- `TestDesktopOrbitCloseUpsBrowser` writes review images to the ignored `reports/desktop-experience-themes/orbit/` folder when `AURAGO_THEME_RECORDINGS=1` is set. Hardware frame-rate acceptance is separate from these tests.
-- `TestDesktopOrbitPosterBrowser` regenerates `ui/img/wallpapers/themes/orbit.webp` from the live scene at t = 44 s with no grain. It needs `AURAGO_RUN_BROWSER_SMOKE=1` and `AURAGO_ORBIT_POSTER=1`. A capture over 2.5 MB is recompressed as PNG before the size check, the test fails above 2.8 MB, and the shipped poster is WebP quality 95. Run it after visible scene changes.
+- `node scripts/test-ui-regressions.mjs` covers the stage: composition at several screen sizes, hit test, rings, ring ice and flight plan.
+- `node scripts/test-desktop-theme-orbit-assets.mjs` checks pictures and models: sizes, offsets, indices and named points. `npm run check:desktop-themes` runs it too.
+- The browser tests in `ui/desktop_theme_orbit_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: behaviour, reduced motion, software fallback, context loss and quality ladder.
+- `TestDesktopOrbitPosterBrowser` renders both posters again. It needs `AURAGO_ORBIT_POSTER=1` and FFmpeg. Run it after visible scene changes and renew the gallery preview.
+- Frame rates are measured by hand on real graphics chips, at rest, with a moving pointer, with open windows and while a window is dragged. At 2560×1440 the target is the pace of the display in all four cases, also on an integrated chip.
 
 ### Minimal
 
@@ -1091,13 +1053,13 @@ npm run check:ui                                   # fail when a generated bundl
 npm run check:desktop-themes                       # cursors, XP icons, pinned vendor and UI bundles
 go test ./ui -run DesktopTheme -count=1            # registry, CSS contract, thumbnails, bundle order, layering
 go test ./ui -run DesktopAppMaterials -count=1     # app material tokens, file rules, contrast, bundle order, app adoption
-node scripts/test-ui-regressions.mjs               # Node suite, no browser; includes the Green Slime simulation, Orbit choreography and particles
+node scripts/test-ui-regressions.mjs               # Node suite, no browser; includes the Green Slime simulation and the Orbit stage
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run DesktopTheme -timeout 30m
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(TestDesktopGreenSlime|TestDesktopLivingMaterials|TestDesktopExperience)' -count=1 -timeout 30m
 AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_RECORDINGS=1 go test ./ui -run '^TestDesktopGreenSlimeCloseUpsBrowser$' -count=1 -timeout 10m
-node scripts/test-desktop-theme-orbit-assets.mjs    # Orbit model pack against its manifest (also in check:desktop-themes)
-AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)TestDesktopOrbit(Browser|ReducedMotionBrowser|SoftwareFallbackBrowser)$' -count=1 -timeout 20m
-AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_RECORDINGS=1 go test ./ui -run '^TestDesktopOrbitCloseUpsBrowser$' -count=1 -timeout 15m
+node scripts/test-desktop-theme-orbit-assets.mjs    # Orbit pictures and models (also in check:desktop-themes)
+AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopOrbit' -count=1 -timeout 15m
+AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_ORBIT_POSTER=1 go test ./ui -run '^TestDesktopOrbitPosterBrowser$' -count=1 -timeout 15m
 AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_ORBIT_POSTER=1 go test ./ui -run '^TestDesktopOrbitPosterBrowser$' -count=1 -timeout 15m    # regenerates ui/img/wallpapers/themes/orbit.webp
 AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_THEME_SWEEP=fruity,crazy go test ./ui -run TestDesktopThemeSweepBrowser -timeout 30m
 AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopThemeTokenContrastBrowser -count=1
