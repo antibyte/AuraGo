@@ -707,16 +707,20 @@ func (s *Service) removeBuildArtifacts(ids []string) {
 // removes the artefact directories of interrupted builds, staging
 // directories ("<id>.tmp") left by a crash and directories named like a build
 // that has no cc_builds row any more (a removal that failed, e.g. while a file
-// was open on Windows). Other entries are left alone.
+// was open on Windows; kept under a restore guard). Other entries are left
+// alone.
 func (s *Service) discardPartialArtifacts(recovered []recoveredBuild) {
 	ids := make([]string, 0, len(recovered))
 	for _, b := range recovered {
 		ids = append(ids, b.ID)
 	}
 	s.removeBuildArtifacts(ids)
-	known, err := s.allBuildIDs()
-	if err != nil {
-		s.logger.Warn("CYD Creator builds could not be listed; orphaned artefacts are kept", "error", err)
+	var known map[string]bool // nil keeps every folder named like a build
+	if !s.restoreGuarded() {
+		var err error
+		if known, err = s.allBuildIDs(); err != nil {
+			s.logger.Warn("CYD Creator builds could not be listed; orphaned artefacts are kept", "error", err)
+		}
 	}
 	root, err := s.artifactsRoot(false)
 	if err != nil {

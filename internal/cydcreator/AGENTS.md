@@ -879,6 +879,10 @@ OTA updates and the ZIP export and import.
   never host paths. The project gets a new id and a unique slug (no existing project is touched), scaffolded
   sources when none came along, the revision "Import <file name>" (`RevisionImport`, a failure is only logged) and
   `project_changed` `{version: 1, origin: "import", what: "layout"}`; a failed write removes the directory.
+- Restore guard (`internal/restoreguard`, `<data>/cyd_creator/.restore-guard.json`): while active, startup keeps
+  orphan backup folders, working copies, artefact folders and unreferenced blobs; temporary leftovers still go.
+- `backup.go`: `BackupInventory` reads a database snapshot (blobs newest first); `LockProjectFiles` holds the
+  project lock while the backup copies the folder.
 
 ## Work Guidance
 

@@ -100,6 +100,10 @@ use optional local frameworks/assets and explicitly finish.
   and images. Published Voxel saves remain separate, authenticated and CAS-versioned.
 - Private state never enters previews/exports. Search covers editable project
   text, excluding private paths, managed vendor files and compiled output.
+- `swapMu` is a leaf lock around project folder swaps (`publish`, `DeleteProject`), taken last.
+  `LockProjectFiles` gives it to the backup copy, which must not wait for the service or database meanwhile.
+- While the restore guard next to the database is active, `pruneOrphanBlobs` deletes nothing. A new project
+  never takes a `Games/<slug>` folder that exists on disk. `BackupInventory` reads a database snapshot.
 
 ## Work Guidance
 

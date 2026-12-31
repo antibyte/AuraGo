@@ -262,6 +262,8 @@ func (s *Service) publish(ctx context.Context, stage string, project Project, jo
 		recoveryErr := s.recoverFilesystemReceipt(context.Background(), receiptPath, receipt)
 		return Revision{}, errors.Join(cause, recoveryErr)
 	}
+	// Held to the end of receipt recovery, on every path.
+	defer s.LockProjectFiles()()
 	if receipt.HadTarget {
 		if err := fileutil.RenameContext(ctx, target, backup); err != nil {
 			return rollback(fmt.Errorf("prepare game maker publication: %w", err))
@@ -295,6 +297,9 @@ func (s *Service) publish(ctx context.Context, stage string, project Project, jo
 }
 
 func (s *Service) pruneOrphanBlobs(ctx context.Context) error {
+	if s.restoreGuarded() {
+		return nil
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT b.content_hash
 		FROM gm_blobs b
 		LEFT JOIN gm_revision_files f ON f.content_hash=b.content_hash

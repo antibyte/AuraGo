@@ -468,6 +468,9 @@ func (s *Service) recoverReceipt(ctx context.Context, p string) (publishReceipt,
 // receipt no longer exists: their publication was committed (the receipt is
 // removed only after a commit or a completed rollback).
 func (s *Service) sweepOrphanBackups() {
+	if s.restoreGuarded() {
+		return
+	}
 	entries, err := os.ReadDir(s.projectsDir)
 	if err != nil {
 		return

@@ -772,7 +772,8 @@ func (s *Service) RecordRevision(ctx context.Context, projectID, label, reason s
 // pruneOrphanBlobs removes blobs no revision references (deleted projects,
 // trimmed revisions) and temporary blob writes. It runs once at startup,
 // before anything can create a revision; a failed reference query aborts it,
-// so a referenced blob is never removed.
+// so a referenced blob is never removed. Under a restore guard only temporary
+// writes go.
 func (s *Service) pruneOrphanBlobs(ctx context.Context) error {
 	used := map[string]bool{}
 	rows, err := s.db.QueryContext(ctx, `SELECT layout_sha256 FROM cc_revisions UNION SELECT sha256 FROM cc_revision_files`)
@@ -802,6 +803,7 @@ func (s *Service) pruneOrphanBlobs(ctx context.Context) error {
 		return err
 	}
 	defer root.Close()
+	keepUnused := s.restoreGuarded()
 	return fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
@@ -813,7 +815,7 @@ func (s *Service) pruneOrphanBlobs(ctx context.Context) error {
 			return nil
 		}
 		name := path.Base(rel)
-		if strings.Contains(name, ".tmp-") || (blobName.MatchString(name) && !used[name]) {
+		if strings.Contains(name, ".tmp-") || (!keepUnused && blobName.MatchString(name) && !used[name]) {
 			_ = root.Remove(filepath.FromSlash(rel))
 		}
 		return nil

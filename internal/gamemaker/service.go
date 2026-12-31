@@ -44,6 +44,8 @@ type Service struct {
 	buildMu            sync.Mutex
 	visualMu           sync.Mutex
 	fileMu             sync.Mutex
+	swapMu             sync.Mutex // leaf lock around project folder swaps (backup.go)
+	guardLog           sync.Once
 	runner             Runner
 	forma              FormaHooks
 	policyMu           sync.RWMutex
@@ -402,6 +404,8 @@ func (s *Service) DeleteProject(ctx context.Context, id string) error {
 		return fmt.Errorf("inspect game maker project files: %w", err)
 	}
 	receipt.HadTarget = hadProjectDir
+	unlockSwap := sync.OnceFunc(s.LockProjectFiles())
+	defer unlockSwap()
 	receiptPath, err := s.writeFilesystemReceipt(receipt)
 	if err != nil {
 		return err
@@ -424,6 +428,7 @@ func (s *Service) DeleteProject(ctx context.Context, id string) error {
 	if err := s.recoverFilesystemReceipt(context.Background(), receiptPath, receipt); err != nil && s.opts.Logger != nil {
 		s.opts.Logger.Warn("Game Maker deletion cleanup retained for restart", "error", err)
 	}
+	unlockSwap()
 	for _, jobID := range workingCopies {
 		s.removeWorkingCopy(jobID)
 	}
@@ -1063,11 +1068,18 @@ func (s *Service) availableSlug(ctx context.Context, name string) (string, error
 		}
 		var exists int
 		err := s.db.QueryRowContext(ctx, `SELECT 1 FROM gm_projects WHERE slug=?`, slug).Scan(&exists)
-		if errors.Is(err, sql.ErrNoRows) {
-			return slug, nil
+		if err == nil {
+			continue
 		}
-		if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
 			return "", fmt.Errorf("check game maker slug: %w", err)
+		}
+		// A folder without a row (for example after a restore) is somebody's
+		// work: a new project must not replace it.
+		if _, err := os.Lstat(filepath.Join(s.opts.WorkspacePath, "Games", slug)); errors.Is(err, fs.ErrNotExist) {
+			return slug, nil
+		} else if err != nil {
+			return "", fmt.Errorf("check game maker project folder: %w", err)
 		}
 	}
 	return "", fmt.Errorf("could not allocate project slug")

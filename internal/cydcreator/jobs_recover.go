@@ -378,9 +378,12 @@ func (s *Service) fenceAllProjects(ctx context.Context) {
 // sweepWorkingCopies removes the working copies nothing needs any more: only
 // drafts, jobs awaiting confirmation and the names in keep (stages of
 // unresolved receipts, working copies recoverJobs could not settle) stay. It
-// removes nothing when the staging folder is a link or the job rows cannot be
-// read.
+// removes nothing under a restore guard, when the staging folder is a link or
+// the job rows cannot be read.
 func (s *Service) sweepWorkingCopies(ctx context.Context, keep map[string]bool) {
+	if s.restoreGuarded() {
+		return
+	}
 	if err := s.checkStagingRoot(); err != nil {
 		s.logger.Error("CYD Creator working copies were not swept", "error", err)
 		return

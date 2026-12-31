@@ -163,6 +163,8 @@ type Service struct {
 	wake     chan struct{}
 	pulling  atomic.Bool
 
+	guardLog sync.Once // restoreGuarded logs once per start
+
 	legacyLinks  sync.Map      // SHA-256 → bool, verified pre-metadata firmware only
 	deviceLimits deviceLimiter // device endpoint rate limits (plan 5, ota.go)
 

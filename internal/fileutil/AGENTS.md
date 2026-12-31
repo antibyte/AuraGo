@@ -33,6 +33,7 @@ acknowledgements and free-space thresholds. This package does not grant filesyst
   creates directories. It walks up only past missing paths, paths below a non-directory
   and non-directory entries; any other `os.Stat` error is returned. Local LLM's swappable `availableDiskBytes` and Local
   Wikipedia's `localwiki.Deps.FreeDiskBytes` default to it; tests replace those hooks.
+- `IsWindowsDeviceName` is the single rule for Windows device names (desktop paths and backup names).
 
 ## Work Guidance
 
