@@ -437,7 +437,7 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 				Usage:     frequent,
 				Guides:    guideSearcher,
 				Logger:    logger,
-				VoiceOutput: !voiceOutputSuppressed && (runCfg.VoiceOutputActive || GetVoiceMode()) && ff.TTSEnabled &&
+				VoiceOutput: !voiceOutputSuppressed && (runCfg.VoiceOutputActive || runCfg.voiceMode()) && ff.TTSEnabled &&
 					!isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission,
 				History: history,
 				// Re-include hidden tools the agent explicitly inspected via discover_tools
@@ -632,7 +632,7 @@ func stableLocalToolSchemas(schemas []openai.Tool, cfg *config.Config, runCfg Ru
 		return toolSchemaFilterResult{}
 	}
 	channelRequired := append([]string(nil), runCfg.AllowedTools...)
-	if !voiceOutputSuppressed && (runCfg.VoiceOutputActive || GetVoiceMode()) && ff.TTSEnabled &&
+	if !voiceOutputSuppressed && (runCfg.VoiceOutputActive || runCfg.voiceMode()) && ff.TTSEnabled &&
 		!isAutonomousAgentRun(runCfg, runCfg.SessionID) && !runCfg.IsMission {
 		channelRequired = append(channelRequired, "tts", "send_audio")
 	}

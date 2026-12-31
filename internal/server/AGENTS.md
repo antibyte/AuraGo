@@ -616,6 +616,13 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### HTTP trust and shutdown boundaries
 
+- Web chat reads the speaker switch from a host-only session cookie set by
+  `/api/preferences` and the operator-only web `/voice` command. It carries
+  no authority. Without it, use the operator default. A browser preference
+  never changes other clients or channels. Skip speech for the empty-response
+  placeholder. Verify `TestWebSpeakerPreferencesStayInOneBrowser` and
+  `TestMaybeEmitChatVoiceOutputFallbackEmitsAudio`.
+
 - Chat `/stop` bypasses pending questions and session-turn acquisition. Web,
   Desktop and AgoDesk cancellation use `agent.StopSession`; keep cancellation
   session-scoped and never report rollback of completed tool side effects.

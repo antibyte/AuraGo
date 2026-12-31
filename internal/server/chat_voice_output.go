@@ -242,7 +242,7 @@ func emitChatTTSNotice(cfg *config.Config, broker *chatVoiceOutputTrackingBroker
 
 func chatVoiceOutputText(content string, language ...string) string {
 	text := chatVoiceCleanText(content)
-	if text == "" {
+	if text == "" || text == "[Empty Response]" {
 		return ""
 	}
 

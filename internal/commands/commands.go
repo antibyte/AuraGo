@@ -35,6 +35,7 @@ type Context struct {
 	WarningsRegistry *warnings.Registry
 	Lang             string // UI language for i18n
 	SessionID        string // chat session targeted by session-scoped commands; empty means "default"
+	SpeakerMode      *bool  // browser preference for /voice, nil uses the process-wide operator mode
 	// AllowOperator permits commands that change host or process state
 	// (vault writes, SSH inventory, restart, global modes). Telegram and
 	// Discord set it only for private chats with the allow-listed owner, and
@@ -296,15 +297,21 @@ func (c *VoiceCommand) Execute(args []string, ctx Context) (string, error) {
 		switch strings.ToLower(args[0]) {
 		case "on", "1", "true":
 			enabled = true
-			agent.SetVoiceMode(true)
 		case "off", "0", "false":
 			enabled = false
-			agent.SetVoiceMode(false)
 		default:
 			return i18n.T(ctx.Lang, "backend.cmd_voice_invalid"), nil
 		}
+		if ctx.SpeakerMode == nil {
+			agent.SetVoiceMode(enabled)
+		}
+	} else if ctx.SpeakerMode != nil {
+		enabled = !*ctx.SpeakerMode
 	} else {
 		enabled = agent.ToggleVoiceMode()
+	}
+	if ctx.SpeakerMode != nil {
+		*ctx.SpeakerMode = enabled
 	}
 
 	if enabled {

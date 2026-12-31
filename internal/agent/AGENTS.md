@@ -237,6 +237,10 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   run context and removes its pending registration on cancellation. Verify
   `TestTelegramQuestionReplyBypassesTheWaitingTurnsGate` and
   `TestDispatchQuestionUserCancellationStopsWaitAndRemovesQuestion`.
+- Web chat resolves speaker mode per request. Use `runCfg.voiceMode()` for
+  prompt flags, tool selection and follow-ups so another client cannot
+  opt a muted browser into speech. Keep request suppression and autonomous
+  run exclusions. Verify `TestWebChatUsesTheRequestSpeakerMode`.
 
 - Queue sibling calls only after accepting the model response. Before each dispatch check cancellation, current interrupt generation, completion, tool allowance and cumulative co-agent token budget. Every declared native call gets one ordered result, including skipped calls; recovery guidance follows all results.
 - `RunComplete` is a server-owned phase boundary signaled by a private loop-control sentinel. Normalize the sentinel before final checkpoint persistence; context cancellation takes precedence and checkpoint failures remain errors.

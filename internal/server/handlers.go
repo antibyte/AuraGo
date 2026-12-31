@@ -419,6 +419,12 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 			agent.RecordExternalIngress(sessionID, security.ExternalEmail, lastUserMsg.Content)
 		}
 
+		speakerMode := GetSpeakerMode()
+		webChat := !requestMessageIsInternal(isFollowUp, missionID)
+		if webChat {
+			speakerMode = webSpeakerMode(r)
+		}
+
 		// Phase: Command Interception
 		if lastUserMsg.Role == openai.ChatMessageRoleUser && strings.HasPrefix(lastUserMsg.Content, "/") {
 			allowOperator := !isFollowUp || s.missionRunAllowsOperator(missionID, lastUserMsg.Content)
@@ -440,6 +446,10 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 				SessionID:        sessionID,
 				AllowOperator:    allowOperator,
 			}
+			commandSpeaker := speakerMode
+			if webChat {
+				cmdCtx.SpeakerMode = &commandSpeaker
+			}
 			cmdResult, isCommand, err := commands.Handle(lastUserMsg.Content, cmdCtx)
 			if err != nil {
 				s.Logger.Error("Command execution failed", "error", err)
@@ -447,6 +457,9 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 				return
 			}
 			if isCommand {
+				if commandSpeaker != speakerMode {
+					setWebSpeakerMode(w, r, commandSpeaker)
+				}
 				w.Header().Set("Content-Type", "application/json")
 				if err := json.NewEncoder(w).Encode(openai.ChatCompletionResponse{
 					ID:      "cmd-" + uid.New(),
@@ -563,7 +576,7 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 			MissionID:          missionID,
 			MessageSource:      msgSource,
 			FormaWebOwner:      msgSource == "web_chat" && !isInternalRequestMessage && s.formaChatOwner(r, "admin"),
-			VoiceOutputActive:  GetSpeakerMode(),
+			VoiceOutputActive:  speakerMode,
 
 			UntrustedProvenance: isFollowUp && trustedUntrustedProvenance(r, s),
 		}

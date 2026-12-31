@@ -1494,8 +1494,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		flags.Tier = s.turnSnapshot.holdTier(holdTurnValues, func() string {
 			return decideTurnPromptTier(flags, runCfg.IsMission, toolingPolicy, telemetryScope, s.currentLogger)
 		})
-		flags.IsDebugMode = cfg.Agent.DebugMode || GetDebugMode()                                                                       // re-check each iteration (toggleable at runtime)
-		flags.IsVoiceMode = GetVoiceMode() && !s.voiceOutputSuppressed && !isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission // re-check each iteration (toggleable at runtime)
+		flags.IsDebugMode = cfg.Agent.DebugMode || GetDebugMode() // re-check each iteration (toggleable at runtime)
+		flags.IsVoiceMode = runCfg.voiceMode() && !s.voiceOutputSuppressed && !isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission
 		if shouldInjectSpecialistAwareness(lastUserMsg, "") {
 			flags.SpecialistsAvailable = specialistsAvailable(cfg)
 			flags.SpecialistsStatus = buildSpecialistsStatus(cfg)
