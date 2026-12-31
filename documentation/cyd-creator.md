@@ -154,7 +154,9 @@ A key that is written wrong is ignored silently: the loader does not complain ab
 A change of `docker.host` needs a restart too. Without a running service (switched on since the start, or a refused
 start) every save that keeps `enabled` on asks for a restart. The config page shows a restart note.
 
-Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`, part of backups). Next to it,
+Storage: SQLite `sqlite.cyd_creator_path` (default `./data/cyd_creator.db`). Backups contain this database only:
+project files (`CYD/` in the desktop workspace), revision contents and firmware (`<data_dir>/cyd_creator/`) are not
+in them, so export a project as ZIP to keep a copy. Next to the database,
 `cyd_builder_image.json` records the image ID of AuraGo's own pull. CYD Creator refuses to start (the API answers
 `CYD_DISABLED` with a generic `details.problem`, AuraGo keeps running) when that file would lie inside the virtual
 desktop workspace or the agent's file root: an agent-written record could make a locally built image pass as the
@@ -434,6 +436,10 @@ only when the USB configuration explicitly allows it. With an older HTTP configu
 status and the token in clear text, but ignores updates. **Old firmware keeps its old behavior.** To protect
 an existing board, set the HTTPS URL, rebuild and flash the new build via USB. A matching partition table
 lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by another browser.
+
+Template 1.0.2 gives every network request a total time limit, so a web server that stops answering no longer
+stops check-ins and updates. It builds 1.0.0 and 1.0.1 projects without rewriting them. An existing board gets the
+fix only with a new build, flashed over USB or installed over the air.
 
 ## ZIP export and import
 

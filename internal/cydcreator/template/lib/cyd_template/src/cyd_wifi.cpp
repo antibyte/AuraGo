@@ -94,7 +94,8 @@ void wifi_set_state(wifi::State s) {
   if (s == g_state) return;
   log::info("wifi: %s -> %s", state_name(g_state), state_name(s));
   g_state = s;
-  for (auto& cb : g_listeners) cb(s);
+  auto listeners = g_listeners;  // a callback may call on_change() and reallocate the vector
+  for (auto& cb : listeners) cb(s);
 }
 
 void wifi_connect(const String& ssid, const String& pass) {

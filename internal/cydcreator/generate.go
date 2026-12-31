@@ -33,9 +33,9 @@ type GenerateOutput struct {
 // missing asset data and app paths outside src/app are CYD_BAD_REQUEST.
 func Generate(in GenerateInput) (GenerateOutput, error) {
 	p := in.Project
-	// The 1.0.1 security patch preserves the 1.0.0 project format and API.
-	// Generate patched firmware without rewriting existing projects.
-	if p.TemplateVersion != TemplateVersion && !(TemplateVersion == "1.0.1" && p.TemplateVersion == "1.0.0") {
+	// Projects of a compatible older runtime get the current firmware without
+	// being rewritten.
+	if p.TemplateVersion != TemplateVersion && !slices.Contains(compatibleTemplateVersions, p.TemplateVersion) {
 		return GenerateOutput{}, layoutError(fmt.Sprintf("template_version %q differs from the embedded template %s", clipEcho(p.TemplateVersion), TemplateVersion),
 			map[string]any{"template_version": clipEcho(p.TemplateVersion), "embedded": TemplateVersion})
 	}

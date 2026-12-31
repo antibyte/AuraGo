@@ -178,6 +178,9 @@ Für bisherige HTTP-Boards stellst du die Adresse auf HTTPS um, baust das Projek
 neuen Build über USB. Ein Server-Update allein schützt alte Firmware nicht. Ab Vorlage 1.0.1 ignoriert
 das Board mit einer alten HTTP-Konfiguration Updates, meldet seinen Status aber weiterhin unverschlüsselt.
 
+Ab Vorlage 1.0.2 legt ein hängender Webserver die Statusmeldungen und Updates des Boards nicht mehr lahm. Ein
+vorhandenes Board bekommt das erst durch einen neuen Build, über USB geflasht oder als Update über WLAN.
+
 ## Icon-Bibliothek
 
 Wähle ein Bild oder eine Schaltfläche und öffne im Inspector die
@@ -219,6 +222,9 @@ PlatformIO weiterbauen. Die Schriften im erzeugten Code stammen aus dem letzten 
 einmal in CYD Creator, bevor du exportierst. WLAN-Daten und Geräteschlüssel sind nie im Export. Dein Code wird aber
 so exportiert, wie er ist: **Prüfe `src/app` auf Schlüssel oder Passwörter, bevor du das Archiv weitergibst.**
 Ein Export darf entpackt höchstens 128 MiB groß werden; es laufen höchstens zwei Exporte gleichzeitig.
+
+Die Datensicherung von AuraGo enthält deine CYD-Projektdateien und Firmware nicht. Exportiere wichtige Projekte
+deshalb als ZIP.
 
 **ZIP importieren** öffnet auf der Startseite einen Export als neues Projekt. Bestehende Projekte bleiben erhalten.
 Das ZIP und die übernommenen Dateien nach dem Entpacken dürfen jeweils höchstens 20 MiB groß sein. Zusätzlich
@@ -269,7 +275,8 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
   Projekt. Auf dem Gerät zählt die entpackte Größe: Auf Boards mit 4 MB Flash dürfen die Bilder zusammen höchstens
   256 KiB belegen, auf Boards mit 16 MB Flash 4 MiB.
 - **Sicherheit im App-Code.** HTTPS-Anfragen aus deiner App sind verschlüsselt, prüfen aber das Zertifikat nicht.
-  Schicke darüber keine Passwörter oder Schlüssel.
+  Schicke darüber keine Passwörter oder Schlüssel. Ab Vorlage 1.0.2 endet eine Anfrage spätestens nach der doppelten
+  Wartezeit (`timeout_ms`, normal 10 Sekunden) mit dem Fehler `timeout`.
 
 ## Tastenkürzel im Designer
 

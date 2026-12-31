@@ -126,6 +126,7 @@ func TestAPIReferenceMatchesTheTemplate(t *testing.T) {
 		{"main", "SET_LOOP_TASK_STACK_SIZE(12 * 1024);", "has a 12 KiB stack"},
 		{"gen", "#define UI__HISTORY 16\n", "a history of 16 screens"},
 		{"http", "if (timeout_ms > 65535) timeout_ms = 65535;", "timeout_ms is capped at 65535"},
+		{"http", "net::Deadline deadline{millis(), 2 * timeout_ms, false};", "cut off after twice that time"},
 		{"wifi", "  char buf[64];\n  size_t n = strftime(buf, sizeof(buf), strftime_fmt, &tmv);", "longer than 63 bytes"},
 		{"storage", "strlen(key) <= 15) return;", "keys have at most 15 characters"},
 		{"board", "return 100 - (raw * 100) / 4095;", "light_level() returns 0 (dark) to 100 (bright)"},

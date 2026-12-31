@@ -8,6 +8,10 @@
 class HTTPClient;
 
 namespace cyd {
+namespace net {
+struct Deadline;  // cyd_net.h
+}  // namespace net
+
 namespace detail {
 
 // cyd_build_info.cpp
@@ -108,7 +112,9 @@ void layout_selftest_loop();           // runs once, a few seconds after boot
 // cyd_http.cpp - one worker task for blocking network work.
 void worker_begin();
 bool worker_post(std::function<void()> job);
-bool http_read_body(HTTPClient& http, size_t cap, String* out);  // false when the body is longer than cap
+// False when the body is longer than cap or did not arrive completely (read
+// error, or cut by the deadline).
+bool http_read_body(HTTPClient& http, size_t cap, const net::Deadline& deadline, String* out);
 
 // cyd_link.cpp - AuraGo link (config partition, heartbeat, OTA).
 void link_begin();

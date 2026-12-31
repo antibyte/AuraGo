@@ -1,4 +1,4 @@
-// lv_conf.h - LVGL 9.5 configuration for CYD Creator template 1.0.0.
+// lv_conf.h - LVGL 9.5 configuration for the CYD Creator template.
 // Found through the build flags "-DLV_CONF_INCLUDE_SIMPLE -Ilib/cyd_template/config";
 // everything not set here keeps the default from lv_conf_internal.h.
 #ifndef LV_CONF_H
