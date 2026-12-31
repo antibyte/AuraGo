@@ -3,7 +3,7 @@ title: Test paving and lamp filters in motion because still frames hide shimmer 
 author: Andreas
 date: 2026-12-31
 branch: main
-cost: { minutes: 17, tokens: 29431 }
+cost: { minutes: 43, tokens: 60796 }
 id: l-3e85b48a
 scope: repo
 status: active
@@ -15,15 +15,24 @@ touches:
   - ui/js/desktop/apps/voxel-territory/webgpu.js
   - ui/js/desktop/apps/voxel-territory/gpu-surfaces.js
   - scripts/test-voxel-territory-rendering.mjs
+  - internal/agent/agent_loop_tools.go
+  - internal/agent/tool_outcome_parity_test.go
+  - ui/js/chat/chat-streaming.js
+  - ui/js/desktop/chat-renderer.js
 ---
 
 ## Decided
 Validate a rendering change along the same slow camera move on both builds. A still frame hid jumps in the paved streets, while side-by-side motion revealed both the mortar pattern and the independent chip noise moving in and out of resolution.
+Two independent event paths can show the same model text. A wrapped name and arguments call was correctly hidden in the token stream and stored as internal, yet a full extra assistant bubble survived in live chat. The tool event itself needs the action key that both clients use to distinguish diagnostics from prose.
 
 ## Tried and ruled out
 Softening only the mortar lines barely reduced variation. Broad smoothing faded nearby joints without suppressing the high-frequency grain. Filtering the two existing grain scales across their cell boundaries preserved the voxel pattern. Sparse samples of the bright scene also drew distinct offset copies of lamps, especially against the sky.
+Inspecting just the public history or strengthening the token filter would miss this leak. Replaying a multi-line name and arguments wrapper through the two installed chat handlers produced a bubble in both. The same object with the canonical action field produced none in either client.
 
 ## Watch out
 A global measure of frame differences also reacts to intentional motion. Use identical seeds and camera steps, compare unedited crops, and inspect them in motion. Compare GPU timestamps after warm-up separately from full gameplay timing.
 
 In the code: ui/js/desktop/apps/voxel-territory/gpu-surfaces.js (surfaceOf, pavingGrain), gpu-compose.js (highlights, diffuseGlow). Measure the second temporal difference of RGB on the same crop, using alternating old/new/new/old runs for timings.
+Only normalize the event. Changing the stored model message changes the next provider request. Check the primary and queued paths independently.
+
+In the code: internal/agent/agent_loop_tools.go toolCallEventJSON, ui/js/chat/chat-streaming.js tool_call and ui/js/desktop/chat-renderer.js extractToolCallNarration. TestToolCallEventIdentifiesWrappedCalls checks both events and the model history.
