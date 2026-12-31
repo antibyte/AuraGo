@@ -132,12 +132,16 @@ func handleBackupRestoreStatus(s *Server) http.HandlerFunc {
 			"last":                  nil,
 		}
 		if st.Last != nil {
-			resp["last"] = map[string]string{
+			last := map[string]interface{}{
 				"id":         st.Last.ID,
 				"applied_at": st.Last.AppliedAt,
 				"status":     st.Last.Status,
 				"message":    st.Last.Message,
 			}
+			if st.Last.Desktop != nil {
+				last["desktop"] = st.Last.Desktop
+			}
+			resp["last"] = last
 		}
 		writeJSON(w, resp)
 	}

@@ -23,6 +23,13 @@ type backupRuntime struct {
 	slot sync.Mutex // one backup or import at a time
 	// uploadIdle and uploadMax override the upload read window in tests.
 	uploadIdle, uploadMax time.Duration
+
+	reportMu sync.Mutex
+	reports  []agoBackupReport // newest last, at most backupReportsKept
+
+	estimateMu sync.Mutex
+	estimate   *agoBackupEstimate
+	estimateAt time.Time
 }
 
 // backupDataDir is the configured data directory, else the default below the config file. It may be empty.

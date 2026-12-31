@@ -176,6 +176,9 @@ func searchFilesPageRooted(ctx context.Context, root *os.Root, searchRelative st
 					stop = true
 					break
 				}
+				if isRestoreFolder(entry.Name()) {
+					continue
+				}
 				visited++
 				name := entry.Name()
 				childRelative := filepath.Join(directory.relative, name)

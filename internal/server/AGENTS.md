@@ -228,6 +228,20 @@ Server-owned HTTP and cross-component integration contracts.
   size-based write window; import streams the multipart form (60 s idle, 2 h total). Verify
   `TestBackupCreateOutlivesListenerTimeouts`, `TestBackupImportUploadWindow` and
   `TestBackupRunsOneAtATimeWithoutBlockingFindIt`.
+- Desktop part (`include_desktop`, missing means true; `backup_desktop.go`): runs last and gets what 1 GiB, 32 MiB
+  margin and temp-volume free space minus 512 MiB leave. Inventories come from the database snapshots, services may
+  be nil. AuraGo's own data inside a desktop folder is excluded; ordinary walks leave out the desktop workspace, so no
+  file travels twice. No add path may carry a name that `restorepending.IsReservedPath` refuses.
+- Left-out items form one report: `manifest.skipped` (50 lines plus a total), `X-AuraGo-Backup-Skipped`,
+  `X-AuraGo-Backup-Report`, the SystemGuard receipt and `GET /api/backup/report` (last 4, in memory).
+  `GET /api/backup/estimate` stats only: 5 s, one at a time, cached one minute. Both are admin routes like create.
+- Import takes `desktop/` entries out before the path, ratio, SQLite and duplicate rules; only `desktopbackup` and the
+  verified index name destinations. New or changed `Apps/` and `Widgets/` files need confirmation (`desktop_apps`).
+  Free space is checked before large writes (`backup_no_space`, 507).
+- `backup_desktop_pins.go` keeps desktop, Game Maker, app database and data folder settings at the running values
+  when the archive's config would point elsewhere, and redirects the app databases it carries. `data_dir` stays when
+  it names `<config root>/data`, because `data/` entries are restored there. Verify `TestBackupDesktop*`,
+  `TestBackupImportPinsForeignFolderSettings` and `TestBackupEstimateAndRedirectedAppDatabase`.
 - `agoArchive` (`backup_archive.go`) adds all entries. `findItMu` is held only for FindIt images and their database
   snapshot.
 - Encrypted EasyDrag checkpoints and private scenarios use separate Vault keys. Restore stages different keys only with the matching validated configuration and flows database; a Vault-only import skips them with a translated warning, and an unpaired database/key import fails before staging. Passwordless or keyless backups cannot recover encrypted data; missing or wrong keys fail closed. Verify `TestFlowDataKeys*` and `TestRestoreFlow*`.

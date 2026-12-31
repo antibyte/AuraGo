@@ -48,6 +48,9 @@ func (s *Service) ListFiles(ctx context.Context, rawPath string) ([]FileEntry, e
 	}
 	result := make([]FileEntry, 0, len(entries))
 	for _, entry := range entries {
+		if isRestoreFolder(entry.Name()) {
+			continue
+		}
 		info, statErr := entry.Info()
 		if statErr != nil {
 			return nil, fmt.Errorf("stat desktop file %s: %w", entry.Name(), statErr)
@@ -162,6 +165,9 @@ func (s *Service) ListFilesRecursive(ctx context.Context, rawPath string, offset
 	if err := filepath.WalkDir(dirPath, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if entry.IsDir() && path != dirPath && isRestoreFolder(entry.Name()) {
+			return filepath.SkipDir
 		}
 		if path == dirPath || entry.IsDir() {
 			return nil
@@ -1022,6 +1028,9 @@ func (s *Service) SearchFiles(ctx context.Context, rawPath, query string) ([]Fil
 			return nil
 		}
 		name := entry.Name()
+		if entry.IsDir() && isRestoreFolder(name) {
+			return filepath.SkipDir
+		}
 		if searchTerm != "" && !strings.Contains(strings.ToLower(name), searchTerm) {
 			return nil
 		}

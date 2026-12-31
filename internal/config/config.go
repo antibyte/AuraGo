@@ -167,6 +167,7 @@ var defaultWorkspaceSearchExcludes = []string{
 	"*.sqlite3",
 	"vault.bin",
 	"data/vault.bin",
+	".aurago-restore", // files a restore replaced
 }
 var configSaveMu sync.Mutex
 

@@ -1475,6 +1475,7 @@ workspace_search:
         - "*.sqlite3"
         - vault.bin
         - data/vault.bin
+        - .aurago-restore # files a backup restore replaced
 webdav:
     show_in_filemanager: false
     enabled: false

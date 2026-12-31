@@ -24,6 +24,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/dbutil"
+	"aurago/internal/desktopbackup"
 	"aurago/internal/tools"
 
 	_ "modernc.org/sqlite"
@@ -1304,6 +1305,10 @@ func normalizedWorkspaceSearchExcludes(excludes []string) []string {
 func workspacePathExcluded(rel string, isDir bool, excludes []string) bool {
 	rel = strings.Trim(filepath.ToSlash(rel), "/")
 	base := slashpath.Base(rel)
+	// Files a restore replaced are never indexed, whatever the configured list says.
+	if strings.EqualFold(base, desktopbackup.RestoreDirName) {
+		return true
+	}
 	for _, exclude := range excludes {
 		if exclude == "" {
 			continue

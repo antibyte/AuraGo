@@ -12,6 +12,10 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- Flat and recursive listings and both searches leave out `.aurago-restore` (files a backup restore replaced,
+  `restore_folder.go`); a path that names it still opens it. `UnchangedBundledQuick` compares sizes only, for backup
+  estimates.
+
 - File listings and reads keep `modified` independent of the optional `created` timestamp. Emit `created` only for a known filesystem creation time. Never substitute the modification time or send a zero date. Verify `TestFileEntryCreationTime`.
 
 - `GeneratedAppCoversFiles` (`service_integrity.go`) is the manifest rule behind cookie-less app tickets: exact app ID, never builtin, a non-nil integrity manifest and every file listed in `Integrity.Hashes`; no manifest covers nothing. Manifests signed on Windows spell subfolders with backslashes: compare through `IntegrityData.lists`, never by a direct map lookup. Content checks stay with `OpenSignedApp` for apps and `VerifyWidgetIntegrity` for widget entry files; `VerifyGeneratedAssetIntegrity` runs both for one path. Verify server `TestDesktopAppTicketServesOnlyPublishedAppFiles`.

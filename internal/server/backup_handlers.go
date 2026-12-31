@@ -31,6 +31,8 @@ import (
 	"time"
 
 	"aurago/internal/config"
+	"aurago/internal/desktopbackup"
+	"aurago/internal/desktoprestore"
 	"aurago/internal/fileutil"
 	"aurago/internal/restorepending"
 	"aurago/internal/security"
@@ -43,8 +45,9 @@ import (
 const agoMagic = "AGOE"
 
 const (
-	agoMaxExtractSize      int64  = 1 << 30
-	agoMaxUploadSize       int64  = agoMaxExtractSize + (64 << 20)
+	agoMaxExtractSize int64 = 1 << 30
+	// The headers of up to 80,000 desktop entries need more room than the data alone.
+	agoMaxUploadSize       int64  = agoMaxExtractSize + (256 << 20)
 	agoMaxArchiveEntries          = 100000
 	agoMaxCompressionRatio uint64 = 1000
 	agoSaltSize                   = 16
@@ -440,6 +443,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			Password        string `json:"password"`
 			IncludeVectorDB bool   `json:"include_vectordb"`
 			IncludeWorkdir  bool   `json:"include_workdir"`
+			IncludeDesktop  *bool  `json:"include_desktop"` // missing means true
 		}
 		// Never fall back to a plaintext backup because of a malformed or
 		// truncated request: reject it instead.
@@ -497,6 +501,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			}
 		}
 		configRoot := filepath.Dir(absConfig)
+		includeDesktop := req.IncludeDesktop == nil || *req.IncludeDesktop
 
 		tempDir, err := newBackupOpDir(backupDirs.DataDir)
 		if err != nil {
@@ -518,6 +523,9 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		zw := zip.NewWriter(zipFile)
 		sqlitePaths := backupDirs.SQLite
 		archive := newAgoArchive(r.Context(), s.Logger, zw, backupDirs.DataDir, sqlitePaths)
+		if includeDesktop {
+			archive.desktop = s.desktopOwnedFolders()
+		}
 
 		configBytes, err := os.ReadFile(absConfig)
 		if err != nil {
@@ -549,6 +557,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				return
 			}
 			skipBackupTemp := backupDirSkipper(backupTempRoot(backupDirs.DataDir))
+			realPrompts := agoRealPath(absPrompts)
 			if err := filepath.Walk(absPrompts, func(path string, info os.FileInfo, err error) error {
 				if err != nil {
 					return fmt.Errorf("walk prompts %s: %w", path, err)
@@ -556,10 +565,13 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 				if info.IsDir() && skipBackupTemp(path, info) {
 					return filepath.SkipDir
 				}
-				if !info.Mode().IsRegular() {
+				rel, _ := filepath.Rel(absPrompts, path)
+				if info.IsDir() && rel != "." && restorepending.IsReservedPath("prompts/"+filepath.ToSlash(rel)) {
+					return filepath.SkipDir
+				}
+				if !info.Mode().IsRegular() || archive.desktop.has(filepath.Join(realPrompts, rel)) {
 					return nil
 				}
-				rel, _ := filepath.Rel(absPrompts, path)
 				embedPath := filepath.ToSlash(rel)
 
 				if embedBytes, err := fs.ReadFile(promptsembed.FS, embedPath); err == nil && info.Size() == int64(len(embedBytes)) {
@@ -633,7 +645,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		docsAdded, docsErr := archive.addDir("data/documents/", absDocuments)
 		archive.skipOversized = false
 		if len(archive.oversized) > 0 {
-			archive.contents = append(archive.contents, fmt.Sprintf("data/documents/ (%d Datei(en) über %d MiB übersprungen: %s)", len(archive.oversized), agoMaxBackupEntrySize>>20, strings.Join(archive.oversized, ", ")))
+			archive.contents = append(archive.contents, fmt.Sprintf("data/documents/ (%d Datei(en) über %d MiB übersprungen)", len(archive.oversized), agoMaxBackupEntrySize>>20))
 		}
 		if added, err := docsAdded, docsErr; err != nil {
 			s.Logger.Warn("[Backup] Failed to add documents", "path", absDocuments, "error", err)
@@ -663,6 +675,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			return
 		}
 		sqliteSkipped := databases.skipped
+		archive.desktop.addProjects(r.Context(), archive, s)
 
 		// 5. VectorDB (optional — can be large)
 		if req.IncludeVectorDB {
@@ -733,7 +746,26 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			return
 		}
 
-		// 10. Write manifest
+		// 10. Desktop files and app projects, last: they get what is left of the size limit.
+		var report desktopbackup.Report
+		for _, line := range sqliteSkipped {
+			name, _, _ := strings.Cut(line, " ")
+			report.Skip(name, agoReasonDatabaseUnreadable, 0)
+		}
+		for _, sk := range archive.oversized {
+			report.Skip(sk.Path, sk.Reason, sk.Size)
+		}
+		if includeDesktop {
+			desktopReport, failure := archive.addDesktop(s, req.Password, tempDir)
+			if failure != nil {
+				jsonError(w, failure.msg, failure.status)
+				return
+			}
+			report = agoMergeReports(report, desktopReport)
+		}
+		missing := agoSkippedTotal(report)
+
+		// 11. Write manifest
 		hostname, _ := os.Hostname()
 		manifest := agoManifest{
 			MemoryConsistency: databases.memoryConsistency,
@@ -744,7 +776,7 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			VaultIncluded:     vaultIncluded,
 			AppVersion:        readInstalledVersion(appInstallDir(s)),
 			DBUserVersions:    databases.userVersions,
-			Skipped:           sqliteSkipped,
+			Skipped:           agoManifestSkipped(report),
 		}
 		if mw, err := zw.Create("manifest.json"); err == nil {
 			if err := json.NewEncoder(mw).Encode(manifest); err != nil {
@@ -790,9 +822,10 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", outputSize))
-		if len(sqliteSkipped) > 0 {
-			w.Header().Set("X-AuraGo-Backup-Skipped", fmt.Sprintf("%d", len(sqliteSkipped)))
+		if missing > 0 {
+			w.Header().Set("X-AuraGo-Backup-Skipped", fmt.Sprintf("%d", missing))
 		}
+		w.Header().Set("X-AuraGo-Backup-Report", s.keepBackupReport(report))
 		if req.Password != "" {
 			err = agoEncryptStream(w, zipFile, req.Password)
 		} else {
@@ -802,13 +835,13 @@ func handleBackupCreate(s *Server) http.HandlerFunc {
 			s.Logger.Warn("[Backup] Failed to write response", "error", err)
 			return
 		}
-		exported, skipped = true, len(sqliteSkipped)
+		exported, skipped = true, missing
 
 		s.Logger.Info("[Backup] Backup created",
 			"filename", filename,
 			"size_bytes", outputSize,
 			"encrypted", req.Password != "", "vault_included", vaultIncluded, "token_store_included", tokenStoreIncluded, "vectordb", req.IncludeVectorDB,
-			"workdir", req.IncludeWorkdir)
+			"workdir", req.IncludeWorkdir, "desktop", includeDesktop, "left_out", missing)
 	}
 }
 
@@ -834,6 +867,10 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			return
 		}
 		defer os.RemoveAll(tempDir)
+
+		if r.ContentLength > 0 && !agoHasSpace(w, tempDir, r.ContentLength+backupImportMargin) {
+			return
+		}
 
 		// Multipart form — allow up to the archive extraction limit plus encryption/header overhead.
 		upload, err := s.receiveBackupUpload(w, r, tempDir)
@@ -895,6 +932,9 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 				})
 			}
 			if string(magic[:]) == ago2Magic {
+				if !agoHasSpace(w, tempDir, upload.size+backupImportMargin) {
+					return
+				}
 				plain, err := agoDecryptToFile(file, upload.size, password, tempDir)
 				if errors.Is(err, errAGODecrypt) {
 					decryptionFailed(err)
@@ -936,7 +976,9 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			return
 		}
 
-		if len(zr.File) > agoMaxArchiveEntries {
+		files, desktopFiles := agoSplitDesktop(zr.File)
+		desktopBytes, payloadBytes, desktopOK := agoDesktopSizes(desktopFiles)
+		if len(files) > agoMaxArchiveEntries || len(desktopFiles) > agoMaxArchiveEntries {
 			jsonError(w, "Backup archive contains too many entries", http.StatusBadRequest)
 			return
 		}
@@ -945,11 +987,15 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 		var tokenStoreEncData []byte
 		var backupManifest *agoManifest
 		var importEntries []agoImportEntry
-		var totalBytes int64
+		if !desktopOK {
+			jsonError(w, "Backup archive exceeds maximum size", http.StatusBadRequest)
+			return
+		}
+		totalBytes := desktopBytes
 		restoreDirs := s.restoreDirs()
 		backupDataDir := s.backupDataDir()
 		restoreDestinations := make(map[string]bool)
-		for _, f := range zr.File {
+		for _, f := range files {
 			clean := filepath.Clean(filepath.FromSlash(f.Name))
 			if clean == "." {
 				continue
@@ -1081,6 +1127,12 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			})
 		}
 
+		// Folder settings of a foreign config.yaml must not point AuraGo away from where the files go.
+		pins := s.agoPinWorkspace(agoStagedConfigData(importEntries), configRoot, importEntries)
+		if !agoHasSpace(w, configRoot, totalBytes-desktopBytes+payloadBytes+backupImportMargin) {
+			return
+		}
+
 		stagingRoot, err := os.MkdirTemp(configRoot, ".ago-import-*")
 		if err != nil {
 			jsonError(w, "Failed to prepare restore staging area", http.StatusInternalServerError)
@@ -1140,6 +1192,16 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			}
 		}
 
+		var payload *restorepending.DesktopPayload
+		var desktopAnswer *agoDesktopImport
+		var desktopApps desktoprestore.AppChanges
+		if len(desktopFiles) > 0 {
+			var ok bool
+			if payload, desktopAnswer, desktopApps, ok = s.stageDesktop(r.Context(), w, stagingRoot, desktopFiles); !ok {
+				return
+			}
+		}
+
 		for _, entry := range importEntries {
 			if entry.isDir || !agoIsSQLiteDBPath(entry.clean) {
 				continue
@@ -1149,6 +1211,12 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 				jsonError(w, "Backup contains a corrupted SQLite database", http.StatusBadRequest)
 				return
 			}
+		}
+
+		if err := agoApplyPins(importEntries, pins); err != nil {
+			s.Logger.Warn("[Backup] Could not retain local folders", "error", err)
+			jsonError(w, "Backup configuration cannot retain local folders", http.StatusBadRequest)
+			return
 		}
 
 		if err := agoKeepMappedSQLiteLocations(importEntries, restoreDirs); err != nil {
@@ -1238,6 +1306,9 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 		vaultErr := ""
 		var warningCodes []string
 		var stagedVaultData map[string]string
+		if payload == nil && agoBringsProjects(importEntries, restoreDirs.SQLite) {
+			warningCodes = append(warningCodes, "desktop_files_missing")
+		}
 		if len(vaultEncData) > 0 && password != "" && s.Vault != nil {
 			stagedSecrets, skippedFlowKeys, err := stageVaultSecretsMap(s.Vault, vaultEncData, password, restorepending.StagedVaultPath(stagingRoot), restoreHasFlowsDatabase(s.Cfg, importEntries), restoreContainsFlowsDatabase(importEntries))
 			if errors.Is(err, errFlowKeyPairingRequired) {
@@ -1259,6 +1330,7 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 
 		// Security summary: what would a foreign backup change about access?
 		securityChanges := s.agoComputeSecurityChanges(importEntries, stagedVaultData, tokensForSummary, filepath.Join(filepath.Dir(s.Cfg.ConfigPath), "data", "tokens.json"))
+		agoAddDesktopApps(securityChanges, desktopApps)
 		if securityChanges.Empty() {
 			securityChanges = nil
 		}
@@ -1290,7 +1362,7 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 		s.CfgSaveMu.Lock()
 		defer s.CfgSaveMu.Unlock()
 		s.clearWebAuthnTransactions()
-		restoreID, err := restorepending.StageWithChanges(configRoot, stagingRoot, pendingEntries, securityChanges)
+		restoreID, err := restorepending.StageWithChanges(configRoot, stagingRoot, pendingEntries, securityChanges, payload)
 		if err != nil {
 			s.Logger.Error("[Backup] Failed to store pending restore", "error", err)
 			jsonError(w, "Wiederherstellung konnte nicht vorgemerkt werden.", http.StatusInternalServerError)
@@ -1300,6 +1372,9 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 		s.Logger.Info("[Backup] Import staged", "id", restoreID, "staged", staged, "vault_secrets", vaultRestored, "tokens", tokensRestored)
 
 		msg := fmt.Sprintf("%d Dateien für die Wiederherstellung vorgemerkt.", staged)
+		if desktopAnswer != nil {
+			msg += fmt.Sprintf(" %d Desktop-Dateien vorgemerkt.", desktopAnswer.Files)
+		}
 		if vaultRestored > 0 {
 			msg += fmt.Sprintf(" %d Vault-Secrets vorgemerkt.", vaultRestored)
 		}
@@ -1327,7 +1402,7 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			warnings = []string{}
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		answer := map[string]interface{}{
 			"warning_codes":         warningCodes,
 			"status":                status,
 			"pending_restore":       true,
@@ -1340,6 +1415,10 @@ func handleBackupImport(s *Server) http.HandlerFunc {
 			"tokens_restored":       tokensRestored,
 			"warnings":              warnings,
 			"message":               msg,
-		})
+		}
+		if desktopAnswer != nil {
+			answer["desktop"] = desktopAnswer
+		}
+		_ = json.NewEncoder(w).Encode(answer)
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"aurago/internal/config"
+	"aurago/internal/desktopbackup"
 	"aurago/internal/desktopstore"
 	"aurago/internal/mailer"
 	"aurago/internal/memory"
@@ -35,7 +36,9 @@ type agoArchive struct {
 	// snapshots maps restoreDestinationKey(database path) to its staged snapshot, so later steps read the same state.
 	snapshots     map[string]agoSnapshot
 	skipOversized bool
-	oversized     []string
+	oversized     []desktopbackup.Skipped
+	// desktop is nil when the backup has no desktop part.
+	desktop *desktopOwned
 }
 
 type agoSnapshot struct {
@@ -89,7 +92,8 @@ func (a *agoArchive) addFileLimit(zipPath, filePath string, limit int64) (bool, 
 		return false, nil
 	}
 	zipPath = filepath.ToSlash(filepath.Clean(zipPath))
-	if zipPath == "." {
+	// An import refuses the names of restore bookkeeping, so they never enter.
+	if zipPath == "." || restorepending.IsReservedPath(zipPath) {
 		return false, nil
 	}
 	if _, exists := a.seen[zipPath]; exists {
@@ -98,7 +102,7 @@ func (a *agoArchive) addFileLimit(zipPath, filePath string, limit int64) (bool, 
 	if info.Size() > limit {
 		if a.skipOversized {
 			a.logger.Warn("[Backup] Skipping oversized optional file", "path", filePath, "size_bytes", info.Size(), "limit_bytes", limit)
-			a.oversized = append(a.oversized, fmt.Sprintf("%s (%d MiB)", filepath.Base(filePath), info.Size()>>20))
+			a.oversized = append(a.oversized, desktopbackup.Skipped{Path: zipPath, Reason: desktopbackup.ReasonTooLarge, Size: info.Size()})
 			return false, nil
 		}
 		return false, &agoEntryTooLargeError{path: filePath, size: info.Size(), limit: limit}
@@ -154,6 +158,7 @@ func (a *agoArchive) addDir(zipPrefix, dirPath string, excludes ...string) (int,
 	skipWhatsAppStore := whatsAppStoreSkipper(a.dataDir)
 	skipCodeStudioHistory := backupDirSkipper(codeStudioHistoryDir(a.dataDir))
 	skipBackupTemp := backupDirSkipper(backupTempRoot(a.dataDir))
+	realBase := agoRealPath(dirPath)
 	err = filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return fmt.Errorf("walk %s: %w", path, err)
@@ -166,10 +171,16 @@ func (a *agoArchive) addDir(zipPrefix, dirPath string, excludes ...string) (int,
 			}
 			return nil
 		}
+		rel, _ := filepath.Rel(dirPath, path)
 		if info.IsDir() {
+			if rel != "." && restorepending.IsReservedPath(zipPrefix+filepath.ToSlash(rel)) {
+				return filepath.SkipDir
+			}
 			return nil
 		}
-		rel, _ := filepath.Rel(dirPath, path)
+		if a.desktop.has(filepath.Join(realBase, rel)) {
+			return nil
+		}
 		// Match against the path below the walked directory only: the absolute path may legitimately contain
 		// "/images/" or similar.
 		relSlash := "/" + filepath.ToSlash(rel)

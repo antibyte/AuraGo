@@ -575,6 +575,8 @@ func isAdminProtectedPath(path string) bool {
 		"/api/backup/create",
 		"/api/backup/import",
 		"/api/backup/restore-status",
+		"/api/backup/estimate",
+		"/api/backup/report",
 		"/api/debug/kg-file-sync-cleanup",
 		"/api/media-conversion/test",
 		"/api/proxy/destroy",

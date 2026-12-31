@@ -152,6 +152,8 @@ func (s *Server) registerConfigAPIRoutes(mux *http.ServeMux, sse *SSEBroadcaster
 	mux.Handle("/api/backup/create", requireAdmin(s, requireRebindingSafeHostWithoutLogin(s, handleBackupCreate(s))))
 	mux.Handle("/api/backup/import", requireAdmin(s, requireRebindingSafeHostWithoutLogin(s, handleBackupImport(s))))
 	mux.Handle("/api/backup/restore-status", requireAdmin(s, requireRebindingSafeHostWithoutLogin(s, handleBackupRestoreStatus(s))))
+	mux.Handle("/api/backup/estimate", requireAdmin(s, requireRebindingSafeHostWithoutLogin(s, handleBackupEstimate(s))))
+	mux.Handle("/api/backup/report", requireAdmin(s, requireRebindingSafeHostWithoutLogin(s, handleBackupReport(s))))
 
 	// Chromecast discovery and the saved-device test announcement are admin-only.
 	mux.Handle("/api/chromecast/discover", requireAdmin(s, handleChromecastDiscover(s)))
