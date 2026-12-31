@@ -574,6 +574,68 @@ func TestSyncFromDiskNewPythonSkillDisabledByDefault(t *testing.T) {
 	}
 }
 
+func TestSkillExecutionListingBuiltinGates(t *testing.T) {
+	mgr, dir := setupTestSkillManager(t)
+	for _, name := range []string{"pdf_extractor", "unknown_builtin"} {
+		data := `{"name":"` + name + `","executable":"__builtin__","parameters":{}}`
+		if err := os.WriteFile(filepath.Join(dir, name+".json"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		status  SecurityStatus
+		enabled bool
+		want    bool
+	}{
+		{"pdf_extractor", SecurityClean, true, true},
+		{"pdf_extractor", SecurityClean, false, false},
+		{"pdf_extractor", SecurityPending, true, false},
+		{"pdf_extractor", SecurityDangerous, true, false},
+		{"pdf_extractor", SecurityError, true, false},
+		{"pdf_extractor", SecurityWarning, true, false},
+		{"unknown_builtin", SecurityClean, true, false},
+	} {
+		if _, err := mgr.db.Exec("UPDATE skills_registry SET security_status = ?, enabled = ? WHERE name = ?", tc.status, tc.enabled, tc.name); err != nil {
+			t.Fatal(err)
+		}
+		if err := mgr.SyncFromDisk(); err != nil {
+			t.Fatal(err)
+		}
+		enabled, status, executable, found := mgr.SkillExecutionListing(tc.name)
+		if !found || enabled != tc.enabled || status != tc.status || executable != tc.want {
+			t.Errorf("%+v: listed enabled=%v status=%s executable=%v found=%v", tc, enabled, status, executable, found)
+		}
+		if _, err := mgr.GetExecutableSkillByName(tc.name); err == nil {
+			t.Errorf("built-in %q accepted as a script", tc.name)
+		}
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET security_status = 'warning', enabled = 1, warning_approved = 1 WHERE name = 'pdf_extractor'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err != nil {
+		t.Errorf("approved warning: %v", err)
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET origin = ? WHERE name = 'pdf_extractor'", OriginUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err == nil {
+		t.Error("non-system marker passed dispatch")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "reader.py"), []byte("pass"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET origin = ?, executable = 'reader.py', security_status = 'clean' WHERE name = 'pdf_extractor'", OriginSystem); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err == nil || !strings.Contains(err.Error(), "source changed on disk") {
+		t.Errorf("script with a built-in name needs a verified hash: %v", err)
+	}
+}
+
 func TestSyncFromDiskBuiltinSkillEnabledByDefault(t *testing.T) {
 	mgr, skillsDir := setupTestSkillManager(t)
 	manifest := `{"name":"builtin_demo","description":"Builtin on disk","executable":"__builtin__","parameters":{}}`

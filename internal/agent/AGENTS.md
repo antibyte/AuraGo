@@ -474,13 +474,17 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   intersection, skip private config bookkeeping. execute_skill retains its Go
   built-ins independently of Python. `list_skills` adds `enabled`,
   `security_status` and `executable` when the Skill Manager has that skill.
+  Listing and dispatch share `CheckSkillDispatch`. Keep `tools.GoSkillNames`
+  aligned with the two dispatch switches and the closed-folder check.
+  Integration permissions still apply to every handler.
   Put the visible names grouped by `kind` before the single-line manifests so
   a shortened view retains the distinction between scripts and built-ins.
   Only index records that passed Guardian. Withhold a flagged manifest as a
   whole, report the omission and still scan the combined list normally. Never
   treat an incomplete listing as proof of absence.
   Verify TestRunTool* and
-  TestExecuteSkillGoBuiltinStillWorksWithoutPython.
+  TestExecuteSkillGoBuiltinStillWorksWithoutPython, TestExecuteSkillManagedPDFBuiltin
+  and TestSkillsInsideAuraGoAreComplete.
 
 - `GetLooperWorkToolSchemas` returns the Looper tool set for a step that may not
   open a desktop app: it copies every tool whose operation list contains an

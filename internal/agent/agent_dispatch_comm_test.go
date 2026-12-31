@@ -147,6 +147,55 @@ func TestExecuteSkillRedirectsNativeToolBeforeFilteringArgs(t *testing.T) {
 	}
 }
 
+func TestExecuteSkillManagedPDFBuiltin(t *testing.T) {
+	dir := t.TempDir()
+	data, err := os.ReadFile(filepath.Join("..", "..", "agent_workspace", "skills", "pdf_extractor.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pdf_extractor.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := tools.InitSkillsDB(filepath.Join(t.TempDir(), "skills.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	mgr := tools.NewSkillManager(db, dir, logger)
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	previous := tools.DefaultSkillManager()
+	tools.SetDefaultSkillManager(mgr)
+	t.Cleanup(func() { tools.SetDefaultSkillManager(previous) })
+	cfg := &config.Config{}
+	cfg.Tools.PDFExtractor.Enabled = true
+	cfg.Directories.SkillsDir = dir
+	cfg.Directories.WorkspaceDir = t.TempDir()
+	dc := &DispatchContext{Cfg: cfg, Logger: logger}
+	ctx := context.Background()
+	doc := &config.DocumentCreatorConfig{Enabled: true, Backend: "maroto", OutputDir: cfg.Directories.WorkspaceDir}
+	if result := tools.ExecuteDocumentCreator(ctx, doc, "create_pdf", "Registry", "RegistryProof762", "", "sample.pdf", "A4", false, "", ""); !strings.Contains(result, `"status":"success"`) {
+		t.Fatal(result)
+	}
+	list, ok := dispatchComm(ctx, ToolCall{Action: "list_skills"}, dc)
+	if !ok || !strings.Contains(list, `"builtin":["pdf_extractor"]`) || !strings.Contains(list, `"executable":true`) {
+		t.Errorf("managed PDF not advertised as executable: %s", list)
+	}
+	call := ToolCall{Action: "execute_skill", Skill: "pdf_extractor", SkillArgs: map[string]any{"filepath": "sample.pdf"}}
+	out, ok := dispatchComm(ctx, call, dc)
+	var result struct{ Status, Content string }
+	if !ok || json.Unmarshal([]byte(out), &result) != nil || result.Status != "success" ||
+		!strings.HasPrefix(result.Content, "<external_data>") || !strings.Contains(result.Content, "RegistryProof762") || !strings.HasSuffix(result.Content, "</external_data>") {
+		t.Fatalf("managed PDF extraction: %s", out)
+	}
+	cfg.Tools.PDFExtractor.Enabled = false
+	if out, _ := dispatchComm(ctx, call, dc); !strings.Contains(out, "PERMISSION DENIED") {
+		t.Fatalf("disabled integration: %s", out)
+	}
+}
+
 func TestExecuteSkillBlocksDisabledRegistrySkill(t *testing.T) {
 	tmp := t.TempDir()
 	db, err := tools.InitSkillsDB(filepath.Join(tmp, "skills.db"))

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -295,6 +296,13 @@ func NewSkillManager(db *sql.DB, skillsDir string, logger *slog.Logger, workspac
 	}
 }
 
+// GoSkillNames lists the execute_skill handlers compiled into AuraGo.
+// TestSkillsInsideAuraGoAreComplete checks both dispatch switches.
+func GoSkillNames() []string {
+	return []string{"web_scraper", "wikipedia_search", "ddg_search", "virustotal_scan", "golangci_lint", "brave_search",
+		"paperless", "paperless_ngx", "git_backup_restore", "google_workspace", "pdf_extractor"}
+}
+
 // SyncFromDisk scans the skills directory and reconciles with the database.
 // New skills found on disk are inserted; skills still present are updated.
 // Skills removed from disk are NOT automatically disabled — they remain in the
@@ -383,8 +391,13 @@ func (m *SkillManager) SyncFromDiskWithOrigins(origins map[string]SkillOrigin) e
 			cheatsheetIDsJSON, _ := json.Marshal(append([]string{}, manifest.CheatsheetIDs...))
 
 			enabledByDefault := 0
+			status := SecurityPending
 			if manifest.Executable == "__builtin__" {
 				enabledByDefault = 1
+				// A Go handler has no script for the disk scanner to approve.
+				if skillType == SkillTypeBuiltIn && slices.Contains(GoSkillNames(), manifest.Name) {
+					status = SecurityClean
+				}
 			}
 
 			_, err := m.db.Exec(`INSERT INTO skills_registry 
@@ -393,7 +406,7 @@ func (m *SkillManager) SyncFromDiskWithOrigins(origins map[string]SkillOrigin) e
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				id, manifest.Name, string(skillType), manifest.Description,
 				manifest.Executable, manifest.Category, mustJSONString(manifest.Tags), string(params), string(deps), string(vaultKeys), string(internalTools),
-				string(origin), string(origin), enabledByDefault, string(SecurityPending), manifest.Executable, fileHash, string(cheatsheetIDsJSON),
+				string(origin), string(origin), enabledByDefault, string(status), manifest.Executable, fileHash, string(cheatsheetIDsJSON),
 			)
 			if err != nil {
 				m.logger.Warn("Failed to insert skill", "name", manifest.Name, "error", err)
@@ -700,8 +713,18 @@ func (m *SkillManager) GetSkillByName(name string) (*SkillRegistryEntry, error) 
 	return &s, nil
 }
 
-// GetExecutableSkillByName returns a registry skill only when it is enabled and security allows execution.
+// GetExecutableSkillByName verifies a script for the daemon and script test runners.
 func (m *SkillManager) GetExecutableSkillByName(name string) (*SkillRegistryEntry, error) {
+	return m.getExecutableSkillByName(name, false)
+}
+
+// CheckSkillDispatch also accepts exact Go handler names for execute_skill.
+func (m *SkillManager) CheckSkillDispatch(name string) error {
+	_, err := m.getExecutableSkillByName(name, slices.Contains(GoSkillNames(), name))
+	return err
+}
+
+func (m *SkillManager) getExecutableSkillByName(name string, goHandler bool) (*SkillRegistryEntry, error) {
 	name = strings.TrimSpace(strings.TrimSuffix(name, ".py"))
 	if name == "" {
 		return nil, fmt.Errorf("skill name is required")
@@ -717,6 +740,12 @@ func (m *SkillManager) GetExecutableSkillByName(name string) (*SkillRegistryEntr
 	case SecurityClean, SecurityWarning:
 		if skill.SecurityStatus == SecurityWarning && !skill.WarningApproved {
 			return nil, fmt.Errorf("skill %q warning status requires approval", skill.Name)
+		}
+		if skill.Executable == "__builtin__" {
+			if !goHandler || skill.Type != SkillTypeBuiltIn || skill.Origin != OriginSystem || skill.FileHash != "" {
+				return nil, fmt.Errorf("skill %q requires a matching built-in handler", skill.Name)
+			}
+			return skill, nil
 		}
 		code, readErr := m.GetSkillCode(skill.ID)
 		if readErr != nil {
@@ -747,8 +776,7 @@ func (m *SkillManager) SkillExecutionListing(name string) (enabled bool, status 
 	if err != nil {
 		return false, "", false, false
 	}
-	_, execErr := m.GetExecutableSkillByName(name)
-	return skill.Enabled, skill.SecurityStatus, execErr == nil, true
+	return skill.Enabled, skill.SecurityStatus, m.CheckSkillDispatch(name) == nil, true
 }
 
 // ApprovePythonSkillWarning records an operator acceptance of a warning status.

@@ -1,6 +1,8 @@
 # Skills Engine (`skills_engine`)
 
-Discover, create, and execute Python skills from the `skills/` directory. Skills are Python utilities with automatic path resolution, venv activation, vault secret injection, and output scrubbing. Skills can be pre-built, created by the agent from templates, or uploaded by the user. When Skill Manager requires sandbox execution, Python skills run through the sandbox; otherwise they run in AuraGo's host-side venv.
+Use `list_skills` to distinguish built-in handlers from scripts. A `builtin` such as `pdf_extractor` runs inside AuraGo. The marker `__builtin__` names no script file. If `enabled` or `executable` is false, report the restriction and stop. Each integration also enforces its own permissions.
+
+Python skills in the `skills/` directory use managed path resolution, vault secret injection and output scrubbing. They run in the sandbox unless host execution is explicitly allowed and the sandbox is optional.
 
 > **IMPORTANT:** Never run skills via `execute_shell` or `execute_python` directly. Always use `execute_skill` — guessing filesystem paths will fail.
 
@@ -72,7 +74,7 @@ Discover, create, and execute Python skills from the `skills/` directory. Skills
 - **Supervisor features**: The skill supervisor handles venv activation, secret injection from vault, and output scrubbing automatically.
 - **Dependency installation**: Provisioning and reusable-skill creation require Python, shell and explicit unsafe-host execution grants before creating the venv or installing packages. Manifest dependencies must be package names/extras/version constraints; URLs, local paths, pip options and requirement files are rejected. Cancellation stops the bounded installer and its children.
 - **Shell/native skills**: Prepared executables follow the selected shell sandbox policy and filtered environment. A required sandbox that is unavailable stays blocked.
-- **Skills are immediately available**: After `create_skill_from_template`, the skill is ready to use via `execute_skill` without any restart.
+- After `create_skill_from_template`, check the registered skill's enablement and execution status before use.
 - **Always document skills you create**: When you call `create_skill_from_template`, pass a `documentation` field — or call `set_skill_documentation` immediately afterwards. The Markdown manual is what lets future invocations (also after a context reset) reuse the skill correctly. Recommended sections: `## Description`, `## Parameters`, `## Output`, `## Example`, `## Errors`. Hard limit: 64 KB. Never paste secrets, API keys, or credentials into the manual.
 - **Read manuals before calling unfamiliar skills**: Whenever `list_skills` shows a skill you didn't just create, call `get_skill_documentation` first if `has_documentation` is true. It is the canonical contract for parameters and output.
 - **Skill manifest schema**: For manual manifest edits, read `skill_manifest_spec.md`. It documents `parameters`, `vault_keys`, `internal_tools`, daemon fields, and secret environment variable names.

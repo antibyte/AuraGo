@@ -23,8 +23,7 @@ var desktopServiceTools = []string{"virtual_desktop", "virtual_desktop_files", "
 	"virtual_desktop_app_install", "code_studio_workspace", "desktop_notes"}
 
 // skillsInsideAuraGo are the skills that execute_skill runs itself instead of with Python.
-var skillsInsideAuraGo = []string{"web_scraper", "wikipedia_search", "ddg_search", "virustotal_scan", "golangci_lint", "brave_search",
-	"paperless", "paperless_ngx", "git_backup_restore", "google_workspace", "pdf_extractor"}
+var skillsInsideAuraGo = tools.GoSkillNames()
 
 // textArguments hold words for people, a program or a model. Such a text may mention a path.
 // It only counts as one if all of it is the name of something that is there.

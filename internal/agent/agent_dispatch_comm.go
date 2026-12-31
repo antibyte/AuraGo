@@ -692,7 +692,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if mgr := tools.DefaultSkillManager(); mgr != nil {
 				releaseExecutionLease := mgr.AcquireSkillExecutionLease()
 				defer releaseExecutionLease()
-				if _, err := mgr.GetExecutableSkillByName(cleanSkillName); err != nil {
+				if err := mgr.CheckSkillDispatch(cleanSkillName); err != nil {
 					_ = mgr.RecordSkillUsage(cleanSkillName, false)
 					return fmt.Sprintf("Tool Output: ERROR executing skill: %s", security.Scrub(err.Error()))
 				}

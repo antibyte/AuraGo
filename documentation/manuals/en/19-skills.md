@@ -6,6 +6,8 @@
 
 Two families: **Python skills** for execution, **Agent Skills** (`SKILL.md`) for repeatable workflows. Create new Agent Skills through the Skill Manager — do not drop folders in by hand.
 
+Some entries in `list_skills`, including `pdf_extractor`, run directly in AuraGo. The label `builtin` identifies these handlers. They need no Python installation. The Skill Manager and each integration still enforce their own settings. If `executable` is false, check the enabled state and security decision before trying again.
+
 After startup, Agent Skill verification runs in the background so a slow Guardian or SkillSpector cannot delay the web interface or trigger an update rollback. Game Maker remains unavailable until its skills are verified. Shutdown cancels unfinished checks without approving them; the startup verification has a five-minute limit.
 
 ---
