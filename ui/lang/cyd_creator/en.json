@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Connect the board with USB to see its serial output.",
   "cyd_creator.monitor.filter": "Filter lines",
   "cyd_creator.monitor.flashing": "Paused while the board is being flashed.",
+  "cyd_creator.monitor.no_match": "No line matches the filter.",
   "cyd_creator.monitor.pause": "Pause",
   "cyd_creator.monitor.reset": "Restart board",
   "cyd_creator.monitor.resume": "Resume",

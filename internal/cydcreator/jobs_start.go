@@ -60,6 +60,9 @@ func (s *Service) StartJob(ctx context.Context, projectID string, in StartJobInp
 
 	s.jobs.mu.Lock()
 	defer s.jobs.mu.Unlock()
+	if err := s.policyError(true); err != nil {
+		return Job{}, err
+	}
 	if s.jobs.runner == nil {
 		return Job{}, NewError(CodeDisabled, "the CYD Creator agent is not available", nil)
 	}
@@ -326,6 +329,9 @@ func (s *Service) ConfirmJob(ctx context.Context, jobID, prompt string) (Job, er
 	if job.Status != JobAwaitingConfirmation {
 		return Job{}, NewError(CodeJobState, "the job is not waiting for confirmation", map[string]any{"status": job.Status})
 	}
+	if err := s.policyError(true); err != nil {
+		return Job{}, err
+	}
 	if s.jobs.runner == nil {
 		return Job{}, NewError(CodeDisabled, "the CYD Creator agent is not available", nil)
 	}
@@ -396,10 +402,7 @@ func (s *Service) CancelJob(ctx context.Context, jobID string) error {
 		return NewError(CodeJobState, "the job has already finished", map[string]any{"status": job.Status})
 	}
 	if run := s.jobs.active; run != nil && run.jobID == jobID {
-		run.cancel(errJobCancelled)
-		run.mu.Lock()
-		buildID := run.buildID
-		run.mu.Unlock()
+		buildID := cancelRun(run, errJobCancelled)
 		s.jobs.mu.Unlock()
 		if buildID != "" {
 			_ = s.CancelBuild(context.WithoutCancel(ctx), buildID)
@@ -412,6 +415,15 @@ func (s *Service) CancelJob(ctx context.Context, jobID string) error {
 	delete(s.jobs.planningUsed, jobID)
 	defer s.jobs.mu.Unlock()
 	return s.internalError("cancel job", s.finishJob(job, jobEnding{status: JobCancelled, msg: "job_cancelled"}))
+}
+
+// cancelRun ends run with cause and returns the build it waits for ("" = none).
+// The caller holds jobs.mu and cancels that build after releasing it.
+func cancelRun(run *jobRun, cause error) string {
+	run.cancel(cause)
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	return run.buildID
 }
 
 // DiscardDraft deletes the project's saved draft (working copy and private

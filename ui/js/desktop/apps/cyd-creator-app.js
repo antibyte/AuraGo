@@ -403,9 +403,13 @@
         }
         // Every edit is saved, also one with validation issues: the designer applies edits without a
         // gate, the server stores semantic issues and returns them (only an unparseable layout is a 422).
+        // A save answer that arrives after the view changed belongs to the saver only, not the window.
+        const seq = inst.projectSeq;
+        const id = inst.projectId;
         inst.layoutSaver = P.autosave.create({
             token: inst.layoutVersion,
-            save: (project, version) => P.api.putLayout(inst.projectId, project, version).then(res => {
+            save: (project, version) => P.api.putLayout(id, project, version).then(res => {
+                if (!isCurrent(inst, seq)) return Number(res.version) || version;
                 inst.layoutVersion = Number(res.version) || inst.layoutVersion;
                 inst.layoutSnapshot = P.util.deepFreeze(P.util.deepClone(project));
                 emitIssues(inst, res.issues);

@@ -35,11 +35,18 @@ func cydCreatorBuilderSettings(c config.CYDCreatorConfig) cydBuilderSettings {
 		IdleStop: time.Duration(c.IdleStopMinutes) * time.Minute}
 }
 
+// cydCreatorPolicy is the live permission state of the service: the switch and
+// the desktop's read-only mode.
+func cydCreatorPolicy(cfg *config.Config) cydcreator.Policy {
+	return cydcreator.Policy{Enabled: cfg.CYDCreator.Enabled, ReadOnly: cfg.VirtualDesktop.ReadOnly}
+}
+
 // cydCreatorRuntimeConfigChanged reports a change of a builder container
 // setting, which initCYDCreator reads only at startup. Switching the feature
-// off, timeouts, retention, model and OTA apply live (API gate,
-// Service.UpdateLimits); switching it on without a service needs a restart
-// (handled next to the Game Maker check in the config handler).
+// off applies live (API gate; Service.UpdatePolicy stops running work), as do
+// timeouts, retention, model and OTA (Service.UpdateLimits); switching it on
+// without a service needs a restart (handled next to the Game Maker check in
+// the config handler).
 func cydCreatorRuntimeConfigChanged(oldCfg, newCfg config.CYDCreatorConfig) bool {
 	return oldCfg.BuilderImage != newCfg.BuilderImage ||
 		oldCfg.MemoryMB != newCfg.MemoryMB ||
@@ -194,6 +201,7 @@ func (s *Server) initCYDCreator() {
 		builder.Close()
 		return
 	}
+	service.UpdatePolicy(cydCreatorPolicy(cfg))
 	s.sweepCYDCreatorAgentSessions(service)
 	service.SetRunner(&cydCreatorAgentRunner{server: s, service: service})
 	s.CYDCreator, s.cydBuilder, s.cydCreatorProblem = service, builder, ""

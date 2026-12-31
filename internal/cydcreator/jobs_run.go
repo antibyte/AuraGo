@@ -425,6 +425,10 @@ func (s *Service) publishOnce(run *jobRun, b Build) error {
 	if err := run.ctx.Err(); err != nil {
 		return context.Cause(run.ctx)
 	}
+	// A publication past this check completes, also if the policy changes now.
+	if err := s.policyError(true); err != nil {
+		return err
+	}
 	ctx := run.ctx
 	unlock := s.lockProject(run.projectID)
 	defer unlock()
@@ -533,6 +537,17 @@ func (s *Service) classifyJobError(run *jobRun, err error) jobEnding {
 	if run.ctx.Err() != nil {
 		if cause := context.Cause(run.ctx); cause != nil {
 			err = cause
+		}
+	}
+	// A blocking policy explains every other failure: the server also revokes
+	// the agent's desktop run, which can end the phase before the policy stop
+	// cancels the job. The policy is stored before that revocation. A fenced
+	// project keeps its own error: someone has to review the publication.
+	if !errors.Is(err, errJobCancelled) && !errors.Is(err, errJobTimeout) && s.ctx.Err() == nil &&
+		s.publicationFence(run.projectID) == "" {
+		if blocked := s.policyError(true); blocked != nil {
+			s.logger.Info("CYD Creator job stopped by the policy", "job_id", run.jobID, "error", err)
+			err = blocked
 		}
 	}
 	var typed *Error

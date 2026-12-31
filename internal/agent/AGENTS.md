@@ -357,10 +357,11 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   (`TestDispatchExecRoutesEveryCYDCreatorTool`). The job comes only from the
   context (`cydcreator.WithJobContext`, set by the server's runner): without
   one every call is `policy_denied`, and a `job_id` argument must match it.
-  Every call re-checks `cyd_creator.enabled` (live authorization intersects
+  Every call checks `cyd_creator.enabled` (live authorization intersects
   it); update_layout, write_file, delete_file, build, submit_plan and finish
-  are `policy_denied` while the desktop is read-only. The service checks the
-  phase (`CYD_JOB_STATE`).
+  are `policy_denied` while the desktop is read-only. Both are read from the
+  run's config copy and from `Service.Policy()`, which follows config saves.
+  The service checks the phase (`CYD_JOB_STATE`).
 - The seven native YepAPI tools (`yepapi_seo`, `yepapi_serp`, `yepapi_scrape`,
   `yepapi_youtube`, `yepapi_tiktok`, `yepapi_instagram`, `yepapi_amazon`) share
   one dispatch path in `dispatch_yepapi.go`: enable gate, daily-budget gate, key

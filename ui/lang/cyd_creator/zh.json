@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "用 USB 连接开发板即可查看串口输出。",
   "cyd_creator.monitor.filter": "筛选行",
   "cyd_creator.monitor.flashing": "烧录开发板期间已暂停。",
+  "cyd_creator.monitor.no_match": "没有符合筛选条件的行。",
   "cyd_creator.monitor.pause": "暂停",
   "cyd_creator.monitor.reset": "重启开发板",
   "cyd_creator.monitor.resume": "继续",

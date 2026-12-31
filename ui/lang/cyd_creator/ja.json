@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "ボードをUSBで接続するとシリアル出力が表示されます。",
   "cyd_creator.monitor.filter": "行を絞り込む",
   "cyd_creator.monitor.flashing": "ボードへの書き込み中は一時停止しています。",
+  "cyd_creator.monitor.no_match": "絞り込みに一致する行はありません。",
   "cyd_creator.monitor.pause": "一時停止",
   "cyd_creator.monitor.reset": "ボードを再起動",
   "cyd_creator.monitor.resume": "再開",

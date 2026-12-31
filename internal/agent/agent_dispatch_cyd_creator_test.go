@@ -172,6 +172,31 @@ func TestDispatchCYDCreatorGuards(t *testing.T) {
 	}
 }
 
+// The run's config is a copy from the phase start: a later switch-off or
+// read-only desktop reaches the dispatcher through the service policy.
+func TestDispatchCYDCreatorFollowsTheServicePolicy(t *testing.T) {
+	svc, _, _ := newCYDAgentService(t)
+	bound := cydcreator.WithJobContext(context.Background(), "ccj_bound")
+	call := func(name string) string {
+		out, _ := dispatchCYDCreator(bound, ToolCall{Action: name, Params: map[string]any{"path": "src/app/a.cpp", "content": "x"}},
+			cydDispatchContext())
+		return out
+	}
+	svc.UpdatePolicy(cydcreator.Policy{})
+	for _, name := range cydcreator.ToolNames() {
+		if out := call(name); cydOutput(t, out)["status"] != "policy_denied" || !strings.Contains(out, "switched off") {
+			t.Errorf("%s while switched off = %s", name, out)
+		}
+	}
+	svc.UpdatePolicy(cydcreator.Policy{Enabled: true, ReadOnly: true})
+	if out := call(cydcreator.ToolWriteFile); cydOutput(t, out)["status"] != "policy_denied" || !strings.Contains(out, "read-only") {
+		t.Errorf("write on a read-only desktop = %s", out)
+	}
+	if out := call(cydcreator.ToolReadFile); strings.Contains(out, "policy_denied") {
+		t.Errorf("read on a read-only desktop = %s", out)
+	}
+}
+
 func TestDispatchExecRoutesEveryCYDCreatorTool(t *testing.T) {
 	for _, name := range cydcreator.ToolNames() {
 		out, handled := dispatchExec(context.Background(), ToolCall{Action: name}, cydDispatchContext())

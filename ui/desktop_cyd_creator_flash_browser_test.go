@@ -83,6 +83,14 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	s.wait(`()=>{const d=cydFlashFixture.state.decodes[0];return !!d && d.build==='ccb_green_000002' && d.addresses.join()==='0x400d1234,0x400d5678,0x40088e2d' && document.querySelector('[data-cc-monitor-frames]')?.textContent.includes('src/app/app_main.cpp:42')}`)
 	s.noRawKeys("monitor")
 	s.shot("monitor-backtrace")
+
+	// A filter without a match says so instead of leaving the log area blank.
+	const setFilter = `v=>{const i=document.querySelector('.cydc-monitor-search input');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}`
+	page.MustEval(setFilter, "no such line")
+	s.wait(`()=>{const e=document.querySelector('[data-cc-monitor-no-match]');return e.offsetHeight>0 && e.textContent.includes(t('cyd_creator.monitor.no_match')) && document.querySelector('[data-cc-monitor-empty]').offsetHeight===0}`)
+	s.shot("monitor-no-match")
+	page.MustEval(setFilter, "")
+	s.wait(`()=>document.querySelector('[data-cc-monitor-no-match]').offsetHeight===0 && document.querySelectorAll('.cydc-monitor-line').length>0`)
 	page.MustElement(`[data-cc-monitor-action="attach"]`).MustClick()
 	s.wait(`()=>document.querySelector('[data-cc-panel="agent"]').getAttribute('aria-selected')==='true' && !!document.querySelector('[data-cc-attachment="log"]')`)
 	s.shot("attach-log")

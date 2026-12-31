@@ -596,8 +596,9 @@ func isCYDCreatorTool(name string) bool { return slices.Contains(cydcreator.Tool
 
 // dispatchCYDCreator executes the CYD Creator job tools. The job comes from
 // the context bound by the server's runner; an explicit job_id argument must
-// match it. The cyd_creator switch is re-checked on every call (live
-// authorization intersects it), writes also need a writable desktop.
+// match it. Every call checks the cyd_creator switch, and writes a writable
+// desktop, in the run's config copy (taken at phase start) and in the service
+// policy, which follows config saves.
 func dispatchCYDCreator(ctx context.Context, tc ToolCall, dc *DispatchContext) (string, bool) {
 	if !isCYDCreatorTool(tc.Action) {
 		return "", false
@@ -620,6 +621,13 @@ func dispatchCYDCreator(ctx context.Context, tc ToolCall, dc *DispatchContext) (
 	service := cydcreator.DefaultService()
 	if service == nil {
 		return cydCreatorToolJSON(map[string]any{"status": "error", "message": "CYD Creator is not available"}), true
+	}
+	policy := service.Policy()
+	if !policy.Enabled {
+		return cydCreatorPolicyDenied("CYD Creator is switched off"), true
+	}
+	if policy.ReadOnly && slices.Contains(cydCreatorWriteTools, tc.Action) {
+		return cydCreatorPolicyDenied("the desktop is read-only"), true
 	}
 	toolError := func(err error) string { return cydCreatorToolError(dc.Logger, err) }
 	path := toolArgString(tc.Params, "path")

@@ -139,13 +139,16 @@ RANGE_RE = re.compile(r"0x([0-9A-Fa-f]{1,6})(?:-0x([0-9A-Fa-f]{1,6}))?")
 WARNING_RE = re.compile(r"^[^\s:][^:]*:\d+:\d+: warning: ")
 CODE_ERROR_RE = re.compile(r"^[^\s:][^:]*:\d+(?::\d+)?: (?:fatal )?error: "
                            r"|undefined reference to |multiple definition of |region `[^']*' overflowed")
+# A compiler warning or note, or a line without a file at its start (a source
+# line the compiler echoes): text from the app's own code, never a linker error.
+QUOTED_RE = re.compile(r"^\s|^[^\s:][^:]*:\d+(?::\d+)?: (?:warning|note): ")
 # Only messages of the compiler driver or collect2 itself, so a source line the
 # compiler echoes cannot turn a compile error (1) into a tooling error (2).
 KILLED_RE = re.compile(r"^(?:\S*/)?(?:xtensa-esp32(?:s3)?-elf-(?:gcc|g\+\+|c\+\+|ld)|collect2): "
                        r"(?:fatal error: Killed signal terminated program|internal compiler error: Killed"
                        r"|fatal error: \S+ terminated with signal 9)")
 USAGE_RE = re.compile(r"^(RAM|Flash):\s+\[.*\]\s+[\d.]+% \(used (\d+) bytes from (\d+) bytes\)")
-BUDGET_RE = re.compile(r"The program size \((\d+) bytes\) is greater than maximum allowed \((\d+) bytes\)")
+BUDGET_RE = re.compile(r"^(?:Error: )?The program size \((\d+) bytes\) is greater than maximum allowed \((\d+) bytes\)")
 LOG_CAP = 4 << 20  # bytes of PlatformIO output echoed; later lines are only parsed
 KEEPALIVE_S = 240  # the Docker socket proxy cuts exec streams that stay silent for 10 minutes
 JOB_MEMORY = 512 << 20  # one compiler job per 512 MiB of the container memory limit
@@ -608,13 +611,13 @@ def scan_line(line, result, seen):
     m = USAGE_RE.match(line)
     if m:
         result["ram" if m.group(1) == "RAM" else "flash"] = {"used": int(m.group(2)), "total": int(m.group(3))}
-    m = BUDGET_RE.search(line)
+    m = BUDGET_RE.match(line)
     if m:
         result["flash"] = {"used": int(m.group(1)), "total": int(m.group(2))}
         seen["budget"] = True
     if KILLED_RE.search(line):
         seen["killed"] = True
-    elif CODE_ERROR_RE.search(line):
+    elif not QUOTED_RE.match(line) and CODE_ERROR_RE.search(line):
         seen["code_error"] = True
 
 

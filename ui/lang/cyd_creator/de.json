@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Verbinde das Board per USB, um seine serielle Ausgabe zu sehen.",
   "cyd_creator.monitor.filter": "Zeilen filtern",
   "cyd_creator.monitor.flashing": "Pausiert, während das Board geflasht wird.",
+  "cyd_creator.monitor.no_match": "Keine Zeile passt zum Filter.",
   "cyd_creator.monitor.pause": "Pausieren",
   "cyd_creator.monitor.reset": "Board neu starten",
   "cyd_creator.monitor.resume": "Fortsetzen",

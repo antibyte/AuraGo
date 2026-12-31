@@ -27,8 +27,9 @@ var (
 //
 //   - "file:line[:col]: (fatal error|error|warning|note): msg" lines are kept;
 //     "In file included from" and context lines are ignored.
-//   - Linker "undefined reference to" / "multiple definition of" lines become
-//     errors with File "" (one per symbol).
+//   - Other lines with "undefined reference to" / "multiple definition of"
+//     (ld writes no severity word) become errors with File "" (one per
+//     symbol). A compiler line never does, also when it is dropped.
 //   - Paths under workRoot (e.g. /work/ccb_x) become project-relative.
 //     Warnings and notes outside the project (toolchain, framework, .pio/
 //     library sources) are dropped; errors are kept wherever they occur.
@@ -50,9 +51,12 @@ func ParseDiagnostics(log string, workRoot string) []Diagnostic {
 		if line == "" || line[0] == ' ' || line[0] == '\t' || strings.HasPrefix(line, "In file included from") {
 			continue
 		}
-		d, ok := parseLinkerLine(line)
-		if !ok {
-			d, ok = parseCompilerLine(line, root)
+		var d Diagnostic
+		var ok bool
+		if m := diagLinePattern.FindStringSubmatch(line); m != nil {
+			d, ok = parseCompilerMatch(m, root)
+		} else {
+			d, ok = parseLinkerLine(line)
 		}
 		if !ok {
 			continue
@@ -83,11 +87,8 @@ func parseLinkerLine(line string) (Diagnostic, bool) {
 	return Diagnostic{}, false
 }
 
-func parseCompilerLine(line, root string) (Diagnostic, bool) {
-	m := diagLinePattern.FindStringSubmatch(line)
-	if m == nil {
-		return Diagnostic{}, false
-	}
+// parseCompilerMatch maps a diagLinePattern match; false drops the line.
+func parseCompilerMatch(m []string, root string) (Diagnostic, bool) {
 	lineNo, _ := strconv.Atoi(m[2])
 	col := 0
 	if m[3] != "" {

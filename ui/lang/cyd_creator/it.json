@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Collega la scheda via USB per vedere l’output seriale.",
   "cyd_creator.monitor.filter": "Filtra righe",
   "cyd_creator.monitor.flashing": "In pausa mentre la scheda viene flashata.",
+  "cyd_creator.monitor.no_match": "Nessuna riga corrisponde al filtro.",
   "cyd_creator.monitor.pause": "Pausa",
   "cyd_creator.monitor.reset": "Riavvia scheda",
   "cyd_creator.monitor.resume": "Riprendi",

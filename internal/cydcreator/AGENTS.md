@@ -36,7 +36,8 @@ OTA updates and the ZIP export and import.
   `Builder` interface and build record types), `service.go` (lifecycle, limits, locking rule, default service),
   `service_projects.go`, `service_layout.go`, `service_layout_recovery.go` (single-file save recovery),
   `service_generate.go`, `service_capabilities.go`, `files_root.go`,
-  `files.go`, `assets.go`, `events.go`, `builds.go`, `builds_log.go`. The server owns the wiring, the Docker adapter
+  `files.go`, `assets.go`, `events.go`, `builds.go`, `builds_log.go`, `policy.go` (live `Policy`, refusal and stop
+  of work). The server owns the wiring, the Docker adapter
   and the HTTP API (`internal/server/AGENTS.md`, "CYD Creator").
 - Plan 3: `jobs.go` (job model, phases, plan validation, rows, lock setter, `job_step`), `jobs_start.go`
   (`StartJob`, resume, `ConfirmJob`, `CancelJob`, `DiscardDraft`), `jobs_run.go` (phase state machine, builds,
@@ -192,9 +193,10 @@ OTA updates and the ZIP export and import.
 
 - `ParseDiagnostics` makes paths under the work root project-relative, drops warnings and notes outside the
   project or in `.pio/`, keeps errors anywhere, maps linker `undefined reference`/`multiple definition` lines to
-  file-less errors, skips indented lines (gcc and ld start every diagnostic in column 0; excerpts and `from`
-  continuations are indented), clips `File` (a `#line` directive can name any path) and `Message` with
-  `clipReason`, deduplicates and returns at most 200 entries in log order. The cap is linear: the first error gets
+  file-less errors (never a `file:line: severity:` line, not even a dropped one), skips indented lines (gcc and ld
+  start every diagnostic in column 0; excerpts and `from` continuations are indented), clips `File` (a `#line`
+  directive can name any path) and `Message` with `clipReason`, deduplicates and returns at most 200 entries in
+  log order. The cap is linear: the first error gets
   the budget first, then the first 16 cyd-build library notes (later ones rank as other notes; under the cap all
   stay), the other errors, warnings and other notes, and inside a class the earliest entries win.
   `capDiagnostics` and `OrderAgentDiagnostics` share these classes (`classifyDiagnostics`). A library note is
@@ -372,7 +374,8 @@ OTA updates and the ZIP export and import.
   after 512 MiB for PlatformIO and the linker): without it the compilers are OOM-killed in the 2 GiB container.
 - Exit codes are the contract with the service: `0` ok; `1` compile error (a `file:line: error:` compiler diagnostic
   or a linker diagnostic (undefined reference, multiple definition, region overflow) and no killed compiler, so the
-  agent can repair `src/app`); `2` tooling or internal error (a compiler killed by the OOM killer, PlatformIO failing
+  agent can repair `src/app`; warnings, notes and echoed source lines quote app code and never decide the code);
+  `2` tooling or internal error (a compiler killed by the OOM killer, PlatformIO failing
   without a code diagnostic, a missing package or `cannot find -l`, a cancel, a symlink or special file in the work
   tree, an invalid `fonts.json`, a malformed `platformio.ini` or a `lib_deps` entry that is not a curated library, a
   bootloader whose chip differs from `board_config.h`); `3` flash budget exceeded. `2` is never agent-repairable.
@@ -562,6 +565,9 @@ OTA updates and the ZIP export and import.
   note plus a toolchain note, an unknown code the same with the note "cyd-build ended with exit code N", and so is
   a failed `Builder.Build` (its typed code or `CYD_BUILD_FAILED`, a generic note; Docker text stays in the server
   log), so plan 3 never tries to repair them; 3 is `CYD_FLASH_BUDGET_EXCEEDED`.
+- A failed artefact store turns only a succeeded build into `CYD_BUILD_FAILED` (its firmware is missing); a failed or
+  cancelled build keeps status and code. Succeeded and failed builds get a fixed note; the cause can name host paths,
+  so it goes to the server log only.
 - Artefacts live in `<data>/cyd_creator/artifacts/<build_id>/` (staged in `<id>.tmp`, then renamed) and are only
   touched through an `os.Root` of the artefact directory, after `validBuildID` (`ccb_` plus element id characters).
   A succeeded build keeps merged.bin, firmware.bin and firmware.elf, every finished build except an interrupted one
@@ -585,6 +591,13 @@ OTA updates and the ZIP export and import.
 
 ### Agent jobs (plan 3)
 
+- Policy (`UpdatePolicy`; enabled and writable until set): switched off or read-only refuses `StartJob`,
+  `ConfirmJob` and publication (under `jobs.mu`), switched off also `StartBuild` (again under `buildsMu`):
+  `CYD_DISABLED` / `CYD_READONLY`. The update never blocks its caller; a goroutine joined to `s.wg` cancels the
+  active run and its build, when switched off every running and queued build. A publication past its check
+  completes. A job awaiting confirmation stays. While the policy blocks work, `classifyJobError` reports it for any
+  ending but cancel, timeout, shutdown and a publication that needs review (`failed` with that code, the draft
+  kept).
 - Slot and lock: one job at a time holds the global agent slot (a `cc_jobs` row with status `queued`, `running` or
   `awaiting_confirmation`, which `activeJob` reads, plus `jobs.active` in memory) and its project's lock.
   `StartJob` holds `jobs.mu`, then the project mutex, continuously from the fresh project and fence checks through

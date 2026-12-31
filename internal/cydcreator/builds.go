@@ -29,6 +29,8 @@ const (
 	// must fit the largest app slot (0x640000, 16 MB flash) or the build fails
 	// the flash budget before any font is kept.
 	maxFontArtifactBytes = 7 * 0x640000
+	// artifactsNotStoredNote is the diagnostic of a failed artefact store.
+	artifactsNotStoredNote = "The build artefacts could not be stored; the server log has the details."
 )
 
 var (
@@ -89,6 +91,9 @@ func (s *Service) StartBuild(ctx context.Context, projectID string, opts BuildOp
 	if origin != OriginUser && jobIDOf(origin) == "" || !validOrigin(origin) {
 		return Build{}, NewError(CodeBadRequest, fmt.Sprintf("invalid build origin %q", clipEcho(origin)), nil)
 	}
+	if err := s.policyError(false); err != nil {
+		return Build{}, err
+	}
 	if s.builder == nil {
 		return Build{}, NewError(CodeDockerUnavailable, "the build container is not available", nil)
 	}
@@ -146,6 +151,11 @@ func (s *Service) StartBuild(ctx context.Context, projectID string, opts BuildOp
 	if s.ctx.Err() != nil {
 		s.buildsMu.Unlock()
 		return Build{}, NewError(CodeBusy, "the build service is shutting down", nil)
+	}
+	// Again under buildsMu: nothing is queued behind a policy stop's pass.
+	if err := s.policyError(false); err != nil {
+		s.buildsMu.Unlock()
+		return Build{}, err
 	}
 	if len(s.queue) >= maxQueuedBuilds {
 		s.buildsMu.Unlock()
@@ -272,11 +282,19 @@ func (s *Service) runBuild(rb *runningBuild) {
 	if b.Status != BuildInterrupted {
 		artifacts, aerr := s.storeArtifacts(b, out, logText)
 		if aerr != nil {
+			// The cause names host paths: log only, never a diagnostic.
 			s.logger.Warn("CYD Creator artefacts could not be stored", "build_id", b.ID, "error", aerr)
-			b.Status, b.ErrorCode = BuildFailed, CodeBuildFailed
-			b.Diagnostics = append(b.Diagnostics, Diagnostic{Severity: SeverityNote,
-				Message: "The build artefacts could not be stored: " + aerr.Error()})
-			artifacts, _ = s.storeArtifacts(b, BuildOutput{Result: out.Result}, logText)
+			if b.Status == BuildSucceeded { // its firmware is missing
+				b.Status, b.ErrorCode = BuildFailed, CodeBuildFailed
+			}
+			if b.Status != BuildCancelled {
+				b.Diagnostics = append(b.Diagnostics, Diagnostic{Severity: SeverityNote, Message: artifactsNotStoredNote})
+			}
+			var rerr error
+			artifacts, rerr = s.storeArtifacts(b, BuildOutput{Result: out.Result}, logText)
+			if rerr != nil {
+				s.logger.Warn("CYD Creator build log could not be stored", "build_id", b.ID, "error", rerr)
+			}
 		}
 		for i := range artifacts {
 			if artifacts[i].Name == ArtifactFirmwareBin {
@@ -769,13 +787,18 @@ func (s *Service) CancelBuild(ctx context.Context, buildID string) error {
 		}
 		s.queue = append(s.queue[:i], s.queue[i+1:]...)
 		s.buildsMu.Unlock()
-		b := qb.build
-		b.Status, b.ErrorCode, b.FinishedAt = BuildCancelled, CodeBuildCancelled, formatTime(s.now())
-		return s.internalError("cancel queued build", s.finishBuild(b))
+		return s.internalError("cancel queued build", s.finishCancelledBuild(qb))
 	}
 	s.buildsMu.Unlock()
 	_, err := s.loadBuild(ctx, buildID)
 	return s.internalError("cancel build", err)
+}
+
+// finishCancelledBuild ends a build the caller took out of the queue.
+func (s *Service) finishCancelledBuild(qb *queuedBuild) error {
+	b := qb.build
+	b.Status, b.ErrorCode, b.FinishedAt = BuildCancelled, CodeBuildCancelled, formatTime(s.now())
+	return s.finishBuild(b)
 }
 
 // GetBuild returns one build.

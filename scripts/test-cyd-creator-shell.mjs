@@ -972,6 +972,8 @@ console.warn = (...args) => { if (!String(args[0]).includes('CodeMirror failed t
     ].map(ok), Array(13).fill(false));
     const hooks = '#include <cyd.h>\n\nvoid on_btn_clicked(lv_event_t *e) {\n  on_other_clicked(e);\n}\n// on_note_clicked(e) runs from ui.cpp\nvoid  on_spaced_pressed (lv_event_t *e);\n';
     eq('hookLine finds definitions, not calls or comments', ['on_btn_clicked', 'on_other_clicked', 'on_note_clicked', 'on_spaced_pressed', 'on_btn_click'].map(fn => P.code.hookLine(hooks, fn)), [3, 0, 0, 7, 0]);
+    eq('a new file starts with content its language compiles', ['src/app/a.cpp', 'src/app/a.h', 'src/app/a.hpp', 'src/app/a.c'].map(P.code.newFileContent),
+        ['#include <cyd.h>\n', '#pragma once\n\n#include <cyd.h>\n', '#pragma once\n\n#include <cyd.h>\n', '// C source file: cyd.h is C++ only, so call it from a .cpp file.\n']);
 }
 // codeBackend answers like plan 2's file routes: If-Match "*" creates only, a sha must match an
 // existing file, a second spelling of a name is a conflict. gates delay an answer, fail fails once
@@ -1042,7 +1044,7 @@ async function makeCode(initial) {
     await code.mount(host);
     await settle();
     const c = {
-        be, host, code, seen,
+        be, host, code, seen, inst,
         area: () => findNode(code.el, n => n.dataset.ccCodeFallback !== undefined),
         dialog: () => findNode(host, n => n.attrs.role === 'dialog'),
         action: id => findNode(c.dialog(), n => n.dataset.ccDialogAction === id),
@@ -1229,6 +1231,28 @@ async function makeCode(initial) {
     c.dispose();
 }
 console.warn = consoleWarn;
+
+{
+    // Two files picked while the open one cannot be saved: one discard question, the newest pick wins.
+    console.warn = (...args) => { if (!String(args[0]).includes('CodeMirror failed to load')) consoleWarn(...args); };
+    const c = await makeCode({ 'src/app/a.cpp': { text: 'a\n', sha: 'a1' }, 'src/app/b.cpp': { text: 'b\n', sha: 'b1' }, 'src/app/c.cpp': { text: 'c\n', sha: 'c1' } });
+    await c.code.openFile('src/app/a.cpp');
+    c.type('a2\n');
+    c.be.fail.write = new P.api.ApiError(423, 'CYD_PROJECT_LOCKED', 'locked');
+    let answer;
+    let asked = 0;
+    c.inst.confirm = () => { asked++; return new Promise(resolve => { answer = resolve; }); };
+    const first = c.code.openFile('src/app/b.cpp');
+    await settle();
+    const second = c.code.openFile('src/app/c.cpp');
+    await settle();
+    const questions = asked;
+    answer(true);
+    eq('a second pick joins the open discard question', [questions, await first, await second, asked, c.code.openPath(), c.area().readOnly],
+        [1, false, true, 1, 'src/app/c.cpp', false]);
+    c.dispose();
+    console.warn = consoleWarn;
+}
 
 // ── agent panel (cyd-creator-agent.js) on the fake DOM ──
 sandbox.TextEncoder = TextEncoder;
@@ -2522,6 +2546,160 @@ function holdLayout() {
         P.serial.manager = savedMgr;
         if (hadNav) sandbox.navigator = prevNav; else delete sandbox.navigator;
     }
+}
+{
+    // ── monitor on the real serial manager: one connect in flight, superseded runs leave no open port ──
+    const savedMgr = P.serial.manager;
+    const fakePort = () => {
+        const port = { open: false, log: [], signals: 0, gate: null, readable: null };
+        port.hold = () => {
+            let release;
+            port.gate = new Promise(resolve => { release = resolve; });
+            return () => { port.gate = null; release(); };
+        };
+        port.api = {
+            get readable() { return port.readable; },
+            async open(o) {
+                port.log.push('open ' + o.baudRate);
+                if (port.gate) await port.gate;
+                port.open = true;
+                port.readable = new ReadableStream({ start(c) { port.push = text => c.enqueue(new TextEncoder().encode(text)); } });
+            },
+            async close() { port.open = false; port.readable = null; port.log.push('close'); },
+            async setSignals() { port.signals++; }
+        };
+        return port;
+    };
+    async function monitorWindow() {
+        const port = fakePort();
+        const manager = P.serial.createManager({ isSecureContext: true, top: 1, self: 1, serial: { requestPort: async () => port.api, addEventListener() {} } });
+        P.serial.manager = manager;
+        const tabs = {};
+        const inst = {
+            t: P.i18n({}), bus: P.createBus(), root: attachedHost(), projectId: 'ccp_mon', lastGreenBuild: () => null,
+            dock: { registerTab(id, def) { tabs[id] = def; } }
+        };
+        const monitor = P.monitor.attach(inst);
+        const host = attachedHost();
+        tabs.monitor.mount(host);
+        const find = (name, value) => findNode(host, n => n.dataset && n.dataset[name] !== undefined && (value === undefined || n.dataset[name] === value));
+        const connectBtn = find('ccMonitorAction', 'connect');
+        const ui = () => [monitor.status(), connectBtn.disabled, connectBtn.getAttribute('aria-busy'), find('ccMonitorNotice').hidden];
+        return { port, manager, monitor, host, find, connectBtn, ui, inst };
+    }
+    const opens = w => w.port.log.filter(l => l.startsWith('open')).length;
+    {
+        const w = await monitorWindow();
+        const finish = w.port.hold();
+        const first = w.monitor.connect({});
+        const second = w.monitor.connect({ reset: true });
+        await settle();
+        w.connectBtn.click();
+        eq('one connect at a time: same promise, buttons busy', [first === second, opens(w), w.ui()], [true, 1, ['disconnected', true, 'true', true]]);
+        finish();
+        await advance(200);
+        eq('the joined reset request is not lost', [await first, w.port.signals, w.ui()], [true, 3, ['connected', false, null, true]]);
+        await w.monitor.disconnect();
+        eq('Disconnect closes the port', [w.port.open, w.monitor.status()], [false, 'disconnected']);
+        w.monitor.dispose();
+    }
+    for (const [name, act, status] of [
+        ['Disconnect', w => w.monitor.disconnect(), 'disconnected'],
+        ['a flash', async w => { const lease = await w.manager.acquire('flasher', {}); w.flasher = lease; }, 'flashing'],
+        ['dispose', async w => w.monitor.dispose(), 'disconnected']
+    ]) {
+        const w = await monitorWindow();
+        const finish = w.port.hold();
+        const running = w.monitor.connect({});
+        await settle();
+        const stopping = act(w);
+        await settle();
+        finish();
+        await stopping;
+        const result = await running;
+        await settle();
+        eq(name + ' while connecting leaves a closed port', [result, w.port.open, w.monitor.status(), w.find('ccMonitorNotice').hidden],
+            [false, false, status, status !== 'flashing']);
+        if (w.flasher) {
+            await w.flasher.release();
+            await settle();
+            eq('after the flash the monitor shows disconnected and can connect again', [w.monitor.status(), await w.monitor.connect({}), w.port.open], ['disconnected', true, true]);
+        }
+        w.monitor.dispose();
+        await settle();
+    }
+    {
+        // Disconnect and Connect again while the first open is still pending: the new run wins.
+        const w = await monitorWindow();
+        const finish = w.port.hold();
+        const old = w.monitor.connect({});
+        await settle();
+        const off = w.monitor.disconnect();
+        const next = w.monitor.connect({});
+        await settle();
+        finish();
+        await off;
+        eq('a new connect after Disconnect waits for the old run', [await old, await next, w.port.open, w.monitor.status(), w.manager.owner()], [false, true, true, 'connected', 'monitor']);
+        w.monitor.dispose();
+        await settle();
+    }
+    {
+        const w = await monitorWindow();
+        const finish = w.port.hold();
+        const running = w.monitor.connect({});
+        await settle();
+        const select = findNode(w.host, n => n.dataset && n.dataset.ccMonitorBaud !== undefined);
+        select.value = '9600';
+        select.dispatch('change');
+        finish();
+        await running;
+        eq('a baud change while connecting reconnects once with the new rate', [w.port.log, w.monitor.status()], [['open 115200', 'close', 'open 9600'], 'connected']);
+
+        // ── filter without a match ──
+        const hint = w.find('ccMonitorNoMatch');
+        const filter = w.find('ccMonitorFilter');
+        const setFilter = text => { filter.value = text; filter.dispatch('input'); };
+        const views = () => [!w.find('ccMonitorEmpty').hidden, !hint.hidden];
+        w.port.push('boot ok\n');
+        await settle();
+        await advance(100);
+        setFilter('wifi');
+        const none = [views(), hint.textContent === w.inst.t('cyd_creator.monitor.no_match'), hint.querySelectorAll('button').length];
+        w.port.push('wifi up\n');
+        await settle();
+        await advance(100);
+        const matched = views();
+        setFilter('zzz');
+        const again = views();
+        setFilter('');
+        eq('a filter that matches nothing shows a hint until a line matches',
+            [none, matched, again, views()], [[[false, true], true, 0], [false, false], [false, true], [false, false]]);
+        w.monitor.dispose();
+        await settle();
+    }
+    P.serial.manager = savedMgr;
+}
+{
+    // A layout save answered after another project opened stays out of that project's view.
+    const a = await makeApp({ projectId: 'ccp_1' });
+    const saves = [];
+    const put = P.api.putLayout;
+    P.api.putLayout = (id, ...rest) => { saves.push(id); return put(id, ...rest); };
+    const release = gate(a.be, 'putLayout');
+    a.inst.layoutStore.change('rename', d => { d.name = 'Late'; });
+    const saving = a.inst.layoutSaver.flush();
+    await settle();
+    await a.inst.openProject('ccp_2');
+    await settle();
+    const before = [a.inst.projectId, a.inst.layoutVersion, a.inst.layoutSnapshot.name];
+    let emitted = 0;
+    a.inst.bus.on('layout:issues', () => emitted++);
+    release();
+    await saving;
+    await settle();
+    eq('a late layout answer is ignored', [saves, [a.inst.projectId, a.inst.layoutVersion, a.inst.layoutSnapshot.name], emitted], [['ccp_1'], before, 0]);
+    P.api.putLayout = put;
+    a.dispose();
 }
 // ── redesign: first-use dock fold and the pane bar ──
 {

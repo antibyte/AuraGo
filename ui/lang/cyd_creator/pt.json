@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Conecte a placa por USB para ver a saída serial.",
   "cyd_creator.monitor.filter": "Filtrar linhas",
   "cyd_creator.monitor.flashing": "Pausado enquanto a placa é gravada.",
+  "cyd_creator.monitor.no_match": "Nenhuma linha corresponde ao filtro.",
   "cyd_creator.monitor.pause": "Pausar",
   "cyd_creator.monitor.reset": "Reiniciar placa",
   "cyd_creator.monitor.resume": "Retomar",

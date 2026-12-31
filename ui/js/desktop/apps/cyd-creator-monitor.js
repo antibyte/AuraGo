@@ -121,6 +121,9 @@
         const prefs = Object.assign({ baud: DEFAULT_BAUD, timestamps: false }, readPrefs());
         const ring = createRing(MAX_LINES);
         const state = { status: 'disconnected', lease: null, stopReader: null, splitter: null, paused: false, filter: '', seq: 0, rendered: 0, disposed: false, decoded: new Map() };
+        // gen changes whenever a session is superseded (new connect, disconnect, revoke, lost port,
+        // dispose); connecting is the latest connect() in flight and stopping the running stopSession().
+        Object.assign(state, { gen: 0, connecting: null, stopping: null });
         let partialTimer = 0;
         let renderTimer = 0;
         let copyTimer = 0;
@@ -145,6 +148,8 @@
         const emptyConnect = P.ui.button({ label: t('cyd_creator.monitor.connect'), icon: 'plug', small: true });
         const empty = P.ui.empty({ icon: 'terminal', title: t('cyd_creator.monitor.empty_title'), text: t('cyd_creator.monitor.empty'), actions: [emptyConnect], cls: 'cydc-monitor-empty', dataset: { ccMonitorEmpty: '' } });
         const emptyText = Array.from(empty.childNodes).find(n => n.className === 'cydc-empty-text');
+        const noMatch = P.ui.empty({ icon: 'search', title: t('cyd_creator.monitor.no_match'), cls: 'cydc-monitor-empty', dataset: { ccMonitorNoMatch: '' } });
+        noMatch.hidden = true;
         const group = (cls, ...nodes) => el('div', { class: 'cydc-monitor-group ' + cls }, nodes);
         const panel = el('div', { class: 'cydc-monitor' },
             el('div', { class: 'cydc-log-head cydc-monitor-head' },
@@ -153,10 +158,21 @@
                     el('label', { class: 'cydc-checkline cydc-monitor-stamps', title: t('cyd_creator.monitor.timestamps') }, stampBox, P.ui.icon('clock'), el('span', { text: t('cyd_creator.monitor.timestamps') })),
                     el('span', { class: 'cydc-monitor-search' }, P.ui.icon('search'), filterInput)),
                 group('is-output', pauseBtn, clearBtn, copyBtn, attachBtn)),
-            notice, empty, lines);
+            notice, empty, noMatch, lines);
 
         // The agent panel is created after the monitor (app.js): look it up when it is needed.
         const agent = () => (inst.agent && typeof inst.agent.attachLog === 'function' ? inst.agent : null);
+
+        const connecting = () => !!state.connecting && state.connecting.gen === state.gen;
+        // syncConnect disables both Connect buttons while a connect is in flight.
+        function syncConnect() {
+            const busy = connecting();
+            const usable = manager.support().ok;
+            [connectBtn, emptyConnect].forEach(button => {
+                button.disabled = busy || !usable;
+                P.ui.setBusy(button, busy);
+            });
+        }
 
         function setStatus(status, noticeKey, vars) {
             state.status = status;
@@ -167,7 +183,7 @@
             const connected = status === 'connected';
             const support = manager.support();
             connectBtn.hidden = connected;
-            connectBtn.disabled = !support.ok;
+            syncConnect();
             disconnectBtn.hidden = !connected;
             resetBtn.disabled = !connected;
             attachBtn.hidden = !(agent() || (P.agent && typeof P.agent.create === 'function'));
@@ -182,8 +198,10 @@
 
         function showEmpty() {
             const none = ring.size() === 0;
+            const unmatched = !none && !!state.filter && !lines.firstChild;
             empty.hidden = !none;
-            panel.classList.toggle('is-empty', none);
+            noMatch.hidden = !unmatched;
+            panel.classList.toggle('is-empty', none || unmatched);
         }
 
         // ── lines ──
@@ -227,8 +245,8 @@
             ring.push({ id: state.seq, time: Date.now(), text });
             if (!renderTimer && !state.disposed) renderTimer = setTimeout(renderNew, RENDER_MS);
         }
-        function onData(chunk) {
-            if (!state.splitter) return;
+        function onData(splitter, chunk) {
+            if (state.splitter !== splitter) return;
             state.splitter.push(chunk).forEach(addLine);
             clearTimeout(partialTimer);
             if (state.splitter.pending()) {
@@ -257,64 +275,125 @@
         }
 
         // ── serial session ──
-        async function stopSession() {
+        // stopSession closes the current session. A call made while another one still runs waits for it.
+        function stopSession() {
             clearTimeout(partialTimer);
-            const lease = state.lease;
+            const { lease, stopReader, splitter } = state;
             state.lease = null;
-            if (state.stopReader) { const stop = state.stopReader; state.stopReader = null; await stop(); }
-            if (lease) await lease.release();
-            if (state.splitter && state.splitter.pending()) addLine(state.splitter.flush());
-            state.splitter = null;
+            state.stopReader = null;
+            const earlier = state.stopping;
+            const done = (async () => {
+                await earlier;
+                if (stopReader) await stopReader();
+                if (lease) await lease.release();
+                if (splitter && splitter.pending()) addLine(splitter.flush());
+                if (state.splitter === splitter) state.splitter = null;
+            })();
+            state.stopping = done.catch(() => {});
+            return done;
         }
-        async function connect(opts) {
-            const o = opts || {};
-            if (state.disposed) return false;
+        function supersede() {
+            state.gen += 1;
+            syncConnect();
+            return state.gen;
+        }
+        // endSession also cancels a connect in flight; the status is set unless something newer happened.
+        async function endSession(status, noticeKey) {
+            const gen = supersede();
+            await stopSession();
+            if (!state.disposed && gen === state.gen) setStatus(status, noticeKey);
+        }
+        // connect keeps one run in flight: further calls get its promise and add their reset request.
+        function connect(opts) {
+            const reset = !!(opts && opts.reset);
+            if (state.disposed) return Promise.resolve(false);
+            if (connecting()) {
+                state.connecting.reset = state.connecting.reset || reset;
+                return state.connecting.promise;
+            }
+            const prior = state.connecting ? state.connecting.promise : null;
+            const run = { gen: supersede(), reset, promise: null };
+            state.connecting = run;
+            syncConnect();
+            run.promise = runConnect(run, prior);
+            return run.promise;
+        }
+        // runConnect opens one session. A superseded run only releases the lease it got itself and
+        // leaves the newer state alone.
+        async function runConnect(run, prior) {
+            const stale = () => state.disposed || run.gen !== state.gen;
+            const selectedBaud = () => Number(baudSelect.value) || DEFAULT_BAUD;
+            let lease = null;
+            const abandon = async () => {
+                if (lease) await lease.release();
+                return false;
+            };
             try {
                 // D2: the desktop serial policy (loaded first when not known yet) decides before any port.
                 const support = await manager.ensure();
+                if (stale()) return false;
                 if (!support.ok) {
                     await stopSession();
-                    if (!state.disposed) setStatus('disconnected', unsupportedKey(support.reason));
+                    if (!stale()) setStatus('disconnected', unsupportedKey(support.reason));
                     return false;
                 }
                 if (!manager.hasPort()) {
                     const port = await manager.request();
-                    if (!port) return false;
+                    if (!port || stale()) return false;
                 }
-                if (state.disposed) return false;
-                await stopSession();
-                const lease = await manager.acquire('monitor', {
-                    revocable: true,
-                    onRevoke: async () => {
-                        await stopSession();
-                        if (!state.disposed) setStatus('flashing', 'cyd_creator.monitor.flashing');
+                // A cancelled run may still hold the monitor's lease: let it finish first.
+                if (prior) await prior;
+                for (;;) {
+                    await stopSession();
+                    if (stale()) return false;
+                    lease = await manager.acquire('monitor', {
+                        revocable: true,
+                        onRevoke: () => endSession('flashing', 'cyd_creator.monitor.flashing')
+                    });
+                    if (stale()) return await abandon();
+                    state.lease = lease;
+                    const baud = selectedBaud();
+                    await lease.open(baud);
+                    if (stale()) return await abandon();
+                    await lease.setSignals({ dataTerminalReady: false, requestToSend: false });
+                    if (stale()) return await abandon();
+                    // The rate changed while the port opened: open it once more with the new one.
+                    if (baud !== selectedBaud()) continue;
+                    const session = lease;
+                    const splitter = createLineSplitter();
+                    state.splitter = splitter;
+                    state.stopReader = session.startReader(chunk => onData(splitter, chunk), (error, stopped) => {
+                        if (stopped || state.disposed || state.lease !== session) return;
+                        endSession(error ? 'lost' : 'disconnected', error ? 'cyd_creator.error.CYD_FLASH_DISCONNECTED' : '');
+                    });
+                    setStatus('connected');
+                    if (run.reset) {
+                        await lease.reset();
+                        run.reset = false;
+                        if (stale()) return await abandon();
                     }
-                });
-                state.lease = lease;
-                await lease.open(Number(baudSelect.value) || DEFAULT_BAUD);
-                await lease.setSignals({ dataTerminalReady: false, requestToSend: false });
-                state.splitter = createLineSplitter();
-                state.stopReader = lease.startReader(onData, (error, stopped) => {
-                    if (stopped || state.disposed || state.lease !== lease) return;
-                    stopSession().then(() => setStatus(error ? 'lost' : 'disconnected', error ? 'cyd_creator.error.CYD_FLASH_DISCONNECTED' : ''));
-                });
-                if (state.disposed) { await stopSession(); return false; }
-                setStatus('connected');
-                if (o.reset) await lease.reset();
-                return true;
+                    if (baud === selectedBaud()) return true;
+                }
             } catch (err) {
+                if (stale()) return await abandon();
                 await stopSession();
-                if (state.disposed) return false;
+                if (stale()) return false;
                 const code = P.serial.classify(err);
                 const reason = err && err.details && err.details.reason;
                 const key = code === 'CYD_SERIAL_UNSUPPORTED' && reason ? unsupportedKey(reason) : (code ? 'cyd_creator.error.' + code : 'cyd_creator.monitor.connect_failed');
-                setStatus('disconnected', key);
+                // A flash that took the port while this run waited is no error.
+                if (code === 'CYD_FLASH_PORT_BUSY' && manager.owner() === 'flasher') setStatus('flashing', 'cyd_creator.monitor.flashing');
+                else setStatus('disconnected', key);
                 return false;
+            } finally {
+                if (state.connecting === run) {
+                    state.connecting = null;
+                    syncConnect();
+                }
             }
         }
-        async function disconnect() {
-            await stopSession();
-            if (!state.disposed) setStatus('disconnected');
+        function disconnect() {
+            return endSession('disconnected');
         }
 
         b.on(connectBtn, 'click', () => connect({}));
@@ -364,11 +443,11 @@
         b.add(manager.on((type, detail) => {
             if (state.disposed) return;
             if (type === 'disconnect' && state.lease && detail === manager.port()) {
-                stopSession().then(() => { if (!state.disposed) setStatus('lost', 'cyd_creator.error.CYD_FLASH_DISCONNECTED'); });
+                endSession('lost', 'cyd_creator.error.CYD_FLASH_DISCONNECTED');
             } else if (type === 'policy') {
                 // D2: a policy that no longer allows Web Serial ends the session, like Quick Connect.
                 const support = manager.support();
-                if (!support.ok && state.lease) stopSession().then(() => { if (!state.disposed) setStatus('disconnected', unsupportedKey(support.reason)); });
+                if (!support.ok && (state.lease || connecting())) endSession('disconnected', unsupportedKey(support.reason));
                 else setStatus(state.status);
             } else if (type === 'owner' && detail === '' && state.status === 'flashing' && !state.lease) {
                 // The flash ended without handing the port back (monitor toggle off, failure, abort).
@@ -386,6 +465,7 @@
             lines: () => ring.all().map(e => e.text),
             dispose() {
                 state.disposed = true;
+                state.gen += 1;
                 clearTimeout(partialTimer);
                 clearTimeout(renderTimer);
                 clearTimeout(copyTimer);

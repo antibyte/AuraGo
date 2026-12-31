@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Připojte desku přes USB a uvidíte její sériový výstup.",
   "cyd_creator.monitor.filter": "Filtrovat řádky",
   "cyd_creator.monitor.flashing": "Pozastaveno, dokud se deska nahrává.",
+  "cyd_creator.monitor.no_match": "Filtru neodpovídá žádný řádek.",
   "cyd_creator.monitor.pause": "Pozastavit",
   "cyd_creator.monitor.reset": "Restartovat desku",
   "cyd_creator.monitor.resume": "Pokračovat",

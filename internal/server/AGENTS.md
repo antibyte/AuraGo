@@ -2027,7 +2027,9 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   refused start), every save that leaves `cyd_creator.enabled` on adds "CYD Creator service", unless the new
   configuration would be refused again (`cydCreatorStorageProblem`). Timeouts, retention,
   model and OTA apply live: `replaceConfigSnapshot` calls `Service.UpdateLimits(cydCreatorLimits(…))`, which
-  normalizes a copy first.
+  normalizes a copy first. Switching off and read-only also reach running work: `initCYDCreator` and
+  `replaceConfigSnapshot` (before `revokeDesktopRuns`) call `Service.UpdatePolicy(cydCreatorPolicy(cfg))`
+  (`cyd_creator.enabled`, `virtual_desktop.read_only`; rules in `internal/cydcreator/AGENTS.md`).
 - Capability `cyd_creator` (`cydCreatorCapability`): the API is available, `docker.enabled` and not
   `docker.read_only` (the builder creates, starts and execs). API gate (`cydCreatorAvailable`): service present and
   `cyd_creator.enabled`, else 503 `CYD_DISABLED`; switched on without a service it adds `details.problem` (storage

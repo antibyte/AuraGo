@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Koble kortet til med USB for å se seriell utdata.",
   "cyd_creator.monitor.filter": "Filtrer linjer",
   "cyd_creator.monitor.flashing": "Satt på pause mens kortet flashes.",
+  "cyd_creator.monitor.no_match": "Ingen linjer samsvarer med filteret.",
   "cyd_creator.monitor.pause": "Pause",
   "cyd_creator.monitor.reset": "Start kortet på nytt",
   "cyd_creator.monitor.resume": "Fortsett",

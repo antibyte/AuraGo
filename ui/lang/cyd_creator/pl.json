@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Podłącz płytkę przez USB, aby zobaczyć wyjście szeregowe.",
   "cyd_creator.monitor.filter": "Filtruj wiersze",
   "cyd_creator.monitor.flashing": "Wstrzymano na czas wgrywania płytki.",
+  "cyd_creator.monitor.no_match": "Żaden wiersz nie pasuje do filtra.",
   "cyd_creator.monitor.pause": "Wstrzymaj",
   "cyd_creator.monitor.reset": "Uruchom płytkę ponownie",
   "cyd_creator.monitor.resume": "Wznów",

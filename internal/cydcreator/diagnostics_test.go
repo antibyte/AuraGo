@@ -89,6 +89,15 @@ func TestParseDiagnosticsLineForms(t *testing.T) {
 				"      | multiple definition of `x'", "/work/ccb_x", nil},
 		{"unindented linker line kept", "ld: undefined reference to `f()'", "",
 			[]Diagnostic{{Severity: "error", Message: "undefined reference to `f()'"}}},
+		{"project warning quoting a linker text", "src/app/app_main.cpp:12:5: warning: #warning undefined reference to f", "",
+			[]Diagnostic{{File: "src/app/app_main.cpp", Line: 12, Column: 5, Severity: "warning", Message: "#warning undefined reference to f"}}},
+		{"project note quoting a linker text", "/work/ccb_x/src/app/a.cpp:3:1: note: multiple definition of x", "/work/ccb_x",
+			[]Diagnostic{{File: "src/app/a.cpp", Line: 3, Column: 1, Severity: "note", Message: "multiple definition of x"}}},
+		{"note outside the project quoting a linker text", "/usr/include/x.h:1:1: note: multiple definition of x", "/work/ccb_x", nil},
+		{"error quoting a linker text keeps its place", "src/app/a.cpp:4:2: error: undefined reference to g", "",
+			[]Diagnostic{{File: "src/app/a.cpp", Line: 4, Column: 2, Severity: "error", Message: "undefined reference to g"}}},
+		{"ld line with a source line number", "/work/ccb_x/src/app/a.cpp:42: undefined reference to `f()'", "/work/ccb_x",
+			[]Diagnostic{{Severity: "error", Message: "undefined reference to `f()'"}}},
 	}
 	for _, tc := range cases {
 		got := ParseDiagnostics(tc.line, tc.root)

@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Tilslut boardet med USB for at se dets serielle output.",
   "cyd_creator.monitor.filter": "Filtrér linjer",
   "cyd_creator.monitor.flashing": "Sat på pause, mens boardet flashes.",
+  "cyd_creator.monitor.no_match": "Ingen linjer matcher filteret.",
   "cyd_creator.monitor.pause": "Pause",
   "cyd_creator.monitor.reset": "Genstart board",
   "cyd_creator.monitor.resume": "Fortsæt",

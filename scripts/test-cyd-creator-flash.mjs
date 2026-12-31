@@ -184,6 +184,97 @@ const okEnv = serial => ({ isSecureContext: true, serial, top: 1, self: 1, polic
     await busy.release();
 }
 
+// ── a lease closes the port also when it is released while the port is still opening ──
+{
+    // GatedPort holds open() and close() until the test lets them finish.
+    class GatedPort extends FakePort {
+        constructor() { super(); this.opens = 0; this.gates = {}; }
+        hold(name) {
+            let release;
+            this.gates[name] = new Promise(resolve => { release = resolve; });
+            return () => { delete this.gates[name]; release(); };
+        }
+        async open(options) { this.opens++; if (this.gates.open) await this.gates.open; return super.open(options); }
+        async close() { if (this.gates.close) await this.gates.close; return super.close(); }
+    }
+    const gatedManager = async () => {
+        const port = new GatedPort();
+        const manager = P.serial.createManager(okEnv(fakeSerial(port)));
+        await manager.request();
+        return { port, manager };
+    };
+    const outcome = promise => promise.then(() => 'ok', err => (err && err.code) || err.name);
+    const unhandled = [];
+    const onUnhandled = err => unhandled.push(err);
+    process.on('unhandledRejection', onUnhandled);
+    {
+        const { port, manager } = await gatedManager();
+        const lease = await manager.acquire('monitor', { revocable: true });
+        const finish = port.hold('open');
+        const opening = outcome(lease.open(115200));
+        const joined = outcome(lease.open(115200));
+        const releasing = lease.release();
+        await tick();
+        finish();
+        await releasing;
+        eq('release during a pending open closes the port, open rejects typed',
+            [await opening, await joined, port.opens, port.log, lease.opened, port.opened, manager.owner()],
+            ['CYD_FLASH_DISCONNECTED', 'CYD_FLASH_DISCONNECTED', 1, ['open 115200', 'close'], false, false, '']);
+        eq('a released lease refuses to open without touching the port', [await outcome(lease.open(115200)), port.opens], ['CYD_FLASH_DISCONNECTED', 1]);
+    }
+    {
+        const { port, manager } = await gatedManager();
+        const lease = await manager.acquire('monitor', { revocable: true });
+        await lease.open(115200);
+        const finish = port.hold('close');
+        const done = [];
+        const first = lease.release().then(() => done.push('first'));
+        const second = lease.release().then(() => done.push('second'));
+        let flasher = null;
+        const acquiring = manager.acquire('flasher', {}).then(l => { flasher = l; }, err => { flasher = err; });
+        await tick();
+        eq('a second release and a new owner wait while the port is closing', [done, flasher, manager.owner()], [[], null, 'monitor']);
+        finish();
+        await Promise.all([first, second, acquiring]);
+        await flasher.open(921600);
+        eq('flasher takes over after the running release', [done, manager.owner(), port.log], [['first', 'second'], 'flasher', ['open 115200', 'close', 'open 921600']]);
+        await flasher.release();
+        const monitor = await manager.acquire('monitor', { revocable: true });
+        const slow = port.hold('close');
+        await monitor.open(115200);
+        const releasing = monitor.release();
+        const again = manager.acquire('monitor', { revocable: true });
+        slow();
+        await releasing;
+        check('the same owner gets a new lease, not the one being released', (await again) !== monitor && (await again).active);
+    }
+    {
+        const { port, manager } = await gatedManager();
+        const lease = await manager.acquire('monitor', { revocable: true });
+        const finish = port.hold('open');
+        port.failOpen = Object.assign(new Error('Failed to open serial port.'), { name: 'NetworkError' });
+        const opening = outcome(lease.open(115200));
+        const closing = lease.close();
+        finish();
+        await closing;
+        await tick();
+        eq('a pending open that fails: close settles, nothing is open or unhandled',
+            [await opening, lease.opened, port.log, unhandled.length], ['CYD_FLASH_PORT_BUSY', false, [], 0]);
+    }
+    {
+        const { port, manager } = await gatedManager();
+        const monitor = await manager.acquire('monitor', { revocable: true });
+        const finish = port.hold('open');
+        const opening = outcome(monitor.open(115200));
+        const taking = manager.acquire('flasher', {});
+        await tick();
+        finish();
+        const flasher = await taking;
+        eq('a flash that starts while the monitor opens gets a closed port', [await opening, await outcome(flasher.open(460800)), manager.owner()], ['CYD_FLASH_DISCONNECTED', 'ok', 'flasher']);
+    }
+    process.off('unhandledRejection', onUnhandled);
+}
+
 // ── monitor helpers ──
 {
     const ring = P.monitor.createRing(5000);

@@ -159,6 +159,8 @@
             });
         }
 
+        const released = () => serialError('CYD_FLASH_DISCONNECTED', 'the serial port was released');
+
         function makeLease(owner, opts) {
             const o = opts || {};
             const lease = {
@@ -170,13 +172,34 @@
                 closing: false,
                 reader: null,
                 loop: null,
-                async open(baudRate) {
-                    try {
+                // closes counts close() calls; pending, closed and released are the running open(),
+                // close() and release().
+                closes: 0,
+                pending: null,
+                closed: null,
+                released: null,
+                // open rejects with CYD_FLASH_DISCONNECTED when the lease was closed or released
+                // meanwhile, after the port is shut again.
+                open(baudRate) {
+                    if (lease.pending) return lease.pending.done;
+                    if (!lease.active || lease.closed) return Promise.reject(released());
+                    const closes = lease.closes;
+                    // raw settles with the browser's open(): close() waits for raw, never for done.
+                    const raw = (async () => {
                         await lease.port.open({ baudRate: Number(baudRate) || 115200 });
-                    } catch (err) {
+                        lease.opened = true;
+                    })();
+                    const done = raw.then(async () => {
+                        lease.pending = null;
+                        if (closes === lease.closes) return;
+                        await lease.closed;
+                        throw released();
+                    }, err => {
+                        lease.pending = null;
                         throw wrap(err);
-                    }
-                    lease.opened = true;
+                    });
+                    lease.pending = { raw, done };
+                    return done;
                 },
                 // startReader(onData(Uint8Array), onEnd(error|null, stopped)) runs the read loop until
                 // stop() (returned), close() or an error; it always releases the reader lock.
@@ -216,8 +239,15 @@
                     await sleep(RESET_PULSE_MS);
                     await lease.setSignals({ dataTerminalReady: false, requestToSend: false });
                 },
-                async close() {
+                close() {
+                    lease.closes += 1;
+                    if (!lease.closed) lease.closed = lease.shut().finally(() => { lease.closed = null; });
+                    return lease.closed;
+                },
+                async shut() {
                     lease.closing = true;
+                    // A port that is still opening can only be closed once it is open.
+                    if (lease.pending) await lease.pending.raw.catch(() => {});
                     if (lease.reader) {
                         try { await lease.reader.cancel(); } catch (_) { /* the stream may be gone */ }
                     }
@@ -236,14 +266,17 @@
                     }
                     await lease.release();
                 },
-                async release() {
-                    if (!lease.active) return;
-                    lease.active = false;
-                    await lease.close();
-                    if (state.lease === lease) {
-                        state.lease = null;
-                        emit('owner', '');
+                // Every caller of release() waits until the port is really closed.
+                release() {
+                    if (!lease.released) {
+                        lease.active = false;
+                        lease.released = lease.close().then(() => {
+                            if (state.lease !== lease) return;
+                            state.lease = null;
+                            emit('owner', '');
+                        });
                     }
+                    return lease.released;
                 }
             };
             return lease;
@@ -282,13 +315,16 @@
                 return port;
             },
             // acquire hands the port to owner. A revocable holder (the monitor) is asked to let go
-            // first; a flash in progress makes everybody else wait with CYD_FLASH_PORT_BUSY.
+            // first; a flash in progress makes everybody else wait with CYD_FLASH_PORT_BUSY. A lease that
+            // is being released is waited for.
             async acquire(owner, opts) {
                 if (!state.port) throw serialError('CYD_FLASH_DISCONNECTED', 'no serial port selected');
                 await gate();
-                if (state.lease && state.lease.owner === owner && state.lease.active) return state.lease;
-                if (state.lease) {
+                // Someone else may take the port while this call waits, so look again after each wait.
+                while (state.lease) {
                     const current = state.lease;
+                    if (!current.active) { await current.release(); continue; }
+                    if (current.owner === owner) return current;
                     if (!current.revocable) throw serialError('CYD_FLASH_PORT_BUSY', current.owner + ' holds the port');
                     await current.revoke();
                 }

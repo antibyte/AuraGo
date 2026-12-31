@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "सीरियल आउटपुट देखने के लिए बोर्ड को USB से जोड़ें।",
   "cyd_creator.monitor.filter": "पंक्तियाँ फ़िल्टर करें",
   "cyd_creator.monitor.flashing": "बोर्ड फ़्लैश होने तक रुका हुआ है।",
+  "cyd_creator.monitor.no_match": "कोई भी पंक्ति फ़िल्टर से मेल नहीं खाती।",
   "cyd_creator.monitor.pause": "रोकें",
   "cyd_creator.monitor.reset": "बोर्ड फिर से शुरू करें",
   "cyd_creator.monitor.resume": "जारी रखें",

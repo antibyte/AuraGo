@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Branchez la carte en USB pour voir sa sortie série.",
   "cyd_creator.monitor.filter": "Filtrer les lignes",
   "cyd_creator.monitor.flashing": "En pause pendant le flashage de la carte.",
+  "cyd_creator.monitor.no_match": "Aucune ligne ne correspond au filtre.",
   "cyd_creator.monitor.pause": "Pause",
   "cyd_creator.monitor.reset": "Redémarrer la carte",
   "cyd_creator.monitor.resume": "Reprendre",

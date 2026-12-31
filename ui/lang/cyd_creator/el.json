@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Συνδέστε την πλακέτα με USB για να δείτε τη σειριακή έξοδο.",
   "cyd_creator.monitor.filter": "Φιλτράρισμα γραμμών",
   "cyd_creator.monitor.flashing": "Σε παύση όσο φορτώνεται η πλακέτα.",
+  "cyd_creator.monitor.no_match": "Καμία γραμμή δεν ταιριάζει με το φίλτρο.",
   "cyd_creator.monitor.pause": "Παύση",
   "cyd_creator.monitor.reset": "Επανεκκίνηση πλακέτας",
   "cyd_creator.monitor.resume": "Συνέχεια",

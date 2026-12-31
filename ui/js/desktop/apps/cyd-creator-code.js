@@ -64,6 +64,13 @@
         return /\.(?:cpp|h|hpp|c)$/.test(segs[segs.length - 1]);
     }
 
+    // newFileContent is the start of a new source file. cyd.h is C++ only, so a .c file gets no include.
+    function newFileContent(path) {
+        if (/\.(h|hpp)$/.test(path)) return '#pragma once\n\n#include <cyd.h>\n';
+        if (/\.c$/.test(path)) return '// C source file: cyd.h is C++ only, so call it from a .cpp file.\n';
+        return '#include <cyd.h>\n';
+    }
+
     // hookLine returns the line of the definition (or declaration) void fn(…), 0 when there is none;
     // a call or a mention of the bare name does not count.
     function hookLine(text, fn) {
@@ -436,9 +443,10 @@
         }
 
         function makeSaver(path, sha) {
+            const id = inst.projectId; // a late save stays in the file's own project
             return P.autosave.create({
                 token: sha,
-                save: (text, token) => inst.api.writeFile(inst.projectId, path, text, token),
+                save: (text, token) => inst.api.writeFile(id, path, text, token),
                 onState: s => { if (path === state.openPath) renderChip(s); inst.bus.emit('code:state', s); },
                 onSaved: token => {
                     const info = state.files.find(f => f.path === path);
@@ -539,7 +547,15 @@
             return state.saver.flush().then(ok => ok || !state.saver);
         }
 
-        async function leaveCurrent() {
+        // One discard question at a time: a second file picked while it is open joins it, and the
+        // load token lets the newest pick win.
+        let leaving = null;
+        function leaveCurrent() {
+            if (!leaving) leaving = askToLeave().finally(() => { leaving = null; });
+            return leaving;
+        }
+
+        async function askToLeave() {
             if (!state.saver || !state.saver.dirty()) return true;
             if (await flush()) return true;
             return inst.confirm({ titleKey: 'cyd_creator.code.unsaved_title', bodyKey: 'cyd_creator.code.unsaved_body', vars: { path: state.openPath }, okKey: 'cyd_creator.code.discard', danger: true });
@@ -614,9 +630,8 @@
         async function newFile() {
             const path = await nameDialog('cyd_creator.code.new_file');
             if (!path) return;
-            const content = /\.(h|hpp)$/.test(path) ? '#pragma once\n\n#include <cyd.h>\n' : '#include <cyd.h>\n';
             try {
-                await inst.api.writeFile(inst.projectId, path, content, '*');
+                await inst.api.writeFile(inst.projectId, path, newFileContent(path), '*');
                 await refreshFiles();
                 await openFile(path, 1);
             } catch (err) {
@@ -821,4 +836,5 @@
     // Pure rules, for the Node checks.
     P.code.isEditablePath = isEditablePath;
     P.code.hookLine = hookLine;
+    P.code.newFileContent = newFileContent;
 })();

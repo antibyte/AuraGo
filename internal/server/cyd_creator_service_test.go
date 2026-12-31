@@ -546,6 +546,27 @@ func TestCYDCreatorRestartReasons(t *testing.T) {
 	}
 }
 
+func TestCYDCreatorConfigReloadHandsOverThePolicy(t *testing.T) {
+	f := newCYDTestServer(t)
+	for _, want := range []cydcreator.Policy{{Enabled: true, ReadOnly: true}, {}, {Enabled: true}} {
+		next := *f.s.Cfg
+		next.CYDCreator.Enabled, next.VirtualDesktop.ReadOnly = want.Enabled, want.ReadOnly
+		f.s.replaceConfigSnapshot(&next)
+		if got := f.svc.Policy(); got != want {
+			t.Fatalf("policy after the reload = %+v, want %+v", got, want)
+		}
+	}
+
+	cfg := cydInitTestConfig(t)
+	cfg.VirtualDesktop.ReadOnly = true
+	s := &Server{Cfg: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	t.Cleanup(s.shutdownCYDCreator)
+	s.initCYDCreator()
+	if got := s.CYDCreator.Policy(); got != (cydcreator.Policy{Enabled: true, ReadOnly: true}) {
+		t.Fatalf("policy of a started service = %+v", got)
+	}
+}
+
 func TestCYDCreatorCapabilityNeedsWritableDocker(t *testing.T) {
 	f := newCYDTestServer(t)
 	f.s.Cfg.Docker.ReadOnly = true

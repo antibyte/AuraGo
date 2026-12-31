@@ -680,6 +680,11 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	// effects. A writer that captured the old snapshot but initializes the
 	// runtime after cancellation will fail its admission check.
 	s.infraConfigAdmission.Store(cfg)
+	// Before any revokeDesktopRuns below, so that a CYD Creator job ended by it
+	// reports the policy and not a stopped agent.
+	if s.CYDCreator != nil {
+		s.CYDCreator.UpdatePolicy(cydCreatorPolicy(cfg))
+	}
 	previous := s.ConfigSnapshot()
 	if cfg.Docker.ReadOnly || !cfg.Docker.Enabled || (previous != nil && previous.Docker.Host != cfg.Docker.Host) {
 		s.revokeDockerTerminals()

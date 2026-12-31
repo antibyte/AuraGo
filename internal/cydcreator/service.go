@@ -139,6 +139,8 @@ type Service struct {
 	limitsMu sync.RWMutex
 	limits   ServiceLimits
 
+	policy atomic.Pointer[Policy] // nil = enabled and writable (policy.go)
+
 	createMu     sync.Mutex // slug allocation
 	locksMu      sync.Mutex
 	projectLocks map[string]*sync.Mutex

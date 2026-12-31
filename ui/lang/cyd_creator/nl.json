@@ -710,6 +710,7 @@
   "cyd_creator.monitor.empty": "Sluit het board via USB aan om de seriële uitvoer te zien.",
   "cyd_creator.monitor.filter": "Regels filteren",
   "cyd_creator.monitor.flashing": "Gepauzeerd terwijl het board wordt geflasht.",
+  "cyd_creator.monitor.no_match": "Geen enkele regel past bij het filter.",
   "cyd_creator.monitor.pause": "Pauzeren",
   "cyd_creator.monitor.reset": "Board herstarten",
   "cyd_creator.monitor.resume": "Hervatten",

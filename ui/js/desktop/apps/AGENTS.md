@@ -3045,6 +3045,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   network/408/429/5xx and `CYD_BUSY` without a reason or with `file_open` retry after 5 s doubling to 60 s,
   `CYD_BUSY` `publication_review` fails at once. `flushAll` checks both editors again after concurrent saves
   until both are clean in the same project view. Home and window close ask before discarding failed saves.
+  Switching files keeps one discard question open; the newest pick wins.
   The layout autosave also saves layouts with validation issues (the designer
   applies edits without a gate; the server answers with `issues`, the shell emits `layout:issues`); only a
   422 for an unparseable layout counts as failed. The project lock (`lock_changed`) makes layout and code
@@ -3243,8 +3244,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and Export and the start screen's Import ZIP card show only when their module loaded.
 - Web Serial (`P.serial`): `P.serial.manager` is the page's single owner of the port (a port opens once per
   page). Owners are `flasher` (exclusive) and `monitor` (revocable: a flash makes the monitor close the port
-  first, and the monitor reopens it afterwards). It covers CYD Creator only: a port Quick Connect holds is
-  `CYD_FLASH_PORT_BUSY`. `support()` returns `{ok, reason}` with reason `readonly` (read-only desktop), `disabled`
+  first, and the monitor reopens it afterwards). A lease closes the port also when it is released while
+  opening; `release()` and `acquire()` wait until it is closed. It covers CYD Creator only: a port Quick Connect
+  holds is `CYD_FLASH_PORT_BUSY`. `support()` returns `{ok, reason}` with reason `readonly` (read-only desktop), `disabled`
   (`virtual_desktop.serial_browser_enabled` off, admin-only, or not known yet), `insecure`, `unsupported` (no
   `navigator.serial`), `framed` (not the top-level `/desktop` document) or `policy` (Permissions-Policy). The
   desktop policy (decision D2, like Quick Connect) comes from `aurago:desktop-policy` events on `document`
@@ -3287,7 +3289,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Monitor (`P.monitor`): dock tab `monitor` (order 1, `cyd_creator.dock.monitor`), states disconnected, connected,
   flashing and lost; 5000-line ring buffer, timestamps, filter, pause, clear, Copy (`data-cc-monitor-action="copy"`, copies
   visible filtered lines with timestamps when enabled, else sets `monitor.attach_empty` notice), reset, baud rates
-  9600–921600 (default 115200; baud and timestamps remembered in `aurago.cydcreator.monitor.v1`). `Backtrace:` lines get
+  9600–921600 (default 115200; baud and timestamps remembered in `aurago.cydcreator.monitor.v1`). One connect
+  runs at a time (both Connect buttons show busy); disconnect, revoke and dispose supersede it. `Backtrace:` lines get
   "Decode" (`POST builds/{id}/decode-backtrace` with the build last flashed from this browser, else the newest
   green one); "Attach log" hands at most 16 KiB of the selected or visible lines to `inst.agent.attachLog`.
 - OTA dialog (`P.devices.open`): devices with state (pending, online, offline), board, build, last seen, target,
