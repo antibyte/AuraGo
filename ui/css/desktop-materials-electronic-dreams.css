@@ -2,7 +2,7 @@
  * night sketchbook. Canvas is squared drawing paper, bars and sides are plain strips parted by a line of blue pencil,
  * cards are lighter slips of paper with an ink outline and uneven corners, wells are white paper, primary buttons and
  * selections are pieces of blueprint. Text sits on nearly plain paper, so --vd-text (#14264f) and --vd-theme-muted
- * (#465a80) keep 4.5:1. Only custom properties live here; the vocabulary and the rules are in
+ * (#3d5074) keep 4.5:1. Only custom properties live here; the vocabulary and the rules are in
  * docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
 
 .desktop-body[data-theme="electronic_dreams"] {

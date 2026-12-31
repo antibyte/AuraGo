@@ -202,7 +202,19 @@ func TestDesktopStickyNotesBrowser(t *testing.T) {
 	}
 	page.MustSetViewport(900, 700, 1, false)
 	page.MustEval(`()=>aurora.renderWidgets()`)
-	if !page.MustEval(`()=>[...document.querySelectorAll('.vd-sticky-note')].every(n=>{const r=n.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight;})`).Bool() {
+	// Saved positions that no longer fit flow into a scrolling grid (905db217a): every note stays inside the
+	// desktop's width and can be scrolled into view and hit, so none is lost outside the smaller viewport.
+	if !page.MustEval(`()=>{
+        const host=document.getElementById('vd-widgets'), h=host.getBoundingClientRect();
+        if(h.left<0||h.top<0||h.right>innerWidth+1||h.bottom>innerHeight+1) return false;
+        if(host.scrollHeight>host.clientHeight+1 && !['auto','scroll'].includes(getComputedStyle(host).overflowY)) return false;
+        return [...document.querySelectorAll('.vd-sticky-note')].every(n=>{
+            n.scrollIntoView({block:'nearest'});
+            const r=n.getBoundingClientRect();
+            return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+                n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        });
+    }`).Bool() {
 		t.Fatal("notes escaped the smaller desktop viewport")
 	}
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {

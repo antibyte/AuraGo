@@ -215,7 +215,7 @@
             Promise.resolve(inst.dashboards()).then(all => {
                 const s = inst.state(); if (signal.aborted || s.mode !== 'dashboard' || !s.dashboard) return;
                 const items = (all || []).map(d => ({ id: 'dashboard-' + d.id, label: home.targetName(d, all), icon: d.id === s.dashboard.id ? 'check' : 'gauge', run: () => { if (d.id !== inst.state().dashboard?.id) inst.open(d.id); } }));
-                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])), switchBtn);
+                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])), { opener: switchBtn });
             }, () => {});
         }
         function askDelete(summary) {
