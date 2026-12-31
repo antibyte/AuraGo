@@ -319,3 +319,67 @@ Print Flags(32)
 		}
 	})
 }
+
+func TestRangeFrontier(t *testing.T) {
+	t.Run("non-negative OpShl keeps tight upper bound", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Shl", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		mask := b.NewValue(ir.OpAnd, ir.I32, b.Params[0], ci(b, ir.I32, 7))
+		sh := b.NewValue(ir.OpShl, ir.I32, mask, ci(b, ir.I32, 2))
+		// mask in [0, 7] => sh in [0, 28], so sh < 32 is always true.
+		cmp := b.NewValue(ir.OpLt, ir.I32, sh, ci(b, ir.I32, 32))
+		b.SetReturn(cmp)
+		o := BaseOptions()
+		o.Range = true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if len(b.Term.Args) != 1 || b.Term.Args[0].Op != ir.OpConstI32 || b.Term.Args[0].AuxInt != 1 {
+			t.Fatalf("expected sh < 32 to fold to 1:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+
+	t.Run("sb.len field bound is non-negative and <= MaxLen", func(t *testing.T) {
+		m := newMod()
+		sb := m.StructType("sb", []ir.Field{{Name: "buf", Type: ir.Ref(m.StrType())}, {Name: "len", Type: ir.I32}})
+		f := m.NewFunc("SBLen", ir.FuncUser, []ir.Type{ir.Ref(sb)}, []ir.Type{ir.I32})
+		b := f.Entry()
+		ln := b.NewValue(ir.OpStructGet, ir.I32, b.Params[0])
+		ln.Heap, ln.AuxInt = sb, 1
+		cmp := b.NewValue(ir.OpGe, ir.I32, ln, ci(b, ir.I32, 0))
+		b.SetReturn(cmp)
+		o := BaseOptions()
+		o.Range = true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if len(b.Term.Args) != 1 || b.Term.Args[0].Op != ir.OpConstI32 || b.Term.Args[0].AuxInt != 1 {
+			t.Fatalf("expected sb.len >= 0 to fold to 1:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+
+	t.Run("headerHint refines loop-carried param from all preds", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Hint", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		p := h.AddParam(ir.I32)
+		i := h.AddParam(ir.I32)
+		b0.SetJump(h, ci(b0, ir.I32, 1), ci(b0, ir.I32, 0))
+		h.SetIf(h.NewValue(ir.OpLt, ir.I32, i, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		// Back-edge updates p to (p And 7) + 1 in [1, 8].
+		np := body.NewValue(ir.OpAdd, ir.I32, body.NewValue(ir.OpAnd, ir.I32, p, ci(body, ir.I32, 7)), ci(body, ir.I32, 1))
+		ni := body.NewValue(ir.OpAdd, ir.I32, i, ci(body, ir.I32, 1))
+		body.SetJump(h, np, ni)
+		cmp := exit.NewValue(ir.OpGe, ir.I32, p, ci(exit, ir.I32, 1))
+		exit.SetReturn(cmp)
+		o := BaseOptions()
+		o.Range = true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if len(exit.Term.Args) != 1 || exit.Term.Args[0].Op != ir.OpConstI32 || exit.Term.Args[0].AuxInt != 1 {
+			t.Fatalf("expected headerHint to fold p >= 1 to 1:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+}

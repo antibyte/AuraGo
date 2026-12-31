@@ -82,6 +82,74 @@ func (fc *fctx) emitBulk(k *arrayKernel) {
 		a.If(wasm.BlockEmpty)
 	}
 	h := fc.heapIdx(k.store)
+	emitGet := func(arr *ir.Value, idx int32) {
+		fc.get(arr)
+		a.I32Const(idx)
+		packed, signed := packedRead(k.store.Heap)
+		switch {
+		case !packed:
+			a.ArrayGet(h)
+		case signed:
+			a.ArrayGetS(h)
+		default:
+			a.ArrayGetU(h)
+		}
+	}
+	if u.limit == nil && k.load != nil {
+		n := u.end - u.start
+		if n <= 12 {
+			for i := int32(0); i < n; i++ {
+				fc.get(k.store.Args[0])
+				a.I32Const(u.start + i)
+				emitGet(k.load.Args[0], u.start+k.srcDelta+i)
+				a.ArraySet(h)
+			}
+			return
+		}
+		if n <= 15 {
+			idx := fc.temp(wasm.I32, 0)
+			packed, signed := packedRead(k.store.Heap)
+			a.I32Const(u.start)
+			a.LocalSet(idx)
+			a.Loop(wasm.BlockEmpty)
+			fc.get(k.store.Args[0])
+			a.LocalGet(idx)
+			fc.get(k.load.Args[0])
+			a.LocalGet(idx)
+			if k.srcDelta != 0 {
+				a.I32Const(k.srcDelta)
+				a.Op(wasm.OpI32Add)
+			}
+			switch {
+			case !packed:
+				a.ArrayGet(h)
+			case signed:
+				a.ArrayGetS(h)
+			default:
+				a.ArrayGetU(h)
+			}
+			a.ArraySet(h)
+			a.LocalGet(idx)
+			a.I32Const(1)
+			a.Op(wasm.OpI32Add)
+			a.LocalTee(idx)
+			a.I32Const(u.end)
+			a.Op(wasm.OpI32LtS)
+			a.BrIf(0)
+			a.End()
+			return
+		}
+	}
+	if u.limit == nil && k.load == nil && u.end-u.start <= 8 {
+		n := u.end - u.start
+		for i := int32(0); i < n; i++ {
+			fc.get(k.store.Args[0])
+			a.I32Const(u.start + i)
+			fc.kernelOperand(k.store.Args[2])
+			a.ArraySet(h)
+		}
+		return
+	}
 	if u.limit != nil && k.load != nil {
 		// Short dynamic copies (including fannkuch's rotations) are faster inline than V8's array.copy call.
 		fc.get(u.limit)
@@ -176,10 +244,31 @@ func vectorFor(t ir.Type) vectorOps {
 	return vectorOps{lanes: 1}
 }
 
+func isPureI32RedTerm(v *ir.Value) bool {
+	if v == nil || v.Type.Kind != ir.KI32 {
+		return false
+	}
+	switch v.Op {
+	case ir.OpConstI32, ir.OpParam, ir.OpGlobalGet:
+		return true
+	case ir.OpDataGet:
+		return true
+	case ir.OpNeg:
+		return isPureI32RedTerm(v.Args[0])
+	case ir.OpAdd, ir.OpSub, ir.OpMul:
+		return isPureI32RedTerm(v.Args[0]) && isPureI32RedTerm(v.Args[1])
+	}
+	return false
+}
+
 func (fc *fctx) emitReduction(k *arrayKernel) {
 	u, a := k.span, &fc.a
 	h := fc.g.typeIdx[k.accHeap]
 	accT := k.acc.Type
+	if fc.g.o.SIMD && accT.Kind == ir.KI32 && isPureI32RedTerm(k.term) && (u.limit != nil || u.end-u.start >= 16) {
+		fc.emitReductionSIMD(k, h)
+		return
+	}
 	wt := fc.g.valType(accT)
 	addOp := wasm.OpI32Add
 	if accT.Kind == ir.KI64 {
@@ -293,6 +382,154 @@ func (fc *fctx) emitReduction(k *arrayKernel) {
 	a.Op(addOp)
 	a.Op(addOp)
 	a.Op(addOp)
+	a.LocalSet(fc.local[k.acc])
+}
+
+func (fc *fctx) emitReductionSIMD(k *arrayKernel, h uint32) {
+	u, a := k.span, &fc.a
+	fc.vectorized = true
+	idx := fc.temp(wasm.I32, 0)
+	vacc := fc.temp(wasm.V128, 0)
+	sacc := fc.temp(wasm.I32, 1)
+	a.I32Const(0)
+	a.SIMD(wasm.I32x4Splat)
+	a.LocalSet(vacc)
+	a.I32Const(0)
+	a.LocalSet(sacc)
+
+	var emitScalar func(v *ir.Value, off int32)
+	emitScalar = func(v *ir.Value, off int32) {
+		switch {
+		case invariant(v, u.loop):
+			fc.kernelOperand(v)
+		case v.Op == ir.OpDataGet:
+			fc.get(v.Args[0])
+			a.LocalGet(idx)
+			if off > 0 {
+				a.I32Const(off)
+				a.Op(wasm.OpI32Add)
+			}
+			a.ArrayGet(h)
+		case v.Op == ir.OpNeg:
+			a.I32Const(0)
+			emitScalar(v.Args[0], off)
+			a.Op(wasm.OpI32Sub)
+		default:
+			emitScalar(v.Args[0], off)
+			emitScalar(v.Args[1], off)
+			ops, _ := binOpcode(v.Op)
+			a.Op(ops[0])
+		}
+	}
+	var emitVec func(v *ir.Value)
+	emitVec = func(v *ir.Value) {
+		switch {
+		case invariant(v, u.loop):
+			fc.kernelOperand(v)
+			a.SIMD(wasm.I32x4Splat)
+		case v.Op == ir.OpDataGet:
+			for lane := int32(0); lane < 4; lane++ {
+				emitScalar(v, lane)
+				if lane == 0 {
+					a.SIMD(wasm.I32x4Splat)
+				} else {
+					a.SIMDLane(wasm.I32x4ReplaceLane, byte(lane))
+				}
+			}
+		case v.Op == ir.OpNeg:
+			emitVec(v.Args[0])
+			a.SIMD(wasm.I32x4Neg)
+		case v.Op == ir.OpAdd:
+			emitVec(v.Args[0])
+			emitVec(v.Args[1])
+			a.SIMD(wasm.I32x4Add)
+		case v.Op == ir.OpSub:
+			emitVec(v.Args[0])
+			emitVec(v.Args[1])
+			a.SIMD(wasm.I32x4Sub)
+		case v.Op == ir.OpMul:
+			emitVec(v.Args[0])
+			emitVec(v.Args[1])
+			a.SIMD(wasm.I32x4Mul)
+		}
+	}
+	hasGroup := func(width int32) {
+		a.LocalGet(idx)
+		fc.get(u.limit)
+		if width > 1 {
+			a.I32Const(width - 1)
+			a.Op(wasm.OpI32Sub)
+		}
+		a.Op(wasm.OpI32LeS)
+	}
+	runLoop := func(start, end int32, vec bool) {
+		width := int32(1)
+		if vec {
+			width = 4
+		}
+		if u.limit == nil || width > 1 {
+			a.I32Const(start)
+			a.LocalSet(idx)
+		}
+		if u.limit != nil {
+			hasGroup(width)
+			a.If(wasm.BlockEmpty)
+		}
+		a.Loop(wasm.BlockEmpty)
+		if vec {
+			a.LocalGet(vacc)
+			emitVec(k.term)
+			a.SIMD(wasm.I32x4Add)
+			a.LocalSet(vacc)
+		} else {
+			a.LocalGet(sacc)
+			emitScalar(k.term, 0)
+			a.Op(wasm.OpI32Add)
+			a.LocalSet(sacc)
+		}
+		a.LocalGet(idx)
+		a.I32Const(width)
+		a.Op(wasm.OpI32Add)
+		if u.limit == nil {
+			a.LocalTee(idx)
+			a.I32Const(end)
+			a.Op(wasm.OpI32LtS)
+		} else {
+			a.LocalSet(idx)
+			hasGroup(width)
+		}
+		a.BrIf(0)
+		a.End()
+		if u.limit != nil {
+			a.End()
+		}
+	}
+	if u.limit != nil {
+		runLoop(u.start, 0, true)
+		runLoop(0, 0, false)
+	} else {
+		n := u.end - u.start
+		split := u.end - n%4
+		runLoop(u.start, split, true)
+		if split != u.end {
+			runLoop(split, u.end, false)
+		}
+	}
+	fc.get(k.acc)
+	a.LocalGet(vacc)
+	a.SIMDLane(wasm.I32x4ExtractLane, 0)
+	a.LocalGet(vacc)
+	a.SIMDLane(wasm.I32x4ExtractLane, 1)
+	a.Op(wasm.OpI32Add)
+	a.LocalGet(vacc)
+	a.SIMDLane(wasm.I32x4ExtractLane, 2)
+	a.LocalGet(vacc)
+	a.SIMDLane(wasm.I32x4ExtractLane, 3)
+	a.Op(wasm.OpI32Add)
+	a.Op(wasm.OpI32Add)
+	a.LocalGet(sacc)
+	a.Op(wasm.OpI32Add)
+	a.Op(wasm.OpI32Add)
 	a.LocalSet(fc.local[k.acc])
 }
 
@@ -615,21 +852,43 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 			}
 		}
 	}
-	if repeats > 1 {
-		a.I32Const(repeats)
+	if repeats >= 16 {
+		a.I32Const(repeats / 4)
 		a.LocalSet(counter)
 		a.Loop(wasm.BlockEmpty)
-	}
-	for j := 0; j < groups; j++ {
-		fc.emitArrayStep(k, vec, t, base, j, acc(j))
-	}
-	if repeats > 1 {
+		for rep := 0; rep < 4; rep++ {
+			for j := 0; j < groups; j++ {
+				fc.emitArrayStep(k, vec, t, base, j, acc(j))
+			}
+		}
 		a.LocalGet(counter)
 		a.I32Const(1)
 		a.Op(wasm.OpI32Sub)
 		a.LocalTee(counter)
 		a.BrIf(0)
 		a.End()
+		for rep := int32(0); rep < repeats%4; rep++ {
+			for j := 0; j < groups; j++ {
+				fc.emitArrayStep(k, vec, t, base, j, acc(j))
+			}
+		}
+	} else {
+		if repeats > 1 {
+			a.I32Const(repeats)
+			a.LocalSet(counter)
+			a.Loop(wasm.BlockEmpty)
+		}
+		for j := 0; j < groups; j++ {
+			fc.emitArrayStep(k, vec, t, base, j, acc(j))
+		}
+		if repeats > 1 {
+			a.LocalGet(counter)
+			a.I32Const(1)
+			a.Op(wasm.OpI32Sub)
+			a.LocalTee(counter)
+			a.BrIf(0)
+			a.End()
+		}
 	}
 	for j := 0; j < groups; j++ {
 		for lane := int32(0); lane < vec.lanes; lane++ {

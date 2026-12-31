@@ -8,14 +8,16 @@ import (
 
 // Only pair consecutive division operations in the same block. This keeps
 // the scan linear and leaves at most one saved quotient live. Both operands
-// must be the same SSA values. Leave i32 and power-of-two i64 constant divisors
-// to strength reduction, while pairing non-power-of-two i64 constants (e.g. 10).
+// must be the same SSA values. Leave power-of-two constants to strength
+// reduction, while pairing non-power-of-two constants (both i32 and i64).
 func (fc *fctx) divModMate(v *ir.Value, rest []*ir.Value) *ir.Value {
 	if c, ok := constOperand(v.Args[1]); ok {
+		minC := int64(math.MinInt64)
 		if v.Type.Kind == ir.KI32 {
-			return nil
+			c = int64(int32(c))
+			minC = math.MinInt32
 		}
-		if c == 0 || c == math.MinInt64 {
+		if c == 0 || c == minC {
 			return nil
 		}
 		mag := c
@@ -55,7 +57,11 @@ func (fc *fctx) pairedDivMod(v *ir.Value, first bool) {
 		fc.get(v.Args[0])
 	}
 	if first {
-		fc.divS(v)
+		if v.Type.Kind == ir.KI32 && fc.emitConstDivI32(v.Block, v.Args[0], v.Args[1], false) {
+			// Quotient is already on the stack.
+		} else {
+			fc.divS(v)
+		}
 		fc.a.LocalTee(q)
 	} else {
 		fc.a.LocalGet(q)

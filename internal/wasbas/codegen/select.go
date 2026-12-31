@@ -369,7 +369,17 @@ func (fc *fctx) emitOp(v *ir.Value) bool {
 			if v.Op == ir.OpRemS && fc.constantDivMod(v) {
 				break
 			}
-			if g.o.Peephole && fc.setEnd != 0 && fc.setEnd == fc.a.Len() && fc.setValue == v.Args[1] && fc.setValue != v.Args[0] && fc.uses[v.Args[1]] == 1 {
+			if v.Op == ir.OpRemS && k < 2 && g.o.Peephole && g.o.Profile == ir.ProfileRelease &&
+				fc.divSignNonNeg(v.Block, v.Args[0]) && fc.divSignPos(v.Block, v.Args[1]) {
+				fc.args(v)
+				if k == 0 {
+					a.Op(wasm.OpI32RemU)
+				} else {
+					a.Op(wasm.OpI64RemU)
+				}
+				break
+			}
+			if g.o.Peephole && fc.setEnd != 0 && fc.setEnd == fc.a.Len() && fc.setValue == v.Args[1] && fc.setValue != v.Args[0] && fc.uses[v.Args[1]] == 1 && !fc.slpLeaf[v.Args[1]] {
 				if commutesOp(v.Op) {
 					fc.a.Buf = fc.a.Buf[:fc.setStart]
 					fc.setEnd = 0
@@ -512,12 +522,18 @@ func (fc *fctx) pow2RemS(v *ir.Value, k int) bool {
 	width := int64(32 << k)
 	shift := int64(bits.TrailingZeros64(uint64(mag)))
 	x := v.Args[0]
+	and, _ := binOpcode(ir.OpAnd)
+	a := &fc.a
+	if d > 0 && fc.g.o.Profile == ir.ProfileRelease && fc.divSignNonNeg(v.Block, x) {
+		fc.get(x)
+		fc.iconst(k, mag-1)
+		a.Op(and[k])
+		return true
+	}
 	shrS, _ := binOpcode(ir.OpShrS)
 	shrU, _ := binOpcode(ir.OpShrU)
 	add, _ := binOpcode(ir.OpAdd)
-	and, _ := binOpcode(ir.OpAnd)
 	sub, _ := binOpcode(ir.OpSub)
-	a := &fc.a
 	fc.get(x)
 	fc.get(x)
 	fc.get(x)
@@ -537,10 +553,14 @@ func (fc *fctx) pow2RemS(v *ir.Value, k int) bool {
 // The signed shift therefore gives the quotient for positive x and one
 // below it for negative x, including exact multiples. Checks are separate.
 func (fc *fctx) constantDivMod(v *ir.Value) bool {
-	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || v.Args[1].Op != ir.OpConstI32 {
+	return fc.emitConstDivI32(v.Block, v.Args[0], v.Args[1], v.Op == ir.OpRemS)
+}
+
+func (fc *fctx) emitConstDivI32(b *ir.Block, x, y *ir.Value, isRem bool) bool {
+	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || y.Op != ir.OpConstI32 {
 		return false
 	}
-	x, d := v.Args[0], int64(int32(v.Args[1].AuxInt))
+	d := int64(int32(y.AuxInt))
 	mag := max(d, -d)
 	if mag == 0 || mag&(mag-1) == 0 {
 		return false
@@ -548,7 +568,7 @@ func (fc *fctx) constantDivMod(v *ir.Value) bool {
 	shift := 31 + bits.Len64(uint64(mag))
 	mult := ((int64(1) << shift) + mag - 1) / mag
 	a := &fc.a
-	if v.Op == ir.OpRemS {
+	if isRem {
 		fc.get(x)
 	} else if d < 0 {
 		a.I32Const(0)
@@ -560,11 +580,13 @@ func (fc *fctx) constantDivMod(v *ir.Value) bool {
 	a.I64Const(int64(shift))
 	a.Op(wasm.OpI64ShrS)
 	a.Op(wasm.OpI32WrapI64)
-	fc.get(x)
-	a.I32Const(31)
-	a.Op(wasm.OpI32ShrU)
-	a.Op(wasm.OpI32Add)
-	if v.Op == ir.OpRemS {
+	if !fc.divSignNonNeg(b, x) {
+		fc.get(x)
+		a.I32Const(31)
+		a.Op(wasm.OpI32ShrU)
+		a.Op(wasm.OpI32Add)
+	}
+	if isRem {
 		a.I32Const(int32(mag))
 		a.Op(wasm.OpI32Mul)
 		a.Op(wasm.OpI32Sub)
@@ -584,6 +606,28 @@ func (fc *fctx) divS(v *ir.Value) {
 	d := y.AuxInt
 	if k == 0 {
 		d = int64(int32(d))
+	}
+	if fc.g.o.Peephole && fc.g.o.Profile == ir.ProfileRelease && !known {
+		if fc.divSignNonNeg(v.Block, x) && fc.divSignPos(v.Block, y) {
+			fc.get(x)
+			fc.get(y)
+			if k == 0 {
+				a.Op(wasm.OpI32DivU)
+			} else {
+				a.Op(wasm.OpI64DivU)
+			}
+			return
+		}
+		if fc.divSignNotNegOne(v.Block, y) {
+			fc.get(x)
+			fc.get(y)
+			if k == 0 {
+				a.Op(wasm.OpI32DivS)
+			} else {
+				a.Op(wasm.OpI64DivS)
+			}
+			return
+		}
 	}
 	if !known {
 		fc.get(y)
@@ -608,6 +652,11 @@ func (fc *fctx) divS(v *ir.Value) {
 			shru, _ := binOpcode(ir.OpShrU)
 			add, _ := binOpcode(ir.OpAdd)
 			width, shift := int64(32<<k), int64(bits.TrailingZeros64(uint64(d)))
+			if fc.g.o.Profile == ir.ProfileRelease && fc.divSignNonNeg(v.Block, x) {
+				fc.iconst(k, shift)
+				a.Op(shru[k])
+				return
+			}
 			fc.get(x)
 			fc.iconst(k, width-1)
 			a.Op(shr[k])

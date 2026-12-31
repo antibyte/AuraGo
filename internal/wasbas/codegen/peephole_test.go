@@ -231,6 +231,29 @@ func TestPeepholeBrIfAndEqz(t *testing.T) {
 				t.Fatalf("condNot(eq(x, 0)) emitted unexpected compare/eqz: %+v", in)
 			}
 		}
+
+		// cond on treeified eq(cmp, 0) inverts cmp directly without eqz.
+		m3 := ir.NewModule("cinv")
+		m3.Level = ir.L2
+		f3 := m3.NewFunc("CI", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32})
+		b3 := f3.Entry()
+		lt := builder{b3}.v(ir.OpLt, ir.I32, b3.Params[0], b3.Params[1])
+		eq0 := builder{b3}.v(ir.OpEq, ir.I32, lt, i32c(b3, 0))
+		b3.SetIf(eq0, ir.Edge{To: b3}, ir.Edge{To: b3})
+		fc3 := newFctx(newGen(m3, Options{Profile: ir.ProfileRelease, Peephole: true}), f3)
+		fc3.cond(eq0)
+		hasGeS := false
+		for _, in := range decodeInsns(t, fc3.a.Buf) {
+			if in.op == wasm.OpI32Eqz || in.op == wasm.OpI32Eq {
+				t.Fatalf("cond(eq(lt, 0)) emitted unexpected eq/eqz: %+v", in)
+			}
+			if in.op == wasm.OpI32GeS {
+				hasGeS = true
+			}
+		}
+		if !hasGeS {
+			t.Fatalf("expected cond(eq(lt, 0)) to invert to i32.ge_s")
+		}
 	})
 }
 

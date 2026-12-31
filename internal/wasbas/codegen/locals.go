@@ -38,6 +38,11 @@ type fctx struct {
 	nnShadow map[*ir.Value]uint32
 	loops    *analysis.Forest
 	literals map[int64]uint32
+	divSign  *divSignInfo
+	slpAt    map[*ir.Value]*slpBundle
+	slpSkip  map[*ir.Value]bool
+	slpOwned map[*ir.Value]bool
+	slpLeaf  map[*ir.Value]bool
 	// A quotient can live across other instructions, unlike a temp.
 	quotient [2]uint32 // i32/i64 local index plus one
 	// Only the immediately preceding local.set can be elided or fused.
@@ -91,6 +96,9 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 	}
 	if g.o.Peephole {
 		fc.peepNegConds(last)
+		if g.o.SIMD && g.o.Profile == ir.ProfileRelease && !fc.hasFuel && !f.Resumable && len(fc.decls)+int(fc.nParams) < maxLocals-96 {
+			fc.planSLP(escapes, last)
+		}
 		if g.o.Profile != ir.ProfileDebug {
 			fc.planTrees(escapes, last)
 		}
@@ -200,6 +208,15 @@ func (fc *fctx) coalesceEdges(escapes map[*ir.Value]bool) {
 		}
 		for j, v := range b.Values {
 			defPos[v] = j
+			if fc.slpSkip[v] {
+				continue
+			}
+			if bn := fc.slpAt[v]; bn != nil {
+				bn.forEachInput(func(a *ir.Value) {
+					markRead(a, j)
+				})
+				continue
+			}
 			if fc.tree[v] || fc.negCond[v] {
 				continue
 			}
@@ -241,7 +258,7 @@ func (fc *fctx) coalesceEdges(escapes map[*ir.Value]bool) {
 				if v.Block != b || v.Op == ir.OpParam || v.Type.Kind == ir.KVoid || v.Type.Kind == ir.KTuple {
 					continue
 				}
-				if fc.uses[v] == 0 || escapes[v] || fc.immediate(v) || fc.tree[v] || fc.negCond[v] || usedVal[v] {
+				if fc.uses[v] == 0 || escapes[v] || fc.immediate(v) || fc.tree[v] || fc.negCond[v] || fc.slpOwned[v] || usedVal[v] {
 					continue
 				}
 				if _, assigned := fc.local[v]; assigned {
@@ -355,7 +372,7 @@ func (fc *fctx) consume(v *ir.Value) {
 		fc.emitTree(v)
 		return
 	}
-	if fc.setEnd != 0 && fc.setEnd == fc.a.Len() && v == fc.setValue && fc.uses[v] == 1 {
+	if fc.setEnd != 0 && fc.setEnd == fc.a.Len() && v == fc.setValue && fc.uses[v] == 1 && !fc.slpLeaf[v] {
 		fc.a.Buf = fc.a.Buf[:fc.setStart]
 		fc.setEnd = 0
 		return
@@ -446,6 +463,16 @@ func (fc *fctx) valuesSlice(b *ir.Block, vals []*ir.Value) error {
 	fc.setEnd = 0
 	var pending *ir.Value
 	for i, v := range vals {
+		if fc.slpSkip[v] {
+			continue
+		}
+		if bn := fc.slpAt[v]; bn != nil {
+			fc.emitSLPBundle(bn)
+			if fc.err != nil {
+				return fmt.Errorf("b%d: %v", b.ID, fc.err)
+			}
+			continue
+		}
 		if fc.negCond[v] || fc.immediate(v) || fc.tree[v] {
 			continue
 		}

@@ -127,8 +127,9 @@ type rangeState struct {
 	reduce    map[*ir.Value]bool
 	safe      map[safeDataKey]bool
 	exactI32  map[*ir.Value]*ir.Value
-	writeIv   map[*ir.Value]rangeIv
-	elemRange map[*ir.Value]rangeIv
+	writeIv    map[*ir.Value]rangeIv
+	elemRange  map[*ir.Value]rangeIv
+	headerHint map[*ir.Value]rangeIv
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -177,8 +178,26 @@ func rangeAnalyze(pc *passCtx, f *ir.Func) func() bool {
 		}
 	}
 	s.walk()
-	if er := s.computePrivateElemRanges(); len(er) > 0 {
-		s.elemRange = er
+	for round := 0; round < 2; round++ {
+		improved := false
+		if er := s.computePrivateElemRanges(); len(er) > 0 {
+			for k, v := range er {
+				prev, ok := s.elemRange[k]
+				if !ok || v.lo > prev.lo || v.hi < prev.hi {
+					if s.elemRange == nil {
+						s.elemRange = map[*ir.Value]rangeIv{}
+					}
+					s.elemRange[k] = v
+					improved = true
+				}
+			}
+		}
+		if s.computeHeaderHints() {
+			improved = true
+		}
+		if !improved {
+			break
+		}
 		s.resetWalk()
 		s.walk()
 	}
@@ -428,6 +447,61 @@ func (s *rangeState) header(h *ir.Block, l *analysis.Loop) {
 			}
 		}
 	}
+	if len(s.headerHint) > 0 {
+		for _, p := range h.Params {
+			if !rangeInt(p.Type) {
+				continue
+			}
+			hint, ok := s.headerHint[p]
+			if !ok {
+				continue
+			}
+			lo, hi := rangeFull(p.Type)
+			cur := rangeIv{lo, hi}
+			if b, ok := s.base[p]; ok {
+				cur = b
+			}
+			n := rangeIv{max(cur.lo, hint.lo), min(cur.hi, hint.hi)}
+			if n.lo <= n.hi {
+				s.base[p] = n
+			}
+		}
+	}
+}
+
+// computeHeaderHints intersects each loop header param's interval with the hull of all incoming
+// predecessor edge intervals from the completed walk.
+func (s *rangeState) computeHeaderHints() bool {
+	improved := false
+	for h := range s.heads {
+		preds := s.preds[h]
+		if len(preds) == 0 {
+			continue
+		}
+		for k, p := range h.Params {
+			if !rangeInt(p.Type) {
+				continue
+			}
+			hull, ok := s.union(preds, k)
+			if !ok {
+				continue
+			}
+			lo, hi := rangeFull(p.Type)
+			cur := rangeIv{lo, hi}
+			if prev, ok := s.headerHint[p]; ok {
+				cur = prev
+			}
+			n := rangeIv{max(cur.lo, hull.lo), min(cur.hi, hull.hi)}
+			if n.lo <= n.hi && (n.lo > cur.lo || n.hi < cur.hi) {
+				if s.headerHint == nil {
+					s.headerHint = map[*ir.Value]rangeIv{}
+				}
+				s.headerHint[p] = n
+				improved = true
+			}
+		}
+	}
+	return improved
 }
 
 // induction widens header param p to [start.lo, max] (or [min, start.hi]) when every latch edge
@@ -1237,6 +1311,7 @@ func (s *rangeState) resetWalk() {
 	s.reduce = map[*ir.Value]bool{}
 	s.safe = nil
 	s.exactI32 = nil
+	s.writeIv = nil
 }
 
 // computePrivateElemRanges infers closed value intervals for elements stored in private,
@@ -1835,6 +1910,17 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 			}
 			return rangeIv{0, min(x.hi, y.lo-1)}
 		}
+	case ir.OpShl:
+		x, y := arg(0), arg(1)
+		if x.lo >= 0 && y.lo == y.hi && y.lo >= 0 {
+			w := int64(63)
+			if v.Type.Kind == ir.KI32 {
+				w = 31
+			}
+			if y.lo < w && x.hi <= hi>>y.lo {
+				return rangeIv{x.lo << y.lo, x.hi << y.lo}
+			}
+		}
 	case ir.OpShrU:
 		x, y := arg(0), arg(1)
 		if x.lo >= 0 && y.lo == y.hi && y.lo >= 0 && y.lo < 32 {
@@ -1926,8 +2012,13 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 			return r
 		}
 	case ir.OpStructGet:
-		if v.Heap != nil && v.Heap.Kind == ir.HArray && v.AuxInt >= 2 && v.AuxInt%2 == 0 {
-			return rangeIv{0, rtlib.MaxLen}
+		if v.Heap != nil {
+			if v.Heap.Kind == ir.HArray && v.AuxInt >= 2 && v.AuxInt%2 == 0 {
+				return rangeIv{0, rtlib.MaxLen}
+			}
+			if v.Heap.Kind == ir.HStruct && v.Heap.Name == "sb" && v.AuxInt == 1 {
+				return rangeIv{0, rtlib.MaxLen}
+			}
 		}
 	}
 	return full

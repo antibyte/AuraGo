@@ -9,9 +9,9 @@ import (
 const (
 	unrollMaxTrips         = 8
 	unrollMaxValues        = 40
-	unrollReleaseMaxValues = 64
+	unrollReleaseMaxValues = 96
 	unrollOuterMaxTrips    = 6
-	unrollOuterMaxValues   = 80
+	unrollOuterMaxValues   = 120
 )
 
 // unroll fully unrolls innermost counted loops of at most 8 trips without calls: N+1 copies of
@@ -65,7 +65,8 @@ func unrollPick(f *ir.Func, fo *analysis.Forest, tried map[*ir.Block]bool, relea
 			return l, false
 		}
 		if release && len(l.Children) == 1 && len(l.Children[0].Children) == 0 && unrollFits(f, l, unrollOuterMaxTrips, unrollOuterMaxValues, true) {
-			if c, ok := analysis.Trip(f, l); ok && c.Single && c.N >= 2 && c.N <= unrollOuterMaxTrips {
+			_, _, okExit := unrollNormalExit(l)
+			if c, ok := analysis.Trip(f, l); ok && okExit && c.N >= 2 && c.N <= unrollOuterMaxTrips {
 				return l, true
 			}
 		}
@@ -88,10 +89,12 @@ func unrollFits(f *ir.Func, l *analysis.Loop, maxTrips int64, maxVals int, allow
 	}
 	n := 0
 	for _, b := range l.Blocks {
-		n += len(b.Values)
 		for _, v := range b.Values {
 			if v.Op == ir.OpCall || v.Op == ir.OpCallHost {
 				return false
+			}
+			if v.Op != ir.OpStmtMark {
+				n++
 			}
 		}
 	}
@@ -99,7 +102,48 @@ func unrollFits(f *ir.Func, l *analysis.Loop, maxTrips int64, maxVals int, allow
 		return false
 	}
 	c, ok := analysis.Trip(f, l)
-	return ok && c.Single && c.N >= 1 && c.N <= maxTrips
+	_, _, okExit := unrollNormalExit(l)
+	return ok && okExit && c.N >= 1 && c.N <= maxTrips
+}
+
+// unrollNormalExit returns the single header normal exit edge of lp, allowing any number of
+// param-free TermUnreachable abort exits (e.g. Sqr domain raises) whose target blocks do not
+// reference values defined inside lp.
+func unrollNormalExit(lp *analysis.Loop) (body, exit ir.Edge, ok bool) {
+	h := lp.Header
+	found := false
+	for _, e := range lp.Exits {
+		edge := e.From.Term.Succs[e.Succ]
+		if e.From == h {
+			if found {
+				return body, exit, false
+			}
+			exit = edge
+			found = true
+			continue
+		}
+		if len(edge.Args) != 0 || len(edge.To.Params) != 0 || edge.To.Term.Kind != ir.TermUnreachable {
+			return body, exit, false
+		}
+		for _, v := range edge.To.Values {
+			for _, a := range v.Args {
+				if lp.Contains(a.Block) {
+					return body, exit, false
+				}
+			}
+		}
+	}
+	if !found || h.Term.Kind != ir.TermIf || len(h.Term.Succs) != 2 {
+		return body, exit, false
+	}
+	s0, s1 := h.Term.Succs[0], h.Term.Succs[1]
+	if lp.Contains(s0.To) && !lp.Contains(s1.To) && s1.To == exit.To {
+		return s0, s1, true
+	}
+	if lp.Contains(s1.To) && !lp.Contains(s0.To) && s0.To == exit.To {
+		return s1, s0, true
+	}
+	return body, exit, false
 }
 
 // unrollCopy appends a copy of block b to f: its params, and its values with every field but the
@@ -141,7 +185,7 @@ func unrollLoop(f *ir.Func, l *analysis.Loop, isOuter bool) bool {
 		maxTrips = unrollOuterMaxTrips
 	}
 	c, ok := analysis.Trip(f, l)
-	if !ok || !c.Single || c.N < 1 || c.N > maxTrips {
+	if !ok || c.N < 1 || c.N > maxTrips {
 		return false
 	}
 	sh, changed := loopSimplify(f, l)
@@ -150,12 +194,12 @@ func unrollLoop(f *ir.Func, l *analysis.Loop, isOuter bool) bool {
 	}
 	lp := sh.loop
 	h := lp.Header
-	if len(sh.exits) != 1 || len(lp.Exits) != 1 || lp.Exits[0].From != h || len(lp.Latches) != 1 {
+	if len(lp.Latches) != 1 {
 		return changed
 	}
-	body, exit := h.Term.Succs[0], h.Term.Succs[1]
-	if !lp.Contains(body.To) {
-		body, exit = exit, body
+	body, exit, ok := unrollNormalExit(lp)
+	if !ok {
+		return changed
 	}
 	n := int(c.N)
 	rest := lp.Blocks[1:]
@@ -202,6 +246,8 @@ func unrollLoop(f *ir.Func, l *analysis.Loop, isOuter bool) bool {
 				to := copies[k][e.To]
 				if e.To == h {
 					to = heads[k+1]
+				} else if !lp.Contains(e.To) {
+					to = e.To
 				}
 				t.Succs = append(t.Succs, ir.Edge{To: to, Args: args(e.Args)})
 			}
@@ -368,7 +414,7 @@ func partialFits(f *ir.Func, l *analysis.Loop) (iv, lim, step *ir.Value, excl bo
 		return
 	}
 	switch {
-	case ops <= 8:
+	case ops <= 12:
 		factor = 4
 	case ops <= 16:
 		factor = 2
@@ -399,7 +445,7 @@ func emitPartialUnroll(f *ir.Func, l *analysis.Loop, iv, lim, step *ir.Value, ex
 	entryArgs := append([]*ir.Value(nil), pre.Term.Succs[0].Args...)
 	latchArgs := body.Term.Succs[0].Args
 
-	// Guard: step > 0 && lim64 - step64*factor >= MinInt32 && lim64 + step64 <= MaxInt32.
+	// Guard: step > 0 && span64 <= MaxInt32 && lim64 - span64 >= MinInt32 && lim64 + step64 <= MaxInt32.
 	ext := func(b *ir.Block, v *ir.Value) *ir.Value {
 		return b.NewValue(ir.OpExtendS, ir.I64, v)
 	}
@@ -420,10 +466,26 @@ func emitPartialUnroll(f *ir.Func, l *analysis.Loop, iv, lim, step *ir.Value, ex
 	span64 := pre.NewValue(ir.OpMul, ir.I64, step64, c64(pre, int64(factor)))
 	klim64 := pre.NewValue(ir.OpSub, ir.I64, lim64, span64)
 	end64 := pre.NewValue(ir.OpAdd, ir.I64, lim64, step64)
+	okSpan := pre.NewValue(ir.OpLe, ir.I32, span64, c64(pre, 2147483647))
 	okLo := pre.NewValue(ir.OpGe, ir.I32, klim64, c64(pre, -2147483648))
 	okHi := pre.NewValue(ir.OpLe, ir.I32, end64, c64(pre, 2147483647))
-	guard := pre.NewValue(ir.OpAnd, ir.I32, stepPos, pre.NewValue(ir.OpAnd, ir.I32, okLo, okHi))
+	guard := pre.NewValue(ir.OpAnd, ir.I32, stepPos, pre.NewValue(ir.OpAnd, ir.I32, okSpan, pre.NewValue(ir.OpAnd, ir.I32, okLo, okHi)))
 	klim := pre.NewValue(ir.OpWrap, ir.I32, klim64)
+
+	// Precompute stepOff[1..factor] = k*step so each unrolled copy reads kiv + stepOff[k] directly
+	// instead of chaining serial IV additions.
+	stepOff := make([]*ir.Value, factor+1)
+	stepOff[1] = step
+	for k := 2; k <= factor; k++ {
+		if step.Op == ir.OpConstI32 {
+			c := pre.NewValue(ir.OpConstI32, ir.I32)
+			c.AuxInt = int64(int32(step.AuxInt) * int32(k))
+			stepOff[k] = c
+		} else {
+			stepOff[k] = pre.NewValue(ir.OpAdd, ir.I32, stepOff[k-1], step)
+		}
+	}
+	nextIV := latchArgs[iv.AuxInt]
 
 	khead := f.NewBlock()
 	kbody := f.NewBlock()
@@ -454,6 +516,10 @@ func emitPartialUnroll(f *ir.Func, l *analysis.Loop, iv, lim, step *ir.Value, ex
 		}
 		for _, v := range body.Values {
 			if copyIdx > 0 && v.Op == ir.OpStmtMark {
+				continue
+			}
+			if v == nextIV {
+				vm[v] = kbody.NewValue(ir.OpAdd, ir.I32, kiv, stepOff[copyIdx+1])
 				continue
 			}
 			args := make([]*ir.Value, len(v.Args))

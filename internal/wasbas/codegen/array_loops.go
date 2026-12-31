@@ -16,6 +16,7 @@ type unitLoop struct {
 	start, end             int32
 	limit                  *ir.Value
 	pre, body, latch, exit *ir.Block
+	ab                     *analysis.ArrayBoundsInfo
 }
 
 type arrayKernel struct {
@@ -57,8 +58,12 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 	// A failed dimension call can return to a handler with an unspecified
 	// result. Only use its postcondition when failure stops execution.
 	dynamic := fc.g != nil && !slices.ContainsFunc(fc.g.m.Globals, func(g *ir.Global) bool { return g.Name == "$wb_exc" })
+	var ab *analysis.ArrayBoundsInfo
+	if fc.g != nil {
+		ab = fc.g.ab
+	}
 	for _, l := range fo.Loops {
-		u := matchUnitLoop(l, preds)
+		u := matchUnitLoop(l, preds, ab)
 		if u == nil || u.limit != nil && !dynamic {
 			continue
 		}
@@ -122,7 +127,7 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 	return plans
 }
 
-func matchUnitLoop(l *analysis.Loop, preds map[*ir.Block][]*ir.Block) *unitLoop {
+func matchUnitLoop(l *analysis.Loop, preds map[*ir.Block][]*ir.Block, ab *analysis.ArrayBoundsInfo) *unitLoop {
 	h := l.Header
 	if len(h.Params) > 2 || h.Term.Kind != ir.TermIf || len(preds[h]) != 2 ||
 		len(l.Latches) != 1 || len(l.Exits) != 1 || l.Exits[0].From != h || l.Exits[0].Succ != 0 {
@@ -154,7 +159,7 @@ func matchUnitLoop(l *analysis.Loop, preds map[*ir.Block][]*ir.Block) *unitLoop 
 		return nil
 	}
 	u := &unitLoop{loop: l, iv: iv, next: next, start: int32(start.AuxInt),
-		pre: pre, body: h.Term.Succs[1].To, latch: latch, exit: h.Term.Succs[0].To}
+		pre: pre, body: h.Term.Succs[1].To, latch: latch, exit: h.Term.Succs[0].To, ab: ab}
 	if c.Args[1].Op != ir.OpConstI32 {
 		u.limit = c.Args[1]
 		return u
@@ -183,9 +188,13 @@ func invariant(v *ir.Value, l *analysis.Loop) bool {
 // A fresh backing store proves non-nullness and the entire interval.
 // A successful rt_arr_dim(0, limit) returns exactly limit+1 in [0, MaxLen],
 // so the last increment cannot wrap. Require the same SSA limit on each array.
+// In Release, immutable interprocedural array bounds also prove static coverage.
 func (u *unitLoop) covers(data *ir.Value) bool {
-	if data.Op != ir.OpDataNew || u.loop.Contains(data.Block) {
+	if u.loop.Contains(data.Block) {
 		return false
+	}
+	if data.Op != ir.OpDataNew {
+		return u.limit == nil && u.ab != nil && u.ab.DataLenOf(data) >= u.end
 	}
 	n := data.Args[0]
 	if u.limit == nil {
@@ -193,6 +202,35 @@ func (u *unitLoop) covers(data *ir.Value) bool {
 	}
 	return n.Op == ir.OpCall && n.Func.Kind == ir.FuncRtlib && n.Func.Name == "$rt_arr_dim" &&
 		n.Args[0].Op == ir.OpConstI32 && n.Args[0].AuxInt == 0 && n.Args[1] == u.limit
+}
+
+// distinctArrayData reports whether backing-store refs a and b provably cannot alias.
+func distinctArrayData(a, b *ir.Value, ab *analysis.ArrayBoundsInfo) bool {
+	if a == b {
+		return false
+	}
+	globalOf := func(v *ir.Value) *ir.Global {
+		if ab == nil || v == nil || v.Op != ir.OpStructGet || v.AuxInt != 0 || v.Heap == nil || v.Heap.Kind != ir.HArray || len(v.Args) != 1 {
+			return nil
+		}
+		g := v.Args[0]
+		if g.Op != ir.OpGlobalGet || g.Global == nil || ab.Globals[g.Global] == nil {
+			return nil
+		}
+		return g.Global
+	}
+	ga, gb := globalOf(a), globalOf(b)
+	switch {
+	case a.Op == ir.OpDataNew && b.Op == ir.OpDataNew:
+		return true
+	case ga != nil && gb != nil:
+		return ga != gb
+	case a.Op == ir.OpDataNew && gb != nil:
+		return true
+	case ga != nil && b.Op == ir.OpDataNew:
+		return true
+	}
+	return false
 }
 
 func isArrayArith(op ir.Op) bool {
@@ -242,7 +280,7 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 			}
 			// Allow shifted source index u.iv + d for pure copy loops (checked below).
 			if d, ok := matchShiftIdx(v.Args[1], u.iv); ok && shiftAdd == nil && v.Args[1].Block == u.body {
-				if v.Args[0].Op != ir.OpDataNew || u.loop.Contains(v.Args[0].Block) {
+				if u.loop.Contains(v.Args[0].Block) || (v.Args[0].Op != ir.OpDataNew && (u.ab == nil || u.ab.DataLenOf(v.Args[0]) < 0)) {
 					return nil
 				}
 				k.srcDelta = d
@@ -304,11 +342,16 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 		}
 		src := x.Args[0]
 		if u.limit == nil {
-			n := src.Args[0]
-			if n.Op != ir.OpConstI32 {
+			srcLen := int64(-1)
+			if src.Op == ir.OpDataNew && src.Args[0].Op == ir.OpConstI32 {
+				srcLen = src.Args[0].AuxInt
+			} else if u.ab != nil {
+				srcLen = int64(u.ab.DataLenOf(src))
+			}
+			if srcLen < 0 {
 				return nil
 			}
-			if int64(u.start)+int64(k.srcDelta) < 0 || int64(u.end)+int64(k.srcDelta) > n.AuxInt {
+			if int64(u.start)+int64(k.srcDelta) < 0 || int64(u.end)+int64(k.srcDelta) > srcLen {
 				return nil
 			}
 			if !u.covers(k.store.Args[0]) {
@@ -427,7 +470,7 @@ func (k *arrayKernel) mapReadOnly(v *ir.Value) bool {
 	}
 	switch v.Op {
 	case ir.OpDataGet:
-		return v.Heap == k.store.Heap && v.Args[0] != k.store.Args[0] && v.Args[1] == k.span.iv
+		return v.Heap == k.store.Heap && distinctArrayData(v.Args[0], k.store.Args[0], k.span.ab) && v.Args[1] == k.span.iv
 	case ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpDivF:
 		if v.Op == ir.OpDivF && !v.Type.IsFloat() {
 			return false
@@ -503,7 +546,7 @@ func (k *arrayKernel) readOnly(v *ir.Value) bool {
 	}
 	switch v.Op {
 	case ir.OpDataGet:
-		return v.Heap == k.store.Heap && v.Args[0] != k.store.Args[0]
+		return v.Heap == k.store.Heap && distinctArrayData(v.Args[0], k.store.Args[0], k.span.ab)
 	case ir.OpAdd, ir.OpSub, ir.OpMul, ir.OpDivF:
 		if v.Op == ir.OpDivF && !v.Type.IsFloat() {
 			return false
