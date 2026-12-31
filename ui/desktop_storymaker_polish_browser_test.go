@@ -195,7 +195,8 @@ func storymakerPolishScenes(t *testing.T) {
 	}
 
 	// Alt with an arrow moves the focused scene; the focus follows it.
-	page.MustElement(`[data-stm="scene"][data-index="0"]`).MustFocus()
+	// Found and focused in one step: a save that finishes in between repaints the items (the strip keeps the focus itself).
+	page.MustEval(`()=>document.querySelector('[data-stm="scene"][data-index="0"]').focus()`)
 	storymakerChord(t, page, []input.Key{input.AltLeft}, input.ArrowDown)
 	storymakerWait(t, page, `()=>document.querySelector('[data-stm="scene"][data-index="1"]')?.dataset.scene===`+jsString(ids[0])+` && document.activeElement===document.querySelector('[data-stm="scene"][data-index="1"]')`)
 	storymakerWait(t, page, `()=>document.querySelector('[data-stm="save-state"]')?.dataset.state==='saved'`)
