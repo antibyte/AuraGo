@@ -55,7 +55,19 @@ export async function pipelines(device, format) {
         };
         return device.createRenderPipelineAsync(descriptor);
     }
+    const mip = shader('Print mipmaps', /* wgsl */ `
+        @group(0) @binding(0) var src: texture_2d<f32>;
+        @group(0) @binding(1) var bilinear: sampler;
+        @fragment fn halve(@location(0) uv: vec2f) -> @location(0) vec4f {
+            return textureSampleLevel(src, bilinear, uv, 0.);
+        }
+    `);
     const jobs = {
+        reducePrint: device.createRenderPipelineAsync({
+            label: 'Print mipmaps', layout: 'auto',
+            vertex: { module: final, entryPoint: 'fullscreen' },
+            fragment: { module: mip, entryPoint: 'halve', targets: [{ format: 'rgba8unorm-srgb' }] },
+        }),
         shadow: render(main, null, 'shadow'),
         front: render(main, null, 'visibleDepth'),
         world: render(main, scene, 'mesh', 'shade', [hdr, normal]),

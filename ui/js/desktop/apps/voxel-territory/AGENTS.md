@@ -449,6 +449,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the current pass graph omits the sun map. Use local box bounds directly
   only on untransformed static batches. Enclose the full movement of foam.
   `gpu-pipelines.js` owns bindings and classic render/compute layouts.
+  At first upload, generate up to two mip levels per WebGPU sRGB print
+  atlas. Reuse them across resizes. Keep 4× anisotropy local to prints
+  and independent of display-space smoothing. Compute UV gradients before
+  discards in classic, RT4 and pane passes. Keep lead relief and projected
+  light at full resolution.
   `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
   on demand. Keep a cold device selectable (`rayAvailable`) and report
   compiled shaders separately (`rayReady`).

@@ -151,7 +151,11 @@ struct Surface {
     albedo: vec3f, reflectivity: f32, response: vec4f, finished: bool,
     grain: f32, fine: f32, rough: f32, film: f32, joint: vec2f
 }
-fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
+// Take derivatives before any discard. A half-level bias keeps fine lettering crisp.
+fn printGrad(uv: vec2f) -> vec4f {
+    return vec4f(dpdx(uv),dpdy(uv))*0.7;
+}
+fn surfaceOf(v: Varying, footprint: vec3f, grad: vec4f, classic: bool) -> Surface {
     let o=objects[v.index];
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
@@ -166,7 +170,7 @@ fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
     var cover=0.;
     var soil=0u;
     if(kind==2){
-        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        let print=textureSampleGrad(paint,linearClamp,v.uv,grad.xy,grad.zw);
         if(print.a<0.48){discard;}
         albedo*=print.rgb;
     }else if(kind==1){
@@ -267,6 +271,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
     let footprint=fwidth(v.local)*12.;
+    let grad=printGrad(v.uv);
     // Writing corrected depth prevents hardware early Z. Reject hidden
     // fragments before noise, lighting and texture reads. Leave more than
     // twice the 0.3% plane tolerance for coincident faces and thin layers.
@@ -289,7 +294,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         let glass=albedo*0.54+highlight*(1.25+0.8*fresnel);
         return Output(vec4f(glass,v.tint.a+0.42*fresnel+0.13*solar),vec4f(0),surfaceDepth(v));
     }
-    let detailSurface=surfaceOf(v,footprint,true);
+    let detailSurface=surfaceOf(v,footprint,grad,true);
     let albedo=detailSurface.albedo;
     let reflectivity=detailSurface.reflectivity;
     let response=detailSurface.response;
@@ -448,9 +453,10 @@ fn leadedGlass(uv: vec2f, tint: vec3f, p: vec3f, face: vec3f) -> Glass {
     var face=normalize(v.n);
     if(held){face=turn*face;}
     let footprint=fwidth(v.local)*12.;
+    let grad=printGrad(v.uv);
     if(!held && textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
     let kind=i32(o.params.x);
-    let s=surfaceOf(v,footprint,false);
+    let s=surfaceOf(v,footprint,grad,false);
     let dist=select(distance(p,f.eye.xyz),length(p),held);
     let depth_=surfaceDepth(v);
     let z=select(min(depth_,0.4999),0.5+0.5*depth_,held);
@@ -604,6 +610,7 @@ fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
     return light;
 }
 @fragment fn pane(v: Varying) -> @location(0) vec4f {
+    let grad=printGrad(v.uv);
     let o=objects[v.index];
     let p=v.p; var n=normalize(v.n);
     let view=normalize(p-f.eye.xyz);
@@ -611,7 +618,7 @@ fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
     let kind=i32(o.params.x);
     var albedo=v.tint.rgb;
     if(kind==2){
-        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        let print=textureSampleGrad(paint,linearClamp,v.uv,grad.xy,grad.zw);
         if(print.a<0.05){discard;}
         albedo*=print.rgb;
     }

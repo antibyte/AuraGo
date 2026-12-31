@@ -2,8 +2,8 @@ import { textureUpload } from './texture-region.js';
 import { turbulenceTexture } from './smoke.js';
 import { bindings } from './gpu-pipelines.js';
 
-function image(device, name, size, format, usage, dimension = '2d') {
-    const texture = device.createTexture({ label: name, size, format, dimension,
+function image(device, name, size, format, usage, dimension = '2d', mipLevelCount = 1) {
+    const texture = device.createTexture({ label: name, size, format, dimension, mipLevelCount,
         usage: usage | GPUTextureUsage.TEXTURE_BINDING });
     return { texture, view: texture.createView() };
 }
@@ -39,12 +39,14 @@ export function targets(device, w, h, quality, scale) {
 export function mapTextures(device, atlas, post, soot, pipes) {
     const uploads = [], prints = new Map();
     const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
+    const ink = device.createSampler({ minFilter: 'linear', magFilter: 'linear',
+        mipmapFilter: 'linear', maxAnisotropy: 4 });
     const repeat = device.createSampler({ minFilter: 'linear', magFilter: 'linear',
         addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
     const shadow = device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' });
     const copy = GPUTextureUsage.COPY_DST;
-    function store(name, dims, format, extra = 0) {
-        const t = image(device, name, dims, format, copy | extra, dims.length === 3 ? '3d' : '2d');
+    function store(name, dims, format, extra = 0, levels = 1) {
+        const t = image(device, name, dims, format, copy | extra, dims.length === 3 ? '3d' : '2d', levels);
         uploads.push(t.texture);
         return t;
     }
@@ -65,13 +67,32 @@ export function mapTextures(device, atlas, post, soot, pipes) {
     const { width, height } = atlas.image;
     const ground = store('Ground', [width, height], 'rgba8unorm-srgb');
     const uploadGround = textureUpload(device.queue, ground.texture, atlas, 4);
+    // Filter in linear light once per atlas. Each pass reads just the preceding level.
+    function reducePrint(texture, levels) {
+        const encoder = device.createCommandEncoder();
+        const level = baseMipLevel => texture.createView({ baseMipLevel, mipLevelCount: 1 });
+        const layout = pipes.reducePrint.getBindGroupLayout(0);
+        let prev = level(0);
+        for (let i = 1; i < levels; i++) {
+            const view = level(i);
+            const pass = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] });
+            pass.setPipeline(pipes.reducePrint);
+            pass.setBindGroup(0, bindings(device, layout, [prev, linear]));
+            pass.draw(3);
+            pass.end();
+            prev = view;
+        }
+        device.queue.submit([encoder.finish()]);
+    }
     function print(map) {
         if (!map) return ground.view;
         if (!prints.has(map)) {
             const source = map.image;
             const size = [source.width, source.height];
-            const t = store('Print', size, 'rgba8unorm-srgb', GPUTextureUsage.RENDER_ATTACHMENT);
+            const levels = Math.min(3, 1 + Math.floor(Math.log2(Math.min(...size))));
+            const t = store('Print', size, 'rgba8unorm-srgb', GPUTextureUsage.RENDER_ATTACHMENT, levels);
             device.queue.copyExternalImageToTexture({ source, flipY: map.flipY }, { texture: t.texture }, size);
+            if (levels > 1) reducePrint(t.texture, levels);
             prints.set(map, t.view);
         }
         return prints.get(map);
@@ -81,7 +102,7 @@ export function mapTextures(device, atlas, post, soot, pipes) {
         const made = new Map();
         return map => {
             if (!made.has(map)) made.set(map, bindings(device, pipes.scene,
-                [linear, sunMask, shadow, field.view, char.view, ground.view, print(map), bounce.view, front]));
+                [map ? ink : linear, sunMask, shadow, field.view, char.view, ground.view, print(map), bounce.view, front]));
             return made.get(map);
         };
     }

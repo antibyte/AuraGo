@@ -5,6 +5,7 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { mapTextures } from '../ui/js/desktop/apps/voxel-territory/gpu-targets.js';
 import { cameraFrame } from '../ui/js/desktop/apps/voxel-territory/retention.js';
 import { atmosphere } from '../ui/js/desktop/apps/voxel-territory/scene.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
@@ -14,6 +15,60 @@ import { Batch, masonry } from '../ui/js/desktop/apps/voxel-territory/scenery.js
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 import { flameStreams } from '../ui/js/desktop/apps/voxel-territory/flame-stream.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
+
+function printFiltering() {
+    const uploads = [], passes = [], destroyed = [];
+    const reducePrint = { getBindGroupLayout: () => 'mip' };
+    const device = {
+        createSampler: options => options,
+        createBindGroup: ({ entries }) => entries.map(e => e.resource),
+        createTexture: options => ({
+            ...options,
+            createView(range) { return { texture: this, ...range }; },
+            destroy() { destroyed.push(this); },
+        }),
+        queue: {
+            writeTexture() {},
+            copyExternalImageToTexture(_, { texture }) { uploads.push(texture); },
+            submit() {},
+        },
+        createCommandEncoder: () => ({
+            beginRenderPass({ colorAttachments: [{ view }] }) {
+                return {
+                    setPipeline(pipe) { assert.equal(pipe, reducePrint); },
+                    setBindGroup(_, [src]) {
+                        assert.equal(src.texture, view.texture);
+                        assert.equal(src.mipLevelCount, 1);
+                        assert.equal(view.mipLevelCount, 1);
+                        passes.push([src.baseMipLevel, view.baseMipLevel]);
+                    },
+                    draw(count) { assert.equal(count, 3); },
+                    end() {},
+                };
+            },
+            finish() {},
+        }),
+    };
+    const sheet = { image: { width: 1536, height: 1024 } };
+    const pixel = { image: { width: 1, height: 1, data: new Uint8Array(4) }, version: 0 };
+    const previous = globalThis.GPUTextureUsage;
+    globalThis.GPUTextureUsage ??= { TEXTURE_BINDING: 4, COPY_DST: 2, RENDER_ATTACHMENT: 16 };
+    try {
+        const maps = mapTextures(device, pixel, null, null, { reducePrint });
+        const material = maps.bind({ traces: [] }).material;
+        assert.equal(material(null)[0].maxAnisotropy, undefined);
+        assert.equal(material(sheet)[0].maxAnisotropy, 4);
+        assert.equal(material(sheet)[0].mipmapFilter, 'linear');
+        assert.equal(maps.bind({ traces: [] }).material(sheet)[6], maps.print(sheet));
+        assert.equal(maps.print(pixel).texture.mipLevelCount, 1);
+        assert.deepEqual(uploads.map(t => t.mipLevelCount), [3, 1]);
+        assert.deepEqual(passes, [[0, 1], [1, 2]]);
+        maps.dispose();
+        assert.deepEqual(destroyed.filter(t => uploads.includes(t)), uploads);
+    } finally {
+        if (previous === undefined) delete globalThis.GPUTextureUsage;
+    }
+}
 
 function flameVolumes() {
     const field = turbulenceTexture();
@@ -455,6 +510,7 @@ async function startup() {
 }
 
 export async function checkRendering() {
+    printFiltering();
     flameVolumes();
     alphaOrder();
     shadowCulling();
