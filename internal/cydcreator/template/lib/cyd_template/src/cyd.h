@@ -1,4 +1,4 @@
-// cyd.h - public API of the CYD Creator device runtime (template 1.0.0).
+// cyd.h - public API of the CYD Creator device runtime.
 //
 // Threading rule: LVGL may only be called from the Arduino loop task. Code that
 // runs anywhere else (HTTP callbacks are already marshalled for you) must hand
@@ -35,6 +35,8 @@ int rssi();
 namespace http {
 // The callback runs on the loop task, so it may update LVGL directly.
 // status is the HTTP status (0 on transport errors); error is "" on success.
+// https is encrypted but the server certificate is NOT verified: never send secrets.
+// timeout_ms limits each wait; after twice that time a request ends with error "timeout".
 using JsonCallback = std::function<void(int status, JsonDocument& doc, const String& error)>;
 void get_json_async(const String& url, JsonCallback cb, uint32_t timeout_ms = 10000);
 void post_json_async(const String& url, const JsonDocument& body, JsonCallback cb, uint32_t timeout_ms = 10000);

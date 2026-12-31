@@ -3,7 +3,9 @@ package cydcreator
 import (
 	"encoding/json"
 	"io/fs"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -27,6 +29,7 @@ var templateFiles = []string{
 	"lib/cyd_template/src/cyd_link.cpp",
 	"lib/cyd_template/src/cyd_log.cpp",
 	"lib/cyd_template/src/cyd_main.cpp",
+	"lib/cyd_template/src/cyd_net.h",
 	"lib/cyd_template/src/cyd_portal.cpp",
 	"lib/cyd_template/src/cyd_private.h",
 	"lib/cyd_template/src/cyd_rollback.cpp",
@@ -37,6 +40,82 @@ var templateFiles = []string{
 	"lib/cyd_template/src/cyd_wifi_ui.cpp",
 	"scaffold/src/app/app_main.cpp",
 	"strings.json",
+}
+
+// A server that goes silent or drips bytes must not hold the one worker task.
+func TestTemplateRequestsHaveADeadline(t *testing.T) {
+	read := func(name string) string {
+		raw, err := fs.ReadFile(TemplateFS(), "lib/cyd_template/src/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	net, http, link := read("cyd_net.h"), read("cyd_http.cpp"), read("cyd_link.cpp")
+	// Only the deadline clients are constructed.
+	bare := regexp.MustCompile(`new\s+WiFiClient(Secure)?\b|make_(unique|shared)\s*<\s*WiFiClient(Secure)?\s*>|\bWiFiClient(Secure)?\s+\w+\s*[;({]`)
+	for name, src := range map[string]string{"cyd_http.cpp": http, "cyd_link.cpp": link} {
+		if m := bare.FindString(src); m != "" {
+			t.Errorf("%s constructs a client without a deadline: %q", name, m)
+		}
+	}
+	for src, steps := range map[string][]string{
+		net: {
+			"int available() override { return cut() ? 0 : Base::available(); }",
+			"uint8_t connected() override { return cut() ? 0 : Base::connected(); }",
+			"int n = cut() ? -1 : Base::read(buf, size);",
+			"int connect(const char* host, uint16_t port, int32_t timeout_ms) override {",
+			"if (sealed_ || cut()) {",
+		},
+		http: {
+			"bool cut = deadline.hit && !body_complete(http, sink.body);",
+			"if (http.writeToStream(&sink) < 0 || sink.over) return false;",
+			"if (deadline.hit && !body_complete(http, sink.body)) return false;",
+		},
+		link: {
+			`*err = c.deadline.hit ? "timeout" : "invalid response";`,
+			`return ota_fail(u, c.deadline.hit ? "timeout" : "download interrupted");`,
+			"link_open(&c, post, path, body, kJsonDeadlineMs, err)",
+			"link_open(&c, false, firmware_path(u), String(), kOtaDeadlineMs, &err)",
+		},
+	} {
+		for _, step := range steps {
+			if !strings.Contains(src, step) {
+				t.Errorf("missing deadline step %q", step)
+			}
+		}
+	}
+	minutes := func(name string) int {
+		m := regexp.MustCompile(name + ` = (\d+)UL \* 60UL \* 1000UL;`).FindStringSubmatch(link)
+		if m == nil {
+			t.Fatalf("cyd_link.cpp has no %s in minutes", name)
+		}
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if ota, watchdog := minutes("kOtaDeadlineMs"), minutes("kBusyWatchdogMs"); ota >= watchdog {
+		t.Errorf("OTA deadline %d min is not below the busy watchdog of %d min", ota, watchdog)
+	}
+}
+
+// HTTPClient reconnects a dropped socket on its own; after the pin check that
+// would send the token to an unverified peer.
+func TestTemplateLinkNeverReconnectsAfterThePinCheck(t *testing.T) {
+	raw, err := fs.ReadFile(TemplateFS(), "lib/cyd_template/src/cyd_link.cpp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, at := string(raw), 0
+	for _, step := range []string{"tls->verify(", "tls->seal();", "c->http.begin(", `"Bearer " + g_cfg.token`} {
+		i := strings.Index(src[at:], step)
+		if i < 0 {
+			t.Fatalf("%q is missing or out of order", step)
+		}
+		at += i
+	}
 }
 
 func TestTemplateHTTPOTANeedsUSBConsent(t *testing.T) {

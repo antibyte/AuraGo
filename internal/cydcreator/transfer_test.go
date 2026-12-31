@@ -255,10 +255,16 @@ func TestExportProjectWithAGeneratorFailureKeepsTheSources(t *testing.T) {
 }
 
 func TestGeneratePatchesLegacyTemplateWithoutMigratingLayout(t *testing.T) {
+	for _, version := range []string{"1.0.0", "1.0.1"} {
+		t.Run(version, func(t *testing.T) { testGeneratePatchesLegacyTemplate(t, version) })
+	}
+}
+
+func testGeneratePatchesLegacyTemplate(t *testing.T, version string) {
 	env, _ := newDeviceEnv(t)
 	env.svc.generate = Generate
 	ctx := context.Background()
-	layout := importLayout(t, "Legacy", func(p *Project) { p.TemplateVersion = "1.0.0" })
+	layout := importLayout(t, "Legacy", func(p *Project) { p.TemplateVersion = version })
 	p, err := env.svc.ImportProject(ctx, zipOf(t, zipEntry{name: ProjectFile, data: layout}), "legacy.zip")
 	if err != nil {
 		t.Fatal(err)

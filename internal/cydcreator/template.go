@@ -12,7 +12,12 @@ import (
 // TemplateVersion is the version of the embedded device runtime
 // (template/lib/cyd_template). Projects record it and are never migrated
 // automatically.
-const TemplateVersion = "1.0.1"
+const TemplateVersion = "1.0.2"
+
+// compatibleTemplateVersions are older runtimes with the same project format and
+// app API: Generate builds their projects with the current runtime. Extend it on
+// a version bump that stays compatible.
+var compatibleTemplateVersions = []string{"1.0.0", "1.0.1"}
 
 // DeviceLanguages are the locales the device runtime has strings for; every
 // other project language falls back to English on the device.

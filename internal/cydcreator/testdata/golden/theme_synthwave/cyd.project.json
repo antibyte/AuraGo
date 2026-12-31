@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "template_version": "1.0.1",
+  "template_version": "1.0.2",
   "name": "Theme synthwave",
   "board": "esp32-2432s028r",
   "orientation": "landscape",

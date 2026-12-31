@@ -171,6 +171,9 @@ For existing HTTP boards, change the URL to HTTPS, rebuild the project and flash
 Updating the server alone cannot protect older firmware. Starting with template 1.0.1, boards with an old
 HTTP configuration ignore updates but continue reporting status over an unencrypted connection.
 
+Starting with template 1.0.2, a web server that stops answering no longer stops the board's status reports and
+updates. An existing board only gets this with a new build, flashed over USB or installed as an update over Wi-Fi.
+
 ## Icon Library
 
 Select an image or button and open **Icon library** in its inspector. Choose
@@ -207,6 +210,8 @@ PlatformIO. The fonts in the generated code come from the newest successful buil
 before you export. Wi-Fi settings and device keys are never in an export. Your code, however, is exported as it is:
 **check `src/app` for keys or passwords before you share the archive.** An export may unpack to at most 128 MiB; at
 most two exports run at the same time.
+
+AuraGo's backup does not contain your CYD project files or firmware, so export important projects as ZIP.
 
 **Import ZIP** on the start screen opens an export as a new project and keeps existing projects intact.
 The archive and the unpacked files it keeps each have a 20 MiB limit. The ZIP can contain up to 4,096
@@ -250,7 +255,8 @@ refuses an archive when
   On the device the decoded size counts: on boards with 4 MB flash the images may use at most 256 KiB together, on
   boards with 16 MB flash 4 MiB.
 - **Security in app code.** HTTPS requests from your app are encrypted but do not check the certificate. Do not send
-  passwords or keys through them.
+  passwords or keys through them. Starting with template 1.0.2, a request ends after twice its wait time at the
+  latest (`timeout_ms`, 10 seconds by default) with the error `timeout`.
 
 ## Designer Shortcuts
 

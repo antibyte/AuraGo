@@ -12,6 +12,11 @@ on:
       - internal/cydcreator/testdata/golden/**
       - internal/cydcreator/generate*.go
       - internal/cydcreator/boards/**
+      - internal/cydcreator/themes.go
+      - internal/cydcreator/themes.json
+      - internal/cydcreator/icon_alignment.go
+      - internal/cydcreator/icon_offsets.json
+      - internal/cydcreator/partitions.go
       - internal/cydcreator/simulation*.go
       - internal/server/cyd_creator_simulation*.go
       - .github/workflows/cyd-builder.yml
@@ -24,6 +29,11 @@ on:
       - internal/cydcreator/testdata/golden/**
       - internal/cydcreator/generate*.go
       - internal/cydcreator/boards/**
+      - internal/cydcreator/themes.go
+      - internal/cydcreator/themes.json
+      - internal/cydcreator/icon_alignment.go
+      - internal/cydcreator/icon_offsets.json
+      - internal/cydcreator/partitions.go
       - internal/cydcreator/simulation*.go
       - internal/server/cyd_creator_simulation*.go
       - .github/workflows/cyd-builder.yml
