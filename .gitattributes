@@ -51,6 +51,9 @@ ui/img/buuf-nestort/** text=auto eol=lf
 ui/img/voxel-harbour/** text=auto eol=lf
 ui/img/themes/voxel-world/** text=auto eol=lf
 assets/voxel-harbour/** text=auto eol=lf
+ui/img/night-sketchbook/** text=auto eol=lf
+ui/img/themes/night-sketchbook/** text=auto eol=lf
+assets/night-sketchbook/** text=auto eol=lf
 licences/texts/CC-BY-NC-SA-2.5.txt text eol=lf -whitespace
 licences/texts/WebView2-LICENSE.txt text eol=lf -whitespace
 licences/texts/WebView2-NOTICE.txt text eol=lf

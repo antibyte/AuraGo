@@ -1,7 +1,7 @@
 # Desktop icons and fonts
 
 Papirus remains the default. Settings → Appearance also offers WhiteSur,
-Windows XP, Tela, Candy, Fluent, Buuf and Voxel Harbour. Tela and Fluent each
+Windows XP, Tela, Candy, Fluent, Buuf, Voxel Harbour and Night Sketchbook. Tela and Fluent each
 remember their own folder color (`standard` initially). Selecting a complete Desktop design
 applies that design's icon preset atomically. Individual app overrides persist.
 Registry version 6 adds installed resources with a pre-migration backup.
@@ -142,6 +142,13 @@ from the prompts in `assets/voxel-harbour/icons/prompts.json`.
 `py -3 scripts/build-voxel-harbour-icons.py` cuts, scales and combines them into
 `ui/img/voxel-harbour/`, and `--check` verifies the committed output. The script
 needs Pillow, NumPy and SciPy. Workflow: `assets/voxel-harbour/AGENTS.md`.
+
+Night Sketchbook, the set of the Electronic Dreams design, is original AuraGo
+artwork (MIT) as well: ink drawings cut out of cream paper. Its sheets were
+generated from `assets/night-sketchbook/icons/prompts.json`.
+`py -3 scripts/build-night-sketchbook-icons.py` builds
+`ui/img/night-sketchbook/`, and `--check` verifies the committed output. Workflow:
+`assets/night-sketchbook/AGENTS.md`.
 
 ## License evidence
 

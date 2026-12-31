@@ -7,7 +7,7 @@ import (
 
 func TestDesktopAllAppIconsBrowser(t *testing.T) {
 	s := newThemeSweepSession(t, "reduce")
-	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour"} {
+	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
 		for _, scheme := range []string{"light", "dark"} {
 			t.Run(theme+"/"+scheme, func(t *testing.T) {
 				s.store.set(map[string]string{"appearance.theme": "fruity", "appearance.fruity_mode": scheme, "appearance.icon_theme": theme})

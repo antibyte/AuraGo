@@ -5557,6 +5557,63 @@ function testGreenSlimeSimulation() {
 }
 
 // The Voxel World sky model, island generator and mesher are DOM-free and run in plain Node.
+function testNightSketchbook() {
+  const context = { window: {} };
+  vm.createContext(context);
+  // Pure parts in bundle order (scripts/build-ui-bundles.js).
+  for (const part of ['layout', 'shaders', 'creatures', 'machine', 'scene']) vm.runInContext(read('ui/js/desktop/theme-fx/night-sketchbook-' + part + '.js'), context);
+  const { AuraNightSketchbookPlan: plans, AuraNightSketchbookMachine: machines, AuraNightSketchbookCreatures: creatures, AuraNightSketchbook: sketchbook, AuraNightSketchbookShaders: shaders } = context.window;
+  const atlas = JSON.parse(read('ui/img/themes/night-sketchbook/atlas.json'));
+
+  // Windows of every shape: wide desktops, small laptops, upright tablets and narrow panes, with one to three icon columns.
+  for (const [width, height, floor, left] of [[1920, 1080, 1016, 100], [1920, 1080, 1016, 190], [1600, 900, 836, 100], [1366, 768, 704, 280], [1280, 720, 656, 100], [1024, 768, 704, 100], [820, 1180, 1116, 100], [700, 620, 556, 90], [540, 1080, 1016, 90], [2560, 1440, 1376, 100], [3440, 1440, 1376, 190]]) {
+    const plan = plans.create(width, height, floor, left), name = width + 'x' + height + '/' + left, main = plan.main;
+    const inside = (x, y, what) => assert.ok(Number.isFinite(x) && Number.isFinite(y) && x >= -60 && x <= plan.W + 20 && y >= -10 && y <= plan.H + 10, name + ': ' + what + ' lies outside of the sheet at ' + x + '/' + y);
+    for (const line of plan.wires) line.points.forEach(([x, y]) => inside(x, y, line.style));
+    for (const [id, part] of Object.entries(plan.parts)) if (part && Number.isFinite(part.x)) inside(part.x, part.y, id);
+    for (const part of plan.symbols) inside(part.x, part.y, part.name);
+    assert.ok(main.length > 900 && main.hidden.every(([a, b]) => b > a && a >= 0 && b <= main.length + .01), name + ': gaps of the wire');
+    main.points.slice(1).forEach(([x, y], i) => assert.ok(Math.hypot(x - main.points[i][0], y - main.points[i][1]) < main.length / 2, name + ': jump in the wire'));
+    if (!plan.slim) assert.ok(Math.hypot(main.points[0][0] - plan.parts.battery.x, main.points[0][1] - plan.parts.battery.y) < 100 && plan.L > left / plan.u, name + ': the circuit starts at the battery beside the desktop icons');
+    // Components of one run keep their distance, and every fixed text of the machine is known to the languages.
+    const row = [...plan.symbols.filter(part => !part.vertical), ...(plan.parts.row || [])].sort((a, b) => a.y - b.y || a.x - b.x);
+    row.slice(1).forEach((part, i) => assert.ok(part.y !== row[i].y || part.x - part.w / 2 - row[i].x - row[i].w / 2 > 20, name + ': ' + part.name + ' touches ' + row[i].name));
+    const words = JSON.parse(read('ui/lang/desktop/en.json'));
+    for (const { key } of plan.texts) if (key) assert.ok(words['desktop.dreams_note_' + key], name + ': no text for the note ' + key);
+    // The opening shows everything exactly once: moments stay within the drawing time.
+    for (const [x, y] of [[plan.L, 60], [plan.R, plan.F - 60], [plan.W / 2, plan.F / 2]]) { const at = plan.moment(x, y); assert.ok(at >= 0 && at <= .84, name + ': moment ' + at); }
+
+    // The machine draws only known pictures, answers a press and keeps its state when the window changes its size.
+    const machine = machines.create(plan), seen = new Set();
+    const brush = new Proxy({ born: 1 }, { get: (target, key) => (key === 'sprite' ? id => seen.add(id) : key in target ? target[key] : () => {}), set: (target, key, value) => { target[key] = value; return true; } });
+    const moment = (t, more = {}) => ({ t, dt: .03, day: t % 86400, date: new Date(2026, 11, 31), night: 1, reveal: 1, unread: 0, online: true, frozen: false, ...more });
+    for (const t of [0, 7, 66.4, 400, 3600, 86399]) for (const night of [0, 1]) machine.draw(brush, moment(t, { night, unread: 1 }));
+    for (const id of seen) assert.ok(atlas.sprites[id], name + ': the sheet has no picture ' + id);
+    const { spots } = machine.inspect();
+    for (const spot of spots) assert.ok(machine.hit(spot.x, spot.y), name + ': ' + spot.id + ' does not answer');
+    assert.equal(machine.hit(plan.W * .5, -200), '', 'the bare sheet has no part');
+    const toggle = spots.find(spot => spot.id === 'bulb' || spot.id === 'switch');
+    if (toggle) {
+      machine.poke(toggle.id, 10);
+      const next = machines.create(plan); next.adopt(machine);
+      assert.ok(!machine.inspect().on && !next.inspect().on, name + ': the current stays off after a new layout');
+    }
+  }
+  assert.ok(plans.create(1600, 900, 836, 100).parts.gopher && plans.create(540, 1080, 1016, 90).parts.flower, 'the gopher cranks on a desktop, an upright sheet keeps the flower');
+
+  // The paper is dark all day, darkest at night, without a jump at any minute.
+  assert.ok(sketchbook.moodAt(0).night === 1 && sketchbook.moodAt(12).night < .1, 'night and noon');
+  let prev = sketchbook.moodAt(0);
+  for (let hour = .05; hour <= 24.0001; hour += .05) {
+    const next = sketchbook.moodAt(Math.min(24, hour));
+    for (const key of Object.keys(next)) [].concat(next[key]).forEach((v, i) => assert.ok(Number.isFinite(v) && Math.abs(v - [].concat(prev[key])[i]) < .05, key + ' jumps at ' + hour.toFixed(2)));
+    prev = next;
+  }
+  assert.equal(JSON.stringify(sketchbook.moodAt(24)), JSON.stringify(sketchbook.moodAt(0)), 'midnight is seamless');
+  assert.ok(creatures.count(0) >= 0 && [0, 9, 4321, 86399].every(day => creatures.count(day) >= 0 && creatures.count(day) <= 101), 'the counter stays on its scale');
+  for (const source of [shaders.FULL, shaders.PAPER, shaders.SPRITE_VS, shaders.SPRITE]) assert.match(source, /^#version 300 es/, 'WebGL2 shader');
+}
+
 function testVoxelHarbour() {
   const context = { window: {} };
   vm.createContext(context);
@@ -6022,6 +6079,7 @@ const tests = [
   ['Invasion nest secret field hides only without effect', testInvasionNestSecretFieldHidesOnlyWithoutEffect],
   ['Green Slime simulation: geometry, bubbles, strands, pools and splats', testGreenSlimeSimulation],
   ['Voxel World: light of the day, boat lanes and blocks of the harbour', testVoxelHarbour],
+  ['Electronic Dreams: circuit, machine and light of the night sketchbook', testNightSketchbook],
   ['Orbit: choreography, schedules and particle system', testOrbitChoreoAndParticles],
   ['Chat defers the optional PromptSec advisory until the conversation is under way', testChatOptionalAdvisoryWaitsForConversation],
   ['Setup wizard batch 4: badges, advanced step 0, passwords, personalities, local Ollama plan', testSetupWizardBatch4],

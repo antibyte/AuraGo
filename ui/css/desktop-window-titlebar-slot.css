@@ -189,9 +189,6 @@
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { display: contents; }
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { position: relative; z-index: 7; flex: 0 0 auto; width: 30px; height: 100%; }
 
-/* Electronic Dreams: the spark runs along the lower edge of the tall standard bar. */
-.desktop-body[data-theme="electronic_dreams"] .vd-window.has-titlebar-slot:not(.no-titlebar)::after { content: none; }
-
 @media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
     .desktop-body { --vd-titlebar-slot-height: 52px; }
     /* The window already fills the screen, so the room goes to the app. */

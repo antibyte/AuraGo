@@ -233,7 +233,7 @@
 // Shared by the shell and the generated SDK bundle; manifests own semantic mappings.
 (function () {
     'use strict';
-    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour'];
+    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook'];
     function normalize(name) { return String(name || '').trim().toLowerCase().replace(/[^a-z0-9:_-]+/g, '_'); }
     function path(manifests, settings, scheme, name, usage) {
         let key = normalize(name), theme = settings['appearance.icon_theme'] || 'papirus';
@@ -1165,7 +1165,7 @@
                     settingSelect('appearance.icon_theme', 'desktop.settings_icon_theme', 'desktop.settings_icon_theme_desc', [
                         ['papirus', 'desktop.settings_icon_theme_papirus'], ['whitesur', 'desktop.settings_icon_theme_whitesur'], ['windows_xp', 'desktop.settings_icon_theme_windows_xp'],
                         ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort'],
-                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'],
+                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'], ['night_sketchbook', 'desktop.settings_icon_theme_night_sketchbook'],
                         ...installed('icons')
                     ]),
                     settingSelect('appearance.font', 'desktop.look_font', 'desktop.look_font_desc', [
@@ -3933,13 +3933,13 @@
     }
 
     async function loadIconManifest() {
-        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour] = await Promise.all([
+        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour, nightSketchbook] = await Promise.all([
             api('/img/desktop-icons-sprite.json').catch(() => null),
             api('/img/papirus/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/whitesur/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/desktop-mini/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/windows-xp/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
-            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
+            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour', 'night-sketchbook'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
         ]);
         state.iconManifest = spriteManifest;
         state.miniIconManifest = miniManifest;
@@ -3949,7 +3949,7 @@
             papirus: defaultThemeManifest,
             whitesur: whitesurThemeManifest,
             windows_xp: xpThemeManifest,
-            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour
+            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour, night_sketchbook: nightSketchbook
         };
     }
 
@@ -6652,7 +6652,7 @@
         Object.freeze({ id: 'crazy', labelKey: 'desktop.settings_theme_crazy', descKey: 'desktop.settings_theme_crazy_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: true, staticFx: false, wallpaper: 'fractal_trip', thumb: '/img/themes/crazy.svg', cursorTheme: 'crazy', soundTheme: 'crazy', motion: Object.freeze({ open: 520, close: 380, minimize: 440, restore: 440, menuOpen: 300, menuClose: 180, startOpen: 340, startClose: 220 }) }),
         Object.freeze({ id: 'lollipop', labelKey: 'desktop.settings_theme_lollipop', descKey: 'desktop.settings_theme_lollipop_desc', scheme: 'light', schemeSetting: '', shell: 'dock', startMenu: 'classic', globalMenu: true, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: false, staticFx: false, wallpaper: 'paper_waves', thumb: '/img/themes/lollipop.svg', cursorTheme: 'lollipop', soundTheme: 'lollipop', motion: Object.freeze({ open: 300, close: 200, minimize: 260, restore: 280, menuOpen: 180, menuClose: 140, startOpen: 240, startClose: 180 }) }),
         Object.freeze({ id: 'organic', labelKey: 'desktop.settings_theme_organic', descKey: 'desktop.settings_theme_organic_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: false, staticFx: false, wallpaper: 'forest', thumb: '/img/themes/organic.svg', cursorTheme: 'organic', soundTheme: 'organic', motion: Object.freeze({ open: 280, close: 190, minimize: 240, restore: 250, menuOpen: 160, menuClose: 130, startOpen: 220, startClose: 170 }) }),
-        Object.freeze({ id: 'electronic_dreams', labelKey: 'desktop.settings_theme_electronic_dreams', descKey: 'desktop.settings_theme_electronic_dreams_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'electronic_dreams', thumb: '/img/themes/electronic_dreams.svg', cursorTheme: 'electronic_dreams', soundTheme: 'electronic_dreams', motion: Object.freeze({ open: 240, close: 160, minimize: 180, restore: 220, menuOpen: 120, menuClose: 100, startOpen: 150, startClose: 120 }) }),
+        Object.freeze({ id: 'electronic_dreams', labelKey: 'desktop.settings_theme_electronic_dreams', descKey: 'desktop.settings_theme_electronic_dreams_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'night_sketchbook', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'electronic_dreams', thumb: '/img/themes/electronic_dreams.svg', cursorTheme: 'electronic_dreams', soundTheme: 'electronic_dreams', motion: Object.freeze({ open: 340, close: 170, minimize: 200, restore: 240, menuOpen: 150, menuClose: 100, startOpen: 220, startClose: 130 }) }),
         Object.freeze({ id: 'windows_xp', labelKey: 'desktop.settings_theme_windows_xp', descKey: 'desktop.settings_theme_windows_xp_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'xp', globalMenu: false, iconTheme: 'windows_xp', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'windows_xp', thumb: '/img/themes/windows_xp.svg', cursorTheme: 'windows_xp', soundTheme: 'windows_xp', motion: Object.freeze({ open: 120, close: 100, minimize: 180, restore: 220, menuOpen: 120, menuClose: 100, startOpen: 150, startClose: 120 }) }),
         Object.freeze({ id: 'green_slime', labelKey: 'desktop.settings_theme_green_slime', descKey: 'desktop.settings_theme_green_slime_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'green_slime', thumb: '/img/themes/green_slime.svg', cursorTheme: 'green_slime', soundTheme: 'green_slime', motion: Object.freeze({ open: 360, close: 220, minimize: 180, restore: 220, menuOpen: 240, menuClose: 100, startOpen: 280, startClose: 120 }) }),
         Object.freeze({ id: 'voxel_world', labelKey: 'desktop.settings_theme_voxel_world', descKey: 'desktop.settings_theme_voxel_world_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'voxel_harbour', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'voxel_world', thumb: '/img/themes/voxel_world.svg', cursorTheme: 'voxel_world', soundTheme: 'voxel_world', motion: Object.freeze({ open: 420, close: 160, minimize: 200, restore: 240, menuOpen: 150, menuClose: 100, startOpen: 220, startClose: 130 }) }),
@@ -8103,7 +8103,7 @@
         return /(?:^|\s)(?:vd-(?:tool|context-papirus|window-menu-papirus|settings-nav|settings-pane-papirus|settings-hamburger|modal-action|window-ai-button|quickchat-send|dock-scroll|todo-action|calendar-(?:action|mini)|gallery-action|chess-action|chat-(?:toolbar|sidebar|scroll|voice|send|context)|qc-(?:btn|filter|close|input)|launchpad-action|store-(?:btn|terminal-action|terminal-tab-close)|hp-(?:btn|send)|viewer-action)|fm-(?:btn|search|sort-indicator|drop|context)|cs-(?:button|icon-button|file-action|tab-close)|pixel-toolbar|oscad-btn|camera-btn)-icon(?:\s|$)/.test(String(className || ''));
     }
     function miniIconName(key) {
-        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
+        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour|night_sketchbook):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
         return MINI_ALIASES[name] || name;
     }
     function miniIconMarkup(key, className, size) {

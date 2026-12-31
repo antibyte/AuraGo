@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 )
 
@@ -126,8 +127,7 @@ func TestMQTTConfigRelayPermissionsSaveReloadBrowser(t *testing.T) {
         return JSON.stringify(saved.relay_grants);
     }`).String()
 	assertGrants(got, want)
-	page.MustNavigate(page.MustInfo().URL).MustWaitLoad()
-	waitForJSBool(t, page, `() => document.querySelectorAll('[data-mqtt-relay-grant]').length === 2`)
+	reloadConfigPage(t, page, `document.querySelectorAll('[data-mqtt-relay-grant]').length === 2`)
 	assertGrants(page.MustEval(`() => document.getElementById('mqtt-relay-grants-value').value`).String(), want)
 	page.MustEval(`() => mqttRemoveGrant(document.querySelector('[data-mqtt-relay-grant] button'))`)
 	if !page.MustEval(`() => AuraConfigState.get('mqtt.relay_grants').length === 1 && hasUnsavedConfigChanges()`).Bool() {
@@ -155,9 +155,20 @@ func TestMQTTConfigRelayPermissionsSaveReloadBrowser(t *testing.T) {
     }`).String()
 	const edited = `[{"tool":"home_assistant","operation":"call_service","target":"ha:light.bedroom/light.turn_on"},{"tool":"mqtt_publish","operation":"publish","target":"mqtt:home/fan/set"}]`
 	assertGrants(got, edited)
-	page.MustNavigate(page.MustInfo().URL).MustWaitLoad()
-	waitForJSBool(t, page, `() => document.querySelectorAll('[data-mqtt-relay-grant]').length === 2`)
+	reloadConfigPage(t, page, `document.querySelectorAll('[data-mqtt-relay-grant]').length === 2`)
 	assertGrants(page.MustEval(`() => document.getElementById('mqtt-relay-grants-value').value`).String(), edited)
+}
+
+// reloadConfigPage reloads the config page and waits until the new document meets ready.
+// Navigating to the same #fragment address keeps the old document, so it reloads and proves it.
+func reloadConfigPage(t *testing.T, page *rod.Page, ready string) {
+	t.Helper()
+	page.MustEval(`() => {
+        window.removeEventListener('beforeunload', handleConfigBeforeUnload);
+        window.beforeReloadMarker = true;
+    }`)
+	page.MustReload().MustWaitLoad()
+	page.Timeout(30 * time.Second).MustWait(`() => !window.beforeReloadMarker && (` + ready + `)`)
 }
 
 func TestMQTTConfigTopicsEditSaveReloadBrowser(t *testing.T) {
@@ -260,13 +271,7 @@ func TestMQTTConfigTopicsEditSaveReloadBrowser(t *testing.T) {
 	if !page.MustEval(`() => !document.getElementById('mqtt-tls-transport-message').hidden`).Bool() {
 		t.Fatal("TLS/plaintext warning did not appear immediately")
 	}
-	// Navigating to the same #fragment address keeps the old document, so reload and prove it.
-	page.MustEval(`() => {
-        window.removeEventListener('beforeunload', handleConfigBeforeUnload);
-        window.beforeReloadMarker = true;
-    }`)
-	page.MustReload().MustWaitLoad()
-	page.Timeout(30 * time.Second).MustWait(`() => !window.beforeReloadMarker && !!document.querySelector('[data-path="mqtt.topics"]')`)
+	reloadConfigPage(t, page, `!!document.querySelector('[data-path="mqtt.topics"]')`)
 	if got := page.MustEval(`() => JSON.stringify(AuraConfigState.get('mqtt.topics', {saved:true}))`).String(); got != `[]` {
 		t.Fatalf("reloaded topics = %s", got)
 	}

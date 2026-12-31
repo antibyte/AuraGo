@@ -16,7 +16,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Crazy | Taskbar | Dark | Papirus | Fixed pink | Rainbow frames, bouncing windows, confetti and sparkles. |
 | Lollipop | Dock and top menu bar | Light | Papirus | Fixed plum pink | Candy pastels, jelly-bean buttons and a sweet dock. |
 | Organic | Taskbar | Dark | Papirus | Fixed brass | Walnut grain, brushed brass hardware and soft rounded shapes. |
-| Electronic Dreams | Taskbar | Dark | Papirus | Fixed amber | Graphite circuit boards, copper traces and quiet signal lights. |
+| Electronic Dreams | Taskbar | Light | Night Sketchbook | Fixed blue ink | A living, hand-drawn dream machine on deep blue paper with a whale, a light bulb flower and a sheep counter, windows as sheets of drawing paper, a wooden ruler as the taskbar and a symbol set of its own. |
 | Windows XP | Taskbar | Light | Windows XP | Fixed blue | Luna blue gradients, a green Start button, warm controls, balloon-style notifications, Luna caption bars on dialogs and a two-column Start menu. |
 | Green Slime | Taskbar | Dark | Papirus | Fixed lime | Glossy lime drips, mossy frames and soft, squishy controls. |
 | Voxel World | Taskbar | Light | Voxel Harbour | Fixed petrol | A live harbour city of small cubes that follows the clock from dawn to lantern light, ivory windows in stone and brass mouldings, a limestone taskbar with lanterns and ivy, and a symbol set of its own. |
@@ -50,7 +50,7 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
 - **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
-- **Theme motion.** Electronic Dreams' signal light and the Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Electronic Dreams' signal packet and start-button ring, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
+- **Theme motion.** The Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
 ## Developer Guide
@@ -90,7 +90,7 @@ or Escape to stop. Changing volume keeps the preview playing.
 | Crazy | Purple ribbons and mint accents | Springy boings and a toy xylophone in whole-tone and Lydian leaps, with an occasional bubble pop |
 | Lollipop | Rounded candy stripes and heart details | Quick music-box runs of celesta and kalimba tines, a glockenspiel on the top note and candy pops |
 | Organic | Leaf silhouette with walnut and brass inlays | A plucked nylon string leads, with a breath of air and a water drop in a soft room |
-| Electronic Dreams | Teal signal traces and warm pointer lights | Fast tine-bell arpeggios over a minor seventh chord, on a dark tape echo, with copper clicks and a slow synth bed under the start sound and notices |
+| Electronic Dreams | A fountain pen, pencil-shaded hands, dimension arrows and a sleepy moon while waiting | Fast tine-bell arpeggios over a minor seventh chord, on a dark tape echo, with copper clicks and a slow synth bed under the start sound and notices |
 | Windows XP | Classic pointer with blue and gold details | Electric-piano chords over a pad on the start sound, notices and dialogs, with a light chorus on the start sound and most notices |
 | Green Slime | Glossy lime slime pointer | Clusters of viscous bubbles that sag before they rise, gel pops and a soft wet knock |
 | Voxel World | Block-edged pointer in earth and green tones | Wooden block taps, stone ticks and dull earth knocks |
@@ -605,7 +605,7 @@ Do not add a selector of an app that paints itself to a bridge group: a bridge r
 | Crazy | Violet with confetti dots | Violet gloss with rainbow stripe at the bottom | Violet with rainbow rail | Violet in a rainbow frame, radius 18 | Pink-to-orange gel, black text | Heavy yellow Exo 2 headings, cyan labels |
 | Lollipop | Cotton-candy pink with polka dots | Pink with a candy-cane band | Lavender ticking | White candy tins with pink shadow, radius 18 | Glossy plum gel, white text | Plum Montserrat headings |
 | Organic | Walnut grain under shade | Carved wood with brass inlay | Oxblood leather with brass stitch | Burl panel, brass border and corner studs, radius 18 | Brushed brass, espresso text | Georgia serif in light brass |
-| Electronic Dreams | Graphite circuit board with copper traces | Anodised graphite, copper trace, amber LED | Solder-mask green-black with copper edge trace | Dark board with copper via dots, radius 8 | Amber, dark text, glow | Amber-white headings, teal mono labels |
+| Electronic Dreams | Pale blue squared paper | Plain strip with an uneven line of blue pencil | Page margin with a coral line | Lighter slip of paper with an ink outline, radius 9 | Blueprint blue with a cream inner line | Handwritten headings, blue-grey labels |
 | Windows XP | Luna cream | Luna toolbar gradient | Light blue task pane | White panel with blue header band, radius 3 | Luna blue gel, white text | Blue Trebuchet headings, Tahoma labels |
 | Green Slime | Moss with sparse soft gel bubbles | Glossy moss with a lime gel lip, fat drops hanging in, staggered by width | Swamp with a glossy gel rail on the right, teardrop beads sliding down | Blobby gel shape, squishy shade | Lime gel, dark text | Bold lime Trebuchet headings |
 | Voxel World | Ivory plaster with sparse trowel marks | Limestone blocks | Pale plaster shelf | Ivory key with a brass edge, radius 8 to 10 px | Petrol enamel with a brass line | Bold petrol headings |
@@ -654,7 +654,7 @@ Standard and Fruity add only hover, press and motion states, in the block at the
 - **Crazy:** toasts pop in tilted, menu rows pop in staggered with a rainbow marker, buttons squash on press, window buttons spin on hover, and dialogs tilt-bounce in.
 - **Lollipop:** dock icons hop with squash and stretch, jelly buttons squish on press, toasts pop in like bubbles, sprinkles on toasts and the notification header, and candy-stripe rails.
 - **Organic:** a brass sweep on the task button that becomes active, a brass inlay line on hovered menu rows, a brass strip on toasts, and one firefly over the taskbar.
-- **Electronic Dreams:** copper traces and solder pads on panels, a signal packet running along the titlebar trace of the active window, status LEDs on task buttons and toasts, a copper trace growing under hovered menu rows, and icon labels on graphite chips.
+- **Electronic Dreams:** brass pins on windows, crayon discs as window buttons, a highlighter stroke under the pointed menu row and a stroke of blue ink under the selected one, a pencil line under running apps that turns red for the active one, toasts held by a strip of tape, and icon labels written on the sheet.
 - **Windows XP:** balloon toasts, a Luna caption strip on dialogs, the notification centre and the clock popup, menus that fade in, a Start menu that slides up, and short fades and scales for windows.
 - **Green Slime:** icon labels on gel pills, panels as gel slabs with a glossy top lip and a lime bottom rim, squishy hover and press states, and a jelly settle on menus, the start menu and toasts.
 - **Voxel World:** plaster panels in a thin rendered moulding for menus, popovers, dialogs and toasts, ivory taskbar buttons that turn to petrol enamel for the active window, and icon labels on dark rounded plates.
@@ -687,7 +687,7 @@ Round 5 themed the secondary shell surfaces, which until then only took the them
 - **Amiga:** switcher entries are bevelled gadgets, and the active one is sunken in the selection blue. The snap preview is a bare 2 px outline without fill, like a Workbench window drag. Spotlight and the F1 overlay are requesters with a blue title strip, a recessed string gadget and raised key gadgets. Widgets get a blue title strip and a bevel. Shell panels use prop-gadget scrollbars. A submenu's parent entry stays inverse while the submenu is open. There is no motion.
 - **Windows XP:** the switcher is the classic task switcher, with beige cells, a blue frame on the active one and the title in a sunken field. The marquee is a selection-blue rubber band, and the snap preview is a framed lighter sheet. Spotlight and the F1 overlay are system dialogs with a Luna caption strip, solid blue selection rows and beige 3D key caps. Widgets are Luna-framed. The taskbar thumbnail tooltip is pale yellow. The file dialog has a common-dialog look, with a blue places bar and blue selection rows. All shell panels have Luna scrollbars.
 - **Cyberpunk:** switcher entries are HUD chips with corner ticks and a yellow marker bar on the active one. The snap preview is a docking frame with yellow brackets and a scan hairline; this is the theme's one new infinite animation, and it runs only while the preview is shown. The marquee is a targeting box. Spotlight has a `>` prompt. Key caps are yellow on black. Widgets are HUD panels. The drawer and the file dialog use marker bars. Scrollbars are square and cyan. `::selection` is yellow.
-- **Electronic Dreams:** switcher entries are IC packages with copper pins and a status LED. The snap preview is a dashed silkscreen footprint with copper corner pads. The marquee is copper and dashed, and selected icons get a copper pad. Spotlight is a probe-style input, with a copper trace on the active row. Key caps are tact switches. Widgets are board modules. The drawer is a parts tray. Scrollbar thumbs are copper.
+- **Electronic Dreams:** overviews, Spotlight, the widget drawer and widgets are cream notes on the blueprint. The snap preview and the marquee are dashed pencil, and selected icons get a ring in white pencil. Key caps are paper labels. Scrollbar thumbs are a pencil line in a dotted groove.
 - **Black Gloss:** switcher tiles are glass, with an accent hairline and a floor glow under the active one. The snap preview is a glass slab with an accent hairline. Selected icons sit on a glass plate. Spotlight is a glass bar with one specular sweep when it appears. Key caps are glossy. Widgets, the drawer and the widget manager are glass slabs. This is the skin's first scrollbar and `::selection` styling.
 - **Orbit:** the snap preview is a docking frame, and the marquee is a scan box whose reticle corners tick in. Selected icons have a locked reticle. Switcher cards are holo cards with reticle corners and a beacon on the active one. Spotlight unfolds when it appears. Key caps are holo. Widgets are HUD instruments.
 - **Crazy:** switcher entries are sticker cards, tilted alternately. The active one is straight, larger and has a rainbow frame, and the cards pop in staggered. The snap frame and the marquee are dashed yellow. Spotlight and the F1 overlay are sticker panels. Key caps come in five colours. Widgets tilt on hover. Scrollbars are chunky and rainbow. `::selection` is black on yellow.
@@ -724,15 +724,89 @@ These rules live in the base shell files, so every skin gets them. A skin change
 - `stop()` runs before the signal is aborted and the layer is removed. Bind listeners to `signal` and release everything in `stop()`.
 - `options.motion` separates material rendering from movement. Electronic Dreams, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Crazy remains entirely inert in this mode. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
 - `window.AuraDesktopWindowEffects.snapshot()` exposes visible window geometry. The `aurago:desktop-window` event reports open, focus, drag/resize start/update/end, minimize, restore, maximize, snap and accepted close, with window ID, rectangle, z order, workspace, velocity and restoration-silence information. An `open` precedes focus; a rejected close never emits destruction. Effects must not mutate application state or intercept input.
+- The night sketchbook renders in `night-sketchbook-scene.js`, the pencil work around the windows in `night-sketchbook-marks.js`; `electronic_dreams.js` owns window events, pointer, notices, sounds and lifecycle.
 - The voxel harbour renders in `voxel-harbour-scene.js`, the flying and falling cubes in `voxel-harbour-blocks.js`; `voxel_world.js` owns window events, pointer, sounds and lifecycle. The theme needs no library: both canvases are plain WebGL2, and the frames of the windows are CSS border images.
 - The cubes use ballistic motion with at most 420 instances on one canvas whose loop ends with the last cube. Long frame intervals lower the render resolution of the harbour. Hidden tabs suspend work; switching themes releases observers, textures and WebGL contexts. Hardware frame-rate acceptance is separate from the software-WebGL browser fixture.
 - Budget pattern (`theme-fx/crazy.js`): pools of spans created once, one Web Animation per particle on `transform` and `opacity`, no per-frame loop and no timer. Crazy has 36 confetti and 14 sparkle spans, one confetti burst at a time, at most one sparkle every 33 ms, and no sparkles over app content, the taskbar, menus, dialogs or toasts.
+
+### Electronic Dreams
+
+Electronic Dreams is a night sketchbook: a hand-drawn dream machine on deep blue paper, strictly flat and without any 3D. One closed circuit runs around the edges of the sheet and leaves the middle quiet. Its effect is registered as `electronic_dreams` and declares `staticFx: true`, so reduced motion keeps a still picture (see *Effects API*).
+
+**Drawing board.** With the theme wallpaper, the board renders on its own canvas in `.vd-fx-dreams-scene`, fixed at z-index -1 like the live wallpapers. The parts are drawings from one sprite sheet. Wires, resistors, coils, notes and measures are ink that the page draws itself, so they fit every window shape and the language of the interface. Everything that moves is drawn live:
+
+- a sleeping gopher who cranks the moon up on a winch, with the real phase of the moon;
+- a dream whale in the clouds who spouts now and then;
+- the current as beads of light, a glowing valve, a telegraph key that taps its text in Morse code, bells and a dreamcatcher;
+- a water tank with a paper boat, a shower and the light bulb flower that it waters, with a moth around it at night;
+- a sheep counter: one sheep jumps the fence every nine seconds and moves the needle;
+- a clock with the real time and a cat asleep on it, a calendar sheet with the real date, and a snail that needs the whole day for the bottom edge.
+
+The measures on the sheet are its true size in millimetres at 96 dpi. When the theme starts, a pencil draws the circuit once around the sheet.
+
+**Visitors.** A press on a part of the machine sets it off: the switch or the bulb cuts the current, the bells ring, the whale spouts, the sheep jumps, the cat wakes up. A press on the bare sheet leaves a doodle, at most once per 180 ms. A touch counts on release, and only for a tap: it must end within 500 ms, move less than 8 px and not be cancelled. New notices ring the bells, unread ones light the red lamp, and the current stops while the connection is lost.
+
+**Light of the day.** `moodAt(hour)` in `night-sketchbook-scene.js` interpolates the paper over the local clock. It stays blue all day and is darkest at night, when the bulb lights up the sheet. The value `--vd-theme-dreams-night` on the body carries the night (0 by day, 1 at night), also with another wallpaper.
+
+**Shell.** Windows are sheets of pale blue squared paper with a torn edge, two ruled lines and brass pins. Menus, dialogs and toasts are cream notes, the start menu is a sketch pad with a wire binding, and the taskbar is a wooden ruler in real centimetres. The paper parts are nine-slice images in `ui/img/themes/night-sketchbook/ui/`. Titles use the bundled font Shadows Into Light Two; Greek, Hindi, Japanese and Chinese fall back to the system font.
+
+**Pencil work.** `night-sketchbook-marks.js` draws on `.vd-fx-dreams-canvas` in the effect layer:
+
+- construction lines and compass arcs around an opening, maximised, snapped or restored window;
+- an eraser that rubs out a closed window, with crumbs;
+- a dashed flight line to the taskbar button when a window is minimised;
+- width and height in pixels and plumb lines to the ruler while a window is moved or resized;
+- the doodles of the bare sheet.
+
+Nothing is painted over a window or the taskbar: their areas are cut out again at the end of each frame. The loop ends with the last mark, and at most 14 marks run at once.
+
+**Wallpaper and fallback.** `/img/wallpapers/themes/electronic_dreams.webp` and the upright `electronic_dreams-portrait.webp` are frames of the board without its notes, because a picture cannot be translated. They show while the drawings load, on phones, on software WebGL (SwiftShader, llvmpipe and similar) and without WebGL2. The shell looks the same then. With any other wallpaper, the theme keeps the shell and the pencil work and builds no board.
+
+**Performance.**
+
+| Level | Resolution | Frame rate |
+| --- | --- | --- |
+| 0 | 100 % | 30 fps |
+| 1 | 80 % | 30 fps |
+| 2 | 62 % | 24 fps |
+
+- The level follows the achieved frame cadence: slow frames step down, a long run of fast frames steps back up. The longer side of the canvas never exceeds 2880 px.
+- The ink is painted once per size, language and icon column. A frame draws the paper and one vertex list.
+- While a window covers more than 98.5 % of the desktop, the board draws one frame per second. It pauses while the page is hidden.
+- With reduced motion or disabled animations, the board shows one still picture, refreshed every minute, and no pencil work runs.
+
+**Commands.** Tests and screenshots drive the board through `AuraDesktopThemeFx.command(name, payload)`:
+
+- `dreams.time` `{hour: 0..24 | null}` sets or clears a fixed hour.
+- `dreams.freeze` `{t: seconds | null}` freezes the clock of everything that moves.
+- `dreams.opening` `{k: 0..1}` sets how much of the sheet is drawn.
+- `dreams.quality` `{level: 0..2 | null}` locks the quality level.
+- `dreams.press` `{x, y}` presses a point of the sheet in CSS pixels.
+
+`AuraDesktopThemeFx.inspect()` returns `renderer` (`webgl2`, `poster` or `none`), `software`, `ready`, `rendererReady`, `frameCount`, `marks`, `measuring`, `marksDrawn`, `rafPending`, `windowCount`, `coverage` and `error`. Its `scene` reports `ready`, `lost`, `frames`, `hour`, `night`, `reveal`, `unread`, `online`, `quality`, `frozen`, `canvas`, `costMs`, `vertices`, `unit`, `left`, `running` and the `machine` with its current and its touch areas. Set `window.__auraDreamsSoftwareGL = true` before the theme starts to draw the board on software WebGL anyway.
+
+**Files.** In `ui/js/desktop/theme-fx/`:
+
+- `night-sketchbook-layout.js`: plan of the sheet, DOM-free
+- `night-sketchbook-ink.js`: wires, symbols, notes and measures on a 2D canvas
+- `night-sketchbook-shaders.js`, `night-sketchbook-brush.js`: GLSL and the vertex list
+- `night-sketchbook-creatures.js`, `night-sketchbook-machine.js`: figures and parts as functions of the clock
+- `night-sketchbook-scene.js`: light of the day, pictures, quality and the frame
+- `night-sketchbook-marks.js`: pencil work around the windows
+- `electronic_dreams.js`: orchestrator, registered with fx-core
+
+The words on the sheet are `desktop.dreams_note_*` in all sixteen languages. The drawings are in `ui/img/themes/night-sketchbook/`, their sources in `assets/night-sketchbook/`; the symbols are described in `documentation/desktop-icon-themes.md`. `assets/night-sketchbook/AGENTS.md` owns the workflow for both.
+
+**Tests.**
+
+- `node scripts/test-ui-regressions.mjs` covers the plan for eleven window shapes, the machine and the light of the day. It needs no browser.
+- The browser tests in `ui/desktop_theme_night_sketchbook_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: a still with reduced motion, the living board, and pencil work that never covers a window.
 
 ### Green Slime
 
 The Green Slime effect (`ui/js/desktop/theme-fx/green_slime*.js`) draws a translucent lime gel around each window frame, with drips, bubbles, strands and free drops. The simulation is DOM-free. The bridge in `green_slime.js` passes it window geometry, overlay masks and pointer input, and draws the finished scene with one renderer. The gel never paints over window content, higher windows or overlays. The layer has `pointer-events: none`, and the pointer listeners are passive, so the desktop keeps every event.
 
-**Files and bundle order.** The `desktop-theme-fx` bundle loads these parts in this order, after `fx-core.js`, `crazy.js` and `electronic_dreams.js`:
+**Files and bundle order.** The `desktop-theme-fx` bundle loads these parts in this order, after `fx-core.js`, `crazy.js` and the parts of Electronic Dreams:
 
 1. `green_slime_geometry.js` (`AuraGreenSlimeGeometry`): constants, seeded RNG, rounded-rectangle perimeter and gel profile.
 2. `green_slime_bubbles.js` (`AuraGreenSlimeBubbles`): bubble lifecycle.
@@ -1035,7 +1109,7 @@ go test ./ui -run TestDesktopAuditAppearanceBrowser -count=1
 - `TestDesktopAuditAppearanceBrowser` writes the Standard and Fruity screenshots to `reports/desktop-audit-browser/`. A re-key of the Standard or Fruity shell tokens must leave them pixel-identical. A change to their app material sets (`desktop-materials.css`) is a visual change: review it with the survey harness instead.
 - `TestDesktopThemeTokenContrastBrowser` measures, in the real shell, the status colours on the app, panel and strong panel surfaces and `--vd-accent-contrast` on `--vd-accent` for every theme (both schemes of a scheme-setting theme, every accent preset of a user-accent theme), at 4.5:1 or more, Standard and Fruity included.
 - `TestDesktopCrazyThemeHonoursReducedMotionBrowser` checks Crazy's reduced-motion behaviour in a browser.
-- The experience tests (`TestDesktopExperience*`) verify close guards, atomic settings, real geometry/rotation/Rapier collisions, pixel occlusion, static fallbacks and cleanup. `TestDesktopLivingMaterialsIdleBrowser` runs Green Slime and Electronic Dreams: their material must keep changing at idle, and Green Slime's drips must detach without input.
+- The experience tests (`TestDesktopExperience*`) verify close guards, atomic settings, real geometry/rotation/Rapier collisions, pixel occlusion, static fallbacks and cleanup. `TestDesktopLivingMaterialsIdleBrowser` runs Green Slime: its material must keep changing at idle, and its drips must detach without input. The `TestDesktopExperienceSketchbook*` tests cover the board and the pencil work of Electronic Dreams.
 - `TestDesktopGreenSlime*` checks the slime springs, the attached membrane (WebGL2 on the green_slime wallpaper, WebGL2 translucent on another wallpaper, and Canvas 2D) and the six-window budget. Pixel checks copy the effect canvas with `drawImage` first, so they read either renderer.
 - The WebGL2 subtests of the membrane test and the interaction and close-up tests need a GPU. They skip when the browser reports SwiftShader, llvmpipe, lavapipe, softpipe or another software renderer, because the gel falls back on software GL by default. The Canvas 2D subtest always runs.
 - `TestDesktopGreenSlimeInteractionBrowser` runs one WebGL2 stage (settings and files windows at 1920×1080) with five subtests, in order: a forced bubble through all five stages (the stage counters rise, 3–7 micro-droplets per burst, at most 5 bubbles and 2 per window, all healed, and every visible burst asked a stubbed `DesktopSounds.play` for one `slime.pop`); a strand pulled with the real mouse (it snaps and leaves a drop, the window does not move, no marquee appears, one `slime.snap` is requested with a pan to the left); drops that merge into a lower window and splat on the taskbar edge until the splat clears (silent); a burst heard through the real sound system, with desktop sounds on and the sound theme following Green Slime; and a forced WebGL context loss that must end on Canvas 2D with one canvas and one layer. It needs `AURAGO_RUN_BROWSER_SMOKE=1`.
