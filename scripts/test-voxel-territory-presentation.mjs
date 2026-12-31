@@ -588,7 +588,7 @@ function recoveries() {
     const actor = snapshot(createMatch({ index: 1 })).actors[1];
     const pose = { ...actor, life: 8, deaths: 1, x: 0, y: 0, z: 0, pitch: 0, yaw: -Math.PI / 2, speed: 0, pace: 0 };
     const plane = () => 0;
-    const styles = new Set(), gestures = new Set();
+    const styles = new Set(), gestures = new Set(), prone = new Set();
     for (const id of [0, 1, 2, 3]) for (const side of [0, Math.PI]) {
         const { root, prop, update } = kit.soldier(0, 1, 1);
         const live = { ...pose, id };
@@ -622,6 +622,7 @@ function recoveries() {
                 reached = points;
             }
             assert.ok(Math.min(points[2].y, points[3].y) < 0.32, 'both hands raised');
+            assert.ok(Math.min(points[2].y, points[3].y) > 0.06, 'glove through floor');
             same(points.slice(4), rest.slice(4), 'gesture displaced knees, boots or equipment');
         }
         assert.ok(peak > 0.46 && time > 2);
@@ -632,6 +633,14 @@ function recoveries() {
         assert.ok(previous[1].y > rest[1].y + 0.045, 'head stayed down');
         same(sample(down, time), previous, 'held gesture');
         if (!side) gestures.add([time, peak.toFixed(2), previous[2].y > previous[3].y].join('/'));
+        else {
+            // Measure along the fallen body, independent of the original facing.
+            const axis = previous[1].clone().sub(previous[0]).setY(0).normalize();
+            const hand = previous[2].y > previous[3].y ? 2 : 3;
+            const reach = previous[hand].clone().sub(previous[1]).dot(axis);
+            assert.ok(reach > 0.22 || reach < -0.12, 'indistinct prone gesture');
+            prone.add(hand + '/' + Math.sign(reach));
+        }
         for (let frame = 0; frame <= 114; frame++) {
             const now = time + (1 + frame) / 60;
             const points = sample(live, now);
@@ -674,6 +683,7 @@ function recoveries() {
     }
     assert.equal(styles.size, 4);
     assert.equal(gestures.size, 4);
+    assert.equal(prone.size, 4, 'each free hand should reach both ahead and back');
     kit.dispose();
 }
 

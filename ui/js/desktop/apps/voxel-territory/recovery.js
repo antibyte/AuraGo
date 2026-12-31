@@ -140,7 +140,8 @@ export function woundedMotion(rig, a, time) {
     // Favour the free arm when resting on a shoulder.
     const hand = Math.abs(bank) > 0.36 ? Math.sign(bank) :
         fall.room[0] !== fall.room[1] ? (fall.room[1] ? 1 : -1) : style & 1 ? 1 : -1;
-    const angle = style === 2 ? 0.155 : 0.245;
+    const effort = style === 0 ? ease(forward.crossVectors(side, spine).dot(vertical), 0.68, 0.93) : 0;
+    const angle = style === 2 ? 0.155 : 0.245 + 0.08 * effort;
     const hinge = spine.cross(vertical).normalize();
     if (brace > 0) {
         const free = limbs[hand > 0 ? 1 : 0], support = limbs[hand > 0 ? 0 : 1];
@@ -153,29 +154,36 @@ export function woundedMotion(rig, a, time) {
         if (fall.room[hand > 0 ? 0 : 1]) reach(body, support, wrist, brace, raised);
         if (wave > 0 && fall.room[hand > 0 ? 1 : 0]) {
             const second = style === 1 ? pulse(t, 1, 1.24, 1.28, 1.57) : 0;
-            forward.crossVectors(side, vertical).normalize();
-            wrist.copy(free.upper.position).applyQuaternion(raised).add(body.position)
-                .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
-                .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
-                .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
             const amount = wave * (1 - 0.14 * second);
-            // Face down, the sky is behind the shoulder. Sweep out to
-            // the side first so the elbow can fold toward the head.
             if (forward.copy(vertical).applyQuaternion(inverse.copy(raised).invert()).z > 0.52) {
-                axis.set(-0.82, 0, hand * (1.39 + 0.075 * style));
+                // Face down, sweep outside the shoulder. Turn the elbow towards
+                // the head on a long reach and let the forearm unfold last.
+                const ahead = style === 0 || style === 3;
+                if (ahead) axis.set(style === 0 ? -0.41 : -0.56, 0, hand * (style === 0 ? 2.48 : 2.24));
+                else axis.set(-0.82, 0, hand * (1.39 + 0.075 * style));
                 const swing = axis.length();
                 rotation.setFromAxisAngle(axis.normalize(), swing)
-                    .multiply(twist.setFromAxisAngle(up, hand * 1.59));
+                    .multiply(twist.setFromAxisAngle(up, hand * (ahead ? -1.59 : 1.59)));
                 reachShoulder(free.upper.quaternion, rotation, hand, amount);
-                free.arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), 1.05 + style * 0.14), amount);
-            } else reach(body, free, wrist, amount, raised);
+                // Keep the glove clear while the bent-arm signal rolls through palm down.
+                const bend = ahead ? 0.84 - (style === 0 ? 0.47 : 0.28) * pulse(t, 0.76, 1.23, 1.33, 1.89)
+                    : (1.05 + style * 0.14) * amount * amount;
+                free.arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), bend), amount);
+            } else {
+                forward.crossVectors(side, vertical).normalize();
+                wrist.copy(free.upper.position).applyQuaternion(raised).add(body.position)
+                    .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
+                    .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
+                    .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
+                reach(body, free, wrist, amount, raised);
+            }
         }
     }
     itemInRoot(rig);
     body.quaternion.premultiply(lift.setFromAxisAngle(hinge, angle * brace + 0.015 * breath));
     // The chin leads the effort. Keep nod direction correct face up or down.
     hinge.applyQuaternion(inverse.copy(body.quaternion).invert());
-    head.quaternion.premultiply(rotation.setFromAxisAngle(hinge, 0.24 * look + 0.011 * breath));
+    head.quaternion.premultiply(rotation.setFromAxisAngle(hinge, (0.24 + 0.12 * effort) * look + 0.011 * breath));
     head.rotateY(-hand * look * (style === 3 ? 0.39 : 0.18));
     const angleToRest = head.quaternion.angleTo(neutral);
     if (angleToRest > 1.16) head.quaternion.slerp(neutral, 1 - 1.16 / angleToRest);

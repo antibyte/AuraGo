@@ -558,6 +558,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at 60 Hz. Keep contact impulses independent of angular corrections.
   Project knees, elbows, boots and neck after blending. Keep the pelvis
   and legs still through help gestures and constrain the arm reach.
+  In a prone call for help, vary overhead reaches and bent-arm signals
+  by the deterministic gesture cycle. Sweep outside the shoulder and
+  let the elbow extend last. Preserve the opposite supporting hand.
   `body-contact.js` orders casualties by fall time then ID. Use earlier
   bodies as support for later joints, even when hidden by the camera.
   Include temporary knockdowns. Sample rounded pads with the contacting joint
