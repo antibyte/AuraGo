@@ -17,6 +17,16 @@ import (
 
 var bundledAppAssets = webassets.Namespace("desktop")
 
+// nasscadRuntimeAssets are seeded next to the monolithic entry page.
+var nasscadRuntimeAssets = []string{
+	"nasscad_occt_wasm.js", "opencascade.wasm.wasm", "nasscad-manifold-wasm.js",
+	"web-ifc-api-iife.js", "nasscad-ifc-wasm.js", "nass-demo-engine.js", "nass-demo-solar.js",
+	"nasscad_user_manual.html", "nasscript_doc.html", "nassscript-engine-preview.png", "solar-system-snapshot.png",
+	"license.html", "NASSCAD_User_Manual_EN.pdf", "occt-import-js.js",
+	"nasscad-openscad-worker.js", "nasscad-openscad-examples.js", "openscad-wasm-build.zip", "SOURCE.md",
+	"LICENSE", "THIRD-PARTY.md", "web-ifc-LICENSE.md",
+}
+
 const nasscadBundledBaseVersion = "4.7.0-github.c1f3c69f"
 const nasscadBundledVersion = nasscadBundledBaseVersion + "-r4"
 const nasscadDefaultDir = "Apps/nasscad"
@@ -179,15 +189,6 @@ func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
 		return fmt.Errorf("inspect NASSCAD update: %w", err)
 	}
 	const metaKey = "desktop_bundled_app_nasscad_version"
-	runtimeAssets := []string{
-		"nasscad_occt_wasm.js", "opencascade.wasm.wasm", "nasscad-manifold-wasm.js",
-		"web-ifc-api-iife.js", "nasscad-ifc-wasm.js", "nass-demo-engine.js", "nass-demo-solar.js",
-		"nasscad_user_manual.html", "nasscript_doc.html", "nassscript-engine-preview.png", "solar-system-snapshot.png",
-		"license.html", "NASSCAD_User_Manual_EN.pdf", "occt-import-js.js",
-		"nasscad-openscad-worker.js", "nasscad-openscad-examples.js", "openscad-wasm-build.zip", "SOURCE.md",
-		"LICENSE", "THIRD-PARTY.md", "web-ifc-LICENSE.md",
-	}
-
 	indexHTML, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/index.html")
 	if errors.Is(err, webassets.ErrUnavailable) {
 		return nil
@@ -215,7 +216,7 @@ func (s *Service) seedNasscadDirLocked(ctx context.Context, dir string) error {
 			return fmt.Errorf("record NASSCAD directory: %w", err)
 		}
 	}
-	for _, name := range runtimeAssets {
+	for _, name := range nasscadRuntimeAssets {
 		data, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/" + name)
 		if err != nil {
 			return fmt.Errorf("read bundled nasscad asset %s: %w", name, err)
