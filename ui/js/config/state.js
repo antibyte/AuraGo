@@ -224,6 +224,9 @@
         // Password managers can fill these fields even when autocomplete is disabled.
         // Only a trusted edit event may contribute a new value.
         if (isSecretInput(element) && !hasUserEnteredSecretValue(element)) {
+            // A field that is drawn again shows the secret already in the draft. It is a new
+            // element without an edit of its own, and reading it must not drop that secret.
+            if (element.value !== '' && element.value === read(draftConfig, element.dataset.path)) return element.value;
             return read(secretSource, element.dataset.path);
         }
         // A stored secret is shown as an empty field. Leaving it empty keeps the
