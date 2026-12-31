@@ -16,7 +16,7 @@
     --vd-border: #9dbbd9;
     --vd-border-bright: #f7fbfe;
     --vd-text: #14264f;
-    --vd-muted: #465a80;
+    --vd-muted: #3d5074;
     --vd-shadow: 0 16px 34px rgba(3, 10, 34, .36), 0 3px 8px rgba(3, 10, 34, .24);
     --vd-shadow-window: 0 24px 54px rgba(3, 10, 34, .46), 0 5px 14px rgba(3, 10, 34, .28);
     --vd-inner-glow: inset 0 1px 0 #f7fbfe;
@@ -38,7 +38,7 @@
     --vd-theme-control-hover: #ffffff;
     --vd-theme-border: #9dbbd9;
     --vd-theme-border-strong: #5f86b6;
-    --vd-theme-muted: #465a80;
+    --vd-theme-muted: #3d5074;
     --vd-theme-accent-soft: rgba(28, 76, 156, .11);
     --vd-theme-accent-border: rgba(28, 76, 156, .48);
     --vd-theme-radius-panel: 7px;
@@ -52,7 +52,7 @@
     --vd-chrome-hairline: linear-gradient(90deg, transparent, #5f86b6, transparent);
     --ds-color-fg-primary: #14264f;
     --ds-color-fg-secondary: #2c4270;
-    --ds-color-fg-muted: #465a80;
+    --ds-color-fg-muted: #3d5074;
     --ds-color-fg-disabled: #7f91ad;
     --ds-color-bg-canvas: #c9ddee;
     --ds-color-bg-raised: #dfecf7;
@@ -285,7 +285,7 @@
 .desktop-body[data-theme="electronic_dreams"] .vd-window.has-window-menu .vd-window-titlebar { padding: 0 9px 0 12px; }
 .desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) > .vd-window-titlebar { background: var(--vd-theme-dreams-line), #cbdcea; }
 .desktop-body[data-theme="electronic_dreams"] .vd-window-title { color: #14264f; font: 400 20px/1.25 var(--vd-theme-dreams-hand); letter-spacing: .01em; }
-.desktop-body[data-theme="electronic_dreams"] .vd-window-subtitle { color: #465a80; font-size: 11.5px; font-weight: 500; }
+.desktop-body[data-theme="electronic_dreams"] .vd-window-subtitle { color: #3d5074; font-size: 11.5px; font-weight: 500; }
 .desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) .vd-window-title { color: #3d5077; opacity: 1; }
 .desktop-body[data-theme="electronic_dreams"] .vd-window:not(.active) .vd-window-subtitle { opacity: 1; }
 /* The icon markup carries its size of 16 px inline; the drawings need a little more room. */

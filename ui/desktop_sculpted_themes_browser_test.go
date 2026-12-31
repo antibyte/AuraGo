@@ -114,11 +114,19 @@ func TestDesktopSculptedThemesBrowser(t *testing.T) {
 			s.eval(t, `async id=>{
           const image=new Image();image.src='/img/wallpapers/themes/'+id+'-portrait.webp';await image.decode();
           if(image.naturalHeight<2*image.naturalWidth)throw Error('wrong portrait aspect');
-          const tray=document.querySelector('.vd-taskbar-system');
-          const agent=document.getElementById('vd-agent-button').getBoundingClientRect();
-          if(agent.width<32 || agent.right>Math.min(innerWidth,tray.getBoundingClientRect().right)+1){
-              throw Error('agent button clipped '+JSON.stringify([...tray.children].map(c=>[c.className,c.offsetWidth,c.offsetLeft])));
-          }
+          // A compact taskbar keeps the agent button behind "More" (5192c37cd): the tray and "More" must fit, and
+          // the opened panel must show the whole button where a press reaches it.
+          const tray=document.querySelector('.vd-taskbar-system'), more=document.getElementById('vd-taskbar-more');
+          const inside=el=>{const r=el.getBoundingClientRect();
+              return r.width>=32 && r.height>=32 && r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
+                  el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));};
+          const report=()=>JSON.stringify([...tray.querySelectorAll('button')].map(c=>[c.id,c.offsetWidth,c.offsetLeft]));
+          if(tray.getBoundingClientRect().right>innerWidth+1 || !inside(more)) throw Error('compact tray clipped '+report());
+          more.click();
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const clipped=!inside(document.getElementById('vd-agent-button')) && report();
+          more.click();
+          if(clipped) throw Error('agent button clipped '+clipped);
         }`, id)
 			s.closeAllWindows(t)
 			s.settle(t)

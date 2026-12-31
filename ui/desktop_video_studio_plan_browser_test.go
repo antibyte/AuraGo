@@ -212,7 +212,8 @@ func TestDesktopVideoStudioPlanBrowser(t *testing.T) {
 	}
 
 	page.MustSetViewport(390, 844, 1, false)
-	waitForJSBool(t, page, `()=>document.querySelector('.vs-app').getBoundingClientRect().width<=390`)
+	// The header is rearranged for the phone by its ResizeObserver (ceec65940), a frame after the width changed.
+	waitForJSBool(t, page, `()=>document.querySelector('.vs-app').getBoundingClientRect().width<=390&&document.querySelector('.vs-toolbar').dataset.phone==='portrait'`)
 	phone := page.MustEval(`()=>{const q=s=>document.querySelector(s),box=el=>el.getBoundingClientRect(),app=q('.vs-app'),scroll=q('.vs-plan-scroll'),area=box(scroll),cards=[...document.querySelectorAll('[data-plan-card]')].map(box),back=box(q('.vs-phone-back')),problems=[];
 		if(app.scrollWidth>app.clientWidth+1)problems.push('the app scrolls sideways');
 		if(scroll.scrollWidth>scroll.clientWidth+1)problems.push('the board scrolls sideways');

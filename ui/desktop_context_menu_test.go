@@ -84,7 +84,7 @@ func TestDesktopTrashCanSupportsDropAndEmptyMenu(t *testing.T) {
 		"await api('/api/desktop/file?path=' + encodeURIComponent(entry.path), { method: 'DELETE' })",
 		"function restorePathsFromTrash(",
 		"function uniqueRestoreDestination(",
-		"body: JSON.stringify({ paths: unique, restore: true })",
+		"body: JSON.stringify({ paths: unique, restore: true, ...(resolutions ? { resolutions } : {}) })",
 		"restoreFromTrash: restorePathsFromTrash",
 	} {
 		if !strings.Contains(mainText, want) {
