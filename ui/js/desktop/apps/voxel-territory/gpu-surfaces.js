@@ -144,6 +144,16 @@ fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     return 1.-0.84*smoothstep(0.18,0.92,occlusion)*smoothstep(0.92,2.65,span);
 }
 struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin(frag_depth) z:f32 }
+// Blend only across chip boundaries covered by a pixel. Use the same hash
+// and cell centres as the unfaded grain, including the vertical layer.
+fn pavingGrain(p: vec3f, span: vec2f) -> f32 {
+    let q=p.xz-0.5;
+    let a=floor(p-vec3f(0.5,0,0.5));
+    let f=clamp((fract(q)-0.5)/max(span*1.5,vec2f(0.001))+0.5,vec2f(0.),vec2f(1.));
+    return mix(mix(hash(a),hash(a+vec3f(1,0,0)),f.x),
+        mix(hash(a+vec3f(0,0,1)),hash(a+vec3f(1,0,1)),f.x),f.y);
+}
+
 // Albedo, film and finish of an opaque or cut-out voxel surface, shared with
 // the ray-traced G-buffer. "classic" adds the faked grazing sheen of wet soil
 // and darkens metal; traced rays produce both themselves.
@@ -193,14 +203,28 @@ fn surfaceOf(v: Varying, footprint: vec3f, grad: vec4f, classic: bool) -> Surfac
                 albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
                 patina=0.99+0.085*(fine-0.5)+0.11*grain+0.1*large;
             }else{
-                var stones=p.xz*vec2f(2.42,3.8);
+                let course=vec2f(2.42,3.8);
+                if(f.counts.y>=2.){
+                    let fleck=pavingGrain(v.local*12.,footprint.xz);
+                    let chips=pavingGrain(v.local*3.,footprint.xz*0.25);
+                    patina=0.71+0.32*chips+0.19*large+0.37*(fleck-0.5)*fade*detail;
+                }
+                var stones=p.xz*course;
                 stones.x+=fract(floor(stones.y)*0.5);
-                let d=abs(fract(stones)-0.5);
-                let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
                 let side=fract(stones)-0.5;
-                joint=sign(side)*smoothstep(vec2f(0.36),vec2f(0.5),d)*worn*fade;
-                patina*=mix(1.,0.78+0.44*hash(vec3f(floor(stones),1))-
-                    0.34*smoothstep(0.416,0.498,max(d.x,d.y)),worn*fade);
+                let edge=abs(side)-0.5;
+                // Filter both sides of each mortar line. Where whole rows fit
+                // inside a pixel, keep their mean tone instead of a moving stripe.
+                let span=footprint.xz*(course/12.);
+                let radius=max(vec2f(0.041),span*0.68);
+                let mortar=smoothstep(-radius,radius,edge+0.043)-smoothstep(-radius,radius,edge-0.043);
+                let sharp=1.-smoothstep(0.18,0.84,max(span.x,span.y));
+                let border=-edge/max(span*0.76,vec2f(0.001));
+                let rim=min(1.,min(border.x,border.y));
+                let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
+                joint=sign(side)*smoothstep(vec2f(-0.14),vec2f(0.),edge)*worn*fade*sharp*rim;
+                let tone=0.44*rim*(hash(vec3f(floor(stones),1))-0.5)-0.34*max(mortar.x,mortar.y);
+                patina*=1.+worn*fade*mix(-0.055,tone,sharp);
             }
         }
         albedo*=mix(1.,patina,0.5+0.5*fade);
@@ -316,7 +340,15 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         specular=light*sheen(response,v.finish,n,eye);
         if(v.finish.w<0.){specular=.18*specular+light*vtFilm(reflect(-eye,n),p,response.rgb);}
     }
-    let ndl=max(0.,dot(n,f.sun.xyz));
+    // The stone bevel catches a sliver of direct light. Keep the true
+    // face for shadow bias, and level the bevel as water fills the joint.
+    let paved=f.counts.y>=3. && n.y>0.85 && kind==1;
+    var stone=n;
+    if(paved){
+        let tilt=detailSurface.joint*(0.21-0.18*detailSurface.film);
+        stone=normalize(n+vec3f(tilt.x,0,tilt.y));
+    }
+    let ndl=max(0.,dot(stone,f.sun.xyz));
     if(!underground && ndl>0.){
         let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
         light+=ndl*solar;
@@ -328,7 +360,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(n,delta)<=0.)){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
-        light+=lit*max(0.,dot(dir,n));
+        light+=lit*max(0.,dot(dir,stone));
         if(finished){specular+=lit*glint(response,n,eye,dir);}
         if(reflectivity>0.01){
             specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
@@ -339,11 +371,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),scorch(p,n,grain,fine));
     }
     var normal=n;
-    if(f.counts.y>=3. && n.y>0.85 && kind==1){
-        // The film fills worn joints. A ripple catches a sliver of skylight
-        // even where the low-resolution reflected image is nearly uniform.
-        let tilt=detailSurface.joint*(0.17-0.14*detailSurface.film);
-        let stone=normalize(n+vec3f(tilt.x,0,tilt.y));
+    if(paved){
         normal=rainNormal(stone,p,detailSurface.film,dist);
         rgb+=light*(0.44*max(0.,dot(eye,normal-stone)));
     }

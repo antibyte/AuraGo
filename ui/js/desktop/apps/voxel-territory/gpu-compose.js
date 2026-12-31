@@ -8,6 +8,7 @@ export const finish = common + /* wgsl */ `
 @group(1) @binding(4) var linearClamp: sampler;
 @group(1) @binding(5) var probes: texture_3d<f32>;
 @group(1) @binding(6) var surface: texture_2d<f32>;
+@group(1) @binding(7) var halo: texture_2d<f32>;
 
 // Small depth contacts ground dynamic feet and rubble that are finer than
 // the radiance grid. Reject geometry outside the local hemisphere.
@@ -79,17 +80,49 @@ fn filteredLight(uv:vec2f,dist:f32)->vec3f{
         }
     }
     if(f.counts.y>=2.){
-        var glow=vec3f(0.);
-        for(var i=0;i<8;i++){
-            let a=f32(i)*2.39996;
-            let q=uv+vec2f(cos(a),sin(a))*(2.+f32(i)*1.67)/f.size.xy;
-            glow+=max(vec3f(0.),textureSampleLevel(base,linearClamp,q,0.).rgb-0.88);
-        }
-        rgb+=0.036*glow;
+        let glowUV=v.pos.xy/(4.*vec2f(textureDimensions(halo)));
+        rgb+=0.288*textureSampleLevel(halo,linearClamp,glowUV,0.).rgb;
     }
     let cloud=textureSampleLevel(smoke,linearClamp,uv,0.);
     rgb=cloud.rgb+rgb*(1.-cloud.a);
     let vignetting=1.-0.42*dot(uv-0.5,uv-0.5);
     return vec4f(grade(rgb*vignetting*mix(1.,1.16,f.sky.w)),1.);
+}
+`;
+
+export const imageFilters = /* wgsl */ `
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var bilinear: sampler;
+@fragment fn halve(@location(0) uv: vec2f) -> @location(0) vec4f {
+    return textureSampleLevel(src, bilinear, uv, 0.);
+}
+// Keep lamp hues and roll into the glow gradually as highlights move.
+fn excess(c: vec3f) -> vec3f {
+    let peak=max(c.r,max(c.g,c.b));
+    let knee=clamp(peak-0.58,0.,0.6);
+    return c*(max(peak-0.88,knee*knee/1.2)/max(peak,0.001));
+}
+@fragment fn highlights(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+    let start=vec2i(pos.xy)*4;
+    let last=vec2i(textureDimensions(src))-1;
+    var sum=vec3f(0.);
+    for(var y=0;y<4;y++){
+        for(var x=0;x<4;x++){
+            sum+=excess(textureLoad(src,min(start+vec2i(x,y),last),0).rgb);
+        }
+    }
+    return vec4f(sum/16.,1.);
+}
+// Bilinear pairs reproduce the five weights .125, .225, .3, .225, .125 on each axis.
+@fragment fn diffuseGlow(@location(0) uv: vec2f) -> @location(0) vec4f {
+    let stepUV=1.357143/vec2f(textureDimensions(src));
+    var sum=vec3f(0.);
+    for(var y=-1;y<=1;y++){
+        for(var x=-1;x<=1;x++){
+            let weight=select(0.35,0.30,x==0)*select(0.35,0.30,y==0);
+            sum+=textureSampleLevel(src,bilinear,uv+vec2f(f32(x),f32(y))*stepUV,0.).rgb*weight;
+        }
+    }
+    return vec4f(sum,1.);
 }
 `;

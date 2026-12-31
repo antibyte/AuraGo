@@ -1,0 +1,29 @@
+---
+title: Test paving and lamp filters in motion because still frames hide shimmer and duplicated light
+author: Andreas
+date: 2026-12-31
+branch: main
+cost: { minutes: 17, tokens: 29431 }
+id: l-3e85b48a
+scope: repo
+status: active
+src: agent
+touches:
+  - ui/js/desktop/apps/voxel-territory/gpu-compose.js
+  - ui/js/desktop/apps/voxel-territory/gpu-pipelines.js
+  - ui/js/desktop/apps/voxel-territory/gpu-targets.js
+  - ui/js/desktop/apps/voxel-territory/webgpu.js
+  - ui/js/desktop/apps/voxel-territory/gpu-surfaces.js
+  - scripts/test-voxel-territory-rendering.mjs
+---
+
+## Decided
+Validate a rendering change along the same slow camera move on both builds. A still frame hid jumps in the paved streets, while side-by-side motion revealed both the mortar pattern and the independent chip noise moving in and out of resolution.
+
+## Tried and ruled out
+Softening only the mortar lines barely reduced variation. Broad smoothing faded nearby joints without suppressing the high-frequency grain. Filtering the two existing grain scales across their cell boundaries preserved the voxel pattern. Sparse samples of the bright scene also drew distinct offset copies of lamps, especially against the sky.
+
+## Watch out
+A global measure of frame differences also reacts to intentional motion. Use identical seeds and camera steps, compare unedited crops, and inspect them in motion. Compare GPU timestamps after warm-up separately from full gameplay timing.
+
+In the code: ui/js/desktop/apps/voxel-territory/gpu-surfaces.js (surfaceOf, pavingGrain), gpu-compose.js (highlights, diffuseGlow). Measure the second temporal difference of RGB on the same crop, using alternating old/new/new/old runs for timings.

@@ -454,6 +454,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and independent of display-space smoothing. Compute UV gradients before
   discards in classic, RT4 and pane passes. Keep lead relief and projected
   light at full resolution.
+  Filter paving joints with the local pixel footprint before they become
+  subpixel stripes. Limit extra stone grain samples to High and Ultra.
+  Classic WebGPU High and Ultra extract HDR highlights before averaging
+  each 4×4 block. Blur at quarter width and height, then composite before
+  smoke. Round target sizes up and keep partial edge blocks aligned.
+  Low and Medium need no glow targets. RT4 retains its own glow.
   `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
   on demand. Keep a cold device selectable (`rayAvailable`) and report
   compiled shaders separately (`rayReady`).

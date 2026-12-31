@@ -1,6 +1,6 @@
 import { textureUpload } from './texture-region.js';
 import { turbulenceTexture } from './smoke.js';
-import { bindings } from './gpu-pipelines.js';
+import { bindings, filterImage } from './gpu-pipelines.js';
 
 function image(device, name, size, format, usage, dimension = '2d', mipLevelCount = 1) {
     const texture = device.createTexture({ label: name, size, format, dimension, mipLevelCount,
@@ -21,15 +21,18 @@ export function targets(device, w, h, quality, scale) {
     const rw = quality < 2 ? 1 : Math.ceil(w / divisor);
     const rh = quality < 2 ? 1 : Math.ceil(h / divisor);
     const shadow = [1, 1024, 1536, 2048][quality];
+    const quarter = [Math.ceil(w / 4), Math.ceil(h / 4)];
     let compact;
     return {
+        highlights: quality >= 2 && add('Highlights', 'rgba16float', quarter),
+        halo: quality >= 2 && add('Glow', 'rgba16float', quarter),
         front: add('Opaque visibility', 'depth32float'),
         depth: add('Depth', 'depth32float'), lit: add('Direct light', 'rgba16float'),
         material: add('Normal and reflectance', 'rgba8unorm'),
         shadow: add('Sun', 'depth32float', [shadow, shadow]),
         smoke: add('Atmosphere', 'rgba16float', [Math.ceil(w / 2), Math.ceil(h / 2)]),
         get compactSmoke() {
-            return compact ??= add('Atmosphere (dense)', 'rgba16float', [Math.ceil(w / 4), Math.ceil(h / 4)]);
+            return compact ??= add('Atmosphere (dense)', 'rgba16float', quarter);
         },
         traces: [0, 1].map(() => add('Bounce history', 'rgba16float', [rw, rh], GPUTextureUsage.STORAGE_BINDING)),
         w, h, rw, rh, quality, dispose() { for (const t of resources) t.destroy(); },
@@ -75,11 +78,7 @@ export function mapTextures(device, atlas, post, soot, pipes) {
         let prev = level(0);
         for (let i = 1; i < levels; i++) {
             const view = level(i);
-            const pass = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] });
-            pass.setPipeline(pipes.reducePrint);
-            pass.setBindGroup(0, bindings(device, layout, [prev, linear]));
-            pass.draw(3);
-            pass.end();
+            filterImage(encoder, pipes.reducePrint, bindings(device, layout, [prev, linear]), view);
             prev = view;
         }
         device.queue.submit([encoder.finish()]);
@@ -115,11 +114,13 @@ export function mapTextures(device, atlas, post, soot, pipes) {
                 const { lit, material, depth, traces } = target;
                 return {
                     trace: bindings(device, pipes.trace, [lit, material, depth, bounce.view, traces[1 - i], traces[i], smoke, linear]),
-                    resolve: bindings(device, pipes.resolve, [lit, depth, traces[i], smoke, linear, field.view, material]),
+                    resolve: bindings(device, pipes.resolve, [lit, depth, traces[i], smoke, linear, field.view, material, target.halo || lit]),
                 };
             });
             let compact;
             return {
+                highlights: target.highlights && bindings(device, pipes.highlights.getBindGroupLayout(0), [target.lit]),
+                glow: target.halo && bindings(device, pipes.glow.getBindGroupLayout(0), [target.highlights, linear]),
                 groupsFor: makeGroups(target.smoke),
                 get compactGroups() { return compact ??= makeGroups(target.compactSmoke); },
                 veil: veil(target.depth),

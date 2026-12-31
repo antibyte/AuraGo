@@ -5,7 +5,7 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
-import { mapTextures } from '../ui/js/desktop/apps/voxel-territory/gpu-targets.js';
+import { mapTextures, targets } from '../ui/js/desktop/apps/voxel-territory/gpu-targets.js';
 import { cameraFrame } from '../ui/js/desktop/apps/voxel-territory/retention.js';
 import { atmosphere } from '../ui/js/desktop/apps/voxel-territory/scene.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
@@ -16,7 +16,7 @@ import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 import { flameStreams } from '../ui/js/desktop/apps/voxel-territory/flame-stream.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
 
-function printFiltering() {
+function imageFiltering() {
     const uploads = [], passes = [], destroyed = [];
     const reducePrint = { getBindGroupLayout: () => 'mip' };
     const device = {
@@ -52,9 +52,10 @@ function printFiltering() {
     const sheet = { image: { width: 1536, height: 1024 } };
     const pixel = { image: { width: 1, height: 1, data: new Uint8Array(4) }, version: 0 };
     const previous = globalThis.GPUTextureUsage;
-    globalThis.GPUTextureUsage ??= { TEXTURE_BINDING: 4, COPY_DST: 2, RENDER_ATTACHMENT: 16 };
+    globalThis.GPUTextureUsage ??= { TEXTURE_BINDING: 4, COPY_DST: 2, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 };
     try {
-        const maps = mapTextures(device, pixel, null, null, { reducePrint });
+        const filter = { getBindGroupLayout: () => 'filter' };
+        const maps = mapTextures(device, pixel, null, null, { reducePrint, highlights: filter, glow: filter });
         const material = maps.bind({ traces: [] }).material;
         assert.equal(material(null)[0].maxAnisotropy, undefined);
         assert.equal(material(sheet)[0].maxAnisotropy, 4);
@@ -63,6 +64,25 @@ function printFiltering() {
         assert.equal(maps.print(pixel).texture.mipLevelCount, 1);
         assert.deepEqual(uploads.map(t => t.mipLevelCount), [3, 1]);
         assert.deepEqual(passes, [[0, 1], [1, 2]]);
+        for (const quality of [0, 1, 2, 3]) {
+            const target = targets(device, 101, 63, quality, 1);
+            const groups = maps.bind(target);
+            if (quality >= 2) {
+                assert.deepEqual(target.highlights.texture.size, [26, 16]);
+                assert.deepEqual(target.halo.texture.size, [26, 16]);
+                assert.equal(groups.highlights[0], target.lit);
+                assert.equal(groups.glow[0], target.highlights);
+            } else {
+                assert.ok(!target.highlights && !target.halo);
+            }
+            for (const { resolve } of [...groups.groupsFor, ...groups.compactGroups]) {
+                assert.equal(resolve[7], quality >= 2 ? target.halo : target.lit);
+            }
+            target.dispose();
+            for (const view of [target.highlights, target.halo]) {
+                if (view) assert.equal(destroyed.filter(t => t === view.texture).length, 1);
+            }
+        }
         maps.dispose();
         assert.deepEqual(destroyed.filter(t => uploads.includes(t)), uploads);
     } finally {
@@ -510,7 +530,7 @@ async function startup() {
 }
 
 export async function checkRendering() {
-    printFiltering();
+    imageFiltering();
     flameVolumes();
     alphaOrder();
     shadowCulling();

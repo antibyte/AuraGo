@@ -213,7 +213,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-integrity.mjs` covers partial bearings, contact
   release, damage order, post contests and incremental route parity on
   all maps. `test-voxel-territory-rendering.mjs` checks WebGPU print filtering,
-  mip reuse and disposal, transparent draws
+  mip reuse and disposal, quality-dependent glow bindings and odd-sized
+  target disposal, transparent draws
   and re-entry, independent camera and sun culling, skipped shadow uploads,
   weather coverage after turns, zoom and roof changes,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
