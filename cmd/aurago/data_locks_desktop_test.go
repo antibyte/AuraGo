@@ -27,7 +27,7 @@ func TestStartupRestoreRetriesWithThePreviousDesktopFolders(t *testing.T) {
 	file := filepath.Join(root, "config.yaml")
 	configText := func(workspace string) string {
 		return "virtual_desktop:\n  workspace_dir: " + filepath.ToSlash(filepath.Join(root, workspace)) +
-			"\nsqlite:\n  game_maker_path: ./data/game.db\n"
+			"\ndirectories:\n  data_dir: ./data\nsqlite:\n  game_maker_path: ./data/game.db\n"
 	}
 	note := filepath.Join(root, "first", "note.txt")
 	for path, content := range map[string]string{file: configText("first"), note: "old"} {
