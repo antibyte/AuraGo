@@ -4792,13 +4792,17 @@ float vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);r
             float flicker = (n-.5)*1.12 + (curl-.5)*1.8 + (grain-.5)*1.41;
             float body = 1.055-1.51*radial-1.52*rise+.058*fuel+flicker*(.79+.98*rise);
             heat = smoothstep(-.07,.97,body)*(1.-smoothstep(.46,.94,rise));
-            float column = .19+.46*rise+.13*fuel-radial+(n-.5)*1.3+(curl-.5)*.84;
+            vec2 peel = lateral - vec2(.24,.09)*smoothstep(.15,.83,p.y);
+            float column = .19+.46*rise+.13*fuel-length(peel)+(n-.5)*1.3+(curl-.5)*.84;
+            column -= smoothstep(.28,.99,p.y)*(.24+.87*(grain-.5));
             float smoke = smoothstep(.16,.57,rise-.4*heat);
             mass = mix(smoothstep(-.15,.21,body),smoothstep(-.13,.23,column),smoke);
             mass *= (1.-smoothstep(.78,1.,length(p)))*(.54+.5*heat+.48*fuel*smoke);
         } else {
             // A broad rolling cap, a darker stem and uneven outer lobes.
             float crown = smoothstep(.17,.79,age);
+            float driftCap = smoothstep(.43,1.2,age)*smoothstep(-.54,.68,p.y);
+            lateral -= driftCap*(vec2(.42,.18)*driftCap+.71*(vec2(n,curl)-.5));
             lateral *= 1. + crown * (.28 - .6*rise);
             float r = length(vec3(lateral, p.y - crown*.11));
             // Grow offset, overlapping lobes. Their silhouette and the
@@ -4812,6 +4816,7 @@ float vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);r
             lobe = max(lobe, .31 - length(w-vec3(-.19,.47,.14)*open));
             lobe = max(lobe, .27 - length(w-vec3(.23,-.04,.46)*open));
             lobe = max(lobe, .23 - length(w-vec3(-.52,-.17,.23)*open));
+            lobe = max(lobe, .43*driftCap - length(w-vec3(.18,.37,.09)));
             float edge = 1. - smoothstep(.8,1.,length(p));
             mass = smoothstep(-.052,.178,lobe + .48*billow) * edge;
             float cooling = smoothstep(.02, .87 + .26*fuel, age);
@@ -4894,7 +4899,6 @@ float vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);r
         float r = length(p);
         if (r >= 1.18) discard;
         float lift = smoothstep(-.45, .92, p.y);
-        vec2 axis = p.xz - vec2(.21, -.09) * lift;
         vec3 flow = vec3(.047, -.12, .036) * clock;
         vec3 q = seed + p * vec3(.82,.68,.82) + flow + vec3(-.19,0.,.084)*lift;
         float roll = texture(field, q).r;
@@ -4902,8 +4906,10 @@ float vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);r
         float curl = texture(field, eddy).r;
         float wisp = texture(field, q.yzx * 4.76 + vec3(.46,-.28,.63) * curl).r;
         float billow = (roll - .5) * 1.58 + (curl - .5) * 1.16 + (wisp - .5) * .63;
-        float profile = length(vec3(axis * (1.17 - .29 * lift), p.y * .93));
         float edge = smoothstep(.21, .74, r);
+        vec2 warp = (vec2(roll,curl)-.5)*lift*edge;
+        vec2 axis = p.xz - vec2(.29,.10)*lift - .83*warp;
+        float profile = length(vec3(axis * (1.17 - .29 * lift), p.y * .93 + .81*warp.y));
         float shape = smoothstep(-.18, .32, .78 - profile + billow * (.57 + .69 * edge));
         shape *= mix(1., .13 + .87 * smoothstep(.18,.67,curl+(wisp-.5)*.63), edge);
         // The last wisps break up along the turbulent folds, not at a moving rim.
@@ -6643,12 +6649,29 @@ fn smokeShape(p:vec3f, puff:Plume, erosion:f32) -> f32 {
     let edge=smoothstep(0.21,0.74,radius);
     // The top drifts downwind and spreads, the stem stays closer to the source.
     let lift=smoothstep(-0.45,0.92,p.y);
-    let axis=p.xz-vec2f(0.21,-0.09)*lift;
-    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93));
+    let warp=(vec2f(puff.large,puff.small)-0.5)*lift*edge;
+    let axis=p.xz-vec2f(0.29,0.10)*lift-0.83*warp;
+    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93+warp.y*0.81));
     let noise=(puff.large-0.5)*1.58+(puff.small-0.5)*1.16+erosion;
     let mass=smoothstep(-0.18,0.32,0.78-shape+noise*(0.57+0.69*edge));
     let wisps=smoothstep(0.18,0.67,puff.small+erosion);
     return mass*(1.-smoothstep(0.68,1.18,radius))*mix(1.,0.13+0.87*wisps,edge);
+}
+// A broad downwind roll and a smaller trailing one peel off the rising
+// column. Warp them with the same samples as the internal folds.
+fn driftingAsh(p:vec3f, large:f32, small:f32, fine:f32) -> f32 {
+    let up=smoothstep(-0.54,0.68,p.y);
+    let sweep=vec2f(0.45,0.19)*up*up;
+    let offset=(vec2f(large,small)-0.5)*(0.18+0.69*up);
+    let xz=p.xz-sweep-offset;
+    let q=vec3f(xz.x,p.y+(small-0.5)*0.46,xz.y);
+    let stem=0.51-length((q+vec3f(0.,0.19,0.))*vec3f(1.,0.67,1.));
+    let head=0.53-length(q-vec3f(0.095,0.36,0.08));
+    let side=0.39-length(q-vec3f(-0.58,0.16,-0.23));
+    let rolls=max(stem,max(head,side));
+    let tear=(large-0.5)*1.41+(small-0.5)*1.09+fine*0.71;
+    let mass=smoothstep(-0.16,0.2,rolls+tear*(0.68+0.48*up));
+    return mass*(1.-smoothstep(0.89,1.18,length(p)));
 }
 fn drift() -> vec3f { return vec3f(0.047,-0.12,0.036)*f.eye.w; }
 `,Ip=`
@@ -6671,7 +6694,9 @@ fn burning(p:vec3f,seed:vec3f,fuel:f32) -> Flame {
     let heat=smoothstep(-0.07,0.97,body)*(1.-smoothstep(0.46,0.94,h));
     let soot=smoothstep(0.16,0.57,h-0.4*heat);
     let column=smoothstep(-0.13,0.23,0.19+h*0.46+0.13*fuel-radius+(roll-0.5)*1.3+(fold-0.5)*0.84);
-    let mass=mix(smoothstep(-0.15,0.21,body),column,soot);
+    let peel=smoothstep(0.24,0.69,p.y);
+    let ash=driftingAsh(p,roll,fold,tip-0.5);
+    let mass=mix(smoothstep(-0.15,0.21,body),mix(column,ash,peel),soot);
     return Flame(mass*edge,heat,soot,q,roll,fold);
 }
 `;var u4=wn+`
@@ -6768,7 +6793,8 @@ ${Ip}
     let rim=pow(sv,8.);
     let flash=select(0.,1.-smoothstep(0.1,0.76,age),blast);
     let cooling=1.-smoothstep(0.07,0.92+0.23*c.params.w,age);
-    let roll=0.6*(1.-exp(-max(0.,age)*2.4));
+    let cool=smoothstep(0.43,1.2,age);
+    let roll=0.6*(1.-exp(-max(0.,age)*2.4))*(1.-cool);
     for(var i=0;i<steps;i++){
         let p=o+d*(near+(f32(i)+0.22+0.56*jitter)*ds);
         if(fire){
@@ -6798,18 +6824,24 @@ ${Ip}
             billow=puff.large;
             eddy=puff.small;
             let erosion=(curl(q.yzx*4.76+vec3f(0.46,-0.28,0.63)*eddy)-0.5)*0.63;
-            density=smokeShape(p,puff,erosion);
+            if(chimney){density=driftingAsh(p,billow,eddy,erosion);}
+            else{density=smokeShape(p,puff,erosion);}
             noise=erosion;
         }else{
             // The core rises faster than the shoulders of the fireball.
             var base=p;
-            if(blast){base+=vec3f(p.x*p.y,(dot(p.xz,p.xz)-0.31)*1.32,p.z*p.y)*roll;}
+            if(blast){
+                // Ease out radial expansion before the rising smoke stretches into a cone.
+                base+=vec3f(p.x*p.y,(dot(p.xz,p.xz)-0.31)*1.32,p.z*p.y)*roll;
+                base.x-=cool*0.22*p.y;
+            }
             q=base*0.7+seed+flow;
             billow=curl(q);
             eddy=curl(base*1.52+flow*1.71+0.62*billow+seed.zxy);
             let fine=curl(base*3.6+flow*2.7+vec3f(eddy*0.5));
             noise=(billow-0.5)*1.27+(eddy-0.5)*0.89+(fine-0.5)*0.36;
             density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
+            if(blast && cool>0.){density=mix(density,driftingAsh(p,billow,eddy,fine-0.5),cool);}
         }
         if(gust){
             density=smoothstep(-0.19,0.44,0.66-radius+noise-0.21*p.y)*(1.-smoothstep(0.64,1.,radius));
@@ -8229,6 +8261,10 @@ struct Info { count: vec4f }
 fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
 
 ${Sp}
+fn smokeMass(c:Cloud,p:vec3f,puff:Plume,fine:f32) -> f32 {
+    if(c.center.w==0.){return smokeShape(p,puff,fine);}
+    return driftingAsh(p,puff.large,puff.small,fine);
+}
 fn smokeFraction(c:Cloud) -> f32 {
     if(c.center.w==1.){return smoothstep(0.53,1.25,c.params.x);}
     return select(0.,1.,c.center.w==0. || c.center.w==4.);
@@ -8297,7 +8333,7 @@ fn bodyDepth(c: Cloud, p: vec3f, dir: vec3f) -> f32 {
                 for(var j=0;j<4;j++){
                     let at=local+dir*step*(f32(j)+0.55);
                     if(dot(at,at)>1.3924){continue;}
-                    tau+=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.)*step*sigma*smoke;
+                    tau+=smokeMass(c,at,plume(at,c.center.xyz*0.073,drift()),0.)*step*sigma*smoke;
                 }
             }
             sun=exp(-tau);
@@ -8371,7 +8407,7 @@ fn surface(pixel: vec2i) -> vec3f {
             let o=(p-c.center.xyz)/c.extent.xyz;
             let dir=normalize(f.sun.xyz/c.extent.xyz);
             let at=o-dir*min(0.,dot(o,dir));
-            let mass=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.);
+            let mass=smokeMass(c,at,plume(at,c.center.xyz*0.073,drift()),0.);
             amount*=mix(1.,0.12+0.88*mass,smokeFraction(c));
         }
         tau+=amount;
@@ -8438,7 +8474,7 @@ fn smokeMatter(c:Cloud, p:vec3f, detail:bool) -> Matter {
     let fine=curl(puff.q.yzx*4.76+vec3f(0.46,-0.28,0.63)*puff.small);
     var erosion=(fine-0.5)*0.52;
     if(detail){erosion+=(curl(puff.q*9.25+vec3f(fine*0.45))-0.5)*0.22;}
-    let density=smokeShape(p,puff,erosion);
+    let density=smokeMass(c,p,puff,erosion);
     return Matter(density,0.,0.,puff.small,puff.q,puff.large,erosion);
 }
 // Density and temperature at a point of the unit ellipsoid.

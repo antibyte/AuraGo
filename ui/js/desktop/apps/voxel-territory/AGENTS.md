@@ -1382,6 +1382,9 @@ search, before and after cuts.
   light cells, ground shadows and camera samples in `gpu-smoke.js`. Keep the
   centre opaque and blend both density and scattering as blasts cool. Keep the
   shadow of a hot flame weaker than the shadow of the soot above it.
+  Fade radial expansion as a blast cools. Let unequal billows shear downwind
+  inside the existing bounds. Check the silhouette one and two seconds after
+  impact and keep the dense core of grenade smoke intact.
   Combine screen hits with voxel traversal, nearby lights and reprojection.
   Invalidate history on cuts, quality and map changes, large jumps and resize.
   The ray-traced level differs: a cut only speeds up its radiance cache, and its

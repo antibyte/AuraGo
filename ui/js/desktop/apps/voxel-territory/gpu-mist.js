@@ -98,7 +98,8 @@ ${fireField}
     let rim=pow(sv,8.);
     let flash=select(0.,1.-smoothstep(0.1,0.76,age),blast);
     let cooling=1.-smoothstep(0.07,0.92+0.23*c.params.w,age);
-    let roll=0.6*(1.-exp(-max(0.,age)*2.4));
+    let cool=smoothstep(0.43,1.2,age);
+    let roll=0.6*(1.-exp(-max(0.,age)*2.4))*(1.-cool);
     for(var i=0;i<steps;i++){
         let p=o+d*(near+(f32(i)+0.22+0.56*jitter)*ds);
         if(fire){
@@ -128,18 +129,24 @@ ${fireField}
             billow=puff.large;
             eddy=puff.small;
             let erosion=(curl(q.yzx*4.76+vec3f(0.46,-0.28,0.63)*eddy)-0.5)*0.63;
-            density=smokeShape(p,puff,erosion);
+            if(chimney){density=driftingAsh(p,billow,eddy,erosion);}
+            else{density=smokeShape(p,puff,erosion);}
             noise=erosion;
         }else{
             // The core rises faster than the shoulders of the fireball.
             var base=p;
-            if(blast){base+=vec3f(p.x*p.y,(dot(p.xz,p.xz)-0.31)*1.32,p.z*p.y)*roll;}
+            if(blast){
+                // Ease out radial expansion before the rising smoke stretches into a cone.
+                base+=vec3f(p.x*p.y,(dot(p.xz,p.xz)-0.31)*1.32,p.z*p.y)*roll;
+                base.x-=cool*0.22*p.y;
+            }
             q=base*0.7+seed+flow;
             billow=curl(q);
             eddy=curl(base*1.52+flow*1.71+0.62*billow+seed.zxy);
             let fine=curl(base*3.6+flow*2.7+vec3f(eddy*0.5));
             noise=(billow-0.5)*1.27+(eddy-0.5)*0.89+(fine-0.5)*0.36;
             density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
+            if(blast && cool>0.){density=mix(density,driftingAsh(p,billow,eddy,fine-0.5),cool);}
         }
         if(gust){
             density=smoothstep(-0.19,0.44,0.66-radius+noise-0.21*p.y)*(1.-smoothstep(0.64,1.,radius));

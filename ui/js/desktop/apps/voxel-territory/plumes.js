@@ -69,13 +69,17 @@ const fragmentShader = `
             float flicker = (n-.5)*1.12 + (curl-.5)*1.8 + (grain-.5)*1.41;
             float body = 1.055-1.51*radial-1.52*rise+.058*fuel+flicker*(.79+.98*rise);
             heat = smoothstep(-.07,.97,body)*(1.-smoothstep(.46,.94,rise));
-            float column = .19+.46*rise+.13*fuel-radial+(n-.5)*1.3+(curl-.5)*.84;
+            vec2 peel = lateral - vec2(.24,.09)*smoothstep(.15,.83,p.y);
+            float column = .19+.46*rise+.13*fuel-length(peel)+(n-.5)*1.3+(curl-.5)*.84;
+            column -= smoothstep(.28,.99,p.y)*(.24+.87*(grain-.5));
             float smoke = smoothstep(.16,.57,rise-.4*heat);
             mass = mix(smoothstep(-.15,.21,body),smoothstep(-.13,.23,column),smoke);
             mass *= (1.-smoothstep(.78,1.,length(p)))*(.54+.5*heat+.48*fuel*smoke);
         } else {
             // A broad rolling cap, a darker stem and uneven outer lobes.
             float crown = smoothstep(.17,.79,age);
+            float driftCap = smoothstep(.43,1.2,age)*smoothstep(-.54,.68,p.y);
+            lateral -= driftCap*(vec2(.42,.18)*driftCap+.71*(vec2(n,curl)-.5));
             lateral *= 1. + crown * (.28 - .6*rise);
             float r = length(vec3(lateral, p.y - crown*.11));
             // Grow offset, overlapping lobes. Their silhouette and the
@@ -89,6 +93,7 @@ const fragmentShader = `
             lobe = max(lobe, .31 - length(w-vec3(-.19,.47,.14)*open));
             lobe = max(lobe, .27 - length(w-vec3(.23,-.04,.46)*open));
             lobe = max(lobe, .23 - length(w-vec3(-.52,-.17,.23)*open));
+            lobe = max(lobe, .43*driftCap - length(w-vec3(.18,.37,.09)));
             float edge = 1. - smoothstep(.8,1.,length(p));
             mass = smoothstep(-.052,.178,lobe + .48*billow) * edge;
             float cooling = smoothstep(.02, .87 + .26*fuel, age);

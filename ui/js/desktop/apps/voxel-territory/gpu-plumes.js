@@ -15,12 +15,29 @@ fn smokeShape(p:vec3f, puff:Plume, erosion:f32) -> f32 {
     let edge=smoothstep(0.21,0.74,radius);
     // The top drifts downwind and spreads, the stem stays closer to the source.
     let lift=smoothstep(-0.45,0.92,p.y);
-    let axis=p.xz-vec2f(0.21,-0.09)*lift;
-    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93));
+    let warp=(vec2f(puff.large,puff.small)-0.5)*lift*edge;
+    let axis=p.xz-vec2f(0.29,0.10)*lift-0.83*warp;
+    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93+warp.y*0.81));
     let noise=(puff.large-0.5)*1.58+(puff.small-0.5)*1.16+erosion;
     let mass=smoothstep(-0.18,0.32,0.78-shape+noise*(0.57+0.69*edge));
     let wisps=smoothstep(0.18,0.67,puff.small+erosion);
     return mass*(1.-smoothstep(0.68,1.18,radius))*mix(1.,0.13+0.87*wisps,edge);
+}
+// A broad downwind roll and a smaller trailing one peel off the rising
+// column. Warp them with the same samples as the internal folds.
+fn driftingAsh(p:vec3f, large:f32, small:f32, fine:f32) -> f32 {
+    let up=smoothstep(-0.54,0.68,p.y);
+    let sweep=vec2f(0.45,0.19)*up*up;
+    let offset=(vec2f(large,small)-0.5)*(0.18+0.69*up);
+    let xz=p.xz-sweep-offset;
+    let q=vec3f(xz.x,p.y+(small-0.5)*0.46,xz.y);
+    let stem=0.51-length((q+vec3f(0.,0.19,0.))*vec3f(1.,0.67,1.));
+    let head=0.53-length(q-vec3f(0.095,0.36,0.08));
+    let side=0.39-length(q-vec3f(-0.58,0.16,-0.23));
+    let rolls=max(stem,max(head,side));
+    let tear=(large-0.5)*1.41+(small-0.5)*1.09+fine*0.71;
+    let mass=smoothstep(-0.16,0.2,rolls+tear*(0.68+0.48*up));
+    return mass*(1.-smoothstep(0.89,1.18,length(p)));
 }
 fn drift() -> vec3f { return vec3f(0.047,-0.12,0.036)*f.eye.w; }
 `;
@@ -45,7 +62,9 @@ fn burning(p:vec3f,seed:vec3f,fuel:f32) -> Flame {
     let heat=smoothstep(-0.07,0.97,body)*(1.-smoothstep(0.46,0.94,h));
     let soot=smoothstep(0.16,0.57,h-0.4*heat);
     let column=smoothstep(-0.13,0.23,0.19+h*0.46+0.13*fuel-radius+(roll-0.5)*1.3+(fold-0.5)*0.84);
-    let mass=mix(smoothstep(-0.15,0.21,body),column,soot);
+    let peel=smoothstep(0.24,0.69,p.y);
+    let ash=driftingAsh(p,roll,fold,tip-0.5);
+    let mass=mix(smoothstep(-0.15,0.21,body),mix(column,ash,peel),soot);
     return Flame(mass*edge,heat,soot,q,roll,fold);
 }
 `;

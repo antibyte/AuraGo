@@ -25,6 +25,10 @@ struct Info { count: vec4f }
 fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
 
 ${smokeField}
+fn smokeMass(c:Cloud,p:vec3f,puff:Plume,fine:f32) -> f32 {
+    if(c.center.w==0.){return smokeShape(p,puff,fine);}
+    return driftingAsh(p,puff.large,puff.small,fine);
+}
 fn smokeFraction(c:Cloud) -> f32 {
     if(c.center.w==1.){return smoothstep(0.53,1.25,c.params.x);}
     return select(0.,1.,c.center.w==0. || c.center.w==4.);
@@ -95,7 +99,7 @@ const gridShader = common + tracing + shapes + /* wgsl */ `
                 for(var j=0;j<4;j++){
                     let at=local+dir*step*(f32(j)+0.55);
                     if(dot(at,at)>1.3924){continue;}
-                    tau+=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.)*step*sigma*smoke;
+                    tau+=smokeMass(c,at,plume(at,c.center.xyz*0.073,drift()),0.)*step*sigma*smoke;
                 }
             }
             sun=exp(-tau);
@@ -171,7 +175,7 @@ fn surface(pixel: vec2i) -> vec3f {
             let o=(p-c.center.xyz)/c.extent.xyz;
             let dir=normalize(f.sun.xyz/c.extent.xyz);
             let at=o-dir*min(0.,dot(o,dir));
-            let mass=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.);
+            let mass=smokeMass(c,at,plume(at,c.center.xyz*0.073,drift()),0.);
             amount*=mix(1.,0.12+0.88*mass,smokeFraction(c));
         }
         tau+=amount;
@@ -238,7 +242,7 @@ fn smokeMatter(c:Cloud, p:vec3f, detail:bool) -> Matter {
     let fine=curl(puff.q.yzx*4.76+vec3f(0.46,-0.28,0.63)*puff.small);
     var erosion=(fine-0.5)*0.52;
     if(detail){erosion+=(curl(puff.q*9.25+vec3f(fine*0.45))-0.5)*0.22;}
-    let density=smokeShape(p,puff,erosion);
+    let density=smokeMass(c,p,puff,erosion);
     return Matter(density,0.,0.,puff.small,puff.q,puff.large,erosion);
 }
 // Density and temperature at a point of the unit ellipsoid.
