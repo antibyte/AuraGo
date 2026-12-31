@@ -16,6 +16,137 @@ function backupSetVaultHintState(hint, hasPassword) {
         : t('config.backup.no_password_warning');
 }
 
+// Reasons for left-out files, in the order they are listed. Unknown ones get a neutral text.
+const BACKUP_SKIP_REASONS = ['too_large', 'total_limit', 'too_many_files', 'no_space', 'secret_no_password', 'unreadable',
+    'changed_while_reading', 'link', 'mount', 'name_not_supported', 'project_unavailable', 'type_conflict', 'collision', 'database_unreadable'];
+const BACKUP_MAX_NAMES = 5;
+
+function backupFormatSize(bytes) {
+    const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+    let value = Math.max(0, Number(bytes) || 0);
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    return new Intl.NumberFormat(document.documentElement.lang || undefined,
+        { style: 'unit', unit: units[unit], maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
+}
+
+function backupElement(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = String(text);
+    return el;
+}
+
+// A list of server names, cut after five entries. total may exceed the names sent.
+function backupNameList(names, total) {
+    const list = backupElement('ul', 'backup-name-list');
+    const shown = names.slice(0, BACKUP_MAX_NAMES);
+    shown.forEach(name => list.appendChild(backupElement('li', '', name)));
+    const rest = Math.max(total || 0, names.length) - shown.length;
+    if (shown.length && rest > 0) list.appendChild(backupElement('li', 'backup-name-more', t('config.backup.and_more', { count: rest })));
+    return list;
+}
+
+function backupSkippedTotal(data) {
+    const counts = data && data.skipped_counts;
+    const total = counts ? Object.values(counts).reduce((sum, n) => sum + (Number(n) || 0), 0) : 0;
+    return total || (data && Array.isArray(data.skipped) ? data.skipped.length : 0);
+}
+
+// One line per reason with its count and some file names; null when nothing is missing.
+function backupSkippedList(data) {
+    const items = data && Array.isArray(data.skipped) ? data.skipped : [];
+    const counts = Object.assign({}, data && data.skipped_counts);
+    if (!Object.keys(counts).length) items.forEach(item => { counts[item.reason] = (counts[item.reason] || 0) + 1; });
+    const rank = reason => (BACKUP_SKIP_REASONS.indexOf(reason) + 1) || BACKUP_SKIP_REASONS.length + 1;
+    const reasons = Object.keys(counts).filter(reason => counts[reason] > 0).sort((a, b) => rank(a) - rank(b));
+    if (!reasons.length) return null;
+    const list = backupElement('ul', 'backup-import-warnings backup-skipped');
+    reasons.forEach(reason => {
+        const key = BACKUP_SKIP_REASONS.includes(reason) ? reason : 'other';
+        const li = backupElement('li', '', t('config.backup.left_out_' + key, { count: counts[reason] }));
+        const names = items.filter(item => item.reason === reason && item.path).map(item => String(item.path));
+        if (names.length) li.appendChild(backupNameList(names, counts[reason]));
+        list.appendChild(li);
+    });
+    return list;
+}
+
+// Desktop numbers of a staged (preview) or applied restore.
+function backupDesktopBlock(desktop, preview) {
+    const block = backupElement('div', 'backup-desktop-result');
+    const line = text => block.appendChild(backupElement('div', 'backup-desktop-line', text));
+    const labelled = (text, names) => {
+        line(text);
+        block.appendChild(backupNameList(names.map(String), names.length));
+    };
+    if (desktop.new !== undefined) {
+        line(t('config.backup.desktop_summary', { new: desktop.new || 0, replaced: desktop.replaced || 0, unchanged: desktop.unchanged || 0 }));
+    }
+    if (preview && desktop.projects > 0) line(t('config.backup.desktop_projects', { count: desktop.projects }));
+    if (desktop.projects_replaced > 0) line(t('config.backup.desktop_projects_replaced', { count: desktop.projects_replaced }));
+    if (preview && desktop.replaced > 0) line(t('config.backup.desktop_keep_note'));
+    const skipped = backupSkippedList(desktop);
+    if (skipped) {
+        line(t('config.backup.desktop_skipped'));
+        block.appendChild(skipped);
+    }
+    const unknown = Array.isArray(desktop.unknown_projects) ? desktop.unknown_projects : [];
+    if (unknown.length) labelled(t('config.backup.desktop_unknown_projects'), unknown);
+    const kept = Array.isArray(desktop.kept_paths) ? desktop.kept_paths : [];
+    if (kept.length) labelled(t('config.backup.desktop_kept'), kept);
+    return block;
+}
+
+// The size line stays hidden when the server cannot tell (older version, no desktop folder, error).
+async function backupLoadEstimate() {
+    const line = document.getElementById('backup-desktop-size');
+    if (!line) return;
+    try {
+        const resp = await fetch('/api/backup/estimate');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || data.available !== true || !line.isConnected) return;
+        const size = backupFormatSize(data.bytes);
+        if (data.truncated) line.textContent = t('config.backup.desktop_size_partial', { size: size });
+        else if (data.fits_bytes < data.bytes) line.textContent = t('config.backup.desktop_size_over', { total: size, size: backupFormatSize(data.fits_bytes) });
+        else line.textContent = t('config.backup.desktop_size', { size: size, files: Number(data.files) || 0 });
+        line.classList.remove('is-hidden');
+    } catch (_) { /* the estimate is optional */ }
+}
+
+async function backupFetchReport(id) {
+    if (!id) return null;
+    try {
+        const resp = await fetch('/api/backup/report?id=' + encodeURIComponent(id));
+        return resp.ok ? await resp.json() : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+// Below the create button: what is missing, or one quiet line about what is left out on purpose.
+function backupRenderCreateReport(body) {
+    const box = document.getElementById('backup-create-report');
+    if (!box) return;
+    box.replaceChildren();
+    const report = body.report || {};
+    if (body.missing > 0) {
+        const warning = backupElement('div', 'backup-import-success-box is-warning');
+        warning.appendChild(backupElement('div', 'backup-import-success-title', t('config.backup.left_out_title')));
+        warning.appendChild(backupElement('div', 'backup-import-success-message', t('config.backup.downloaded') + ' ' + body.filename));
+        const list = backupSkippedList(report);
+        if (list) warning.appendChild(list);
+        box.appendChild(warning);
+    }
+    const omitted = Object.values(report.omitted || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    if (omitted > 0) box.appendChild(backupElement('div', 'backup-omitted-note', t('config.backup.omitted_note', { count: omitted })));
+    box.classList.toggle('is-hidden', !box.childNodes.length);
+}
+
 function renderBackupSection(section) {
     let html = '<div class="cfg-section active">';
     html += '<div class="section-header">' + section.label + '</div>';
@@ -49,6 +180,11 @@ function renderBackupSection(section) {
                 </div>
 
                 <div class="backup-options-list">
+                    <div class="field-group backup-field-group">
+                        <div class="field-label" id="backup-opt-desktop-label">${t('config.backup.include_desktop')}</div>
+                        <div class="toggle-wrap"><div class="toggle on" id="backup-opt-desktop" role="switch" aria-checked="true" aria-labelledby="backup-opt-desktop-label" aria-describedby="backup-opt-desktop-help" onclick="backupToggleOption(this)"></div></div>
+                        <div class="field-help" id="backup-opt-desktop-help">${t('config.backup.include_desktop_help')}<span class="backup-desktop-size is-hidden" id="backup-desktop-size"></span></div>
+                    </div>
                     <div class="field-group backup-field-group">
                         <div class="field-label" id="backup-opt-vectordb-label">${t('config.backup.include_vectordb')}</div>
                         <div class="toggle-wrap"><div class="toggle" id="backup-opt-vectordb" role="switch" aria-labelledby="backup-opt-vectordb-label" aria-describedby="backup-opt-vectordb-help" onclick="backupToggleOption(this)"></div></div>
@@ -87,6 +223,7 @@ function renderBackupSection(section) {
             </button>
             ${cfgActionResult.html('backup-create-status', 'backup-status-text')}
         </div>
+        <div id="backup-create-report" class="backup-create-report is-hidden"></div>
     </div>
 
     <!-- Import panel -->
@@ -131,6 +268,8 @@ function renderBackupSection(section) {
 
     html += '</div>';
     document.getElementById('content').innerHTML = html;
+    syncToggleA11y(document.getElementById('backup-opt-desktop'));
+    backupLoadEstimate();
     backupLoadRestoreStatus();
 }
 
@@ -159,9 +298,12 @@ function backupCreate() {
 
     const payload = {
         password: document.getElementById('backup-password').value || '',
+        include_desktop: document.getElementById('backup-opt-desktop').classList.contains('on'),
         include_vectordb: document.getElementById('backup-opt-vectordb').classList.contains('on'),
         include_workdir: document.getElementById('backup-opt-workdir').classList.contains('on'),
     };
+
+    document.getElementById('backup-create-report').classList.add('is-hidden');
 
     // The archive is a binary download: run() saves it and hands the result line a small body.
     return cfgActionResult(btn, async () => {
@@ -183,25 +325,41 @@ function backupCreate() {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        return { ok: true, filename: filename };
+        const missing = Number(resp.headers.get('X-AuraGo-Backup-Skipped')) || 0;
+        const report = await backupFetchReport(resp.headers.get('X-AuraGo-Backup-Report'));
+        return { ok: true, status: missing > 0 ? 'partial' : 'ok', filename: filename, missing: missing, report: report };
     }, {
         target: 'backup-create-status',
         pending: t('config.backup.creating'),
-        success: outcome => t('config.backup.downloaded') + (outcome.body && outcome.body.filename ? outcome.body.filename : ''),
-        failure: t('config.common.error')
+        success: outcome => t('config.backup.downloaded') + ' ' + (outcome.body && outcome.body.filename ? outcome.body.filename : ''),
+        warning: outcome => t('config.backup.created_partial', { count: outcome.body.missing }),
+        failure: t('config.common.error'),
+        reasonText: backupImportReason,
+        onSuccess: outcome => backupRenderCreateReport(outcome.body || {})
     });
 }
 
-// Readable reason for a failed import. body is the parsed JSON (null for a
+// Readable reason for a failed create or import. body is the parsed JSON (null for a
 // non-JSON answer such as a proxy error page); ctx carries the HTTP status.
 function backupImportReason(body, ctx) {
+    const status = ctx && ctx.httpStatus;
+    // A good answer needs no reason behind the result line.
+    if (body && typeof body === 'object' && !body.error && (body.ok === true || (status && status < 400))) return String(body.message || '');
     if (body && typeof body === 'object' && (body.error || body.message)) {
+        if (body.error === 'backup_busy') return t('config.backup.error_busy');
+        if (body.error === 'backup_no_space') {
+            return body.needed_bytes > 0
+                ? t('config.backup.error_no_space', { size: backupFormatSize(body.needed_bytes) })
+                : t('config.backup.error_no_space_unknown');
+        }
+        if (body.error === 'desktop_index_invalid') return t('config.backup.error_desktop_index');
+        if (body.error === 'desktop_format_unsupported') return t('config.backup.error_desktop_format');
+        if (body.error === 'import_network') return t('config.backup.error_import_network');
         if (body.error === 'password_required') return t('config.backup.password_required');
         if (body.error === 'decryption_failed') return t('config.backup.decryption_failed');
         if (body.error === 'flow_key_pairing_required') return t('config.backup.flow_key_pairing_required');
         return String(body.error || body.message);
     }
-    const status = ctx && ctx.httpStatus;
     return status ? t('config.backup.error_http', { status: status }) : t('config.backup.unknown_error');
 }
 
@@ -282,6 +440,7 @@ function backupRenderImportResult(result, data, state) {
     if (data.awaiting_confirmation === true && data.security_changes) {
         box.appendChild(backupSecurityChangesList(data.security_changes));
     }
+    if (data.desktop) box.appendChild(backupDesktopBlock(data.desktop, true));
     if (data.message) {
         const msg = document.createElement('div');
         msg.className = 'backup-import-success-message';
@@ -291,6 +450,9 @@ function backupRenderImportResult(result, data, state) {
     const warnings = Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [];
     if (Array.isArray(data.warning_codes) && data.warning_codes.includes('flow_keys_skipped')) {
         warnings.push(t('config.backup.flow_keys_skipped'));
+    }
+    if (Array.isArray(data.warning_codes) && data.warning_codes.includes('desktop_files_missing')) {
+        warnings.push(t('config.backup.desktop_files_missing'));
     }
     if (warnings.length) {
         const list = document.createElement('ul');
@@ -325,13 +487,21 @@ async function backupImport() {
     fd.append('file', fileInput.files[0]);
     fd.append('password', document.getElementById('backup-import-password').value || '');
 
-    return cfgActionResult(btn, () => fetch('/api/backup/import', { method: 'POST', body: fd }), {
+    // A server that refuses early (another backup is running) can also just drop the upload.
+    const send = () => fetch('/api/backup/import', { method: 'POST', body: fd }).catch(() => ({ ok: false, error: 'import_network' }));
+    return cfgActionResult(btn, send, {
         target: 'backup-import-status',
         pending: t('config.backup.importing'),
         success: t('config.backup.import_staged'),
         warning: t('config.backup.import_partial'),
         failure: t('config.common.error'),
         reasonText: backupImportReason,
+        interpret: o => {
+            const data = o.body || {};
+            const incomplete = backupSkippedTotal(data.desktop) > 0 ||
+                (Array.isArray(data.warning_codes) && data.warning_codes.includes('desktop_files_missing'));
+            return o.state === 'success' && incomplete ? { state: 'warning', reason: '' } : null;
+        },
         onSuccess: outcome => {
             backupRenderImportResult(result, outcome.body || {}, outcome.state);
             backupLoadRestoreStatus();
@@ -406,6 +576,11 @@ async function backupLoadRestoreStatus(note) {
             let text = t('config.backup.last_restore_' + kind, { time: fmt(last.applied_at) });
             if (last.message) text += ' ' + String(last.message);
             addLine(state, text, false);
+            if (last.desktop) {
+                const block = backupDesktopBlock(last.desktop, false);
+                block.classList.add('backup-desktop-status');
+                box.appendChild(block);
+            }
         }
     }
     if (note && note.text) addLine(note.state, note.text, false);

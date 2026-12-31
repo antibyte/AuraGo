@@ -4161,6 +4161,20 @@ transform:none; filter:none;
 .pw-page[data-workspace-page="config"] .backup-import-btn {
     box-shadow: none;
     background: var(--pw-surface-elevated);
+    color: var(--text-primary);
+}
+
+/* A long result line wraps below the button instead of squeezing it on a phone. */
+.pw-page[data-workspace-page="config"] .backup-actions-row > button {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .pw-page[data-workspace-page="config"] .backup-actions-row > button {
+        flex-basis: 100%;
+    }
 }
 
 .pw-page[data-workspace-page="config"] .backup-status-text {
@@ -4265,6 +4279,53 @@ transform:none; filter:none;
     margin-top: 0.85rem;
     padding: 0.45rem 1.1rem;
     font-size: 0.8rem;
+}
+
+.pw-page[data-workspace-page="config"] .backup-desktop-size:not(.is-hidden) {
+    display: block;
+    margin-top: 0.3rem;
+    font-weight: 600;
+}
+
+.pw-page[data-workspace-page="config"] .backup-create-report {
+    margin-top: 1rem;
+}
+
+.pw-page[data-workspace-page="config"] .backup-omitted-note {
+    margin-top: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.pw-page[data-workspace-page="config"] .backup-desktop-result {
+    margin-top: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.pw-page[data-workspace-page="config"] .backup-desktop-status {
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+}
+
+.pw-page[data-workspace-page="config"] .backup-import-warnings {
+    margin-left: 0;
+    padding-left: 1.1rem;
+}
+
+.pw-page[data-workspace-page="config"] .backup-name-list {
+    margin: 0.15rem 0 0.35rem;
+    padding-left: 1.1rem;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.pw-page[data-workspace-page="config"] .backup-name-more {
+    list-style: none;
 }
 
 /* ── Indexing section ───────────────────────────────── */

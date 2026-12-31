@@ -2174,6 +2174,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Preserve server pagination, validated item/location QR deep links, explicit stock and reservation actions, and per-window request disposal. The electronic package field describes the physical IC body (for example DIP-16), never a shipping carton. Runtime and persistence contracts live in `../internal/findit/AGENTS.md`.
 - Verify `go test ./ui -run TestDesktopFindIt -count=1`; the real-handler flow is `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestDesktopFindItBrowser -count=1`.
 
+## Backup & Restore page
+
+- `cfg/backup.js` sends `include_desktop` (switch on by default) and reads `/api/backup/estimate` (the size line stays hidden when it fails or is missing), the `X-AuraGo-Backup-Report`/`-Skipped` headers with `/api/backup/report`, and the `desktop` object of the import and restore-status answers. A backup or restore with missing files is a warning with reasons and at most five names each; deliberate omissions (`omitted`) are one quiet line. Unknown reason codes use `config.backup.left_out_other`. Server values enter through `textContent` only, never as `t()` parameters. Verify `TestBackupRestoreStaged*` and, with browser opt-in, `TestBackupDesktopBrowser`.
+
 ## Browser Linux (unkernel) agent access
 
 - Patch 0005 (`scripts/unkernel/patches/0005-aurago-agent.patch`) adds the bridge client, the *AuraGo agent* window and the applet with the *Agent may control* switch to the vendored page. The page's own sources stay in `scripts/unkernel/`; never edit `ui/unkernel/` by hand. Ownership and the bridge contract: `ui/js/desktop/apps/AGENTS.md` and `internal/unkernel/AGENTS.md`.

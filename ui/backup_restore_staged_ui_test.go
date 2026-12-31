@@ -29,6 +29,11 @@ func TestBackupRestoreStagedUIContract(t *testing.T) {
 		"data.awaiting_confirmation === true",
 		"action: 'confirm'",
 		"backupSecurityChangesList(",
+		"include_desktop:",
+		"/api/backup/estimate",
+		"/api/backup/report?id=",
+		"X-AuraGo-Backup-Skipped",
+		"config.backup.desktop_files_missing",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("backup.js misses %q", want)
@@ -65,7 +70,16 @@ func TestBackupRestoreStagedLocales(t *testing.T) {
 		"sc_files_prompts", "sc_files_skills", "sc_files_agent_skills", "sc_files_tools",
 		"sc_totp_disabled", "sc_totp_secret", "sc_webauthn", "sc_require_origin", "sc_files_crontab", "sc_files_databases",
 		"confirm_restore", "confirming", "confirm_done", "confirm_dialog_title", "confirm_dialog_message",
-		"flow_key_pairing_required", "flow_keys_skipped"}
+		"flow_key_pairing_required", "flow_keys_skipped",
+		"include_desktop", "include_desktop_help", "desktop_size", "desktop_size_partial", "desktop_size_over", "created_partial",
+		"left_out_title", "and_more", "omitted_note", "desktop_summary", "desktop_projects", "desktop_projects_replaced",
+		"desktop_keep_note", "desktop_skipped", "desktop_unknown_projects", "desktop_kept", "desktop_files_missing",
+		"sc_files_desktop_apps", "error_busy", "error_no_space", "error_no_space_unknown", "error_desktop_index",
+		"error_desktop_format", "error_import_network", "left_out_other"}
+	for _, reason := range []string{"too_large", "total_limit", "too_many_files", "no_space", "secret_no_password", "unreadable",
+		"changed_while_reading", "link", "mount", "name_not_supported", "project_unavailable", "type_conflict", "collision", "database_unreadable"} {
+		keys = append(keys, "left_out_"+reason)
+	}
 	locales := []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
 	en := map[string]string{}
 	for _, loc := range locales {
