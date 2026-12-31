@@ -8410,7 +8410,7 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
         let disposed = false, paused = false, ready = false, lost = false, raf = 0, settle = 0, res = null, models = null, files = null;
         let started = 0, idle = 0, hiddenAt = 0, last = 0, frames = 0, cost = 0, freeze = null, quality = 0, qualityLock = null, covered = false;
         let v = null, W = 1, H = 1, ratio = 1, back = null, wave = null, calls = [], flashes = [], alert = -99;
-        let slow = 0, quick = 0, rest = 16.7, gaps = [], sprites = 0;
+        let slow = 0, quick = 0, rest = 16.7, gaps = [], spent = 0, sprites = 0;
         const light = new Float32Array(MAX_SPRITES * 10), twinkles = [];
 
         function program(vs, fs) {
@@ -8584,10 +8584,11 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
         // ---- Pace ----------------------------------------------------------------------------------
         // `rest` is the natural interval of the display, taken from the quickest quarter of the recent frames. The quality only
         // falls when frames take clearly longer than both that interval and the wanted pace, so a slow remote screen is no reason.
+        // A window is 90 frames, or five seconds where 90 frames would take longer: the slowest machines need relief soonest.
         function adjust(gap) {
             if (qualityLock !== null || document.hidden || gap > 900) return;
-            gaps.push(gap); if (gaps.length < 90) return;
-            const sorted = gaps.slice().sort((a, b) => a - b), want = 1000 / level().fps, typical = sorted[54]; gaps = [];
+            gaps.push(gap); spent += gap; if (gaps.length < 90 && (spent < 5000 || gaps.length < 8)) return;
+            const sorted = gaps.slice().sort((a, b) => a - b), want = 1000 / level().fps, typical = sorted[Math.floor(sorted.length * .6)]; gaps = []; spent = 0;
             const limit = Math.max(want, rest) * 1.45;
             if (typical > limit) { slow++; quick = 0; } else { slow = 0; quick++; }
             if (slow >= 2 && quality < QUALITY.length - 1) setLevel(quality + 1); else if (quick > 60 && quality > 0) setLevel(quality - 1);
@@ -8632,7 +8633,7 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
 
         function resize() { if (settle) clearTimeout(settle); settle = window.setTimeout(() => { settle = 0; if (disposed || !ready || lost) return; layout(); back.stamp = NaN; schedule(true); }, RESIZE_SETTLE_MS); }
         function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
-        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = 0; gaps = []; schedule(true); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = 0; gaps = []; spent = 0; schedule(true); }
         canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
         canvas.addEventListener('webglcontextrestored', () => { lost = false; back = null; build().catch(error => noteError('orbit restore', error)); });
         Promise.all([motion ? measureDisplay() : null]).then(() => build()).catch(error => { noteError('orbit scene', error); host.remove(); });
