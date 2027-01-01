@@ -46,7 +46,7 @@ func (s *Server) runStoreZiroExport(ctx context.Context, project, operation stri
 		return nil, err
 	}
 	if operation == "probe" {
-		return map[string]any{"version": "10.0.8", "image": desktop.ZiroExportImage}, nil
+		return map[string]any{"version": "10.0.9", "image": desktop.ZiroExportImage}, nil
 	}
 	return s.publishStoreFile(ctx, svc, "ziro", extension, data)
 }

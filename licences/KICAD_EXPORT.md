@@ -17,6 +17,9 @@ package checksums are in `deploy/docker/kicad-export/Dockerfile`.
   files. The image build does not remove `/usr/share/doc`.
 - AuraGo's worker and smoke scripts retain the repository's MIT license.
 
-The version tag is reserved for the reviewed build. Its final digest and complete
-redistributed package inventory must be recorded after both architecture smokes,
-before image publication; local protocol tests do not certify the built image.
+The version tag is reserved for the reviewed build. AuraGo requests the build
+published on 2027-01-01 after both architecture smokes:
+`sha256:cb5cc3bd515ed8573a0db14c2f9fcd3f7f5b5d68574441203df4454ff9b6234e`.
+Its SBOM and provenance attestations, stored with the image, list the complete
+redistributed package inventory. Record the new digest here with every new build;
+local protocol tests do not certify the built image.
