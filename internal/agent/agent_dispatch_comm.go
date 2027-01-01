@@ -736,7 +736,13 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				if ext := strings.ToLower(filepath.Ext(filePath)); filePath != "" && ext != "" && ext != ".pdf" {
 					return fmt.Sprintf(`Tool Output: {"status":"error","message":"%s is not a PDF. Use analyze_image for PNG/JPG/WebP screenshots and images."}`, filePath)
 				}
-				result := tools.ExecutePDFExtractContext(ctx, cfg.Directories.WorkspaceDir, filePath)
+				inputs := tools.GeneratedInputs{Config: cfg, RegistryDB: mediaRegistryDB}
+				root, pdfPath, cleanup, err := inputs.PDFInput(filePath)
+				if err != nil {
+					return tools.ErrorJSON(err.Error())
+				}
+				defer cleanup()
+				result := tools.ExecutePDFExtractContext(ctx, root, pdfPath)
 				if cfg.Tools.PDFExtractor.SummaryMode {
 					var extraction struct {
 						Status string `json:"status"`

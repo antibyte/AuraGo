@@ -46,12 +46,14 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Missing native tool support is logged and shown through passive llm_route
   metadata, including when task routing is off; never force unsupported calls.
 
-- Persist one explicit stop even during a provider wait. Include confirmed
-  skill and tool saves as action names only. A disconnected request or
-  expired deadline alone must not create a stop message. Verify
-  `TestAgentLoopPersistsOnlyExplicitStopDuringCompletion`.
-- On a complete clean user scan preserve literal Latin accents and curly quotes
-  when folding them was the only change. Keep other PromptSec replacements intact.
+- Persist one explicit stop even during a provider wait. Keep a deduplicated
+  list of confirmed saves, failures and blocks for the fixed built-in names
+  in `recordStopAction`. Omit unexecuted calls, arguments, file names and
+  output. A disconnect or deadline alone must not create a stop message.
+  Verify `TestAgentLoopPersistsOnlyExplicitStopDuringCompletion` and
+  `TestUserStopRemembersConfirmedWritesAndFailures`.
+- On a complete clean user scan preserve literal Latin accents, curly quotes
+  and ellipses if that was the entire fold. Keep all other replacements intact.
 - `StopSession` is the shared user-stop boundary: interrupt dispatch, cancel the
   pending question and revoke active/queued ingress contexts for that session.
   Ingress recognizes `/stop` before questions and turn gates; later human turns

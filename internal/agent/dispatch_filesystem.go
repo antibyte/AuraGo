@@ -28,7 +28,17 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 			return "Tool Output: [PERMISSION DENIED] pdf_operations write operations are disabled in Danger Zone settings (agent.allow_filesystem_write: false)."
 		}
 		logger.Info("LLM requested PDF operation", "op", req.Operation, "path", req.FilePath)
-		return "Tool Output: " + tools.ExecutePDFOperations(cfg.Directories.WorkspaceDir, req.Operation, req.FilePath, req.OutputFile, req.Pages, req.Password, req.WatermarkText, req.SourceFiles)
+		workspace := cfg.Directories.WorkspaceDir
+		if op == "metadata" || op == "page_count" || op == "form_fields" {
+			inputs := tools.GeneratedInputs{Config: cfg, RegistryDB: dc.MediaRegistryDB}
+			root, path, cleanup, err := inputs.PDFInput(req.FilePath)
+			if err != nil {
+				return "Tool Output: " + tools.ErrorJSON(err.Error())
+			}
+			defer cleanup()
+			workspace, req.FilePath = root, path
+		}
+		return "Tool Output: " + tools.ExecutePDFOperations(workspace, req.Operation, req.FilePath, req.OutputFile, req.Pages, req.Password, req.WatermarkText, req.SourceFiles)
 
 	case "image_processing":
 		req := decodeImageProcessingArgs(tc)
@@ -37,7 +47,8 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 			return "Tool Output: [PERMISSION DENIED] image_processing write operations are disabled in Danger Zone settings (agent.allow_filesystem_write: false)."
 		}
 		logger.Info("LLM requested image processing", "op", req.Operation, "path", req.FilePath)
-		return "Tool Output: " + tools.ExecuteImageProcessing(cfg.Directories.WorkspaceDir, req.Operation, req.FilePath, req.OutputFile, req.OutputFormat, req.Width, req.Height, req.QualityPct, req.CropX, req.CropY, req.CropWidth, req.CropHeight, req.Angle)
+		inputs := tools.GeneratedInputs{Config: cfg, RegistryDB: dc.MediaRegistryDB}
+		return "Tool Output: " + inputs.ExecuteImageProcessing(cfg.Directories.WorkspaceDir, req.Operation, req.FilePath, req.OutputFile, req.OutputFormat, req.Width, req.Height, req.QualityPct, req.CropX, req.CropY, req.CropWidth, req.CropHeight, req.Angle)
 
 	case "media_conversion":
 		req := decodeMediaConversionArgs(tc)

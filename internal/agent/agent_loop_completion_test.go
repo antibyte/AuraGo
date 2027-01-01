@@ -8,17 +8,23 @@ import (
 	openai "github.com/sashabaranov/go-openai"
 )
 
-func TestUserStopRemembersOnlyConfirmedSkillWrites(t *testing.T) {
+func TestUserStopRemembersConfirmedWritesAndFailures(t *testing.T) {
 	s := newToolOutcomeTestState(t, nil)
 	for _, call := range []ToolCall{
 		{Action: "create_skill_from_template", DispatchStatus: ToolResultSuccess},
 		{Action: "get_skill_documentation", DispatchStatus: ToolResultSuccess},
 		{Action: "save_tool", DispatchStatus: ToolResultFailed},
 		{Action: "create_skill_from_template", DispatchStatus: ToolResultSuccess},
+		{Action: "document_creator", Operation: "health", DispatchStatus: ToolResultSuccess},
+		{Action: "document_creator", Operation: "create_pdf", DispatchStatus: ToolResultSuccess},
+		{Action: "generate_image", DispatchStatus: ToolResultSuccess},
+		{Action: "private-name", DispatchStatus: ToolResultFailed},
 	} {
 		s.applyToolOutcome(t.Context(), call, "Tool Output: private example", toolOutcomeOptions{})
 	}
-	if got := s.persistUserStop(); got != "⏹ Stopped.\n✓ create_skill_from_template" {
+	s.applyToolOutcome(t.Context(), ToolCall{Action: "filesystem"}, "private reason", toolOutcomeOptions{Blocked: true})
+	s.applyToolOutcome(t.Context(), ToolCall{Action: "docker"}, "skipped", toolOutcomeOptions{NotExecuted: true})
+	if got := s.persistUserStop(); got != "⏹ Stopped.\n✓ create_skill_from_template\n✗ save_tool\n✓ document_creator\n✓ generate_image\n⊘ filesystem" {
 		t.Errorf("stop content = %q", got)
 	}
 }

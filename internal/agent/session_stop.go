@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"slices"
+
 	"aurago/internal/memory"
 	"aurago/internal/tools"
 
@@ -16,11 +18,44 @@ func StopSession(store *memory.SQLiteMemory, sessionID string) {
 	}
 }
 
+// Keep only known action names. Arguments, file names and raw errors can
+// contain private data or instructions from a remote source.
+func (s *agentLoopState) recordStopAction(tc ToolCall, status ToolResultStatus, blocked bool) {
+	switch tc.Action {
+	case "create_skill_from_template", "set_skill_documentation", "save_tool", "generate_image",
+		"document_creator", "homepage_project", "homepage_file", "homepage_deploy",
+		"office_document", "office_workbook", "filesystem", "archive", "image_processing",
+		"pdf_operations", "execute_skill", "api_request", "execute_python", "docker", "web_scraper":
+	default:
+		return
+	}
+	var mark string
+	switch {
+	case blocked || status == ToolResultDenied:
+		mark = "⊘ "
+	case status.IsError():
+		mark = "✗ "
+	case status == ToolResultSuccess:
+		switch tc.Action {
+		case "create_skill_from_template", "set_skill_documentation", "save_tool", "generate_image":
+			mark = "✓ "
+		default:
+			switch tc.Operation {
+			case "create_pdf", "html_to_pdf", "markdown_to_pdf", "init_project", "write_file", "edit_file",
+				"write", "patch", "set_range", "set_cell", "insert_image", "resize", "convert", "create":
+				mark = "✓ "
+			}
+		}
+	}
+	if line := mark + tc.Action; mark != "" && !slices.Contains(s.stopActions, line) {
+		s.stopActions = append(s.stopActions, line)
+	}
+}
+
 func (s *agentLoopState) persistUserStop() string {
 	content := "⏹ Stopped."
-	// Retain the completed operations without copying arguments or tool output.
-	for _, action := range s.savedSkillActions {
-		content += "\n✓ " + action
+	for _, action := range s.stopActions {
+		content += "\n" + action
 	}
 	cfg := s.runCfg
 	if cfg.ShortTermMem == nil {

@@ -184,7 +184,7 @@ type agentLoopState struct {
 	usedMemoryDocIDs  map[string]int
 	turnToolNames     []string
 	turnToolSummaries []string
-	savedSkillActions []string
+	stopActions       []string
 
 	coreMemCache       string
 	coreMemUpdatedAt   time.Time

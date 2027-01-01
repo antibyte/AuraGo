@@ -8,6 +8,8 @@ tags: ["always"]
 
 Manipulate PDF files locally without external services.
 
+For `metadata`, `page_count` and `form_fields`, `file_path` also accepts the exact returned `file_path` or `web_path` of a registered `document_creator` PDF. Other operations require workspace files. Stop on denied input.
+
 ## Operations
 
 | Operation | Description | Required Params |

@@ -345,6 +345,49 @@ func TestExtractOutput(t *testing.T) {
 	}
 }
 
+func TestHomepagePlainHTMLBundlesOnlyMissingGeneratedImages(t *testing.T) {
+	dir := t.TempDir()
+	cfg := HomepageConfig{WorkspacePath: filepath.Join(dir, "sites"), DataDir: filepath.Join(dir, "data")}
+	project := filepath.Join(cfg.WorkspacePath, "observatory")
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(project, "index.html"), `<img src="/assets/img_hero.png"><img src="/files/generated_images/img_card.webp"><a href="/files/documents/private.pdf">PDF</a>`)
+	write(filepath.Join(cfg.DataDir, "documents", "private.pdf"), "private")
+	write(filepath.Join(cfg.DataDir, "generated_images", "img_hero.png"), "hero")
+	card := filepath.Join(cfg.DataDir, "generated_images", "img_card.webp")
+	write(card, "card")
+	build := func() string { return HomepageBuild(cfg, "observatory", slogDiscard()) }
+	if got := build(); !strings.Contains(got, `"status":"ok"`) {
+		t.Fatal(got)
+	}
+	for name, want := range map[string]string{"assets/img_hero.png": "hero", "files/generated_images/img_card.webp": "card"} {
+		if got, err := os.ReadFile(filepath.Join(project, name)); err != nil || string(got) != want {
+			t.Errorf("%s = %q, %v", name, got, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(project, "files/documents/private.pdf")); !os.IsNotExist(err) {
+		t.Fatal("plain build bundled an unrelated document")
+	}
+	write(filepath.Join(project, "assets/img_hero.png"), "edited")
+	if got := build(); !strings.Contains(got, `"status":"ok"`) {
+		t.Fatal(got)
+	}
+	if got, err := os.ReadFile(filepath.Join(project, "assets/img_hero.png")); err != nil || string(got) != "edited" {
+		t.Fatalf("replaced existing project asset: %q, %v", got, err)
+	}
+	write(filepath.Join(project, "index.html"), `<img src="/assets/img_missing.png">`)
+	if got := build(); !strings.Contains(got, `"status":"error"`) || !strings.Contains(got, "img_missing.png") {
+		t.Fatalf("unreported missing image: %s", got)
+	}
+}
+
 func TestHomepageBuildCopiesReferencedGeneratedAssets(t *testing.T) {
 	dir := t.TempDir()
 	workspace := filepath.Join(dir, "workspace")

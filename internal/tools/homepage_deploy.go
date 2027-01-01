@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -1130,6 +1131,7 @@ func HomepagePublishToLocal(cfg HomepageConfig, projectDir string, logger *slog.
 var generatedImageRefRegex = regexp.MustCompile(`/files/generated_images/([^"' ><\\]+)`)
 var legacyRootGeneratedImageRefRegex = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])/(img_[A-Za-z0-9_-]+\.(?i:jpe?g|png|webp|gif))`)
 var generatedImageAssetRefRegex = regexp.MustCompile(`/assets/(img_[A-Za-z0-9_-]+\.(?i:jpe?g|png|webp|gif|avif))`)
+var generatedHomepageImageName = regexp.MustCompile(`^img_[A-Za-z0-9_-]+\.(?i:jpe?g|png|webp|gif|avif)$`)
 var generatedVideoRefRegex = regexp.MustCompile(`/files/generated_videos/([^"' ><\\]+)`)
 var audioFileRefRegex = regexp.MustCompile(`/files/audio/([^"' ><\\]+)`)
 var documentFileRefRegex = regexp.MustCompile(`/files/documents/([^"' ><\\]+)`)
@@ -1157,7 +1159,7 @@ func copyAssetsToBuildDir(buildPath, dataDir string, logger *slog.Logger) {
 	copyHomepageBuildAssets(root, dataDir, logger)
 }
 
-func copyHomepageBuildAssets(build *os.Root, dataDir string, logger *slog.Logger) {
+func homepageBuildAssetRefs(build *os.Root) map[assetRef]struct{} {
 	refs := make(map[assetRef]struct{})
 	regexes := []struct {
 		re           *regexp.Regexp
@@ -1172,6 +1174,9 @@ func copyHomepageBuildAssets(build *os.Root, dataDir string, logger *slog.Logger
 	}
 
 	_ = fs.WalkDir(build.FS(), ".", func(path string, entry fs.DirEntry, err error) error {
+		if entry != nil && entry.IsDir() && (entry.Name() == "node_modules" || entry.Name() == ".git") {
+			return fs.SkipDir
+		}
 		if err != nil || !entry.Type().IsRegular() {
 			return nil
 		}
@@ -1193,7 +1198,70 @@ func copyHomepageBuildAssets(build *os.Root, dataDir string, logger *slog.Logger
 		}
 		return nil
 	})
+	return refs
+}
 
+// A plain site's build root is also its editable source. Fill missing image
+// references only and never replace a file the user has already put there.
+func bundlePlainHomepageImages(cfg HomepageConfig, projectDir string) error {
+	if strings.TrimSpace(cfg.DataDir) == "" {
+		return nil
+	}
+	build, err := openHomepageBuildRoot(cfg, projectDir, ".")
+	if err != nil {
+		return err
+	}
+	defer build.Close()
+	for ref := range homepageBuildAssetRefs(build) {
+		if ref.subdir != "generated_images" || !generatedHomepageImageName.MatchString(ref.name) {
+			continue
+		}
+		dst := filepath.Join(ref.targetPrefix, ref.name)
+		if info, err := build.Lstat(dst); err == nil && info.Mode().IsRegular() {
+			continue
+		} else if !os.IsNotExist(err) {
+			return fmt.Errorf("invalid project image %q", dst)
+		}
+		img, err := readGeneratedHomepageImage(cfg.DataDir, ref.name)
+		if err != nil {
+			return fmt.Errorf("cannot bundle image %q: %w", ref.name, err)
+		}
+		// Link publishes the completed temporary file only if dst is still absent.
+		temp := filepath.Join(ref.targetPrefix, ".aurago_image_"+rand.Text())
+		if err := writeRootFromReaderAtomic(build, temp, bytes.NewReader(img), 0o644, false); err != nil {
+			return err
+		}
+		err = build.Link(temp, dst)
+		removeErr := build.Remove(temp)
+		if err != nil {
+			return fmt.Errorf("cannot add project image %q: %w", dst, err)
+		}
+		if removeErr != nil {
+			return removeErr
+		}
+	}
+	return nil
+}
+
+func readGeneratedHomepageImage(dataDir, name string) ([]byte, error) {
+	data, err := os.OpenRoot(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	defer data.Close()
+	if info, err := data.Lstat("generated_images"); err != nil || !info.IsDir() {
+		return nil, fmt.Errorf("missing generated images directory")
+	}
+	images, err := data.OpenRoot("generated_images")
+	if err != nil {
+		return nil, err
+	}
+	defer images.Close()
+	return readGeneratedFile(images, name)
+}
+
+func copyHomepageBuildAssets(build *os.Root, dataDir string, logger *slog.Logger) {
+	refs := homepageBuildAssetRefs(build)
 	if len(refs) == 0 {
 		return
 	}

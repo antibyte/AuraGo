@@ -988,7 +988,7 @@ func HomepageInitProject(cfg HomepageConfig, framework, name, template string, l
 }
 
 // HomepageBuild runs the build command in the project directory.
-// Plain HTML projects (no package.json) are detected and skipped -- they need no build step.
+// Plain HTML projects bundle referenced images without running a Node build.
 func HomepageBuild(cfg HomepageConfig, projectDir string, logger *slog.Logger) string {
 	return homepageBuildWithOptions(cfg, projectDir, logger, homepageBuildOptions{RequireDeployableOutput: true})
 }
@@ -1014,7 +1014,10 @@ func homepageBuildWithOptions(cfg HomepageConfig, projectDir string, logger *slo
 		return errJSON("%v", err)
 	}
 	if !project.HasPackageJSON {
-		logger.Info("[Homepage] No package.json found -- plain HTML project, skipping build")
+		if err := bundlePlainHomepageImages(cfg, project.ProjectDir); err != nil {
+			return errJSON("Plain HTML project: %v", err)
+		}
+		logger.Info("[Homepage] Plain HTML project, skipping Node build")
 		out, _ := json.Marshal(map[string]interface{}{
 			"status": "ok",
 			"output": "Plain HTML project -- no build required",

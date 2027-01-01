@@ -67,22 +67,23 @@ func promptSecUserReplacement(original string, scan security.ScanResult) (string
 	if scan.StructuredPrompt || scan.Sanitized == "" || scan.Sanitized == original {
 		return original, false
 	}
-	// PromptSec folds accents and curly quotes for comparison. Preserve literal user
+	// PromptSec folds accents, curly quotes and ellipses for comparison. Preserve user
 	// data only when that is the entire change and the scan was clean.
-	if !scan.Incomplete && scan.Level == security.ThreatNone && onlyAccentsAndQuotesFolded(original, scan.Sanitized) {
+	if !scan.Incomplete && scan.Level == security.ThreatNone && onlyTypographyFolded(original, scan.Sanitized) {
 		return original, false
 	}
 	return scan.Sanitized, true
 }
 
-func onlyAccentsAndQuotesFolded(original, sanitized string) bool {
+func onlyTypographyFolded(original, sanitized string) bool {
 	for _, r := range original {
 		if len(sanitized) == 0 {
 			return false
 		}
 		other, n := utf8.DecodeRuneInString(sanitized)
 		sanitized = sanitized[n:]
-		if r == other || (other == '"' && strings.ContainsRune("„“”", r)) || (other == '\'' && strings.ContainsRune("‚‘’", r)) {
+		if r == other || (r == '…' && other == '.') ||
+			(other == '"' && strings.ContainsRune("„“”", r)) || (other == '\'' && strings.ContainsRune("‚‘’", r)) {
 			continue
 		}
 		if r < utf8.RuneSelf || other >= utf8.RuneSelf || !unicode.Is(unicode.Latin, r) {

@@ -76,7 +76,7 @@ func TestPromptSecPreservesAccentedUserData(t *testing.T) {
 	guardian := security.NewGuardianWithOptions(nil, security.GuardianOptions{
 		Sanitizer: security.PromptSecSanitizerOptions{Normalize: true, Dehomoglyph: true, Decode: true},
 	})
-	for _, original := range []string{"Echo Zürich_Öl_ß_907 zurück", "café à bientôt"} {
+	for _, original := range []string{"Echo Zürich_Öl_ß_907 zurück", "café à bientôt", "Ändere die Überschrift „Echo…“ und gib ‚Zürich‘ zurück."} {
 		scan := guardian.SanitizeForLLM(original, "user")
 		if got, _ := promptSecUserReplacement(original, scan); got != original {
 			t.Errorf("got %q, want %q (level %s, patterns %v)", got, original, scan.Level, scan.Patterns)

@@ -63,6 +63,11 @@ Agent filesystem, external service and Docker tool safety boundaries.
   Pass dispatch cancellation; failed extraction never reaches the summary LLM.
   Resource limits and source maintenance belong to `../pdftext/AGENTS.md`.
   Verify `TestExecutePDFExtract*` and agent PDF summary-boundary regressions.
+- `GeneratedInputs` hands registered Document Creator PDFs to extraction and
+  read-only PDF operations and generated images to image processing. Require
+  exact output paths, live source records, bounded regular files and a matching
+  hash before staging. Keep workspace output checks and require explicit
+  destinations for image transforms. Verify `TestGeneratedInputHandoffs`.
 
 - Managed Browser Automation, its egress proxy and Ansible use the configured Docker build context unchanged. Resolve a context-root Dockerfile first for existing custom contexts, then `deploy/docker/<Dockerfile>` for source checkouts. Share this through `sidecarDockerfilePath`; verify `TestSidecarDockerfilePath` and `TestBrowserAutomationBuildFindsRepositoryDockerfiles` alongside build/fallback tests.
 
@@ -344,6 +349,10 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Verify `TestWhatsAppOwnerSenderPublication`, `TestSendWhatsAppMessageResult`, `TestSendNotificationReachesWhatsAppAndJoinsAll`, `TestSendNotificationRefusesAnOversizeWhatsAppText` and `TestSendNotificationKeepsTheWhatsAppTitleOnOneBoldLine`.
 
 ### Homepage Dev Container
+- Plain HTML builds fill missing `img_*` generated image references in
+  `assets/` and `files/generated_images/` without replacing project files.
+  Keep broader asset collection in the separate deployment snapshot.
+  Verify `TestHomepagePlainHTMLBundlesOnlyMissingGeneratedImages`.
 - Create `aurago-homepage` with Docker `HostConfig.Init=true` so orphaned Chromium processes are reaped.
 - An existing legacy container without init stays in place and reports `rebuild_required`; replace it only through an explicit Homepage rebuild because replacement interrupts dev servers and changes active Cloudflare quick-tunnel URLs. The workspace bind mount survives that rebuild.
 
