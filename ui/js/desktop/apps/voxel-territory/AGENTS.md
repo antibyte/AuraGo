@@ -530,6 +530,20 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `outskirts.js` extends the scenery beyond the playable perimeter in the
   same spatial batches. Keep these distant silhouettes outside the damage
   grid and independent of the map and match random streams.
+  Its `glow` parameter takes the lit portholes, windows and lamps.
+  `mood.js` holds the zenith, haze, clouds, sun and colour print of each map.
+  The classic WebGPU path reads it through `Frame.mood` in `gpu-common.js`,
+  WebGL 2 through the sky dome and the grading pass. Keep both skies alike.
+  The print must not darken the shadows in which soldiers stand: compare the
+  10th and 30th brightness percentile of the same view before and after.
+  `dressing.js` adds the small things on walls, wires and the waterfront. They
+  are drawn only and never collide, so bots, balance and the multiplayer
+  version stay as they are. Keep them within 0.35 m of a wall, above 3.5 m or
+  outside the playing area, and clear of openings, ladders and door signs.
+  Bind wall pieces with `land.frame` and garlands with `land.cable`, so they
+  come down with their building. Use the private seed, never the town's.
+  `birds.js` flies one instanced flock per map, off under reduced motion and
+  below ground. Water dashes painted into the scenery are for WebGL 2 only.
   `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight. A burned window has a dark recess.

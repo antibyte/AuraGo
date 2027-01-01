@@ -138,8 +138,11 @@ fn transport(@builtin(global_invocation_id) id: vec3u){
         min(base,vec3f(0.65))*0.23)*reach;
     if(mat.a>0.035){
         let water=mat.a>0.9;
-        let ripple=vec2f(sin(p.z*8.7+f.eye.w*2.35+p.x),cos(p.x*7.9+f.eye.w*1.8+p.z));
-        let bump=vec3f(ripple.x,0,ripple.y)*select(0.002,0.032,water);
+        var bump=vec3f(sin(p.z*8.7+f.eye.w*2.35+p.x),0,cos(p.x*7.9+f.eye.w*1.8+p.z))*0.002;
+        if(water){
+            let slope=waveSlope(p.xz,d/(f.size.y*f.size.w*0.5))*1.5;
+            bump=vec3f(-slope.x,0,-slope.y);
+        }
         let rough=select(0.88-mat.a,0.085,water);
         let pores=vec2f(noise(p.xz*4.6),noise(p.zx*5.2))-0.5;
         let grain=vec3f(pores.x,0,pores.y)*rough*0.022;
