@@ -100,6 +100,44 @@ func TestExecuteOfficeDocumentWritePatchReadExport(t *testing.T) {
 	}
 }
 
+func TestOfficeDocumentAcceptsSingleEncodedObject(t *testing.T) {
+	cfg := testVirtualDesktopConfig(t)
+	cfg.Tools.OfficeDocument.Enabled = true
+	const source = `<table><tr><td>12</td></tr></table><p><a href="https://example.org/">Source</a></p>`
+	doc := map[string]any{"title": "Planets", "html": source}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, payload := range map[string]any{"object": doc, "string": string(raw)} {
+		path := "Documents/" + name + ".docx"
+		for _, op := range []string{"write", "read"} {
+			args := map[string]any{"operation": op, "path": path}
+			if op == "write" {
+				args["document"] = payload
+			}
+			result := ExecuteOfficeDocument(context.Background(), cfg, args)
+			var out struct {
+				Status string
+				Data   struct{ Document office.Document }
+			}
+			if err := json.Unmarshal([]byte(result.Output), &out); err != nil || out.Status != "ok" {
+				t.Errorf("%s %s: %s", name, op, result.Output)
+				break
+			}
+			html := out.Data.Document.HTML
+			if op == "read" && (!strings.Contains(html, "<table>") || !strings.Contains(html, `href="https://example.org/"`)) {
+				t.Errorf("%s: native table or link missing: %s", name, html)
+			}
+		}
+	}
+	for _, bad := range []string{"null", "[]", "{", `"{\"text\":\"double\"}"`, `{"text":true}`, `{"unknown":"empty"}`} {
+		if _, err := virtualDesktopDocument(map[string]any{"document": bad}); err == nil {
+			t.Errorf("accepted invalid document %q", bad)
+		}
+	}
+}
+
 func TestExecuteOfficeWorkbookKeepsNumericCellsAndStringCodes(t *testing.T) {
 	t.Parallel()
 	cfg := testVirtualDesktopConfig(t)

@@ -128,6 +128,10 @@ func CheckLegacyDocumentRewrite(name string, original []byte) error {
 	if err != nil {
 		return err
 	}
+	// A faithful read projection does not make legacy plain-text replacement lossless.
+	if strings.Contains(doc.HTML, "<table>") || strings.Contains(doc.HTML, `<a href="`) {
+		return ErrDOCXRequiresNativeEditor
+	}
 	doc.Title = parseCoreTitle(parts["docProps/core.xml"])
 	rebuilt, err := EncodeDOCX(doc)
 	if err != nil {

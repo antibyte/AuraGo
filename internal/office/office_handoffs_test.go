@@ -99,6 +99,10 @@ func TestDOCXIncludesHTMLTablesAndSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.Count(doc.HTML, "<table>") != 1 || strings.Count(doc.HTML, "<tr>") != 3 || strings.Count(doc.HTML, "<td>") != 6 ||
+		!strings.Contains(doc.HTML, `<a href="https://science.nasa.gov/saturn/facts/">`) {
+		t.Errorf("table or hyperlink lost in HTML projection: %s", doc.HTML)
+	}
 	for _, want := range []string{"Orbits", "Reference", "Periods", "Jupiter", "12", "Saturn", "29.4", "https://science.nasa.gov/saturn/facts/"} {
 		if !strings.Contains(doc.Text, want) {
 			t.Errorf("readback missing %s: %q", want, doc.Text)
@@ -106,5 +110,84 @@ func TestDOCXIncludesHTMLTablesAndSources(t *testing.T) {
 	}
 	if err := CheckLegacyDocumentRewrite("sample.docx", data); err == nil {
 		t.Error("legacy rewrite would flatten a table")
+	}
+}
+
+func TestDOCXReadOnlySafeHyperlinks(t *testing.T) {
+	data, err := EncodeDOCX(Document{HTML: `<p><a href="https://example.org/a?x=3&amp;y=4">Reference</a></p>`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := DecodeDOCX(data)
+	if err != nil || !strings.Contains(doc.HTML, `href="https://example.org/a?x=3&amp;y=4"`) {
+		t.Fatalf("escaped URL missing: %s, %v", doc.HTML, err)
+	}
+	if err := CheckLegacyDocumentRewrite("source.docx", data); err == nil {
+		t.Error("legacy write could lose the link")
+	}
+	parts, err := ReadDOCXParts(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rels = "word/_rels/document.xml.rels"
+	original := string(parts[rels])
+	for _, change := range [][2]string{
+		{"https://example.org", "file:///local"},
+		{"https://example.org", "https://user@example.org"},
+		{"https://example.org", "javascript:alert"},
+		{"/relationships/hyperlink", "/relationships/image"},
+		{`TargetMode="External"`, `TargetMode="Internal"`},
+	} {
+		parts[rels] = []byte(strings.Replace(original, change[0], change[1], 1))
+		modified, err := writeOfficeParts(parts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := DecodeDOCX(modified)
+		if err != nil || strings.Contains(got.HTML, "href=") || !strings.Contains(got.Text, "Reference") {
+			t.Errorf("unexpected projection %s: %v", got.HTML, err)
+		}
+	}
+}
+
+func TestWorkbookNumericReportPrintWidth(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		label     string
+		reference string
+		rows      int
+		wantWidth float64
+	}{
+		{"population", "Population", "Census", 6, 18},
+		{"periods", "Ratio in Earth days", "https://example.org/reference/data/", 5, 38},
+		{"large", "Reading", "Station", 500, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := make([][]Cell, tc.rows)
+			rows[0] = []Cell{{Value: tc.label}, {Value: "Value"}, {Value: "Reference"}, {Value: "Code"}}
+			rows[tc.rows-1] = []Cell{{Value: "Total"}, {Value: "276356576", Numeric: true}, {Value: tc.reference}, {Value: "0017"}}
+			data, err := EncodeWorkbook(Workbook{Sheets: []Sheet{{Name: "Report", Rows: rows}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			f, err := excelize.OpenReader(bytes.NewReader(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			opts, err := f.GetSheetProps("Report")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.wantWidth > 0 && (opts.DefaultColWidth == nil || *opts.DefaultColWidth != tc.wantWidth || opts.FitToPage == nil || !*opts.FitToPage) {
+				t.Errorf("short report does not fit its labels: %+v", opts)
+			}
+			if tc.wantWidth == 0 && opts.FitToPage != nil && *opts.FitToPage {
+				t.Error("long report forced onto one page")
+			}
+			if err := CheckWorkbookCellEdit("report.xlsx", data); err != nil {
+				t.Fatalf("generated report is no longer editable: %v", err)
+			}
+		})
 	}
 }

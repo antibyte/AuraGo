@@ -26,16 +26,25 @@ func gameMakerResultOperation(ctx context.Context, call ToolCall) string {
 	return "unknown"
 }
 
-func recordGameMakerToolResult(ctx context.Context, service *gamemaker.Service, jobID string, call ToolCall, output string, elapsed time.Duration) {
-	operation := gameMakerResultOperation(ctx, call)
+func gameMakerResultStatus(action, operation, output string) string {
 	var envelope struct {
 		Status string `json:"status"`
 	}
-	_ = json.Unmarshal([]byte(strings.TrimPrefix(output, "Tool Output: ")), &envelope)
-	status := "error"
-	if envelope.Status == "ok" || envelope.Status == "fallback" {
-		status = envelope.Status
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(output, "Tool Output: ")), &envelope); err != nil {
+		return "error"
 	}
+	if action == "game_maker_preview" && operation == "close" && envelope.Status == "closed" {
+		return "ok"
+	}
+	if envelope.Status == "ok" || envelope.Status == "fallback" {
+		return envelope.Status
+	}
+	return "error"
+}
+
+func recordGameMakerToolResult(ctx context.Context, service *gamemaker.Service, jobID string, call ToolCall, output string, elapsed time.Duration) {
+	operation := gameMakerResultOperation(ctx, call)
+	status := gameMakerResultStatus(call.Action, operation, output)
 	// Emit metadata only. Tool arguments, results, source and errors stay out of
 	// progress events; status describes the tool result, never publication.
 	emitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)

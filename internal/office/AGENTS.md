@@ -14,6 +14,7 @@ Workbook and document preservation, editing, and assist.
 
 ### Desktop Workbook Contract
 - Agent writes retain explicit JSON numbers as XLSX numbers, string identifiers as text and the full used range. Only typed cell or range edits can rewrite exactly representable numeric cells, after comparing the original bytes. Keep legacy replacement and unsupported-feature guards. Verify `TestWorkbookToolNumbersAndUsedRange` and `TestExecuteOfficeWorkbookKeepsNumericCellsAndStringCodes`.
+- Short numeric reports use a bounded default column width and fit-to-page setting (up to 40 rows and 160 estimated characters across). Keep custom geometry protected and larger sheets paginated. Verify `TestWorkbookNumericReportPrintWidth`.
 - Tabellen uses exactly Univer OSS 1.7.0, Chart.js 4.6.4 and Excelize
   2.11.1. Dependency bounds are documented in
   `documentation/dependencies.md`.
@@ -44,6 +45,7 @@ Workbook and document preservation, editing, and assist.
 
 ### Desktop Office Document Contract
 - Agent HTML to DOCX creation supports simple tables with captions and visible HTTP(S) source links without user info. Keep native table and link preservation checks on subsequent legacy edits. Verify `TestDOCXIncludesHTMLTablesAndSources`.
+- `office_document.write` accepts a document object or its single JSON encoding. DOCX `read` retains table boundaries and safe external hyperlink relationships in `document.html`. Keep plain text available and reject lossy legacy overwrites. Verify `TestOfficeDocumentAcceptsSingleEncodedObject` and `TestDOCXReadOnlySafeHyperlinks`.
 - Autor uses the exact Apache-2.0 DOCX core 2.46.0, local fonts/WASM, and an MIT
   review extension; no paid Pro dependency. The UI remains Vanilla JavaScript.
 - `/api/desktop/office/document?representation=docx` reads complete DOCX bytes;

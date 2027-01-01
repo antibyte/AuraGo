@@ -84,6 +84,8 @@ use optional local frameworks/assets and explicitly finish.
   enter the browser. Keep proxy, SSRF, CSP and private-file isolation.
 - Open/reload build current files. Errors and source maps belong to the loaded
   snapshot's build ID. Diagnostics are untrusted, bounded and host-path redacted.
+  Keep Chromium's implicit root favicon request blocked outside the snapshot.
+  Omit only that browser probe from game diagnostics. Report missing project assets.
   Studio repair sends a fixed localized request and carries errors only through
   `preview_diagnostics`, which the server isolates as external data.
 - Screenshots include the rendered HTML viewport and preserve running state.

@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/xuri/excelize/v2"
 	xhtml "golang.org/x/net/html"
@@ -169,7 +170,7 @@ func DecodeDOCX(data []byte) (Document, error) {
 	if len(documentXML) == 0 {
 		return Document{}, fmt.Errorf("docx is missing word/document.xml")
 	}
-	text, htmlText, err := parseWordDocument(documentXML)
+	text, htmlText, err := parseWordDocument(documentXML, docxSourceLinks(parts["word/_rels/document.xml.rels"]))
 	if err != nil {
 		return Document{}, err
 	}
@@ -237,11 +238,17 @@ func EncodeWorkbook(workbook Workbook) ([]byte, error) {
 			return nil, fmt.Errorf("create sheet %q: %w", name, err)
 		}
 		var maxColumn, lastRow int
+		reportWidth := 18
+		hasNumbers := false
 		for r, row := range sheet.Rows {
 			if len(row) != 0 {
 				maxColumn, lastRow = max(maxColumn, len(row)), r+1
 			}
 			for c, cell := range row {
+				hasNumbers = hasNumbers || cell.Numeric || cell.Formula != ""
+				if reportWidth < 40 {
+					reportWidth = max(reportWidth, min(40, utf8.RuneCountInString(cell.Value)+3))
+				}
 				addr, err := excelize.CoordinatesToCellName(c+1, r+1)
 				if err != nil {
 					return nil, fmt.Errorf("cell address: %w", err)
@@ -278,6 +285,15 @@ func EncodeWorkbook(workbook Workbook) ([]byte, error) {
 						}
 					}
 				}
+			}
+		}
+		// Scope one-page printing to short numeric reports. A sheet default
+		// keeps typed edits available without accepting custom column geometry.
+		if hasNumbers && lastRow <= 40 && reportWidth*maxColumn <= 160 {
+			if err := f.SetSheetProps(name, &excelize.SheetPropsOptions{
+				DefaultColWidth: ptr(float64(reportWidth)), FitToPage: ptr(true),
+			}); err != nil {
+				return nil, fmt.Errorf("set report layout for %s: %w", name, err)
 			}
 		}
 		if maxColumn > 0 {
@@ -888,7 +904,33 @@ type docxParagraph struct {
 	Rows  [][][]docxRun
 }
 
-func parseWordDocument(data []byte) (string, string, error) {
+func validDOCXSource(href string) bool {
+	target, err := url.Parse(href)
+	return err == nil && target.Hostname() != "" && target.User == nil && (target.Scheme == "https" || target.Scheme == "http")
+}
+
+func docxSourceLinks(data []byte) map[string]string {
+	var rels struct {
+		Items []struct {
+			ID     string `xml:"Id,attr"`
+			Type   string `xml:"Type,attr"`
+			Mode   string `xml:"TargetMode,attr"`
+			Target string `xml:"Target,attr"`
+		} `xml:"Relationship"`
+	}
+	if len(data) == 0 || len(data) > 16<<20 || xml.Unmarshal(data, &rels) != nil {
+		return nil
+	}
+	links := make(map[string]string)
+	for _, r := range rels.Items {
+		if r.ID != "" && r.Mode == "External" && r.Type == "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" && validDOCXSource(r.Target) {
+			links[r.ID] = r.Target
+		}
+	}
+	return links
+}
+
+func parseWordDocument(data []byte, links map[string]string) (string, string, error) {
 	decoder := xml.NewDecoder(bytes.NewReader(data))
 	var paragraphs []docxParagraph
 	var current docxParagraph
@@ -896,6 +938,17 @@ func parseWordDocument(data []byte) (string, string, error) {
 	var inParagraph bool
 	var inText bool
 	var inRun bool
+	var link string
+	linkBudget := 16 << 20 // A single relationship can be referenced by many short runs.
+	var body strings.Builder
+	written := 0
+	flush := func() {
+		if written < len(paragraphs) {
+			body.WriteString(docxParagraphsHTML(paragraphs[written:]))
+			written = len(paragraphs)
+		}
+	}
+	tableTags := map[string]string{"tbl": "table", "tr": "tr", "tc": "td"}
 	for {
 		tok, err := decoder.Token()
 		if err == io.EOF {
@@ -907,6 +960,11 @@ func parseWordDocument(data []byte) (string, string, error) {
 		switch token := tok.(type) {
 		case xml.StartElement:
 			switch token.Name.Local {
+			case "tbl", "tr", "tc":
+				flush()
+				body.WriteString("<" + tableTags[token.Name.Local] + ">")
+			case "hyperlink":
+				link = links[attrValue(token, "id")]
 			case "p":
 				inParagraph = true
 				current = docxParagraph{}
@@ -946,10 +1004,20 @@ func parseWordDocument(data []byte) (string, string, error) {
 			}
 		case xml.EndElement:
 			switch token.Name.Local {
+			case "tbl", "tr", "tc":
+				flush()
+				body.WriteString("</" + tableTags[token.Name.Local] + ">")
+			case "hyperlink":
+				link = ""
 			case "t":
 				inText = false
 			case "r":
 				if run.Text != "" {
+					if len(link) > linkBudget {
+						return "", "", fmt.Errorf("expanded DOCX source links exceed limit")
+					}
+					linkBudget -= len(link)
+					run.Link = link
 					current.Runs = append(current.Runs, run)
 				}
 				run = docxRun{}
@@ -968,7 +1036,8 @@ func parseWordDocument(data []byte) (string, string, error) {
 	for _, paragraph := range paragraphs {
 		textParts = append(textParts, paragraphText(paragraph))
 	}
-	return strings.Join(textParts, "\n"), docxParagraphsHTML(paragraphs), nil
+	flush()
+	return strings.Join(textParts, "\n"), body.String(), nil
 }
 
 func attrValue(token xml.StartElement, local string) string {
@@ -1022,6 +1091,9 @@ func docxRunHTML(run docxRun) string {
 	}
 	if run.Bold {
 		text = "<strong>" + text + "</strong>"
+	}
+	if run.Link != "" {
+		text = `<a href="` + stdhtml.EscapeString(run.Link) + `">` + text + "</a>"
 	}
 	return text
 }
@@ -1250,8 +1322,7 @@ func appendDocxRunsFromHTML(n *xhtml.Node, inherited docxRun, runs *[]docxRun) {
 					continue
 				}
 				href := strings.TrimSpace(attr.Val)
-				target, err := url.Parse(href)
-				if err != nil || target.Hostname() == "" || target.User != nil || (target.Scheme != "https" && target.Scheme != "http") {
+				if !validDOCXSource(href) {
 					continue
 				}
 				// Text-only readback must retain the destination as well as the label.

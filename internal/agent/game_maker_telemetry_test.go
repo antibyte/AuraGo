@@ -33,3 +33,19 @@ func TestGameMakerResultOperation(t *testing.T) {
 		}
 	}
 }
+
+func TestGameMakerResultStatus(t *testing.T) {
+	for _, tc := range []struct{ action, op, output, want string }{
+		{"game_maker_preview", "close", `Tool Output: {"status":"closed"}`, "ok"},
+		{"game_maker_preview", "open", `{"status":"closed"}`, "error"},
+		{"game_maker_project", "close", `{"status":"closed"}`, "error"},
+		{"game_maker_preview", "close", `{"status":"error"}`, "error"},
+		{"game_maker_project", "build", `{"status":"ok"}`, "ok"},
+		{"game_maker_project", "build", `{"status":"ok"} extra`, "error"},
+		{"game_maker_image", "generate", `{"status":"fallback"}`, "fallback"},
+	} {
+		if got := gameMakerResultStatus(tc.action, tc.op, tc.output); got != tc.want {
+			t.Errorf("%s %s %s: got %q, want %q", tc.action, tc.op, tc.output, got, tc.want)
+		}
+	}
+}

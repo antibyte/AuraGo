@@ -544,7 +544,12 @@
             const keepFocus = !!outcomeHeading && document.activeElement === outcomeHeading;
             S.clear(outcomeCard);
             outcomeHeading = null;
-            if (!outcome) { focusOutcome = false; return; }
+            if (!outcome) {
+                if (lastAnnounced) announceLine.textContent = '';
+                lastAnnounced = '';
+                focusOutcome = false;
+                return;
+            }
             const checks = checksOf();
             const keys = OUTCOME_KEYS[outcome] || OUTCOME_KEYS.incomplete;
             outcomeCard.dataset.outcome = outcome;

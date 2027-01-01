@@ -237,6 +237,9 @@ func TestFreeAgentBrowserPreservesState(t *testing.T) {
 			return err
 		}
 		text := fmt.Sprint(logs["diagnostics"])
+		if strings.Contains(text, "/favicon.ico") {
+			return fmt.Errorf("browser icon probe reported as a game failure: %s", text)
+		}
 		if !strings.Contains(text, "first-build-only") || !strings.Contains(text, "promise-feedback") || !strings.Contains(text, "missing.png") {
 			return fmt.Errorf("missing browser feedback: %s", text)
 		}

@@ -598,6 +598,7 @@ func (s *Service) openAgentPage(ctx context.Context, jobID string, p *agentPrevi
 	}
 	job, _ := s.GetJob(ctx, jobID)
 	relative := func(raw string) string { return strings.TrimPrefix(raw, p.url) }
+	defaultIcon, _ := url.JoinPath(p.url, "..", "favicon.ico")
 	log := func(message string, frames []RuntimeFrame) {
 		message = s.RedactHostPaths(message)
 		message = strings.ReplaceAll(message, p.url, "")
@@ -665,6 +666,11 @@ func (s *Service) openAgentPage(ctx context.Context, jobID string, p *agentPrevi
 			path := p.requests[e.RequestID]
 			delete(p.requests, e.RequestID)
 			p.mu.Unlock()
+			// Chromium probes the origin root outside the snapshot. Keep blocking it
+			// but report actual project and network failures, including custom icons.
+			if path == defaultIcon && e.Type == proto.NetworkResourceTypeOther && strings.HasPrefix(e.ErrorText, "net::ERR_BLOCKED_BY_CLIENT") {
+				return
+			}
 			log("Resource failed: "+path+": "+e.ErrorText, nil)
 		},
 		func(e *proto.NetworkResponseReceived) {
