@@ -31,7 +31,7 @@ Use storyboard scenes for staged characters, dialogue and narrated explanations.
 | show | item or text, at, style, entry pop/fade/slide/none, optional id, optional scale 0.5 to 2 for an item |
 | hide | target; remove an existing stage instance |
 | highlight | target, style pulse/outline/arrow; draw attention briefly |
-| camera | op zoom/pan/focus/shake; target for focus/pan, amount for zoom/shake or horizontal pan offset in percent; op wide/medium/close is an instant cut (see Cuts) |
+| camera | op zoom multiplies current zoom by amount (1.1 for a 10% push). Pan uses a target or a horizontal offset in percent. Focus takes a target. Shake uses amount for strength. Wide, medium and close are instant cuts (see Cuts). |
 | sfx | sound (sfx.* catalog ID); align a catalog sound with the visual event |
 | wait | seconds; leave room to understand what changed |
 
@@ -73,7 +73,7 @@ A cut changes the framing at once, on the same stage. Use the camera ops `wide`,
 - Without cue, actions follow the previous beat. with:"prev" starts together with the previous beat. delay offsets that start; duration controls the motion. Use count for repeated gestures.
 - Eases: linear, ease-in, ease-out, ease-in-out, back-out, bounce-out. Use linear for constant travel, ease-in-out for camera/repositioning, back-out or bounce-out sparingly for emphasis. Text stops moving when it lands.
 - In cast/revise, set_meta accepts style.rhythm calm/standard/lively and style.auto_sfx true/false. Rhythm changes default timings; explicit beat durations remain deliberate. Automatic sound effects require auto_sfx; music stays the user's choice in the app.
-- Use fade/cut inside the same environment; wipe/cut when changing environment. Available transitions are cut, fade, slide-left and wipe.
+- Use fade/cut inside the same environment; wipe/cut when changing environment. Available transitions are cut, fade, slide-left and wipe. Fades overlap scenes by default. For an exact sum of scene durations, specify cut for every scene.
 
 Example scene payload (cast member anna must exist):
 

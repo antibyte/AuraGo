@@ -75,6 +75,7 @@ A saved scene ends this phase: stop.`
 const storymakerAnimationGuide = `## Animation and custom effects
 - Read storymaker_catalog operation reference, topic animation before filling or revising visuals. It describes actual beat fields, timing, cues, easing, camera, highlights, sound and aspect-safe staging. Search/describe the live catalog for exact assets and usage examples. Search kind prop for animated objects or kind sfx for loop ambience. Moving layers play automatically. Place a matching ambience beat at the scene start and use one-shot sounds sparingly.
 - Explain through motion: walk for people, move for props; pair a gesture with a fitting expression and look. Use cue_phrase to align reveals with words; with prev overlaps actions. Control delay, duration, ease and count deliberately. A camera move should direct attention, not decorate every scene.
+- Camera zoom amount multiplies the current zoom. Use 1.1 for a 10% push. Omit zoom beats for a static wide shot. A delay is relative to the beat start. Fades overlap scenes. Use transition cut on every scene to keep the sum of their durations.
 - Characters, environments and props are illustrated fixed identities. Rig articulation, breathing, blinking, planted walking and storyboard lip-sync are automatic. Environment layers supply parallax during camera movement. No unsupported view, clothing, shader or filter parameters.
 - In cast/revise, set_meta supports style.rhythm calm/standard/lively and style.auto_sfx. Keep text short and check portrait/square composition. The check measures the layout of every storyboard scene: fix the layout findings it reports.
 - Prefer storyboard for dialogue. Diagrams, charts, icon cards and headlines are show beats (see Choosing the picture). For a missing visual motif or a repeated drawing effect, read reference topic code: it includes an executable SVG asset example combining catalog props with g.path SVG path data (not raw SVG markup or an imported .svg file). Use coherent colours, readable silhouettes, layered detail and cue-bound motion. Keep labels as real text. Do not replace a speaking-actor scene merely to add decoration; code scenes support off-screen narration but have no dialogue/lip-sync binding.
@@ -241,7 +242,7 @@ func storymakerAgentProfile(phase string, compact, text bool, names agent.Storym
 // (vision) can inspect candidates in fill and saved frames in review.
 func storymakerAgentProfileFor(mode, phase string, compact, text, vision bool, names agent.StorymakerNames) (*agent.PreparedPromptProfile, error) {
 	free := storymaker.EffectiveMode(mode) == storymaker.ModeFree
-	workflows, ground, rules, style, guide, blocks, name := storymakerPhaseWorkflows, storymakerGroundRules, storymakerHouseRules, storymakerHouseStyle, storymakerAnimationGuide, storymakerBlockGuide, "storymaker/v10/"+phase
+	workflows, ground, rules, style, guide, blocks, name := storymakerPhaseWorkflows, storymakerGroundRules, storymakerHouseRules, storymakerHouseStyle, storymakerAnimationGuide, storymakerBlockGuide, "storymaker/v11/"+phase
 	if free {
 		workflows, ground, rules, style, guide, blocks, name = storymakerFreePhaseWorkflows, storymakerFreeGroundRules, storymakerFreeHouseRules, storymakerFreeHouseStyle, storymakerFreeCodeGuide, storymakerFreeBlockGuide, "storymaker/v9/free/"+phase
 	}

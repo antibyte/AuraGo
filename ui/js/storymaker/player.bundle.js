@@ -5385,7 +5385,7 @@
                 if (l.kind === 'show' && (landing === null || landingOf(l) < landing)) landing = landingOf(l);
             });
             var hookPath = '/scenes/0';
-            if (!c.first.narrated) {
+            if (!c.first.narrated && !c.scenesIn[0].silent) {
                 out.push(SM.plan.issue('warning', c.first.id, hookPath, 'slow_hook', 'The first scene has no narration, so the film opens in silence.',
                     { at_seconds: 0, fix: 'Give the first scene a narration that starts the film with its key point.' }));
             } else if (landing !== null && landing > HOOK_SECONDS + EPSILON) {

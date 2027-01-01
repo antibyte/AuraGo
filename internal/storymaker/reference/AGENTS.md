@@ -22,6 +22,7 @@ Runtime instructions and executable examples delivered to the isolated Storymake
 - The free-mode references (`code-free.md`, `free-motion.js`) never mention `api.add`, `char.*`/`prop.*` ids or the catalog search; a test checks the served guide.
 - Source writes require the revision returned by get_code. Bundle valid source before activating a code scene. Keep narration and existing unrelated scenes.
 - Normal and compact profiles retain timing/easing controls; compactness must not silently remove supported animation features.
+- Match the player units. A zoom amount is a multiplier, a horizontal pan offset is a percentage and transitions can overlap scene durations. Keep the catalog profile and reference consistent.
 - Visual authoring starts with a concrete catalog search and semantic fit. Missing motifs use `g.path` SVG path data through the existing code-source workflow; no raw SVG/XML importer or file permission is implied. Keep speaking actors in storyboard scenes and custom illustration scenes as off-screen narration. Labels stay text, and decoration must explain the scene rather than fill space.
 
 ## Work Guidance
