@@ -6,6 +6,7 @@ import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridges } from './district.js';
 import { roofDetail } from './rooftops.js';
 import { outskirts } from './outskirts.js';
+import { dressing } from './dressing.js';
 import { terrainBoxes } from './flight.js';
 import { windowRows } from './erosion.js';
 import { facadeWindows, glazing } from './glazing.js';
@@ -257,7 +258,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
           : field
             ? [0xbeb9a3, 0xe2bf71, 0xb47654, 0x829193]
             : [0xa6a098, 0xc0ad8e, 0x948979, 0x867b6e];
-    const lamps = [];
+    const lamps = [], fronts = [], lines = [];
     const B = (...v) => land.box(...v);
     const L = (...v) => {
         land.field?.emission?.(...v);
@@ -326,8 +327,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     for (let k = -len / 2 + 2; k < len / 2; k += 2)
                         wall(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
                 frontage(face, w.index, i, axis, side, len, h, scarred, !!field);
+                fronts.push({ i, axis, side, len, h, bays, scarred, industrial, balcony: (axis + i + side) % 3 === 0 && h > 5 });
                 for (const { u, y, half, hit, poster, id } of bays) {
-                    const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26) && !w.facadeGlass?.get(id)?.paper?.full;
+                    const warm = rnd() < (site.mood === 'night' ? 0.63 : industrial ? 0.5 : 0.26) && !w.facadeGlass?.get(id)?.paper?.full;
                     if (poster) continue;
                     if (hit) {
                         burnedWindow(finish, damage, 3917 + i * 47 + w.index, !!field);
@@ -487,6 +489,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         const steps = Math.ceil(Math.hypot(u - x, v - z) * 4);
         if (steps > 136) continue;
         land.cable = [w.frames[i - 1], w.frames[i]];
+        lines.push({ cable: land.cable, length: steps / 4, at: t => [x + (u - x) * t, h + (k - h) * t - 0.9 - 1.6 * t * (1 - t), z + (v - z) * t] });
         for (let j = 0; j < steps; j++) {
             const t = (j + 0.5) / steps,
                 y = h + (k - h) * t - 0.9 - 1.6 * t * (1 - t);
@@ -567,7 +570,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     land.underbrush = false;
     trees.finish();
     // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
-    outskirts(B, w.index, site);
+    outskirts(B, w.index, site, (...v) => lit.box(...v));
     const rock = terrainBoxes(w, B);
     ridges(rock, w.index, !!field);
     for (let i = 0; i < 48; i++) {
@@ -645,6 +648,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         }
     }
     land.decor = false;
+    land.field = null;
+    dressing(w, land, lit, fronts, lines);
+    land.field = field;
     const [gx, gz] = site.gate;
     // The moving gate and its foundation share the exact transition tick with navigation.
     if (w.pass) {

@@ -35,6 +35,8 @@ import { fieldStores, handTools } from './equipment.js';
 import { flameStreams } from './flame-stream.js';
 import { turbulenceTexture } from './smoke.js';
 import { flyover } from './flyover.js';
+import { flock } from './birds.js';
+import { moods, printShade, printLight } from './mood.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
 
@@ -68,11 +70,13 @@ function disposeTree(root) {
     root.clear();
 }
 function skyDome(s, scene, ultra) {
+    const mood = moods[sites.indexOf(s)];
     const uniforms = {
-        top: { value: new T.Color(s.sky) },
+        top: { value: new T.Color(mood.zenith) },
+        air: { value: new T.Vector4(mood.clouds, mood.veil, mood.mist, mood.halo) },
         lightDir: { value: new T.Vector3(0.79, 0.42, -0.33).normalize() },
         base: { value: new T.Color(s.fog) },
-        night: { value: +(s.mood === 'night') },
+        night: { value: +(s.mood === 'night' || s.mood === 'ember') },
         time: { value: 0 },
     };
     const sky = new T.Mesh(
@@ -83,28 +87,46 @@ function skyDome(s, scene, ultra) {
             side: T.BackSide,
             depthWrite: false,
             vertexShader: `varying vec3 pt;
-        void main(){pt=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-            fragmentShader: `varying vec3 pt;uniform vec3 top,base,lightDir;uniform float night,time;
+        void main(){pt=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
+            fragmentShader: `varying vec3 pt;uniform vec3 top,base,lightDir;uniform vec4 air;uniform float night,time;
         float hash(vec2 p){return fract(sin(dot(p,vec2(17.13,71.77)))*4134.27);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
         void main(){
-          vec3 ray=normalize(pt);float t=smoothstep(-.04,.68,ray.y);
-          vec3 col=mix(base,top,t);vec2 uv=ray.xz/(abs(ray.y)+.08)*1.25+vec2(time*.004,0.);
-          float cloud=n(uv)*.6+n(uv*2.7)*.25+n(uv*6.)*.15;
-          col=mix(col,base*1.14,smoothstep(.43,.88,cloud)*.68*t);
+          // The same clouds, sun and stars as heavens() in gpu-common.js, with
+          // fewer octaves. Keep both skies alike when one of them changes.
+          vec3 ray=normalize(pt);float up=max(0.,ray.y);
+          vec3 clear=mix(top,base,exp(-3.4*up));
+          vec2 uv=ray.xz/(up+.19)*2.1+vec2(time*.014,0.),turned=vec2(uv.x-uv.y,uv.x+uv.y);
+          float mass=n(uv)*.68+.32*n(uv*3.1);
           float a=max(0.,dot(ray,lightDir));
+          vec3 sun=mix(vec3(1.,.8,.55),vec3(.5,.62,.78),night);
+          float detail=.17*(n(turned*6.5+time*.008)-.5);
           #ifdef VT_ULTRA
-          float detail=n(uv*13.4+time*.012)*.08+n(uv*27.9)*.036;
-          float cloudTop=smoothstep(.51,.81,cloud+detail);
-          float shoulder=smoothstep(.47,.67,cloud+detail)-cloudTop;
-          col=mix(col,base*.79,cloudTop*t*.53);
-          col+=base*shoulder*(.14+.72*pow(a,6.))*t;
-          col+=(1.-.84*cloudTop)*mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,8.)*.26+pow(a,75.)*.91+smoothstep(.9993,.99967,a)*4.3);
+          detail+=.075*(n(uv*28.)-.5);
+          vec2 toward=lightDir.xz/(max(0.,lightDir.y)+.19)*2.1-ray.xz/(up+.19)*2.1;
+          vec2 nearer=uv+toward*(.17/max(.2,length(toward)));
+          float lit=clamp(.5+2.4*(mass-n(nearer)*.68-.32*n(nearer*3.1))+1.3*detail,0.,1.);
           #else
-          col+=mix(vec3(1.,.68,.37),vec3(.76,.88,1.),night)*(pow(a,24.)*.25+smoothstep(.9982,.9986,a)*1.6);
+          float lit=.62;
           #endif
-          col+=night*step(.998,hash(floor(ray.xz/(ray.y+.09)*180.)))*t*.63;
+          float density=mass+detail-air.x;
+          float cloud=smoothstep(.38,.68,density)*smoothstep(.015,.22,up),core=smoothstep(.5,.92,density);
+          float heavy=clamp(-4.5*air.x,0.,1.)*(1.-night);
+          vec3 crown=mix(base*mix(.66,.58,heavy)+sun*air.w*(.16+.26*pow(a,6.)),clear*1.35+sun*(.03+.12*pow(a,6.)),night);
+          vec3 belly=mix(mix(top,base,.56)*mix(.74,.55,heavy),clear*.62,night);
+          vec3 col=clear;
+          #ifdef VT_ULTRA
+          vec2 high=ray.xz/(up+.42);
+          vec2 drawn=vec2(high.x*.8+high.y*.6,high.y*.8-high.x*.6)*vec2(1.7,7.5)+vec2(time*.006,0.);
+          float strand=n(drawn+2.3*n(drawn.yx*.21))*.64+.36*n(drawn*vec2(2.2,2.7)+7.);
+          col=mix(col,mix(base,crown,.5),smoothstep(.4,.92,strand)*air.y*smoothstep(.04,.32,up)*mix(.55,.16,night));
+          #endif
+          col+=night*step(.998,hash(floor(ray.xz/(ray.y+.09)*180.)))*smoothstep(.03,.3,up)*.63;
+          float disc=smoothstep(.9993,.99967,a)*max(0.,1.-1.3*heavy);
+          col+=sun*mix(1.,.34,night)*(pow(a,8.)*.2*air.w+pow(a,75.)*.5*air.w)+disc*mix(sun*4.3*air.w,vec3(.86,.9,.88),night);
+          col=mix(col,mix(crown,belly,clamp(core*.62+(1.-lit)*.62-.14,0.,1.)),cloud*mix(.86,.74,night));
+          col=mix(base,col,smoothstep(.15*air.z,max(.01,air.z),up));
           #ifdef VT_ULTRA
           col*=mix(1.46,.92,night);
           #endif
@@ -113,6 +135,8 @@ function skyDome(s, scene, ultra) {
         }`,
         }),
     );
+    // On the far plane and after the solid town: only open pixels pay for clouds.
+    sky.renderOrder = 1;
     scene.add(sky);
     return sky;
 }
@@ -377,6 +401,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     let scene,
         world,
         weather,
+        birds,
         fires,
         sky,
         stage,
@@ -441,6 +466,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
             post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0, 0.16][index];
             post.uniforms.quay.value = site.water || 1000;
+            post.uniforms.shade?.value.fromArray(printShade(moods[index]));
+            post.uniforms.light?.value.fromArray(printLight(moods[index]));
         }
         world.refreshLights = glows(lights, scene);
         stage = machinery(world, scene, mat, light);
@@ -449,6 +476,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         streams = flameStreams(scene, noise, ultra);
         planes = flyover(scene);
         weather = atmosphere(world, scene, post, frame.contains);
+        birds = flock(world, scene);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
         key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
@@ -768,6 +796,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         planes(menu ? null : s, t, reduced);
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
+        birds(t, reduced, camera.position.y >= 0);
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,

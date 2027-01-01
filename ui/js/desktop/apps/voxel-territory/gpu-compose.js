@@ -56,7 +56,7 @@ fn filteredLight(uv:vec2f,dist:f32)->vec3f{
     let direct=textureLoad(base,pixel,0);
     var rgb=direct.rgb;
     if(z<=0.){
-        rgb=atmosphere(dir)+direct.rgb;
+        if(f.counts.y>=2.){rgb+=heavens(dir);}else{rgb+=atmosphere(dir);}
     }else{
         if(f.counts.y>=2. && dist<80.){rgb+=filteredLight(uv,dist);}
         if(f.counts.y>=3. && dist<29.){
@@ -67,16 +67,25 @@ fn filteredLight(uv:vec2f,dist:f32)->vec3f{
         let density=f.fog.w*(1.-0.55*smoothstep(21.,34.,p.y));
         let fog=exp(-pow(dist*density,2.));
         let rim=pow(max(0.,dot(dir,f.sun.xyz)),8.);
-        let haze=f.fog.rgb+0.17*f.sunTint.rgb*rim;
+        let haze=horizon(dir)+0.17*f.sunTint.rgb*rim;
         rgb=mix(haze,rgb,fog);
-        if(f.counts.y>=3. && dist>3.){
+        if(f.counts.y>=3. && dist>1.){
             var lit=0.;
-            let jitter=hash(vec3f(floor(v.pos.xy),3));
-            for(var i=0;i<5;i++){
-                let q=grid(f.eye.xyz+dir*min(dist,45.)*((f32(i)+jitter)*0.2));
+            let reach=min(dist,45.);
+            // An ordered pattern hides six samples better than white noise.
+            let jitter=fract(52.9829189*fract(dot(floor(v.pos.xy),vec2f(0.06711056,0.00583715))));
+            for(var i=0;i<6;i++){
+                let q=grid(f.eye.xyz+dir*(reach*(f32(i)+jitter)/6.));
                 if(inGrid(q)){lit+=textureSampleLevel(probes,linearClamp,q,0.).r;}
             }
-            rgb+=lit*0.011*f.sunTint.rgb*f.weather.y*(0.2+rim*3.6)*(1.-fog);
+            // Beams stand out from a dim room. Under the open sky only the side
+            // facing the light glows, so sight along a street stays the same.
+            let here=grid(f.eye.xyz);
+            var open=1.;
+            if(inGrid(here)){open=textureSampleLevel(probes,linearClamp,here,0.).g;}
+            let room=f.mood[3].w*(1.-smoothstep(0.12,0.75,open))*mix(1.,0.45,f.sky.w);
+            rgb+=lit*f.sunTint.rgb*f.weather.y*(0.011*(0.2+rim*3.6)*(1.-fog)+
+                0.0165*room*(0.55+rim*1.6)*(1.-exp(-0.16*reach)));
         }
     }
     if(f.counts.y>=2.){
