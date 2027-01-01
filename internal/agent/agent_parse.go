@@ -141,7 +141,6 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 	if refusal := checkDispatchActionPolicy(ctx, *tc, dc); refusal != nil {
 		return *refusal
 	}
-	cfg := dc.Cfg
 	logger := dc.Logger
 	// Tool output is never handed to the model unsanitised: a dispatch built
 	// without a Guardian falls back to the default regex guardian.
@@ -194,27 +193,26 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 			if sourceLevel >= security.ThreatHigh && result.Decision == security.DecisionAllow && (ctx.Err() != nil || strings.HasPrefix(result.Reason, "fail-safe:")) {
 				result.Decision = security.DecisionQuarantine
 			}
-			if result.Decision == security.DecisionBlock {
+			if result.Decision == security.DecisionBlock || result.Decision == security.DecisionQuarantine {
 				reportGuardianToolDecision(dc, subject, result)
-				logger.Warn("[LLM Guardian] Blocked tool call",
-					"tool", tc.Action, "reason", result.Reason, "risk", result.RiskScore)
 				tc.GuardianBlocked = true
-				tc.GuardianBlockReason = classifyGuardianBlock(result.Reason).category
-				return ToolDispatchResult{
-					Status:  ToolResultDenied,
-					Output:  formatGuardianBlockedMessage(tc.Action, result.Reason, result.RiskScore, cfg.LLMGuardian.AllowClarification, false),
-					IsError: true,
+				event, reason := "[LLM Guardian] Blocked tool call", result.Reason
+				if result.Decision == security.DecisionQuarantine {
+					event, reason = "[LLM Guardian] Quarantined tool call", guardianQuarantineNotice
+					tc.GuardianBlockReason = "quarantine"
+				} else {
+					tc.GuardianBlockReason = classifyGuardianBlock(reason).category
 				}
-			}
-			if result.Decision == security.DecisionQuarantine {
-				reportGuardianToolDecision(dc, subject, result)
-				logger.Warn("[LLM Guardian] Quarantined tool call",
-					"tool", tc.Action, "reason", result.Reason, "risk", result.RiskScore)
-				tc.GuardianBlocked = true
-				tc.GuardianBlockReason = "quarantine"
+				logger.Warn(event, "tool", tc.Action, "reason", result.Reason, "risk", result.RiskScore)
+				if result.CheckTimedOut {
+					// The fallback score is not a finding about the action or its arguments.
+					tc.GuardianBlockReason = "security check timed out"
+					msg := fmt.Sprintf("[TOOL BLOCKED] Security check timed out for %s before execution. The block is final for this call. Report the timeout. No verdict was reached. Do not retry or bypass the block.", echoedToolName(tc.Action))
+					return ToolDispatchResult{Status: ToolResultDenied, Output: msg, IsError: true}
+				}
 				return ToolDispatchResult{
 					Status:  ToolResultDenied,
-					Output:  formatGuardianBlockedMessage(tc.Action, guardianQuarantineNotice, result.RiskScore, false, false),
+					Output:  formatGuardianBlockedMessage(tc.Action, reason, result.RiskScore, false, false),
 					IsError: true,
 				}
 			}

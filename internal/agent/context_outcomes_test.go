@@ -395,6 +395,9 @@ func TestHistorySourceDistinguishesRepliesFromToolMessages(t *testing.T) {
 		for _, m := range client.requests[0].Messages {
 			if m.Role == "system" && strings.Contains(m.Content, "# HISTORY SOURCE") {
 				found = true
+				if !strings.Contains(m.Content, "only the requested IDs and targets") || !strings.Contains(m.Content, "guesses about causes remain unverified") {
+					t.Error("history hint lost the scope or evidence boundary")
+				}
 			}
 		}
 		if found == raw {

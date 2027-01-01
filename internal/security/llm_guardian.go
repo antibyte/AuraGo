@@ -79,6 +79,7 @@ type GuardianResult struct {
 	TokensUsed       int              `json:"tokens_used"`
 	Duration         time.Duration    `json:"duration"`
 	Cached           bool             `json:"cached"`
+	CheckTimedOut    bool             `json:"-"` // From the transport error only, never the judge's text.
 	QuarantineReason QuarantineReason `json:"quarantine_reason,omitempty"`
 }
 
@@ -358,7 +359,9 @@ func (g *LLMGuardian) callLLM(ctx context.Context, check GuardianCheck, start ti
 		if errors.Is(err, budget.ErrCompletionBudgetBlocked) || errors.Is(err, budget.ErrCompletionBudgetUnavailable) {
 			return guardianBudgetDenied(start)
 		}
-		if errors.Is(err, context.DeadlineExceeded) {
+		result := g.failSafeResult(start, fmt.Sprintf("LLM error: %v", err))
+		result.CheckTimedOut = errors.Is(err, context.DeadlineExceeded)
+		if result.CheckTimedOut {
 			g.logger.Warn("[Guardian] LLM check timed out; applying fail-safe",
 				"operation", check.Operation,
 				"latency_ms", time.Since(start).Milliseconds())
@@ -366,7 +369,7 @@ func (g *LLMGuardian) callLLM(ctx context.Context, check GuardianCheck, start ti
 			g.logger.Warn("[Guardian] LLM call failed", "error", err, "operation", check.Operation)
 		}
 		g.Metrics.RecordError()
-		return g.failSafeResult(start, fmt.Sprintf("LLM error: %v", err))
+		return result
 	}
 
 	if len(resp.Choices) == 0 {
