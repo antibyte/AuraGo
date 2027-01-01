@@ -2049,8 +2049,20 @@ func buildFollowUpPromptSections(stm *memory.SQLiteMemory, lastUserMsg string) (
 	if lines, err := stm.GetRecentDayAnchors(5); err == nil {
 		anchors = selectRelevantRecentMemoryLines(lastUserMsg, lines, 1)
 	}
-	if lines, err := stm.GetRecentEpisodicMemories(72, 5); err == nil {
-		episodes = selectRelevantRecentMemoryLines(lastUserMsg, lines, 1)
+	if cards, err := stm.GetRecentEpisodicMemoryCards(72, 5); err == nil {
+		for _, card := range cards {
+			if card.Source == "memory_analysis" && card.Title == operationalDetailTitle {
+				if !operationalDetailRelevant(lastUserMsg, card.Summary) {
+					continue
+				}
+				episodes = []string{card.PromptLine()}
+			} else {
+				episodes = selectRelevantRecentMemoryLines(lastUserMsg, []string{card.PromptLine()}, 1)
+			}
+			if len(episodes) != 0 {
+				break
+			}
+		}
 	}
 	return formatFollowUpPromptSections(pending, anchors, episodes), pending
 }

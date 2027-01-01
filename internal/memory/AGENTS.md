@@ -12,6 +12,8 @@ Memory retrieval, hygiene, indexing, and maintenance.
 
 ## Local Contracts
 
+- Use `GetRecentEpisodicMemoryCards` for selections that depend on source or summary. Render the selected card with `PromptLine` so prompt and statistics views share the same format.
+
 ### Chat retention
 
 - Keep the newest session on rotation, breaking same-second ties by insertion order. Prefer chats with current or archived messages over empty tabs even when the preview count is stale. Defer active runs and retain transactional archival for evictions. Verify `TestRotateChatSessions*`.
