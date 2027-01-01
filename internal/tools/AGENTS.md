@@ -192,6 +192,9 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Skill bundle import preserves parameters and the return description. Derive
   the executable and dependencies locally. Keep imported grants and activation
   outside the metadata copy. Verify `TestSkillBundleRetainsContractOnly`.
+- Python upload validation reports `reason` on rejection (`extension`, `size`,
+  `binary` or `unsafe`) so every creation path can explain it without showing
+  source or matching log details. Verify `TestValidateSkillUpload_*`.
 - Markdown text-processing phrases may use “token” in a lexical sense.
   Ambiguous references and access instructions retain the warning. Verify
   `TestScanAgentSkillMarkdownDistinguishesTextTokens`.

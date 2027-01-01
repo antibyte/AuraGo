@@ -1176,6 +1176,25 @@ function loadSkillSnapshotRuntime() {
   return context;
 }
 
+async function testSkillRejectionReasons() {
+  const skills = read('ui/js/skills/main.js');
+  const source = sourceBetween(skills, 'async function submitImportSkill()', 'async function submitGenerateSkill()');
+  const messages = [];
+  const context = {
+    selectedImportFile: { text: async () => '{}' },
+    t: key => key, document: { getElementById: () => ({}) },
+    showToast: msg => messages.push(msg),
+    fetch: async () => ({ json: async () => ({ status: 'rejected', message: 'File validation failed', validation: { reason: 'binary' } }) })
+  };
+  vm.runInNewContext(source, context);
+  await context.submitImportSkill();
+  assert.deepEqual(messages, ['skills.upload_binary']);
+  for (const [reason, key] of [['extension', 'upload_py_only'], ['size', 'upload_too_large'], ['unsafe', 'upload_rejected']]) {
+    assert.equal(context.getResponseError({ status: 'rejected', validation: { reason } }), 'skills.' + key);
+  }
+  assert.equal(context.getResponseError({ message: 'duplicate' }), 'duplicate');
+}
+
 async function testSkillDraftCancellation() {
   const skills = read('ui/js/skills/main.js');
   const dialog = sourceBetween(skills, 'function showGenerateModal()', 'function parseCSV(');
@@ -1348,6 +1367,9 @@ function testChatKeepsJSONResults() {
     const result = '```json\n{"count":3,"sums":{"a":4,"b":13}}\n```';
     const plain = '```\n{\n  "product": 4284\n}\n```';
     assert.equal(strip(result), result, file);
+    const explanation = 'Confirmed.\n**`[Suggested next step]`** was a hint.\n\nNo retry.';
+    assert.equal(strip(explanation), explanation, file);
+    assert.equal(strip('Confirmed.\n[Suggested next step]\nInternal hint.'), 'Confirmed.', file);
     assert.equal(strip('Result\n' + plain + '\nDone'), 'Result\n' + plain + '\nDone', file);
     for (const call of ['{"action":"run_tool"}', '{"args":[], "tool_name":"run_tool"}', '{"parameters":{"code":"pass"}}']) {
       assert.equal(strip(result + '\n```json\n' + call + '\n```'), result, file);
@@ -6036,6 +6058,7 @@ const tests = [
   ['Game Maker preview loading ignores stale frame settlement', testGameMakerPreviewLoadingIgnoresStaleFrameSettlement],
   ['service worker precaches only versioned builds', testServiceWorkerPrecachesOnlyVersionedBuilds],
   ['service worker preserves media range responses', testServiceWorkerPreservesMediaRangeResponses],
+  ['skill rejection reasons', testSkillRejectionReasons],
   ['skill draft cancellation and timeout', testSkillDraftCancellation],
   ['real skill snapshot differences', testSkillSnapshotDifferences],
   ['Python skill card ordering matches snapshots', testSkillCardOrderingMatchesSnapshots],

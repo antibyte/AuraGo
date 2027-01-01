@@ -1838,7 +1838,7 @@ function showDisabledState() {
                     currentDetailId = data.skill.id;
                 }
             } else {
-                showToast(data.message || t('common.error'), 'error');
+                showToast(getResponseError(data, t('common.error')), 'error');
             }
         } catch (e) {
             showToast(t('common.error'), 'error');
@@ -1959,11 +1959,8 @@ function showDisabledState() {
                 showToast(t('skills.upload_success'), 'success');
                 closeUploadModal();
                 await loadSkills();
-            } else if (data.status === 'rejected') {
-                const msgs = (data.validation && data.validation.Errors) ? data.validation.Errors.join(', ') : (data.message || 'Validation failed');
-                showToast(msgs, 'error');
             } else {
-                showToast(data.message || t('common.error'), 'error');
+                showToast(getResponseError(data, t('common.error')), 'error');
             }
         } catch (e) {
             showToast(t('common.error'), 'error');
@@ -2448,7 +2445,7 @@ function showDisabledState() {
                 closeImportModal();
                 await loadSkills();
             } else {
-                showToast(data.message || t('common.error'), 'error');
+                showToast(getResponseError(data, t('common.error')), 'error');
             }
         } catch (e) {
             showToast(e.message || (t('common.error')), 'error');
@@ -2507,6 +2504,14 @@ function showDisabledState() {
 
     function getResponseError(data, fallback) {
         if (!data || typeof data !== 'object') return fallback;
+        if (data.status === 'rejected') {
+            switch (data.validation?.reason) {
+                case 'extension': return t('skills.upload_py_only');
+                case 'size': return t('skills.upload_too_large');
+                case 'binary': return t('skills.upload_binary');
+                default: return t('skills.upload_rejected');
+            }
+        }
         return data.message || data.error || fallback;
     }
 

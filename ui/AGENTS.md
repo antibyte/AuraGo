@@ -501,6 +501,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   forced `sandbox="allow-scripts"`. Never `allow-same-origin`. Protocol-relative
   `//` URLs are rejected. Rebuild `chat-runtime.bundle.js` after sanitizer edits.
 - Preserve ordinary JSON result fences in the shared and fallback chat filters.
+  Remove internal next-step hints only at a line boundary. An inline reference
+  must not truncate the rest of the answer.
   Remove leaked tool calls one block at a time. Verify `testChatKeepsJSONResults`
   and rebuild `chat-runtime.bundle.js`.
 - Chat code fences: with a `codeBlockFactory`, `js/shared/render-markdown.js`
@@ -1123,6 +1125,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Skills AI draft dialog uses the server's model budget. Cancel pending
   generation on close and display the localized timeout on HTTP 504. Verify
   cancellation and late responses in `scripts/test-ui-regressions.mjs`.
+- Localize skill rejection reasons consistently for upload, import and code
+  creation. Verify `testSkillRejectionReasons` with the same suite.
 - Skills shows counts and empty states only after a successful list response for that tab. Keep credential names optional, reject superseded results and offer retry on errors or long waits. Template IDs are stable API inputs. Translate their descriptions in all Skills locales; opening a new template resets values and scroll and focuses its selector. Verify `TestSkillListLoadingAndTemplates` and `TestAgentSkillTemplateDialogBrowser`.
 - Media and Knowledge use one keyboard handler per tablist. Remove loading cards when results arrive, bring first/last/previous/next gallery pages into view and expose audio seeking as a labelled keyboard slider. Keep the unfiltered count on empty searches, name file actions per row and preserve custom device types and zero ports through edits. Verify `TestOperationalMediaLoadingPagingAndKeyboardBrowser`, `TestOperationalMediaAndKnowledgeBrowser`, and `TestOperationalFormsBrowser`.
 - Cheat-sheet filters keep both tab totals and restore the counts and search focus on reset.
