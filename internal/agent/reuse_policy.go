@@ -361,8 +361,23 @@ func searchReusableErrorPatterns(shortTermMem *memory.SQLiteMemory, query string
 	if err != nil {
 		return nil
 	}
+	// A single tool identifier can score as several keywords even on a routine request to report problems.
+	tokens := func(s string) string {
+		words := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+			return r != '_' && r != '-' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
+		})
+		return strings.Join(words, " ")
+	}
+	text := " " + tokens(query) + " "
+	mentioned := func(s string) bool {
+		phrase := tokens(s)
+		return phrase != "" && strings.Contains(text, " "+phrase+" ")
+	}
 	hits := make([]reuseArtifactHit, 0, len(patterns))
 	for _, pattern := range patterns {
+		if !mentioned(pattern.ToolName) || !mentioned(pattern.ErrorMessage) {
+			continue
+		}
 		score, matched := scoreReuseCandidate(query, pattern.ToolName, pattern.ErrorMessage, pattern.Resolution)
 		if score < 0.20 {
 			continue
