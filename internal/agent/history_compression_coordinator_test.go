@@ -112,10 +112,14 @@ func TestPersistentCompressionUsesStableIDsAndReusesSummaryInRequest(t *testing.
 	history := memory.NewHistoryManager(filepath.Join(dir, "history.json"))
 	t.Cleanup(history.Close)
 
+	const diagnostic = "filesystem.read_file error_code: unsupported_example"
 	requestMessages := []openai.ChatCompletionMessage{{Role: openai.ChatMessageRoleSystem, Content: "generated system prompt"}}
 	for turn := 0; turn < 10; turn++ {
 		for _, role := range []string{openai.ChatMessageRoleUser, openai.ChatMessageRoleAssistant} {
 			content := role + " turn " + strings.Repeat(string(rune('a'+turn)), 120)
+			if turn == 1 && role == openai.ChatMessageRoleAssistant {
+				content = diagnostic
+			}
 			pinned := turn == 0
 			id, insertErr := stm.InsertMessage("default", role, content, pinned, false)
 			if insertErr != nil {
@@ -128,6 +132,7 @@ func TestPersistentCompressionUsesStableIDsAndReusesSummaryInRequest(t *testing.
 		}
 	}
 
+	promptCopy := history.GetForLLM()
 	client := &mockChatClient{response: "stable persistent summary"}
 	runCfg := RunConfig{
 		Config: &config.Config{}, Logger: testLogger, LLMClient: client,
@@ -143,6 +148,21 @@ func TestPersistentCompressionUsesStableIDsAndReusesSummaryInRequest(t *testing.
 	}
 	if history.GetSummary() != "stable persistent summary" {
 		t.Fatalf("persistent summary = %q", history.GetSummary())
+	}
+	if !strings.Contains(turnWireJSON(t, client.lastReq.Messages), "No tool result recorded") {
+		t.Error("summary helper lost the missing-result notice")
+	}
+	for _, projection := range [][]openai.ChatCompletionMessage{requestMessages, promptCopy} {
+		if strings.Contains(turnWireJSON(t, applyPersistentCompressionToRequest(projection, result)), "unsupported_example") {
+			t.Error("compressed diagnostic survived alongside the recap")
+		}
+	}
+	archive, err := stm.SearchSessionConversationEntries("default", "unsupported_example", 4)
+	if err != nil || len(archive) != 1 || archive[0].Source != "archive" || archive[0].Content != diagnostic {
+		t.Fatal("expected the original unannotated message in the archive", err)
+	}
+	if msg, _ := buildConversationRecallMessage(stm, "default", "unsupported_example", "test", promptCopy); msg.Content != "" {
+		t.Error("conversation recall re-injected an already carried diagnostic without its missing-result notice")
 	}
 	for _, message := range result.Dropped {
 		if message.ID <= 0 {

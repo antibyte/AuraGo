@@ -34,6 +34,9 @@ func (e ConversationEntry) MatchesMessage(role, text string) bool {
 	if role != e.Role || e.Content == "" {
 		return false
 	}
+	if role == "assistant" && !strings.HasPrefix(e.Content, MissingToolResultNotice) {
+		text = strings.TrimPrefix(text, MissingToolResultNotice)
+	}
 	return strings.TrimSpace(e.Content) == strings.TrimSpace(text) ||
 		(strings.HasPrefix(text, e.Content) && utf8.RuneCountInString(e.Content) == conversationSearchRunes)
 }

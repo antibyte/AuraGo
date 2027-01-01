@@ -229,7 +229,7 @@ func compressPersistentHistory(
 	if !force && maxHistoryTokens <= 0 {
 		return result
 	}
-	history := runCfg.HistoryManager.GetAll()
+	history := runCfg.HistoryManager.GetForSummary()
 	if len(history) < 2+compressionKeepTail {
 		return result
 	}
@@ -501,7 +501,14 @@ func matchesStoredHistoryMessage(candidate openai.ChatCompletionMessage, stored 
 	if candidate.Role != stored.Role || candidate.ToolCallID != stored.ToolCallID {
 		return false
 	}
-	return strings.TrimSpace(messageText(candidate)) == strings.TrimSpace(messageText(stored.ChatCompletionMessage))
+	text := strings.TrimSpace(messageText(candidate))
+	report := strings.TrimSpace(messageText(stored.ChatCompletionMessage))
+	if text == report {
+		return true
+	}
+	// Some channels still carry the original, unannotated assistant text.
+	original, marked := strings.CutPrefix(report, memory.MissingToolResultNotice)
+	return marked && candidate.Role == openai.ChatMessageRoleAssistant && text == strings.TrimSpace(original)
 }
 
 // ScheduleProactiveHistoryCompression starts at most one background compressor

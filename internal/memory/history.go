@@ -406,6 +406,13 @@ func (hm *HistoryManager) Get() []openai.ChatCompletionMessage {
 	return copied
 }
 
+// GetForSummary keeps IDs and internal rows until the summary has paired calls with results.
+func (hm *HistoryManager) GetForSummary() []HistoryMessage {
+	history := hm.GetAll()
+	markUnverifiedDiagnostics(history)
+	return history
+}
+
 // GetForLLM returns a sanitized message history that is safe to send to OpenAI-style
 // providers with native tool calling enabled.
 //
@@ -417,8 +424,7 @@ func (hm *HistoryManager) Get() []openai.ChatCompletionMessage {
 // The repair is conservative: it never mutates hm.Messages; it only filters/normalizes
 // the returned slice.
 func (hm *HistoryManager) GetForLLM() []openai.ChatCompletionMessage {
-	history := hm.GetAll()
-	markUnverifiedDiagnostics(history)
+	history := hm.GetForSummary()
 	copied := make([]openai.ChatCompletionMessage, len(history))
 	for i, stored := range history {
 		copied[i] = stored.ChatCompletionMessage
@@ -438,6 +444,9 @@ func HasToolDiagnostic(text string) bool {
 		strings.Contains(text, "Traceback (most recent call last):") || strings.Contains(text, "no such file or directory")
 }
 
+// MissingToolResultNotice only appears in model input, never in the stored transcript.
+const MissingToolResultNotice = "[No tool result recorded for this turn. Treat diagnostics as unverified.]\n"
+
 // Only annotate a prompt copy. An internal user row may be a text-mode tool result.
 func markUnverifiedDiagnostics(history []HistoryMessage) {
 	awaitingReply := false
@@ -453,7 +462,7 @@ func markUnverifiedDiagnostics(history []HistoryMessage) {
 				continue
 			}
 			if awaitingReply && HasToolDiagnostic(m.Content) {
-				m.Content = "[No tool result recorded for this turn. Treat diagnostics as unverified.]\n" + m.Content
+				m.Content = MissingToolResultNotice + m.Content
 			}
 			awaitingReply = false
 		}
