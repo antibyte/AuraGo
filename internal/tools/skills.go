@@ -600,18 +600,7 @@ func ExecuteSkillInSandboxContext(ctx context.Context, skillsDir, skillName stri
 	if err != nil {
 		return "", fmt.Errorf("skill '%s' not found: %w", cleanSkillName, err)
 	}
-	skillCode := string(data)
-
-	// Build the execution script:
-	// 1. Prepend secrets/creds injection
-	// 2. Prepend args as a dict
-	// 3. The skill's if __name__ == "__main__" block will be skipped since we're executing as a module
-	// 4. We need to explicitly call the skill function
-
-	// Generic workers never receive host credentials in source or environment.
-	prelude := ""
-
-	fullCode, err := buildSandboxSkillExecCode(cleanSkillName, skillCode, []byte(argsString), prelude)
+	fullCode, err := buildSandboxSkillExecCode(cleanSkillName, string(data), []byte(argsString), absExecPath)
 	if err != nil {
 		return "", err
 	}
@@ -633,10 +622,14 @@ func ExecuteSkillInSandboxContext(ctx context.Context, skillsDir, skillName stri
 	if err != nil {
 		return "", fmt.Errorf("sandbox execution failed: %w", err)
 	}
-	return result, nil
+	_, _, err = decodeIsolatedWorkerOutput(result, nil)
+	return result, err
 }
 
-func buildSandboxSkillExecCode(skillName, skillCode string, argsBytes []byte, prelude string) (string, error) {
+var skillStdinRe = regexp.MustCompile(`\b(?:sys\s*\.\s*stdin\b|from\s+sys\s+import\s+stdin\b|input\s*\()`)
+
+func buildSandboxSkillExecCode(skillName, skillCode string, argsBytes []byte, scriptPath string) (string, error) {
+	source := skillCode
 	loc := mainBlockRe.FindStringIndex(skillCode)
 	if loc != nil {
 		skillCode = skillCode[:loc[0]]
@@ -644,16 +637,19 @@ func buildSandboxSkillExecCode(skillName, skillCode string, argsBytes []byte, pr
 	funcName := toFunctionName(skillName)
 	funcPattern := regexp.MustCompile(`\bdef\s+` + regexp.QuoteMeta(funcName) + `\s*\(`)
 	if !funcPattern.MatchString(skillCode) {
+		// Manager drafts are standalone stdin programs. Never retry a failed entry point.
+		if skillStdinRe.MatchString(source) {
+			return isolatedScriptCode(source, scriptPath, nil, string(argsBytes)), nil
+		}
 		return "", fmt.Errorf("skill '%s' does not define the expected function '%s'", skillName, funcName)
 	}
 	argsB64 := base64.StdEncoding.EncodeToString(argsBytes)
 	execCode := fmt.Sprintf(`import base64
 import json
-%s
 args = json.loads(base64.b64decode(%q).decode("utf-8"))
 result = %s(**args)
 print(json.dumps(result, ensure_ascii=False))
-`, prelude, argsB64, funcName)
+`, argsB64, funcName)
 	return skillCode + "\n" + execCode, nil
 }
 

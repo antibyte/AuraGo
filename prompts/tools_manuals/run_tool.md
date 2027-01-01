@@ -1,6 +1,6 @@
 # run_tool
 
-Run a saved custom Python tool from `agent_workspace/tools`.
+Run a saved custom Python tool from `agent_workspace/tools`. A catalog result with `call_method=run_tool` names the preferred route. When offered, `invoke_tool` can also route the same registered name and arguments.
 
 ## When to use
 
@@ -13,7 +13,7 @@ Run a saved custom Python tool from `agent_workspace/tools`.
 - `name` (string, required): Custom tool filename or manifest name.
 - `args` (array of strings, optional): Positional command-line arguments.
 - `params` (object, optional): Structured parameters. AuraGo forwards this as one JSON argument.
-- `background` (boolean, optional): Run in the background.
+- `background` (boolean, optional): In isolation, a queued task has no host PID. Check System Tasks for the result. A queue response alone does not prove completion.
 - `vault_keys` (array, optional): Vault keys to inject into the Python process when allowed.
 - `credential_ids` (array, optional): Credential IDs to inject when allowed.
 

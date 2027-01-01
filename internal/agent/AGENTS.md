@@ -46,6 +46,12 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Missing native tool support is logged and shown through passive llm_route
   metadata, including when task routing is off; never force unsupported calls.
 
+- Persist one explicit stop even during a provider wait. Include confirmed
+  skill and tool saves as action names only. A disconnected request or
+  expired deadline alone must not create a stop message. Verify
+  `TestAgentLoopPersistsOnlyExplicitStopDuringCompletion`.
+- On a complete clean user scan preserve literal Latin accents when folding
+  them was the only change. Keep other PromptSec replacements intact.
 - `StopSession` is the shared user-stop boundary: interrupt dispatch, cancel the
   pending question and revoke active/queued ingress contexts for that session.
   Ingress recognizes `/stop` before questions and turn gates; later human turns
@@ -471,6 +477,13 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   identity and authorization remain intact. Verify TestStrict* and the schema,
   prepared-profile and Game Maker settings tests.
 
+- Python execution and saves, template creation and skill manuals report the
+  handler outcome. A create-only task stops at the requested step. Validate
+  stored state after interruption before any retry. Preserve empty script
+  arguments and reject malformed Agent Skill helper arguments before launch.
+- Count Agent Skill activation only after Guardian delivery. For the embedded
+  modern web package expose the reference index instead of duplicating its
+  guide list. Verify `TestAgentSkillActivation*` and `TestFilterExecuteSkillArgs*`.
 - Advertise run_tool only with AllowPython. Adaptive/hard-always selection and
   the Looper intersect that enabled schema set; discovery keeps a disabled,
   non-callable entry. Live Python revocation disables the captured catalog and

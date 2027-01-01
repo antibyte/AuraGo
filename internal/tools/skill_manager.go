@@ -1039,19 +1039,23 @@ func (m *SkillManager) UpdateSkillSecurity(id string, status SecurityStatus, rep
 
 // CreateSkillEntry inserts a new skill into the registry from uploaded code.
 func (m *SkillManager) CreateSkillEntry(name, description, code string, skillType SkillType, createdBy, category string, tags []string) (*SkillRegistryEntry, error) {
-	name, err := validateSkillName(name)
+	return m.createSkillEntry(SkillManifest{Name: name, Description: description, Category: category, Tags: tags}, code, skillType, createdBy)
+}
+
+func (m *SkillManager) createSkillEntry(meta SkillManifest, code string, skillType SkillType, createdBy string) (*SkillRegistryEntry, error) {
+	name, err := validateSkillName(meta.Name)
 	if err != nil {
 		return nil, err
 	}
-	description, err = normalizeSkillDescription(description)
+	description, err := normalizeSkillDescription(meta.Description)
 	if err != nil {
 		return nil, err
 	}
-	category, err = normalizeSkillCategory(category)
+	category, err := normalizeSkillCategory(meta.Category)
 	if err != nil {
 		return nil, err
 	}
-	tags, err = normalizeSkillTags(tags)
+	tags, err := normalizeSkillTags(meta.Tags)
 	if err != nil {
 		return nil, err
 	}
@@ -1084,6 +1088,8 @@ func (m *SkillManager) CreateSkillEntry(name, description, code string, skillTyp
 		Executable:  name + ".py",
 		Category:    category,
 		Tags:        tags,
+		Parameters:  meta.Parameters,
+		Returns:     meta.Returns,
 	}
 
 	// Detect dependencies from imports
@@ -1094,7 +1100,11 @@ func (m *SkillManager) CreateSkillEntry(name, description, code string, skillTyp
 	}
 	manifest.Dependencies = deps
 
-	manifestJSON, _ := json.MarshalIndent(manifest, "", "  ")
+	manifestJSON, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		os.Remove(pyPath)
+		return nil, fmt.Errorf("encoding skill manifest: %w", err)
+	}
 	if err := writeFileExclusive(jsonPath, manifestJSON, 0o640); err != nil {
 		os.Remove(pyPath)
 		if os.IsExist(err) {
@@ -1110,11 +1120,11 @@ func (m *SkillManager) CreateSkillEntry(name, description, code string, skillTyp
 	depsJSON, _ := json.Marshal(deps)
 	tagsJSON, _ := json.Marshal(tags)
 	origin := originForCreation(skillType, createdBy)
-	_, err = m.db.Exec(`INSERT INTO skills_registry 
-		(id, name, type, description, executable, category, tags, dependencies, created_at, updated_at,
+	_, err = m.db.Exec(`INSERT INTO skills_registry
+		(id, name, type, description, executable, category, tags, parameters, dependencies, created_at, updated_at,
 		 created_by, origin, enabled, security_status, file_path, file_hash)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-		id, name, string(skillType), description, name+".py", category, string(tagsJSON),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+		id, name, string(skillType), description, name+".py", category, string(tagsJSON), mustJSONString(manifest.Parameters),
 		string(depsJSON), now, now, createdBy, string(origin), string(SecurityPending),
 		name+".py", fileHash)
 	if err != nil {
@@ -1138,6 +1148,7 @@ func (m *SkillManager) CreateSkillEntry(name, description, code string, skillTyp
 		Executable:     name + ".py",
 		Category:       category,
 		Tags:           tags,
+		Parameters:     manifest.Parameters,
 		Dependencies:   deps,
 		Type:           skillType,
 		CreatedAt:      now,

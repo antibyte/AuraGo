@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"aurago/internal/llm"
 	"aurago/internal/tools"
@@ -169,6 +168,7 @@ func handleImportSkill(s *Server) http.HandlerFunc {
 		s.CfgMu.RLock()
 		readOnly := s.Cfg.Tools.SkillManager.ReadOnly
 		allowUploads := s.Cfg.Tools.SkillManager.AllowUploads
+		maxSize := s.Cfg.Tools.SkillManager.MaxUploadSizeMB
 		s.CfgMu.RUnlock()
 		if readOnly || !allowUploads {
 			jsonError(w, "Skill import is disabled", http.StatusForbidden)
@@ -180,11 +180,16 @@ func handleImportSkill(s *Server) http.HandlerFunc {
 			jsonError(w, "Invalid skill bundle", http.StatusBadRequest)
 			return
 		}
+		if !validatePythonSkillUpload(w, []byte(bundle.Code), bundle.Manifest.Name+".py", maxSize).Passed {
+			return
+		}
 		entry, err := s.SkillManager.ImportSkillBundle(&bundle, "user")
 		if err != nil {
 			jsonLoggedError(w, s.Logger, http.StatusBadRequest, "Failed to import skill bundle", "Failed to import skill bundle", err)
 			return
 		}
+		// Bundle metadata never authorizes activation, even after a clean scan.
+		scanNewPythonSkill(s, r, entry, false)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]any{
@@ -274,19 +279,27 @@ func handleGenerateSkillDraft(s *Server) http.HandlerFunc {
 			categoryHint,
 			depHint,
 		}, "\n"))
+		s.CfgMu.RLock()
+		model := s.Cfg.LLM.Model
+		budget := llm.RetryPolicyFromConfig(s.Cfg).TotalTimeout
+		s.CfgMu.RUnlock()
 		llmReq := openai.ChatCompletionRequest{
-			Model: s.Cfg.LLM.Model,
+			Model: model,
 			Messages: []openai.ChatCompletionMessage{
 				{Role: openai.ChatMessageRoleSystem, Content: systemPrompt},
 				{Role: openai.ChatMessageRoleUser, Content: userPrompt},
 			},
 			Temperature: 0.2,
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 75*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), budget)
 		defer cancel()
 		resp, err := llm.ExecuteWithRetry(ctx, s.LLMClient, llmReq, s.Logger, nil)
 		if err != nil {
 			s.Logger.Warn("[Skills] AI draft generation failed", "error", err)
+			if ctx.Err() == context.DeadlineExceeded || llm.ClassifyError(err) == llm.ErrCategoryContextDeadline {
+				jsonError(w, "Skill draft generation timed out", http.StatusGatewayTimeout)
+				return
+			}
 			jsonError(w, "LLM generation failed", http.StatusBadGateway)
 			return
 		}

@@ -118,6 +118,8 @@ class _AuraGoBrokerModule(_aurago_types.ModuleType):
             payload = _aurago_json.load(response)
         _aurago_os.unlink(path)
         if payload.get("status") == "error":
+            if payload.get("code") == "tool_not_allowed":
+                raise PermissionError("tool is not allowed via AuraGo tool bridge: " + tool_name)
             raise RuntimeError(str(payload.get("result", "AuraGo tool bridge call failed")))
         return payload
 _aurago_sys.modules["aurago"] = _AuraGoBrokerModule()
@@ -161,7 +163,7 @@ class _Broker:
             raise ValueError("Tool Bridge call limit or sequence rejected")
         tool = frame.get("tool")
         if not isinstance(tool, str) or tool not in self.allowed or not isinstance(frame.get("parameters"), dict):
-            payload = {"status": "error", "result": "Tool Bridge tool or parameters denied"}
+            payload = {"status": "error", "code": "tool_not_allowed", "result": "Tool Bridge tool or parameters denied"}
         else:
             timeout = min(60, max(1, int(frame.get("timeout", 30))))
             request = urllib.request.Request(self.url + "/" + urllib.parse.quote(tool, safe=""),

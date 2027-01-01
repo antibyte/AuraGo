@@ -247,7 +247,7 @@
   "skills.upload_py_only": "Solo se permiten archivos .py",
   "skills.upload_success": "Skill subido",
   "skills.upload_title": "Subir skill",
-  "skills.upload_warning": "Los skills subidos serán escaneados. El código potencialmente peligroso será marcado y desactivado.",
+  "skills.upload_warning": "En el entorno aislado, usa una función con el nombre del skill o un programa que lea JSON de stdin y escriba el resultado en stdout. Los skills subidos serán escaneados. El código potencialmente peligroso será marcado y desactivado.",
   "skills.vault_keys_label": "Claves del vault",
   "skills.vault_modal_desc": "Seleccione los secretos del vault que esta habilidad recibirá como variables de entorno en tiempo de ejecución.",
   "skills.vault_modal_empty": "No hay secretos disponibles en el vault.",

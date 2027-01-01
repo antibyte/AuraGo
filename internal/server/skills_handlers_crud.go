@@ -130,6 +130,46 @@ func handleGetSkill(s *Server) http.HandlerFunc {
 	}
 }
 
+func validatePythonSkillUpload(w http.ResponseWriter, data []byte, filename string, maxSize int) *tools.ValidationResult {
+	validation := tools.ValidateSkillUpload(data, filename, maxSize)
+	if !validation.Passed {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]any{
+			"status":     "rejected",
+			"validation": validation,
+			"message":    "File validation failed",
+		})
+	}
+	return validation
+}
+
+func scanNewPythonSkill(s *Server, r *http.Request, skill *tools.SkillRegistryEntry, allowAutoEnable bool) {
+	s.CfgMu.RLock()
+	settings := s.Cfg.Tools.SkillManager
+	vtEnabled, vtKey := s.Cfg.VirusTotal.Enabled, s.Cfg.VirusTotal.APIKey
+	s.CfgMu.RUnlock()
+	if !settings.RequireScan {
+		return
+	}
+	report, status, err := s.SkillManager.ScanSkill(r.Context(), skill.ID, vtKey, s.currentLLMGuardian(), vtEnabled, settings.ScanWithGuardian, skillSpectorConfig(s))
+	if status != "" {
+		skill.SecurityStatus = status
+		skill.SecurityReport = report
+	}
+	if err != nil {
+		s.Logger.Warn("Skill security scan failed", "id", skill.ID, "error", err)
+		return
+	}
+	if allowAutoEnable && settings.AutoEnableClean && status == tools.SecurityClean {
+		if err := s.SkillManager.EnableSkill(skill.ID, true, "system:auto_enable"); err != nil {
+			s.Logger.Warn("Automatic skill enablement failed", "id", skill.ID, "error", err)
+			return
+		}
+		skill.Enabled = true
+	}
+}
+
 // handleCreateSkill creates a new skill from JSON body with inline code.
 // POST /api/skills
 func handleCreateSkill(s *Server) http.HandlerFunc {
@@ -145,6 +185,7 @@ func handleCreateSkill(s *Server) http.HandlerFunc {
 		s.CfgMu.RLock()
 		readOnly := s.Cfg.Tools.SkillManager.ReadOnly
 		allowUploads := s.Cfg.Tools.SkillManager.AllowUploads
+		maxSize := s.Cfg.Tools.SkillManager.MaxUploadSizeMB
 		s.CfgMu.RUnlock()
 
 		if readOnly || !allowUploads {
@@ -170,11 +211,10 @@ func handleCreateSkill(s *Server) http.HandlerFunc {
 			return
 		}
 
-		// Validate the code
-		s.CfgMu.RLock()
-		maxSize := s.Cfg.Tools.SkillManager.MaxUploadSizeMB
-		s.CfgMu.RUnlock()
-		validation := tools.ValidateSkillUpload([]byte(req.Code), req.Name+".py", maxSize)
+		validation := validatePythonSkillUpload(w, []byte(req.Code), req.Name+".py", maxSize)
+		if !validation.Passed {
+			return
+		}
 
 		skill, err := s.SkillManager.CreateSkillEntry(req.Name, req.Description, req.Code, tools.SkillTypeUser, "user", req.Category, req.Tags)
 		if err != nil {
@@ -191,31 +231,7 @@ func handleCreateSkill(s *Server) http.HandlerFunc {
 			}
 		}
 
-		// Run security scan
-		s.CfgMu.RLock()
-		requireScan := s.Cfg.Tools.SkillManager.RequireScan
-		autoEnable := s.Cfg.Tools.SkillManager.AutoEnableClean
-		useGuardian := s.Cfg.Tools.SkillManager.ScanWithGuardian
-		vtEnabled := s.Cfg.VirusTotal.Enabled
-		vtKey := s.Cfg.VirusTotal.APIKey
-		s.CfgMu.RUnlock()
-
-		var scanReport *tools.SecurityReport
-		var secStatus tools.SecurityStatus
-
-		if requireScan {
-			scanReport, secStatus, err = s.SkillManager.ScanSkill(r.Context(), skill.ID, vtKey, s.currentLLMGuardian(), vtEnabled, useGuardian, skillSpectorConfig(s))
-			if err != nil {
-				s.Logger.Warn("Skill security scan failed", "id", skill.ID, "error", err)
-			}
-			skill.SecurityStatus = secStatus
-			skill.SecurityReport = scanReport
-
-			if autoEnable && secStatus == tools.SecurityClean {
-				s.SkillManager.EnableSkill(skill.ID, true, "system:auto_enable")
-				skill.Enabled = true
-			}
-		}
+		scanNewPythonSkill(s, r, skill, true)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
@@ -422,11 +438,6 @@ func handleUploadSkill(s *Server) http.HandlerFunc {
 		readOnly := s.Cfg.Tools.SkillManager.ReadOnly
 		allowUploads := s.Cfg.Tools.SkillManager.AllowUploads
 		maxSizeMB := s.Cfg.Tools.SkillManager.MaxUploadSizeMB
-		requireScan := s.Cfg.Tools.SkillManager.RequireScan
-		autoEnable := s.Cfg.Tools.SkillManager.AutoEnableClean
-		useGuardian := s.Cfg.Tools.SkillManager.ScanWithGuardian
-		vtEnabled := s.Cfg.VirusTotal.Enabled
-		vtKey := s.Cfg.VirusTotal.APIKey
 		s.CfgMu.RUnlock()
 
 		if readOnly || !allowUploads {
@@ -463,16 +474,8 @@ func handleUploadSkill(s *Server) http.HandlerFunc {
 			return
 		}
 
-		// Validate
-		validation := tools.ValidateSkillUpload(fileData, header.Filename, maxSizeMB)
+		validation := validatePythonSkillUpload(w, fileData, header.Filename, maxSizeMB)
 		if !validation.Passed {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"status":     "rejected",
-				"validation": validation,
-				"message":    "File validation failed",
-			})
 			return
 		}
 
@@ -507,20 +510,7 @@ func handleUploadSkill(s *Server) http.HandlerFunc {
 			}
 		}
 
-		// Run security scan
-		if requireScan {
-			scanReport, secStatus, scanErr := s.SkillManager.ScanSkill(r.Context(), skill.ID, vtKey, s.currentLLMGuardian(), vtEnabled, useGuardian, skillSpectorConfig(s))
-			if scanErr != nil {
-				s.Logger.Warn("Skill security scan failed", "id", skill.ID, "error", scanErr)
-			}
-			skill.SecurityStatus = secStatus
-			skill.SecurityReport = scanReport
-
-			if autoEnable && secStatus == tools.SecurityClean {
-				s.SkillManager.EnableSkill(skill.ID, true, "system:auto_enable")
-				skill.Enabled = true
-			}
-		}
+		scanNewPythonSkill(s, r, skill, true)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)

@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,6 +55,14 @@ func (s *agentLoopState) applyToolOutcome(ctx context.Context, tc ToolCall, rawR
 	diagnosticTC := toolCallForExecutionTracking(tc)
 	diagnosticTC.DispatchStatus = policyResult.Status
 	s.noteGameMakerToolProgress(policyResult.Status, executed)
+	if executed && policyResult.Status == ToolResultSuccess {
+		switch tc.Action {
+		case "create_skill_from_template", "set_skill_documentation", "save_tool":
+			if !slices.Contains(s.savedSkillActions, tc.Action) {
+				s.savedSkillActions = append(s.savedSkillActions, tc.Action)
+			}
+		}
+	}
 	recordVirtualDesktopAppVerification(tc, content, policyResult.Failed, &s.recoveryState)
 	deferredRecoveryMessages := detachNewSystemMessages(&s.req, opts.RecoveryMessageStart)
 	invalidateTurnSnapshotAfterTool(s, tc, policyResult.Status != ToolResultSuccess)

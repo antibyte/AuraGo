@@ -184,6 +184,14 @@ Server-owned HTTP and cross-component integration contracts.
 
 - Administrator question-response routes require `question_id` from the pending payload; missing/stale IDs, invalid choices and internal loopbacks return a conflict without consuming the question. Chat text resolves the current ID before the turn lock. Trusted adapter identities cannot come from request JSON. Telnyx ownership requires its explicit allowed E.164 binding; other SMS senders remain in isolated conversations.
 
+- Validate Python uploads, inline drafts and bundle code before creating
+  files. Run the required scan for all three and keep bundle imports disabled.
+  Both draft generation and repair share the configured LLM time budget.
+  Return 504 on deadline expiry. Chat cancellation uses the interruption
+  message. Verify `TestSkillCreationRejectsInvalidCodeBeforeSaving`,
+  `TestHandleImportSkillRunsRequiredScanWithoutActivation` and
+  `TestHandleGenerateSkillDraftHonorsProviderBudget`.
+
 - `initSkillManagers` installs and verifies the embedded `modern-web-guidance`
   package before background discovery, independently of the classic Python
   Skill Manager toggle. Use the Agent Skill Manager's installer; no network or

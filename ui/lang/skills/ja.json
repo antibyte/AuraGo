@@ -247,7 +247,7 @@
   "skills.upload_py_only": ".pyファイルのみ許可されています",
   "skills.upload_success": "スキルがアップロードされました",
   "skills.upload_title": "スキルをアップロード",
-  "skills.upload_warning": "アップロードされたスキルはセキュリティスキャンされます。危険なコードはフラグが付けられ無効化されます。",
+  "skills.upload_warning": "サンドボックスでは、スキルと同じ名前の関数か、stdin から JSON を読み取り stdout に結果を書き出すスクリプトを使用できます。アップロードされたスキルはセキュリティスキャンされます。危険なコードはフラグが付けられ無効化されます。",
   "skills.vault_keys_label": "Vaultキー",
   "skills.vault_modal_desc": "このスキルが実行時に環境変数として受け取るVaultシークレットを選択してください。",
   "skills.vault_modal_empty": "Vaultに利用可能なシークレットがありません。",

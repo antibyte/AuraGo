@@ -219,24 +219,16 @@ api_key = os.environ.get('AURAGO_SECRET_OPENWEATHER_API_KEY')
 ### Sicherheitshinweise
 
 > [!IMPORTANT]
-> Skills sind ein Sonderfall beim Vault-Zugriff!
+> Die isolierte Python-Ausführung nimmt keine Vault-Geheimnisse oder Zugangsdaten vom Host an. Die Beispiele mit Umgebungsvariablen setzen eine ausdrücklich erlaubte Hostausführung und eine zulässige Zuweisung im Skill Manager voraus.
 >
-> Normalerweise hat der Agent **keinen Zugriff** auf Vault-Secrets. Bei Skills müssen die Geheimnisse jedoch an den Python-Prozess übertragen werden, um vom Skill genutzt werden zu können.
->
-> Das bedeutet:
-> - Secrets **verlassen** die geschützte Vault-Umgebung von AuraGo
-> - Sie werden als Umgebungsvariablen an den Skill-Prozess übergeben
-> - Während der Skill-Ausführung sind sie nur noch durch die **Betriebssystem-Benutzerisolation** geschützt
-> - Der Skill-Prozess läuft in einer Sandbox (venv), aber mit Zugriff auf die übergebenen Secrets
+> Eine virtuelle Python-Umgebung trennt Abhängigkeiten. Ein auf dem Host gestarteter Prozess kann seine Umgebungsvariablen lesen. Gib daher nur die unbedingt nötigen Werte frei.
 >
 > **Empfehlung:**
 > - Verwende dedizierte, eingeschränkte API-Keys für Skills (nicht deine Haupt-Keys)
 > - Aktiviere **Python Secret Injection** unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** nur wenn nötig
 > - Überprüfe den Code von Skills aus unbekannten Quellen vor der Ausführung
 
-- Secrets werden automatisch aus allen Outputs entfernt (Scrubbing)
-- Secrets sind nur während der Ausführung verfügbar
-- Der Prozess läuft in einer isolierten Umgebung (venv)
+- AuraGo filtert registrierte Geheimnisse aus der Ausgabe. Schreibe trotzdem keine Geheimnisse in Ausgaben, Fehlermeldungen oder Handbücher.
 - Erfordert **Python Secret Injection** unter **Konfiguration → Agent-Werkzeuge → Tool-Berechtigungen** (`tools.python_secret_injection.enabled: true`)
 
 ---
@@ -471,9 +463,13 @@ Die nächtliche Wartung prüft Skills und `SKILL.md`-Pakete, deren gespeicherte 
 
 ### Skill erstellen
 
-1. **Dateien erstellen**: Lege `.json` und `.py` Dateien in `agent_workspace/skills/` an
-2. **Rechte setzen**: Stelle sicher, dass die Dateien lesbar sind
-3. **Agent informieren**: Der Agent erkennt neue Skills automatisch bei `list_skills`
+1. Öffne **Skills → Python-Skills**. Wähle eine Vorlage, lade eine `.py`-Datei hoch, importiere ein exportiertes Paket oder prüfe einen **KI-Entwurf** vor dem Speichern. Ein Entwurf allein legt keinen Skill an. Beim Schließen des Dialogs brichst Du die laufende Anfrage ab.
+2. Prüfe Code, Eingaben, Ausgabe und Scanstatus. Der Paketimport übernimmt die Parameter und die Beschreibung des Rückgabewertes. Importierte Skills bleiben bis zur Freigabe deaktiviert. Verwende bei einer ausstehenden Prüfung **Verifizieren** in den Details.
+3. Starte den freigegebenen Skill mit einem kleinen Beispiel. Vergleiche das tatsächliche Ergebnis mit der Anleitung. Eine bestandene Sicherheitsprüfung bestätigt noch keine korrekte Berechnung.
+
+In der Sandbox ruft `execute_skill` die gleichnamige Vorlagenfunktion mit den Feldern aus `skill_args` auf. Eigenständige Python-Programme ohne diese Funktion lesen ein JSON-Objekt über `sys.stdin` oder `input()` und schreiben das Ergebnis nach `stdout`. Ein Exit-Code ungleich null meldet einen Fehler. Für einen Test im Manager muss auch eine Vorlage ihren Startblock für die Standardeingabe behalten.
+
+Für einen **Agent Skill** legst Du die Anleitung im Agent-Skill-Manager an oder importierst ein Paket. Nach Prüfung und Freigabe lädt `activate_agent_skill` die Anleitung. Erst `run_agent_skill_script` startet einen registrierten Helfer. Übergib `args` als JSON-Objekt.
 
 ### Skills anzeigen
 
@@ -496,7 +492,7 @@ Du: Analysiere die Datei readme.txt mit dem file_analyzer
 
 ### Skill löschen
 
-Lösche einfach beide Dateien aus dem `agent_workspace/skills/` Verzeichnis.
+Wähle im Skill Manager den richtigen Eintrag und verwende **Löschen**. Exportiere zuvor das Paket, wenn Du es später wiederherstellen möchtest.
 
 ---
 

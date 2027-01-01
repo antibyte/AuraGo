@@ -584,6 +584,21 @@ func TestDispatchMessagingAllowsAgoDeskAttachmentImageInAgoDeskChat(t *testing.T
 	}
 }
 
+func TestFilterExecuteSkillArgsPreservesExplicitEmptyScriptValues(t *testing.T) {
+	dir := t.TempDir()
+	manifest := `{"name":"stats","executable":"stats.py","parameters":{"values":"array","options":"map","title":"string","index":"number"}}`
+	if err := os.WriteFile(filepath.Join(dir, "stats.json"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := filterExecuteSkillArgs(dir, "stats", map[string]any{
+		"values": []any{}, "options": map[string]any{}, "title": "", "other": 10, "index": nil,
+	})
+	got, err := json.Marshal(out)
+	if err != nil || string(got) != `{"options":{},"title":"","values":[]}` {
+		t.Fatalf("explicit data was lost or extra fields leaked: %s (%v)", got, err)
+	}
+}
+
 func TestFilterExecuteSkillArgsUsesManifestParameters(t *testing.T) {
 	skillsDir := t.TempDir()
 	manifest := `{

@@ -8,6 +8,21 @@ import (
 	openai "github.com/sashabaranov/go-openai"
 )
 
+func TestUserStopRemembersOnlyConfirmedSkillWrites(t *testing.T) {
+	s := newToolOutcomeTestState(t, nil)
+	for _, call := range []ToolCall{
+		{Action: "create_skill_from_template", DispatchStatus: ToolResultSuccess},
+		{Action: "get_skill_documentation", DispatchStatus: ToolResultSuccess},
+		{Action: "save_tool", DispatchStatus: ToolResultFailed},
+		{Action: "create_skill_from_template", DispatchStatus: ToolResultSuccess},
+	} {
+		s.applyToolOutcome(t.Context(), call, "Tool Output: private example", toolOutcomeOptions{})
+	}
+	if got := s.persistUserStop(); got != "⏹ Stopped.\n✓ create_skill_from_template" {
+		t.Errorf("stop content = %q", got)
+	}
+}
+
 func TestAgentLoopPostToolCompletion(t *testing.T) {
 	const imagePath = "/files/generated_images/img_test.png"
 	const imageAnswer = "Hier ist dein Alien:\n\n![Kleines Alien](" + imagePath + ")"

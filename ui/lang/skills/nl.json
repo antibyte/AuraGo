@@ -247,7 +247,7 @@
   "skills.upload_py_only": "Alleen .py-bestanden zijn toegestaan",
   "skills.upload_success": "Skill geüpload",
   "skills.upload_title": "Skill uploaden",
-  "skills.upload_warning": "Geüploade skills worden gescand. Potentieel gevaarlijke code wordt gemarkeerd en uitgeschakeld.",
+  "skills.upload_warning": "Gebruik in de sandbox een functie met dezelfde naam als de skill of een script dat JSON uit stdin leest en het resultaat naar stdout schrijft. Geüploade skills worden gescand. Potentieel gevaarlijke code wordt gemarkeerd en uitgeschakeld.",
   "skills.vault_keys_label": "Vault-sleutels",
   "skills.vault_modal_desc": "Selecteer de kluisgeheimen die deze skill tijdens runtime als omgevingsvariabelen ontvangt.",
   "skills.vault_modal_empty": "Geen geheimen beschikbaar in de vault.",

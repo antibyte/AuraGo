@@ -275,6 +275,9 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 	} else {
 		sanitized = guardian.SanitizeToolOutput(origin.Tool, sanitized)
 	}
+	if tc.Action == "activate_agent_skill" || tc.Action == "get_skill_documentation" {
+		status = recordSkillDelivery(*tc, status, sanitized)
+	}
 	if checked.Datamarked {
 		sanitized += "\n" + security.DatamarkNotice
 	}

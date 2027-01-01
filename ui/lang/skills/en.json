@@ -247,7 +247,7 @@
   "skills.upload_py_only": "Only .py files are allowed",
   "skills.upload_success": "Skill uploaded",
   "skills.upload_title": "Upload Skill",
-  "skills.upload_warning": "Uploaded skills will be security-scanned. Potentially dangerous code will be flagged and disabled.",
+  "skills.upload_warning": "In the sandbox, use a function with the same name as the skill or a script that reads JSON from stdin and writes the result to stdout. Uploaded skills will be security-scanned. Potentially dangerous code will be flagged and disabled.",
   "skills.vault_keys_label": "Vault Keys",
   "skills.vault_modal_desc": "Select the vault secrets this skill will receive as environment variables at runtime.",
   "skills.vault_modal_empty": "No secrets available in the vault.",

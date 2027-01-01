@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +36,21 @@ func (b *streamedErrorCaptureBroker) SendTyped(event string, payload interface{}
 	b.typedEvent = event
 	b.typed, _ = payload.(AgentErrorPayload)
 	return true
+}
+
+func TestChatCompletionErrorMessageCancellation(t *testing.T) {
+	i18n.Load(ui.Content, slog.Default())
+	for _, lang := range []string{"de", "en"} {
+		for _, cause := range []error{context.Canceled, errors.New("generation: context canceled")} {
+			got := chatCompletionErrorMessage(lang, fmt.Errorf("run: %w", cause))
+			if got != i18n.T(lang, "backend.handler_agent_interrupted") {
+				t.Errorf("cancellation reported as %q", got)
+			}
+		}
+		if got := chatCompletionErrorMessage(lang, context.DeadlineExceeded); got != i18n.T(lang, "backend.handler_timeout_error") {
+			t.Errorf("deadline reported as %q", got)
+		}
+	}
 }
 
 func TestChatCompletionErrorMessageQuotaExceeded(t *testing.T) {

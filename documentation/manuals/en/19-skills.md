@@ -230,24 +230,16 @@ api_key = os.environ.get('AURAGO_SECRET_OPENWEATHER_API_KEY')
 ### Security Notes
 
 > [!IMPORTANT]
-> Skills are a special case for vault access!
+> An isolated Python worker cannot receive host credentials or vault secrets. The examples using environment variables require explicit host execution permission and an eligible assignment in Skill Manager.
 >
-> Normally, the agent has **no access** to vault secrets. For skills, however, the secrets must be transferred to the Python process in order to be used by the skill.
->
-> This means:
-> - Secrets **leave** the protected vault environment of AuraGo
-> - They are passed as environment variables to the skill process
-> - During skill execution, they are only protected by **operating system user isolation**
-> - The skill process runs in a sandbox (venv), but with access to the passed secrets
+> A Python virtual environment separates dependencies. The host process can read its environment variables. Grant only the values it needs.
 >
 > **Recommendation:**
 > - Use dedicated, restricted API keys for skills (not your main keys)
 > - Only enable `tools.python_secret_injection.enabled` when necessary
 > - Review code from skills from unknown sources before execution
 
-- Secrets are automatically removed from all outputs (scrubbing)
-- Secrets are only available during execution
-- The process runs in an isolated environment (venv)
+- AuraGo scrubs registered secrets from output. Keep all secrets out of results, diagnostics and manuals.
 - Requires **Config → Agent tools → Tool Permissions** → **Python Secret Injection** enabled (YAML: `tools.python_secret_injection.enabled: true`)
 
 ---
@@ -517,9 +509,13 @@ Nightly maintenance reviews Python skills and `SKILL.md` packages whose persiste
 
 ### Create a Skill
 
-1. **Create files**: Create `.json` and `.py` files in `agent_workspace/skills/`
-2. **Set permissions**: Ensure files are readable
-3. **Inform agent**: The agent automatically detects new skills via `list_skills`
+1. Open **Skills → Python Skills**. Choose a template, upload a `.py` file, import an exported bundle or review an **AI draft** before saving. Generating a draft does not install it. Closing the dialog cancels the pending request.
+2. Review the code, inputs, output and scan status. Bundle import keeps the parameters and return description. Imports remain disabled until you enable them. Use **Verify** in the details if the scan is pending.
+3. Test the enabled skill with a small example and compare the actual result to the manual. A clean security scan cannot establish that the calculation is correct.
+
+In the sandbox, `execute_skill` calls the template function named after the skill with the fields in `skill_args`. Standalone Python programs without that function read a JSON object using `sys.stdin` or `input()` and print their result to stdout. A nonzero exit signals failure. Keep the template's main block so that the manager can also run the script with standard input.
+
+For an **Agent Skill**, create the instructions or import a package in Agent Skill Manager. Once verified and enabled, `activate_agent_skill` loads the instructions. Use `run_agent_skill_script` with a JSON object in `args` to run a registered helper.
 
 ### View Skills
 
@@ -542,7 +538,7 @@ You: Analyze the file readme.txt with the file_analyzer
 
 ### Delete a Skill
 
-Simply delete both files from the `agent_workspace/skills/` directory.
+Select the matching entry and use **Delete** in Skill Manager. Export the bundle first if you need to restore it later.
 
 ---
 

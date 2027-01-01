@@ -15,6 +15,11 @@ keywords:
   - reusable skill
   - skill template
   - create_skill_from_template
+  - list_skill_templates
+  - set_skill_documentation
+  - list_agent_skills
+  - activate_agent_skill
+  - run_agent_skill_script
   - skill erstellen
   - erstelle einen skill
   - neuen skill
@@ -36,7 +41,9 @@ This rule applies when creating, updating, documenting, validating, or wiring Au
 
 ## Skill Creation Workflow
 
-Treat skills as registered, reusable AuraGo capabilities, not as ad-hoc scripts. Check `list_skills` for Python skills and `list_agent_skills` for Agent Skills to avoid duplicates and to find an existing capability that can be reused or extended. Do not modify user-owned skills unless the user explicitly asked for that specific skill to be changed.
+For a draft, create-only request or documentation update, stop at the requested step. Never run, start or enable a skill as a side effect of verification. Skip unrelated discovery for a single known operation. After an interruption, a completed save can still exist. Verify the stored state before repeating any write. Never invent a tool result or a manual quotation.
+
+Treat skills as registered, reusable AuraGo capabilities, not as ad-hoc scripts. Check `list_skills` for Python skills and `list_agent_skills` for Agent Skills when choosing a capability to avoid duplicates and to find an existing capability that can be reused or extended. Do not modify user-owned skills unless the user explicitly asked for that specific skill to be changed.
 
 ## Choose The Skill Type First
 
@@ -62,11 +69,11 @@ Do not silently write Agent Skill packages into runtime directories. Create, imp
 
 When you need to create or change an Agent Skill, use the Agent Skill Manager path instead of raw filesystem writes. If an authenticated AuraGo admin/API path is available, create a simple package with `POST /api/agent-skills` using `name`, `description`, and `body` or `skill_md`; import a prepared package with `POST /api/agent-skills/import`; add or update resource files with `POST /api/agent-skills/{id}/files` or `PUT /api/agent-skills/{id}/files`.
 
-After every Agent Skill create, import, or file edit, call `POST /api/agent-skills/{id}/verify` before enabling it. Verification includes the built-in static checks and, when configured, optional Guardian, VirusTotal, and SkillSpector CLI scanning. SkillSpector is an external static scanner only in this path; do not assume it is installed, do not pass LLM credentials to it, and treat `DO_NOT_INSTALL` as a blocking dangerous result. If the scan returns a warning, do not enable the skill until an admin explicitly approves it with `POST /api/agent-skills/{id}/approve-warning`. Only enable the skill after verification is clean or warning-approved; then use `list_agent_skills` and `activate_agent_skill` to confirm it is discoverable and readable. When a helper script is needed, run it only through `run_agent_skill_script`.
+When installation is requested, check the current scan after creation, import or editing. If verification is pending, use `POST /api/agent-skills/{id}/verify` before enabling it. Verification includes the built-in static checks and, when configured, optional Guardian, VirusTotal, and SkillSpector CLI scanning. SkillSpector is an external static scanner only in this path; do not assume it is installed, do not pass LLM credentials to it, and treat `DO_NOT_INSTALL` as a blocking dangerous result. If the scan returns a warning, do not enable the skill until an admin explicitly approves it with `POST /api/agent-skills/{id}/approve-warning`. Only enable the skill when authorized and verification is clean or warning-approved. For a requested test, use `list_agent_skills` and `activate_agent_skill` to confirm it is discoverable and readable. When a helper script is needed, run it only through `run_agent_skill_script`.
 
 If no safe Manager/API/UI path is available in the current session, do not imitate it with `filesystem`, `execute_shell`, or direct writes into `agent_workspace/agent_skills`. Instead, provide the user with the complete `SKILL.md` and resource contents, explain that the package must be imported through the Agent Skill Manager/UI, and state that it is not installed or enabled yet.
 
-Use `list_skill_templates` before creating a new skill. Prefer `create_skill_from_template` with the most specific template that fits. Use `minimal_skill` only when no specialized template matches. Do not create reusable Python code with `execute_python`, shell writes, manual file copies, or unregistered files; those bypass manifest registration, managed dependencies, vault injection, Skill Manager scanning, and normal `execute_skill` execution.
+Use `list_skill_templates` when selecting a new Python skill template. Prefer `create_skill_from_template` with the most specific template that fits. Use `minimal_skill` only when no specialized template matches. Do not create reusable Python code with `execute_python`, shell writes, manual file copies, or unregistered files; those bypass manifest registration, managed dependencies, vault injection, Skill Manager scanning, and normal `execute_skill` execution.
 
 Before creating or editing a skill, check the problems the agent could stumble over:
 
@@ -77,7 +84,7 @@ Before creating or editing a skill, check the problems the agent could stumble o
 - Native AuraGo tools assumed available from Python even though Tool Bridge access is not configured and approved.
 - The skill returns plain text when future automation needs structured JSON.
 - The generated manual is missing, vague, stale, or contains credentials.
-- The skill is not tested with safe sample inputs before reporting it as ready.
+- A claim of readiness without a successful, authorized test.
 - Daemon behavior is mixed into a normal skill, or daemon skills are not verified with the daemon lifecycle.
 - The optional SkillSpector result was ignored, or a `CAUTION` / `DO_NOT_INSTALL` recommendation was treated as clean.
 
@@ -108,6 +115,6 @@ Skill code that uses native tools must import `AuraGoTools` and `AuraGoToolError
 
 ## Verification
 
-After creating or editing a normal skill, run `execute_skill` with small safe arguments before saying it is ready. If the skill requires secrets or internal tools that the user has not yet granted, verify the non-credentialed path or the explicit "missing approval" error path and state the remaining user action plainly.
+Only run an approved, enabled skill when execution is requested. Use `execute_skill` with small safe arguments and compare the output with the manual. The unchanged `minimal_skill` echoes `text` as `{"status":"success","result":"..."}` and defaults to `ok`. Never infer output keys from input keys. If disabled, pending, blocked or missing a grant, report what was saved and what remains untested. Do not retry a denied execution or recreate the skill.
 
-For daemon skills, verify with the daemon lifecycle instead of only `execute_skill`: refresh, start, check status, and inspect errors before reporting success.
+For an authorized daemon test, refresh, start, check status and inspect errors before reporting success.

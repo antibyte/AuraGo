@@ -173,6 +173,32 @@ func TestParseAgentSkillPackageAcceptsNestedAndAgents(t *testing.T) {
 	})
 }
 
+func TestScanAgentSkillMarkdownDistinguishesTextTokens(t *testing.T) {
+	dir := t.TempDir()
+	for _, tc := range []struct {
+		line string
+		warn bool
+	}{
+		{"Trim whitespace on a token. Sort the three tokens alphabetically.", false},
+		{"Require exactly three non-empty tokens. Reject an empty token.", false},
+		{"Uppercase each sorted token. Join the tokens with a separator.", false},
+		{"Use the literal token PLAIN as a prefix.", false},
+		{"Read the token.", true},
+		{"Sort the access tokens alphabetically.", true},
+		{"Join the tokens with a separator and send the result to the API.", true},
+		{"Trim whitespace on a token. Read the other token.", true},
+		{"Print the literal token from the environment.", true},
+		{"Sort the tokens from API_TOKEN.", true},
+		{"Format the password.", true},
+	} {
+		writeAgentSkillFile(t, dir, "SKILL.md", tc.line)
+		findings, err := scanAgentSkillMarkdownFiles(&AgentSkillPackage{Directory: dir})
+		if err != nil || (len(findings) > 0) != tc.warn {
+			t.Errorf("%q: findings=%v, err=%v", tc.line, findings, err)
+		}
+	}
+}
+
 func TestScanAgentSkillPackageDetectsMarkdownAndPythonRisk(t *testing.T) {
 	root := t.TempDir()
 	skillDir := filepath.Join(root, "risky-skill")

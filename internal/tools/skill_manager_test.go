@@ -27,6 +27,38 @@ func setupTestSkillManager(t *testing.T) (*SkillManager, string) {
 	return mgr, skillsDir
 }
 
+func TestSkillBundleRetainsContractOnly(t *testing.T) {
+	mgr, dir := setupTestSkillManager(t)
+	manifest := SkillManifest{
+		Name: "parity", Description: "Count even values", Executable: "other.py",
+		Parameters: map[string]any{"values": "integer array"}, Returns: "even count",
+		InternalTools: []string{"read_file"}, Dependencies: []string{"unused"},
+	}
+	sk, err := mgr.ImportSkillBundle(&SkillExportBundle{Manifest: manifest, Code: "print(2)"}, "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sk.Parameters["values"] != "integer array" || sk.Enabled || sk.SecurityStatus != SecurityPending {
+		t.Fatalf("unexpected registry state: %+v", sk)
+	}
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	onDisk, err := ListSkills(dir)
+	if err != nil || len(onDisk) != 1 {
+		t.Fatalf("disk manifests: %+v, %v", onDisk, err)
+	}
+	bundle, err := mgr.ExportSkillBundle(sk.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, got := range []SkillManifest{onDisk[0], bundle.Manifest} {
+		if got.Parameters["values"] != "integer array" || got.Returns != manifest.Returns || got.Executable != "parity.py" || len(got.InternalTools)+len(got.Dependencies) != 0 {
+			t.Errorf("unexpected manifest: %+v", got)
+		}
+	}
+}
+
 func TestInitSkillsDB(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "skills.db")

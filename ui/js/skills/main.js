@@ -2488,7 +2488,10 @@ function showDisabledState() {
         el.classList.remove('is-hidden');
     }
 
+    let generateRequest = null;
+
     function clearGenerateStatus() {
+        generateRequest?.abort();
         setGenerateStatus('');
     }
 
@@ -2519,7 +2522,7 @@ function showDisabledState() {
         btn.textContent = t('common.loading');
         setGenerateStatus(t('skills.generate_in_progress'), 'info');
         const controller = new AbortController();
-        const timeoutHandle = window.setTimeout(() => controller.abort(), 90000);
+        generateRequest = controller;
         try {
             const resp = await fetch('/api/skills/generate', {
                 method: 'POST',
@@ -2534,13 +2537,15 @@ function showDisabledState() {
                 })
             });
             const data = await readResponseJSON(resp);
+            if (controller.signal.aborted) return;
             if (!resp.ok || data.status !== 'ok' || !data.draft) {
-                const message = getResponseError(data, t('common.error'));
+                const message = resp.status === 504 ? t('skills.generate_timeout') : getResponseError(data, t('common.error'));
                 setGenerateStatus(message, 'error');
                 showToast(message, 'error');
                 return;
             }
             setGenerateStatus(t('skills.generate_success'), 'success');
+            generateRequest = null;
             closeGenerateModal();
             await openCodeEditor('', data.draft.code || '', false, {
                 name: data.draft.name || '',
@@ -2551,13 +2556,12 @@ function showDisabledState() {
             });
             showToast(t('skills.generate_success'), 'success');
         } catch (e) {
-            const message = e && e.name === 'AbortError'
-                ? (t('skills.generate_timeout'))
-                : (e.message || (t('common.error')));
+            if (controller.signal.aborted) return;
+            const message = e.message || t('common.error');
             setGenerateStatus(message, 'error');
             showToast(message, 'error');
         } finally {
-            window.clearTimeout(timeoutHandle);
+            if (generateRequest === controller) generateRequest = null;
             btn.disabled = false;
             btn.textContent = t('skills.btn_generate');
         }

@@ -1,6 +1,6 @@
 # Python Execution Tool (`execute_python`)
 
-Execute Python scripts in AuraGo's isolated Python virtual environment. This is not a security sandbox: it runs on the host with the permissions granted by `agent.allow_python`. Prefer `execute_sandbox` for untrusted code when the sandbox is available.
+Run a Python program with `agent.allow_python`. Unless unsafe host execution is explicitly enabled, it runs in a temporary isolated worker. The worker has no agent workspace or host credentials. Worker files are discarded. Do not retry an isolation failure on the host.
 
 ## Parameters
 
@@ -8,15 +8,15 @@ Execute Python scripts in AuraGo's isolated Python virtual environment. This is 
 |-----------|----------|-------------|
 | `code` | Yes | Complete Python code to execute |
 | `description` | No | Brief description of what the script does |
-| `background` | No | Run as background process (default: false) |
+| `background` | No | Queue a task in isolated mode or start a host process if authorized. A task ID proves acceptance only. Check System Tasks for completion. |
 | `vault_keys` | No | List of vault secret key names to inject as environment variables (requires `tools.python_secret_injection.enabled: true`) |
 | `credential_ids` | No | List of credential UUIDs to inject as environment variables (requires `tools.python_secret_injection.enabled: true` and per-credential `allow_python` flag) |
 | `enable_tool_bridge` | No | Allow this foreground Python run to call allowlisted AuraGo tools through `import aurago` |
-| `tool_bridge_call_limit` | No | Per-run limit for `aurago.call_tool` calls. Default: 10. Maximum: 50 |
+| `tool_bridge_call_limit` | No | Calls per run. Default 10, maximum 32 in isolation and 50 on the host. |
 
 ## Vault Secret Injection
 
-When `tools.python_secret_injection.enabled` is set to `true` in the config, you can request vault secrets to be injected as environment variables into the Python process.
+Host execution only. When `tools.python_secret_injection.enabled` is set to `true` in the config, you can request vault secrets to be injected as environment variables into the Python process.
 
 - Pass `vault_keys` as an array of secret key names from the vault
 - Each secret is available as `AURAGO_SECRET_<KEY>` (key name uppercased, special chars replaced with `_`)
@@ -26,7 +26,7 @@ When `tools.python_secret_injection.enabled` is set to `true` in the config, you
 
 ## Credential Injection
 
-When `tools.python_secret_injection.enabled` is set to `true`, you can also inject credentials from the Knowledge Center into the Python process.
+Host execution only. When `tools.python_secret_injection.enabled` is set to `true`, you can also inject credentials from the Knowledge Center into the Python process.
 
 - Pass `credential_ids` as an array of credential UUIDs
 - Each credential must have the `allow_python` flag enabled — credentials without this flag are silently rejected
@@ -49,7 +49,7 @@ When `tools.python_secret_injection.enabled` is set to `true`, you can also inje
 {"action": "execute_python", "code": "import os\napi_key = os.environ['AURAGO_SECRET_MY_API_KEY']\nprint('Key loaded successfully')", "vault_keys": ["my_api_key"]}
 ```
 
-This also works with `execute_sandbox`, `execute_skill`, and `run_tool` (or skill manifests with `vault_keys` in the JSON).
+An isolated background run cannot receive host credentials or use the Tool Bridge.
 
 ## Tool Bridge Reentry
 
@@ -87,12 +87,11 @@ Example tool call:
 {"action": "execute_python", "enable_tool_bridge": true, "tool_bridge_call_limit": 5, "code": "import aurago\nresp = aurago.call_tool('filesystem', {'operation': 'read_file', 'path': 'README.md'})\nprint(resp['result'][:500])"}
 ```
 
-`aurago.call_tool(tool_name, parameters=None, timeout=60)` returns a dictionary with `status` and `result`. It raises an exception when the bridge is disabled, the tool is not allowlisted, the per-run call limit is exceeded, or the tool returns an error.
+`aurago.call_tool(tool_name, parameters=None, timeout=60)` returns a dictionary with `status` and `result`. Catch `PermissionError` for a tool outside the allowlist. Other execution or transport errors may raise `RuntimeError`. Stop on denial and report the failure.
 
 ## Environment
-- Python 3.10+ with isolated venv in `agent_workspace/workdir/venv`
-- Pre-installed: `requests`, `beautifulsoup4`, `pyyaml`, `pandas` (auto-installed on first use)
-- Working directory: `agent_workspace/workdir/`
+- Use the standard library for portable code. Host-only packages and files in `agent_workspace/workdir/` are unavailable inside the worker.
+- On the host the virtual environment is in `agent_workspace/workdir/venv`. A virtual environment does not isolate a process.
 - Prefer `install_package` for additional venv packages. Installation requires shell, Python and unsafe-host grants; package requirements reject pip flags, URLs and local paths. Provisioning and environment creation honor cancellation.
 
 ## Examples
@@ -113,4 +112,4 @@ Example tool call:
 - Scripts run with a timeout (configurable in config.yaml)
 - stdout and stderr are captured and returned
 - For persistent tools, use `save_tool` instead
-- For reusable capabilities, prefer `create_skill_from_template` plus `execute_skill` verification instead of saving ad-hoc Python manually.
+- For reusable capabilities, prefer `create_skill_from_template`. Test with `execute_skill` only when approved, enabled and authorized to run.

@@ -462,47 +462,39 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR creating skill from template: %v", err)
 			}
-			if mgr := tools.DefaultSkillManager(); mgr != nil {
-				if syncErr := mgr.SyncFromDiskWithOrigins(map[string]tools.SkillOrigin{req.Name: tools.OriginAgent}); syncErr != nil {
-					return fmt.Sprintf("Tool Output: ERROR registering created skill: %v", syncErr)
-				}
+			// Creation writes files first. A later registration or manual error must
+			// not invite a second creation or imply that execution is authorized.
+			mgr := tools.DefaultSkillManager()
+			if mgr == nil {
+				setToolOutcome(ctx, ToolResultFailed)
+				return "Tool Output: ERROR skill files created, Skill Manager unavailable. Registration unverified. No manual saved. Do not recreate or run."
 			}
-
-			// Provision dependencies immediately
+			if err := mgr.SyncFromDiskWithOrigins(map[string]tools.SkillOrigin{req.Name: tools.OriginAgent}); err != nil {
+				setToolOutcome(ctx, ToolResultFailed)
+				return fmt.Sprintf("Tool Output: ERROR skill files created, registration failed: %v. Do not recreate or run.", err)
+			}
+			sk, err := mgr.GetSkillByName(req.Name)
+			if err != nil || sk == nil {
+				setToolOutcome(ctx, ToolResultFailed)
+				return "Tool Output: ERROR skill files created, registration unverified. Do not recreate or run."
+			}
 			tools.ProvisionSkillDependenciesContext(ctx, cfg.Directories.SkillsDir, cfg.Directories.WorkspaceDir, logger)
 
-			// Persist optional documentation manual so future reuses (also after reset)
-			// can rely on a canonical "how-to" attached to the skill.
-			docNote := ""
-			if strings.TrimSpace(req.Documentation) != "" {
-				if mgr := tools.DefaultSkillManager(); mgr != nil {
-					_ = mgr.SyncFromDiskWithOrigins(map[string]tools.SkillOrigin{req.Name: tools.OriginAgent})
-					skills, _ := mgr.ListSkillsFiltered("", "", req.Name, nil)
-					var skillID string
-					for _, sk := range skills {
-						if sk.Name == req.Name {
-							skillID = sk.ID
-							break
-						}
-					}
-					if skillID != "" {
-						if docErr := mgr.SetSkillDocumentation(skillID, req.Documentation, "agent"); docErr != nil {
-							docNote = fmt.Sprintf(" (documentation NOT saved: %v)", docErr)
-						} else {
-							docNote = " (documentation saved)"
-						}
-					}
-				}
-			} else {
-				docNote = " (NOTE: no documentation supplied; call set_skill_documentation next so the agent can reuse this skill correctly later)"
+			result += fmt.Sprintf("\nRegistered. Scan=%s, enabled=%t.", sk.SecurityStatus, sk.Enabled)
+			if !sk.Enabled || sk.SecurityStatus != tools.SecurityClean {
+				result += " Stop here. Check approval and enablement in Skill Manager before execution."
 			}
-
-			logger.Info("Skill created from template",
-				"template", req.Template,
-				"skill", req.Name,
-				"has_documentation", req.Documentation != "",
-			)
-			return "Tool Output: " + result + docNote
+			if strings.TrimSpace(req.Documentation) == "" {
+				result += "\nNo documentation supplied. Use set_skill_documentation for the manual."
+			} else if err := mgr.SetSkillDocumentation(sk.ID, req.Documentation, "agent"); err != nil {
+				setToolOutcome(ctx, ToolResultFailed)
+				return fmt.Sprintf("Tool Output: %s\nDocumentation NOT saved: %v. Do not recreate.", result, err)
+			} else {
+				result += "\nDocumentation saved."
+			}
+			logger.Info("Skill created from template", "template", req.Template, "skill", req.Name, "enabled", sk.Enabled, "has_documentation", req.Documentation != "")
+			setToolOutcome(ctx, ToolResultSuccess)
+			return "Tool Output: " + result
 
 		case "get_skill_documentation":
 			name := firstNonEmptyToolString(tc.Name, toolArgString(tc.Params, "name"))
@@ -531,6 +523,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR reading documentation: %v", err)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			if strings.TrimSpace(content) == "" {
 				return fmt.Sprintf("Tool Output: Skill %q has no documentation manual yet. Use set_skill_documentation to add one.", name)
 			}
@@ -572,13 +565,14 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			if err := mgr.SetSkillDocumentation(skillID, content, "agent"); err != nil {
 				return fmt.Sprintf("Tool Output: ERROR saving documentation: %v", err)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			return fmt.Sprintf("Tool Output: Documentation for skill %q saved (%d bytes).", name, len(content))
 
 		case "list_agent_skills":
 			return dispatchListAgentSkills(ctx, tc, dc)
 
 		case "activate_agent_skill":
-			return dispatchActivateAgentSkill(tc, dc)
+			return dispatchActivateAgentSkill(ctx, tc, dc)
 
 		case "run_agent_skill_script":
 			return dispatchRunAgentSkillScript(ctx, tc, dc)
@@ -844,12 +838,14 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				_ = executionSkillManager.RecordSkillUsage(cleanSkillName, skillErr == nil)
 			}
 			if skillErr != nil {
+				setToolOutcome(ctx, ToolResultFailed)
 				msg := fmt.Sprintf("Tool Output: ERROR executing skill: %s\nOutput: %s", security.Scrub(skillErr.Error()), security.Scrub(res))
 				if rejectedInfo != "" {
 					msg = rejectedInfo + "\n" + msg
 				}
 				return msg
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			if rejectedInfo != "" {
 				return rejectedInfo + "\nTool Output: " + res
 			}
@@ -2293,9 +2289,11 @@ func filterExecuteSkillArgs(skillsDir, skillName string, args map[string]interfa
 		}
 	}
 
+	// Script inputs such as [] and "" can have different meanings from omission.
+	script := strings.HasSuffix(strings.ToLower(manifest.Executable), ".py")
 	filtered := make(map[string]interface{}, len(paramNames))
 	for _, key := range paramNames {
-		if v, ok := aliasArgs[key]; ok && !isEmptySkillArgValue(v) {
+		if v, ok := aliasArgs[key]; ok && v != nil && (script || !isEmptySkillArgValue(v)) {
 			filtered[key] = v
 		}
 	}

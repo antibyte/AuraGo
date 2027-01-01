@@ -247,7 +247,7 @@
   "skills.upload_py_only": "Dozwolone są tylko pliki .py",
   "skills.upload_success": "Skill przesłany",
   "skills.upload_title": "Prześlij skill",
-  "skills.upload_warning": "Przesłane skills zostaną przeskanowane. Potencjalnie niebezpieczny kod zostanie oznaczony i wyłączony.",
+  "skills.upload_warning": "W piaskownicy użyj funkcji o nazwie umiejętności lub skryptu, który odczytuje JSON ze stdin i zapisuje wynik do stdout. Przesłane skills zostaną przeskanowane. Potencjalnie niebezpieczny kod zostanie oznaczony i wyłączony.",
   "skills.vault_keys_label": "Klucze sejfu",
   "skills.vault_modal_desc": "Wybierz sekrety sejfu, które ta umiejętność otrzyma jako zmienne środowiskowe w czasie działania.",
   "skills.vault_modal_empty": "Brak dostępnych sekretów w sejfie.",

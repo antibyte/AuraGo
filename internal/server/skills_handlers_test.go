@@ -1,8 +1,8 @@
 package server
 
 import (
-	"aurago/internal/config"
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -10,8 +10,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/tools"
+
+	openai "github.com/sashabaranov/go-openai"
 )
 
 func TestDecodeSkillDraftAcceptsAliasesAndStringLists(t *testing.T) {
@@ -236,6 +240,39 @@ func TestIsAllowedSkillUploadFilename(t *testing.T) {
 	}
 }
 
+func TestSkillCreationRejectsInvalidCodeBeforeSaving(t *testing.T) {
+	s, mgr := newTestSkillDocServer(t)
+	for _, tc := range []struct {
+		handler http.HandlerFunc
+		body    string
+	}{
+		{handleCreateSkill(s), `{"name":"bad_code","code":"a\u0000b"}`},
+		{handleImportSkill(s), `{"manifest":{"name":"bad_code"},"code":"a\u0000b"}`},
+	} {
+		rec := httptest.NewRecorder()
+		tc.handler(rec, httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(tc.body)))
+		if rec.Code != http.StatusBadRequest || !bytes.Contains(rec.Body.Bytes(), []byte(`"rejected"`)) {
+			t.Errorf("validation: %d %s", rec.Code, rec.Body.String())
+		}
+		if sk, _ := mgr.GetSkillByName("bad_code"); sk != nil {
+			t.Fatal("invalid code was registered")
+		}
+	}
+}
+
+func TestHandleImportSkillRunsRequiredScanWithoutActivation(t *testing.T) {
+	s, mgr := newTestSkillDocServer(t)
+	s.Cfg.Tools.SkillManager.RequireScan = true
+	s.Cfg.Tools.SkillManager.AutoEnableClean = true
+	rec := httptest.NewRecorder()
+	body := `{"manifest":{"name":"count_values"},"code":"print(42)"}`
+	handleImportSkill(s)(rec, httptest.NewRequest(http.MethodPost, "/", bytes.NewBufferString(body)))
+	sk, err := mgr.GetSkillByName("count_values")
+	if rec.Code != http.StatusCreated || err != nil || sk == nil || sk.Enabled || sk.SecurityStatus != tools.SecurityClean {
+		t.Fatalf("import: %d %s, %+v, %v", rec.Code, rec.Body.String(), sk, err)
+	}
+}
+
 func TestHandleUploadSkillRejectsNonPythonFiles(t *testing.T) {
 	t.Parallel()
 
@@ -313,6 +350,33 @@ func TestFallbackGeneratedSkillName(t *testing.T) {
 	got := fallbackGeneratedSkillName("Check DNS for a host")
 	if got == "" || got == "generated_skill" {
 		t.Fatalf("expected derived fallback name, got %q", got)
+	}
+}
+
+func TestHandleGenerateSkillDraftHonorsProviderBudget(t *testing.T) {
+	s, _ := newTestSkillDocServer(t)
+	s.Cfg.CircuitBreaker.LLMTimeoutSeconds = 100
+	s.LLMClient = &beyondFakeLLM{attempt: func(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+		deadline, ok := ctx.Deadline()
+		if remaining := time.Until(deadline); !ok || remaining < 95*time.Second || remaining > 100*time.Second {
+			t.Errorf("draft budget = %v, want about 100s", remaining)
+		}
+		return beyondTextAnswer(`{"name":"echo_test","description":"Echo input","code":"import sys, json\nprint(json.dumps(json.load(sys.stdin)))"}`), nil
+	}}
+	for _, expired := range []bool{false, true} {
+		req := httptest.NewRequest(http.MethodPost, "/api/skills/generate", bytes.NewBufferString(`{"prompt":"Echo input"}`))
+		want := http.StatusOK
+		if expired {
+			ctx, cancel := context.WithDeadline(req.Context(), time.Now().Add(-time.Second))
+			defer cancel()
+			req = req.WithContext(ctx)
+			want = http.StatusGatewayTimeout
+		}
+		rec := httptest.NewRecorder()
+		handleGenerateSkillDraft(s)(rec, req)
+		if rec.Code != want {
+			t.Errorf("expired=%t: %d %s", expired, rec.Code, rec.Body.String())
+		}
 	}
 }
 

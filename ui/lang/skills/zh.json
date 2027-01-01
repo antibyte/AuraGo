@@ -247,7 +247,7 @@
   "skills.upload_py_only": "仅允许 .py 文件",
   "skills.upload_success": "技能已上传",
   "skills.upload_title": "上传技能",
-  "skills.upload_warning": "上传的技能将进行安全扫描。潜在危险的代码将被标记并禁用。",
+  "skills.upload_warning": "在沙箱中，可使用与技能同名的函数，也可使用从 stdin 读取 JSON 并将结果写入 stdout 的脚本。上传的技能将进行安全扫描。潜在危险的代码将被标记并禁用。",
   "skills.vault_keys_label": "保险库密钥",
   "skills.vault_modal_desc": "选择此技能在运行时将作为环境变量接收的保险库密钥。",
   "skills.vault_modal_empty": "保险库中没有可用的密钥。",

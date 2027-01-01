@@ -79,6 +79,17 @@ Workers use `network_mode=none`, including when the legacy
 host and control-network services. Future network access needs a separate
 egress policy. Generic workers receive no Vault secrets or credentials.
 
+## Python skills
+
+For isolated `execute_skill`, generated templates expose a function named
+after the skill. The worker calls it once with keyword arguments and prints
+its JSON result. If the function is absent, a program reading `sys.stdin`
+or `input()` runs once as `__main__` with the JSON object on standard input.
+Inputs are data. A nonzero exit reports failure and retains the worker output.
+An unsuccessful entry point is never retried as another kind of program.
+The manager's script test and standalone program paths use standard input.
+Keep the main guard when editing a template for both paths.
+
 ## Tool Bridge
 
 An explicitly enabled foreground Python Tool Bridge uses an expiring,
@@ -88,6 +99,8 @@ the local bridge with that grant and publishes a private, fixed-name response
 file inside the worker. The worker receives neither the grant token nor an
 HTTP connection to AuraGo. The server rechecks current permissions and the
 captured originating run's narrower policy for each call.
+A denied tool raises `PermissionError` in the worker. A missing grant or a
+background request cannot open a foreground bridge.
 
 Code and broker response files are bounded and published through Docker Exec
 stdin into fixed, validated `/sandbox` filenames. Publication requires a

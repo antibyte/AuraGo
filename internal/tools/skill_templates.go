@@ -497,9 +497,9 @@ func CreateSkillFromTemplate(skillsDir, templateName, skillName, description, ba
 
 	InvalidateSkillsCache(skillsDir)
 
-	result := fmt.Sprintf("Skill '%s' created from template '%s'.\nFiles: %s, %s\nDependencies: %s\nUse execute_skill with skill='%s' to run it.",
+	result := fmt.Sprintf("Skill '%s' created from template '%s'.\nFiles: %s, %s\nDependencies: %s\nCheck Skill Manager approval and enablement before use.",
 		skillName, templateName, filepath.Base(jsonPath), filepath.Base(pyPath),
-		strings.Join(allDeps, ", "), skillName)
+		strings.Join(allDeps, ", "))
 
 	if len(vaultKeys) > 0 {
 		result += fmt.Sprintf("\n\n⚠️ IMPORTANT: This skill requires vault secrets: %s\n"+

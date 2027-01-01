@@ -14,7 +14,7 @@ import threading
 import time
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 
 class MCP:
@@ -334,6 +334,15 @@ class SupervisorSecurityTest(unittest.TestCase):
         self.assertEqual(entry.mode, 0o600)
         self.assertEqual(payload["status"], "error")
         self.assertNotIn("scoped-secret-fixture", json.dumps(payload))
+        with patch.dict(sys.modules):
+            exec(module._BROKER_SDK, {})
+            sdk = sys.modules["aurago"]
+            for response, expected in ((payload, PermissionError),
+                                       ({"status": "error", "result": "call failed"}, RuntimeError)):
+                with patch("sys.stdout"), patch("os.path.isfile", return_value=True), patch("os.unlink"), \
+                        patch("builtins.open", mock_open(read_data=json.dumps(response))):
+                    with self.assertRaises(expected):
+                        sdk.call_tool("denied", {})
         with self.assertRaises(ValueError):
             broker.dispatch(session, {"id": 99, "tool": "allowed", "parameters": {}})
 
