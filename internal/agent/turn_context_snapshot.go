@@ -206,22 +206,21 @@ func decideTurnPromptTier(flags prompts.ContextFlags, isMission bool, policy Too
 	return adjusted
 }
 
-// recentErrorPatternContext lists known tool errors as hypotheses to re-test.
-// Unresolved entries older than a day are left out.
-func recentErrorPatternContext(stm *memory.SQLiteMemory, now time.Time) string {
+// Only a recent match for the current failure can inform recovery.
+func recentErrorPatternContext(stm *memory.SQLiteMemory, currentKey string, now time.Time) string {
 	patterns, err := stm.GetRecentErrors(3)
 	if err != nil {
 		return ""
 	}
 	var out strings.Builder
 	for _, pattern := range patterns {
-		if pattern.Resolution == "" {
-			if seen, parseErr := time.Parse(time.RFC3339, pattern.LastSeen); parseErr == nil && now.Sub(seen) > 24*time.Hour {
-				continue
-			}
+		seen, err := time.Parse(time.RFC3339, pattern.LastSeen)
+		if err != nil || seen.After(now) || now.Sub(seen) > 24*time.Hour ||
+			normalizedToolErrorKey(pattern.ToolName, pattern.ErrorMessage) != currentKey {
+			continue
 		}
 		if out.Len() == 0 {
-			out.WriteString("Previously observed tool errors. Treat each as a hypothesis to re-test under current conditions, not as a constraint. They may already be fixed.\n")
+			out.WriteString("Historical match only. A past resolution is a hypothesis, never evidence for this attempt.\n")
 		}
 		fmt.Fprintf(&out, "- [advisory, verify] Tool: %s | Error: %s | seen %dx", pattern.ToolName, pattern.ErrorMessage, pattern.OccurrenceCount)
 		if age := formatErrorAge(pattern.LastSeen, now); age != "" {

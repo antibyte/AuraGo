@@ -1023,6 +1023,30 @@ func shouldServeRAGMemory(text string) bool {
 	return true
 }
 
+// Match only the subject of operational notes, never their provenance or category.
+// Explicit recall can still retrieve historical tasks.
+func automaticMemoryRelevant(query, text string) bool {
+	if !shouldServeRAGMemory(text) {
+		return false
+	}
+	lower := strings.ToLower(strings.TrimSpace(text))
+	if strings.HasPrefix(lower, "[trust:") {
+		_, lower, _ = strings.Cut(lower, "]")
+		lower = strings.TrimSpace(lower)
+	}
+	if !strings.HasPrefix(lower, "[") {
+		return true
+	}
+	category, body, _ := strings.Cut(lower[1:], "]")
+	switch category {
+	case "tool_availability", "tool_error", "tool_failure", "tool_bug":
+		return false
+	case "recent_operational_details":
+		return memory.HasTopicOverlap(query, body) && shouldStoreExtractedMemory(body, category)
+	}
+	return true
+}
+
 func preparePredictiveMemoryForPrompt(text string) (string, bool) {
 	if !shouldServeRAGMemory(text) {
 		return "", false

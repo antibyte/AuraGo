@@ -309,15 +309,8 @@ func compressPersistentHistory(
 		MaxTokens:   historySummaryMaxTokens,
 		Temperature: 0.2,
 	}
-	if runCfg.Config != nil {
-		outputTokens, err := maintenanceCompletionBudget(runCfg.Config, summaryReq)
-		if err != nil {
-			if logger != nil {
-				logger.Warn("[Compression] Summary request does not fit the helper route", "error", err)
-			}
-			return result
-		}
-		summaryReq.MaxTokens = outputTokens
+	if !fitSummaryRequest(runCfg.Config, &summaryReq, logger) {
+		return result
 	}
 	summaryCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -420,12 +413,16 @@ func buildPersistentHistorySummaryPrompt(existingSummary string, messages []memo
 		_, _ = fmt.Fprintf(&transcript, "[%s]: %s\n\n", message.Role, content)
 	}
 	return buildSafeConversationSummaryPrompt(
-		"Update the bounded persistent recap with these headings when applicable: Decisions, Fixed requirements, Open work, Errors, Results, References. Preserve chronology, identifiers, user preferences, tool outcomes, and output references. Output only the recap.",
+		"Update the earlier recap from the newer messages. Keep decisions, requirements, user preferences, identifiers and output references. Output only the revised recap.",
 		transcript.String(),
 	)
 }
 
 func persistentSummaryMessageText(message openai.ChatCompletionMessage) string {
+	return truncateUTF8HeadTail(summarySourceText(message), persistentCompressionMaxMessageSummaryChars)
+}
+
+func summarySourceText(message openai.ChatCompletionMessage) string {
 	parts := make([]string, 0, 5)
 	if content := messageText(message); content != "" {
 		parts = append(parts, content)
@@ -446,11 +443,7 @@ func persistentSummaryMessageText(message openai.ChatCompletionMessage) string {
 	if refusal := strings.TrimSpace(message.Refusal); refusal != "" {
 		parts = append(parts, "refusal="+refusal)
 	}
-	content := strings.Join(parts, "\n")
-	if len(content) > persistentCompressionMaxMessageSummaryChars {
-		content = truncateUTF8ToLimit(content, persistentCompressionMaxMessageSummaryChars+3, "...")
-	}
-	return content
+	return strings.Join(parts, "\n")
 }
 
 func applyPersistentCompressionToRequest(messages []openai.ChatCompletionMessage, result persistentCompressionResult) []openai.ChatCompletionMessage {

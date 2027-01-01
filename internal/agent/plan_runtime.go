@@ -39,13 +39,13 @@ func recordPlanToolProgress(shortTermMem *memory.SQLiteMemory, sessionID string,
 	if err != nil || plan == nil || plan.Status != memory.PlanStatusActive {
 		return
 	}
-	summary := compactActivityToolResult(tc.Action, result)
+	summary := compactActivityToolResult(tc.Action, tc.DispatchStatus)
 	if summary != "" {
 		if err := shortTermMem.AppendPlanEvent(plan.ID, "tool", summary); err != nil && logger != nil {
 			logger.Debug("Failed to append automatic plan tool event", "plan_id", plan.ID, "action", tc.Action, "error", err)
 		}
 	}
-	if plan.CurrentTaskID == "" {
+	if tc.DispatchStatus != ToolResultSuccess || plan.CurrentTaskID == "" {
 		return
 	}
 	for _, artifact := range extractPlanArtifacts(tc, result) {

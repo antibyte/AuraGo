@@ -370,12 +370,14 @@ func finalizeToolExecution(
 		}
 	}
 
-	if status == ToolResultSuccess && recoveryState != nil && recoveryState.shouldRecordResolution() && shortTermMem != nil {
-		resolutionErr := extractErrorMessage(recoveryState.LastToolError)
-		if resolutionErr == "" {
-			resolutionErr = recoveryState.LastToolError
-		}
-		if err := shortTermMem.RecordResolution(trackingTC.Action, resolutionErr, "Succeeded with adjusted parameters"); err != nil {
+	var previousFailure string
+	if status == ToolResultSuccess && recoveryState != nil && shortTermMem != nil {
+		previousFailure = recoveryState.resolvedError(trackingTC)
+	}
+	if previousFailure != "" {
+		resolutionErr := firstNonEmpty(extractErrorMessage(previousFailure), previousFailure)
+		const resolution = "The same call later succeeded."
+		if err := shortTermMem.RecordResolution(trackingTC.Action, resolutionErr, resolution); err != nil {
 			logToolMemoryWarning(logger, "Failed to persist tool resolution", trackingTC.Action, err)
 		}
 
@@ -387,7 +389,7 @@ func finalizeToolExecution(
 				_ = sideEffectsFromRunConfig(runCfg).Go(func(taskCtx context.Context) {
 					learnCtx, cancel := context.WithTimeout(taskCtx, 60*time.Second)
 					defer cancel()
-					GenerateLearnedRule(learnCtx, shortTermMem, trackingTC.Action, resolutionErr, "Succeeded with adjusted parameters", logger)
+					GenerateLearnedRule(learnCtx, shortTermMem, trackingTC.Action, resolutionErr, resolution, logger)
 				})
 			}
 		}

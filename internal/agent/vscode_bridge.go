@@ -43,6 +43,9 @@ func AskAuraGoBridge(ctx context.Context, runCfg RunConfig, message string) (str
 	}
 	runCfg.SessionID = sessionID
 	runCfg.MessageSource = "mcp-vscode-bridge"
+	if _, allowed := normalizedAllowedToolSet(runCfg.AllowedTools)["tts"]; !allowed {
+		ctx = WithVoiceOutputSuppressed(ctx)
+	}
 
 	if runCfg.Manifest == nil {
 		runCfg.Manifest = tools.NewManifest(cfg.Directories.ToolsDir)

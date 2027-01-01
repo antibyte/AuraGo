@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/sashabaranov/go-openai"
@@ -15,7 +14,7 @@ type toolOutcomeOptions struct {
 	// Blocked marks results produced without running the handler (task rules,
 	// duplicate calls, prechecks) for the action ledger and progress state.
 	Blocked bool
-	// NotExecuted marks a declared native call skipped after a circuit breaker.
+	// NotExecuted marks a rule preload or a call skipped after a circuit breaker.
 	// It still receives one protocol result but no execution bookkeeping.
 	NotExecuted bool
 	// NativeResult persists the result as a tool-role message bound to the
@@ -90,8 +89,10 @@ func (s *agentLoopState) applyToolOutcome(ctx context.Context, tc ToolCall, rawR
 		auditResult.Content = correctionDiagnostic(diagnosticTC, policyResult.Content)
 		completeAgentToolAction(logger, opts.ActionLedger, opts.ToolAction, auditResult, opts.ExecutionTimeMs)
 	}
-	trackActivityTool(&s.turnToolNames, &s.turnToolSummaries, tc.Action, correctionDiagnostic(diagnosticTC, content))
-	recordPlanToolProgress(shortTermMem, sessionID, tc, correctionDiagnostic(diagnosticTC, content), logger)
+	if !opts.NotExecuted {
+		s.trackActivityTool(diagnosticTC, opts.Blocked || tc.PreparationError != "")
+		recordPlanToolProgress(shortTermMem, sessionID, diagnosticTC, correctionDiagnostic(diagnosticTC, content), logger)
+	}
 	if policyResult.Status == ToolResultSuccess || policyResult.Status == ToolResultFailed {
 		recordLearnedRuleOutcome(shortTermMem, s.flags.InjectedLearnedRules, tc.Action, policyResult.Failed, logger)
 	}
@@ -122,18 +123,16 @@ func (s *agentLoopState) applyToolOutcome(ctx context.Context, tc ToolCall, rawR
 	}
 	if executed && tc.NotifyOnCompletion {
 		content = fmt.Sprintf(
-			"[TOOL COMPLETION NOTIFICATION]\nAction: %s\nStatus: Completed\nTimestamp: %s\nOutput:\n%s",
-			tc.Action,
+			"[TOOL COMPLETION NOTIFICATION]\nAction: %s\nStatus: %s\nTimestamp: %s\nOutput:\n%s",
+			tc.Action, policyResult.Status,
 			time.Now().Format(time.RFC3339),
 			content,
 		)
 	}
-	if executed && tc.Action == "execute_python" {
-		if strings.Contains(content, "[EXECUTION ERROR]") || strings.Contains(content, "TIMEOUT") {
-			s.flags.IsErrorState = true
-			broker.Send("error_recovery", "Script error detected, retrying...")
-		} else {
-			s.flags.IsErrorState = false
+	if executed {
+		s.flags.IsErrorState = diagnosticTC.Action == "execute_python" && policyResult.Status == ToolResultFailed
+		if s.flags.IsErrorState {
+			broker.Send("error_recovery", "Python execution failed.")
 		}
 	}
 	s.persistToolResult(tc, content, opts.NativeResult)

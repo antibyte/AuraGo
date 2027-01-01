@@ -91,6 +91,7 @@ Rules for memory_analysis:
 
 Rules for activity_digest:
 - Summarize what the user wanted, what the agent did, and what happened.
+- Keep intermediate problems separate from the verified result for each target. Only unresolved work in this request is pending.
 - Keep lists short and concrete.
 - importance: 1=minor, 2=normal, 3=important, 4=critical.
 - entities may contain short identifiers like tools, services, hosts, files, or project names.

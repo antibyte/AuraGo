@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -28,6 +30,7 @@ Focus on:
 - what happened or was achieved
 - important facts/decisions from this turn
 - pending follow-ups that still matter
+- keep intermediate failures separate from the last verified outcome for each target. Only unresolved work is pending.
 
 Rules:
 - Be concise and concrete.
@@ -52,37 +55,103 @@ Tools used:
 Tool summaries:
 %s`
 
-func trackActivityTool(toolNames *[]string, toolSummaries *[]string, action, result string) {
-	action = strings.TrimSpace(action)
-	if action == "" {
-		return
+func (s *agentLoopState) trackActivityTool(tc ToolCall, rejected bool) {
+	schemas := s.req.Tools
+	if s.nativeSchemaSnapshot != nil {
+		schemas = s.nativeSchemaSnapshot.full
 	}
-	seen := false
-	for _, existing := range *toolNames {
-		if existing == action {
-			seen = true
-			break
-		}
+	name, operation := catalogToolIdentity(schemas, tc)
+	if !providerNativeToolNamePattern.MatchString(name) {
+		name = "tool"
 	}
-	if !seen {
-		*toolNames = append(*toolNames, action)
+	if providerNativeToolNamePattern.MatchString(operation) {
+		name += "." + operation
 	}
-	summary := compactActivityToolResult(action, result)
-	if summary != "" {
-		*toolSummaries = append(*toolSummaries, summary)
+	summary := compactActivityToolResult(name, tc.DispatchStatus)
+	if rejected {
+		summary = name + ": error (rejected)"
+	} else if tc.Action != "" && !slices.Contains(s.turnToolNames, tc.Action) {
+		s.turnToolNames = append(s.turnToolNames, tc.Action)
+	}
+	s.turnToolSummaries = append(s.turnToolSummaries, summary)
+}
+
+func compactActivityToolResult(action string, status ToolResultStatus) string {
+	switch {
+	case status == ToolResultSuccess:
+		return action + ": completed"
+	case status.IsError():
+		return action + ": error (" + string(status) + ")"
+	case status == ToolResultDeferred:
+		return action + ": deferred"
+	default:
+		return action + ": unclassified"
 	}
 }
 
-func compactActivityToolResult(action, result string) string {
-	status := "completed"
-	lower := strings.ToLower(result)
-	switch {
-	case strings.Contains(lower, "permission denied"), strings.Contains(lower, "status\":\"error\""), strings.Contains(lower, "[execution error]"), strings.Contains(lower, "tool output: error"):
-		status = "error"
-	case strings.Contains(lower, "warning"), strings.Contains(lower, "failed"):
-		status = "warning"
+// The per-run list survives both history trimming and prompt-cache reuse.
+func currentAttemptContext(summaries []string) string {
+	errors := DeriveRunOutcomeFromSummaries(summaries).RecoveryLoopHits
+	if errors == 0 {
+		return ""
 	}
-	return action + ": " + status
+	var b strings.Builder
+	fmt.Fprintf(&b, "\n\n# CURRENT ATTEMPTS\nThis request had %d problems across %d attempts. Describe each in your own words, even after success. Verify recovery only for the same target. Distinguish rejections from execution. AuraGo adds the ⚙ trace automatically, omit it here.\n", errors, len(summaries))
+	lines := activitySteps(summaries, 10)
+	for i, line := range lines {
+		if b.Len()+len(line) > 1024 && i < len(lines)-1 {
+			continue
+		}
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+// Models can echo an earlier footer, including the old numbered format.
+var echoedAttemptReport = regexp.MustCompile(`(?:[\r\n]+⚙(?: (?:→ |… )?[0-9]*[✓✗⊘⏹⚠?] \x60[A-Za-z0-9_.:-]+\x60)+[ \t]*)+\s*\z`)
+
+// A model can omit a failed attempt even when given the complete transcript.
+func (s *agentLoopState) withAttemptReport(content string) string {
+	cfg := s.runCfg
+	if cfg.MessageSource != "web_chat" && cfg.MessageSource != "mcp-vscode-bridge" ||
+		cfg.PreparedPrompt != nil || cfg.StableSystemPrompt || cfg.IsMission || cfg.IsCoAgent ||
+		s.req.ResponseFormat != nil || content == "[Empty Response]" || strings.HasPrefix(strings.TrimSpace(content), "```") {
+		return content
+	}
+	if strings.Contains(content, "\n⚙") {
+		content = echoedAttemptReport.ReplaceAllString(content, "")
+	}
+	n := len(s.turnToolSummaries)
+	if n < 2 || !DeriveRunOutcomeFromSummaries(s.turnToolSummaries[:n-1]).AnyToolError || json.Valid([]byte(content)) {
+		return content
+	}
+	var report strings.Builder
+	report.WriteString("\n\n⚙")
+	separator := " "
+	for i, summary := range s.turnToolSummaries {
+		name, status, _ := strings.Cut(summary, ": ")
+		mark := "✗"
+		switch status {
+		case "completed":
+			mark = "✓"
+		case "error (denied)", "error (rejected)":
+			mark = "⊘"
+		case "error (cancelled)":
+			mark = "⏹"
+		case "error (needs_setup)":
+			mark = "⚠"
+		case "deferred", "unclassified":
+			mark = "?"
+		}
+		if n > 10 && i < n-1 && !strings.HasPrefix(status, "error") {
+			separator = " … "
+			continue
+		}
+		fmt.Fprintf(&report, "%s%s `%s`", separator, mark, name)
+		separator = " → "
+	}
+	return content + report.String()
 }
 
 func captureActivityTurn(cfg *config.Config, logger *slog.Logger, shortTermMem *memory.SQLiteMemory, kg *memory.KnowledgeGraph, sessionID, channel, userRequest, assistantReply string, toolNames, toolSummaries []string, isAutonomous, userRelevant bool) {
@@ -102,7 +171,7 @@ func captureActivityTurnContext(ctx context.Context, cfg *config.Config, logger 
 		return
 	}
 
-	digest := buildActivityDigest(userRequest, assistantReply, toolNames, toolSummaries, shortTermMem)
+	digest := buildActivityDigest(userRequest, assistantReply, toolNames, toolSummaries)
 	source := "runtime_fallback"
 	settings := resolveMemoryAnalysisSettings(cfg, shortTermMem)
 	if settings.Enabled && settings.RealTime {
@@ -152,13 +221,6 @@ func persistActivityTurnWritable(shortTermMem *memory.SQLiteMemory, kg *memory.K
 			}
 		}
 	}
-	linkedNoteIDs := make([]int64, 0, 6)
-	if notes, err := shortTermMem.GetHighPriorityOpenNotes(5); err == nil {
-		for _, note := range notes {
-			linkedNoteIDs = append(linkedNoteIDs, note.ID)
-		}
-	}
-
 	turnID, err := shortTermMem.InsertActivityTurn(memory.ActivityTurn{
 		Timestamp:        time.Now().UTC().Format(time.RFC3339),
 		Date:             today,
@@ -177,7 +239,6 @@ func persistActivityTurnWritable(shortTermMem *memory.SQLiteMemory, kg *memory.K
 		PendingItems:     digest.PendingItems,
 		ToolNames:        toolNames,
 		LinkedJournalIDs: linkedJournalIDs,
-		LinkedNoteIDs:    linkedNoteIDs,
 		LinkedMemoryIDs:  digest.Entities,
 		Source:           source,
 	})
@@ -294,7 +355,7 @@ func buildActivityDigestWithLLM(ctx context.Context, client llm.ChatClient, mode
 		isolateAgentPromptExternalData(truncateActivityDigestInput(userRequest, 1600)),
 		isolateAgentPromptExternalData(truncateActivityDigestInput(assistantReply, 1800)),
 		isolateAgentPromptExternalData(strings.Join(uniqueActivityStrings(toolNames, 12), ", ")),
-		isolateAgentPromptExternalData(strings.Join(uniqueActivityStrings(toolSummaries, 12), "\n")),
+		isolateAgentPromptExternalData(strings.Join(activitySteps(toolSummaries, 12), "\n")),
 	)
 	route := llm.ModelRoute{Model: model}
 	if len(routes) > 0 {
@@ -354,17 +415,28 @@ func filterActivityDigestEntities(entities []string) []string {
 	return filtered
 }
 
-func buildActivityDigest(userRequest, assistantReply string, toolNames, toolSummaries []string, shortTermMem *memory.SQLiteMemory) memory.ActivityDigest {
+// Reserve the last observation and keep errors ahead of routine successes.
+func activitySteps(steps []string, limit int) []string {
+	out := make([]string, 0, min(len(steps), limit))
+	for i, step := range steps {
+		room := limit - len(out)
+		if len(steps)-i > room && (room <= 1 || !strings.Contains(step, ": error")) {
+			continue
+		}
+		out = append(out, fmt.Sprintf("%d. %s", i+1, step))
+	}
+	return out
+}
+
+func buildActivityDigest(userRequest, assistantReply string, toolNames, toolSummaries []string) memory.ActivityDigest {
 	intent := userRequest
 	if intent == "" {
 		intent = "Autonomous follow-up"
 	}
-	if len(intent) > 200 {
-		intent = strings.TrimSpace(intent[:199]) + "…"
-	}
+	intent = truncateUTF8HeadTail(intent, 200)
 	actions := make([]string, 0, len(toolSummaries)+1)
 	if len(toolSummaries) > 0 {
-		actions = append(actions, toolSummaries...)
+		actions = append(actions, activitySteps(toolSummaries, 6)...)
 	} else if len(toolNames) > 0 {
 		actions = append(actions, strings.Join(toolNames, ", "))
 	} else {
@@ -374,13 +446,10 @@ func buildActivityDigest(userRequest, assistantReply string, toolNames, toolSumm
 	outcomes := make([]string, 0, 4)
 	if assistantReply != "" {
 		reply := strings.Join(strings.Fields(assistantReply), " ")
-		if len(reply) > 240 {
-			reply = strings.TrimSpace(reply[:239]) + "…"
-		}
-		outcomes = append(outcomes, reply)
+		outcomes = append(outcomes, truncateUTF8HeadTail(reply, 240))
 	}
 	if len(toolSummaries) > 0 {
-		outcomes = append(outcomes, toolSummaries...)
+		outcomes = append(outcomes, activitySteps(toolSummaries, 4)...)
 	}
 
 	important := make([]string, 0, 6)
@@ -389,15 +458,6 @@ func buildActivityDigest(userRequest, assistantReply string, toolNames, toolSumm
 	}
 	if len(toolNames) > 0 {
 		important = append(important, "Tools used: "+strings.Join(toolNames, ", "))
-	}
-
-	pending := make([]string, 0, 5)
-	if shortTermMem != nil {
-		if notes, err := shortTermMem.GetHighPriorityOpenNotes(5); err == nil {
-			for _, note := range notes {
-				pending = append(pending, note.Title)
-			}
-		}
 	}
 
 	importance := 1
@@ -417,7 +477,7 @@ func buildActivityDigest(userRequest, assistantReply string, toolNames, toolSumm
 		ActionsTaken:    uniqueActivityStrings(actions, 6),
 		Outcomes:        uniqueActivityStrings(outcomes, 5),
 		ImportantPoints: uniqueActivityStrings(important, 5),
-		PendingItems:    uniqueActivityStrings(pending, 5),
+		PendingItems:    []string{},
 		Importance:      importance,
 		Entities:        []string{}, // Tool names are not valid KG entities
 	}

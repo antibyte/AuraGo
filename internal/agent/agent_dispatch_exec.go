@@ -810,6 +810,11 @@ func dispatchExec(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			}
 
 		case "context_manager":
+			// Only the default chat owns the persistent manager. Other chats are
+			// compressed on their own request copies by the agent loop.
+			if dc.SessionID != "default" {
+				return `Tool Output: {"status": "error", "message": "Manual context management requires the default session. This session uses automatic request compression."}`
+			}
 			if dc.HistoryMgr == nil || dc.BudgetTracker == nil {
 				return `Tool Output: {"status": "error", "message": "Context manager dependencies unavailable."}`
 			}
@@ -821,6 +826,14 @@ func dispatchExec(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				return fmt.Sprintf(`Tool Output: {"status": "error", "message": "Failed to parse arguments: %v"}`, err)
 			}
 
+			completed := false
+			if req.Operation == "compact" || req.Operation == "drop" {
+				lease, ok := historyCompressionCoordinator.acquire(ctx, dc.SessionID, false, false)
+				if !ok {
+					return `Tool Output: {"status":"error","message":"Context compression already in progress."}`
+				}
+				defer func() { lease.release(completed) }()
+			}
 			switch req.Operation {
 			case "status":
 				msgs := dc.HistoryMgr.GetAll()
@@ -842,6 +855,7 @@ func dispatchExec(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				if !result.Compressed {
 					return `Tool Output: {"status": "error", "message": "Conversation could not be compacted safely."}`
 				}
+				completed = true
 				return fmt.Sprintf(`Tool Output: {"status": "success", "message": "Compacted %d messages into summary."}`, len(result.Dropped))
 			case "drop":
 				msgs := dc.HistoryMgr.GetAll()

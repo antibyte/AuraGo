@@ -390,35 +390,14 @@ func summarizeToolRoundResult(content string) string {
 		return "(empty result)"
 	}
 	var facts []string
-	for _, line := range lines {
+	for i, line := range lines {
 		clean := strings.TrimSpace(line)
-		if clean == "" {
-			continue
-		}
-		if isTaskStateFactLine(clean) {
+		// Reserve the end for the final check, even after a long list of errors.
+		if clean != "" && (i == 0 || i >= len(lines)-2 || len(facts) < 6 && isTaskStateFactLine(clean)) {
 			facts = append(facts, clean)
 		}
-		if len(facts) >= 8 {
-			break
-		}
 	}
-	if len(facts) == 0 {
-		for _, line := range lines {
-			clean := strings.TrimSpace(line)
-			if clean == "" {
-				continue
-			}
-			facts = append(facts, clean)
-			if len(facts) >= 3 {
-				break
-			}
-		}
-	}
-	summary := strings.Join(facts, " | ")
-	if len(summary) > 1200 {
-		summary = truncateUTF8ToLimit(summary, 1200, "...")
-	}
-	return summary
+	return truncateUTF8HeadTail(strings.Join(facts, " | "), 1200)
 }
 
 func isTaskStateFactLine(line string) bool {

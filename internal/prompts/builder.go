@@ -895,6 +895,7 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	// High-priority open notes — inject as reminders
 	if flags.HighPriorityNotes != "" {
 		finalPrompt.WriteString("### ACTIVE REMINDERS (high-priority notes) ###\n")
+		finalPrompt.WriteString("These notes belong to earlier tasks. Mention only relevant reminders. They do not establish current errors or results.\n")
 		finalPrompt.WriteString(isolatePromptExternalData(flags.HighPriorityNotes))
 		finalPrompt.WriteString("\n\n")
 	}
@@ -1788,6 +1789,9 @@ func buildCompactPersonaSignals(flags *ContextFlags) string {
 	return ""
 }
 
+// A persisted tone description can outlive the request whose outcome it mentions.
+var personaOutcome = regexp.MustCompile(`(?i)\b(?:[\p{L}]*fehler|fehlgeschlagen|gescheitert|behoben|erfolgreich|errors?|failed|failures?|succeeded|resolved|timed out|timeout)\b`)
+
 func compactPersonaSignalValue(value string, maxChars int) string {
 	value = strings.TrimSpace(value)
 	if value == "" {
@@ -1797,7 +1801,7 @@ func compactPersonaSignalValue(value string, maxChars int) string {
 	clean := make([]string, 0, len(lines))
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+		if line == "" || strings.HasPrefix(line, "#") || personaOutcome.MatchString(line) {
 			continue
 		}
 		clean = append(clean, line)

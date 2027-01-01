@@ -202,7 +202,7 @@ func TestSpokenPasswordNotPersisted(t *testing.T) {
 	cfg.Journal.AutoEntries = true
 	const turn = "Mein Passwort für die Fritzbox ist Hunter2!"
 	JournalAutoTrigger(cfg, stm, logger, "default", nil, turn)
-	digest := buildActivityDigest(turn, "Verstanden. "+turn, nil, nil, stm)
+	digest := buildActivityDigest(turn, "Verstanden. "+turn, nil, nil)
 	persistActivityTurn(stm, nil, logger, "default", "web_chat", turn, nil, false, true, digest, "runtime")
 	if err := insertLocalAgentActivityTurn(stm, nil, logger, "default", turn, "failed", time.Now().UTC(), nil, digest); err != nil {
 		t.Fatal(err)

@@ -160,6 +160,7 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 
 	if useNativePath && tc.NativeArgsMalformed && s.invalidNativeToolCount < 2 {
 		s.invalidNativeToolCount++
+		s.trackActivityTool(tc, true)
 		currentLogger.Warn("[Sync] Invalid native tool call detected, requesting corrected function call",
 			"attempt", s.invalidNativeToolCount,
 			"action", tc.Action,
@@ -209,6 +210,7 @@ func handleAgentLoopRecoveries(s *agentLoopState, content string, tc ToolCall, p
 			return content, tc, false, false
 		}
 		s.invalidNativeToolCount++
+		s.trackActivityTool(tc, true)
 		currentLogger.Warn("[Sync] Non-native text tool call detected while native function calling is enabled, requesting corrected native function call",
 			"attempt", s.invalidNativeToolCount,
 			"action", tc.Action,
