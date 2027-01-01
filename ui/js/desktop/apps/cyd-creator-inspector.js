@@ -177,7 +177,7 @@
                 return h('button', {
                     type: 'button', role: 'radio', class: 'cydc-theme-swatch', 'aria-checked': on ? 'true' : 'false', tabindex: index === tabbable ? '0' : '-1',
                     'data-cc-theme': th.id, 'data-cc-focus': 'theme:' + th.id,
-                    on: { click: () => pick(th.id), pointerenter: () => d.setPreviewTheme(th.id), focus: () => d.setPreviewTheme(th.id), blur: () => d.setPreviewTheme('') }
+                    on: { click: () => pick(th.id), pointerenter: () => d.setPreviewTheme(th.id) }
                 }, h('span', { class: 'cydc-swatch', 'aria-hidden': 'true', ref: card(th) }),
                 h('span', { class: 'cydc-theme-name' }, t.or('cyd_creator.theme.' + th.id, pretty(th.id))),
                 on ? h('span', { class: 'cydc-theme-tick', 'aria-hidden': 'true' }, icon('check')) : null);

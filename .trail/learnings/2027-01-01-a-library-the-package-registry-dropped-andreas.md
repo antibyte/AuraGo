@@ -9,6 +9,8 @@ status: active
 src: agent
 touches:
   - ui/code_studio_debug_console_browser_test.go
+  - ui/desktop_cyd_creator_designer_browser_test.go
+  - ui/js/desktop/apps/cyd-creator-inspector.js
 ---
 
 ## Decided
@@ -16,6 +18,9 @@ The display library of the CYD Creator builder image comes from its upstream com
 The typing check of the Code Studio debug console measures the keys while the program stands and judges the keys during the flood against them. It catches a console that blocks the editor. It does not catch how often the console draws.
 
 In the code: `TestCodeStudioDebugConsoleBrowser`, `lab.times`; the median must stay below 160 ms or three times the median at rest. The log line names both pairs, also in green runs, so the next odd value on GitHub can be read there.
+A theme swatch in the CYD Creator previews its theme only while the mouse is over it, not when it gets the focus. Every re-render of the inspector gives the focus back to the same swatch, and that focus switched the preview on again. An undone theme then stayed on the drawn board, and the designer browser test failed by chance on GitHub.
+
+In the code: `swap()` in `cyd-creator-render.js` restores the focus by `data-cc-focus`; the theme grid is in `cyd-creator-inspector.js`.
 
 ## Tried and ruled out
 - Waiting for the package registry: it lists only five versions of the library now and answers 404 for ours.
@@ -30,3 +35,4 @@ The registry can drop any other pinned library the same way. A pull request buil
 
 In the code: `ARG LOVYANGFX_VERSION` and the step below it in `deploy/docker/Dockerfile.cyd-builder`, `TestBuilderLibrariesMatchTheGenerator`. `.piopm` must be written by hand, otherwise `cyd-build` does not accept the folder as the pinned package.
 Whoever wants to protect the pause between draws needs a fixture that sends its output in small, frequent portions and counts the draws. Slowing the CPU six times fails the check also with healthy code.
+A `focus` handler on any element with `data-cc-focus` also runs after each re-render, not only when a person moves there.

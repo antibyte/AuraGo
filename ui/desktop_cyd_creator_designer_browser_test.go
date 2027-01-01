@@ -436,14 +436,27 @@ func (s *cydDesignerSmoke) planScenarios() {
 	page.MustEval(`()=>document.querySelector('.cydc-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>cydFixture.state.selection.length===0 && !!document.querySelector('[data-cc-theme="terminal"]')`)
-	for _, id := range []string{"sea_glass", "aurora"} {
-		page.MustElement(`[data-cc-theme="` + id + `"]`).MustClick()
-		page.Mouse.MustMoveTo(5, 5)
+	// drawn waits until the project and the drawn board show theme id and no preview is left.
+	drawn := func(id string) {
+		t.Helper()
 		s.wait(`()=>{const id='` + id + `',th=cydFixture.inst.caps.themes.find(t=>t.id===id);
 			const probe=document.createElement('i');probe.style.color=th.tokens.bg;document.body.append(probe);
 			const want=getComputedStyle(probe).color;probe.remove();
-			return !cydFixture.state.previewTheme && cydFixture.store.get().theme===id && getComputedStyle(document.querySelector('.cydc-screen')).backgroundColor===want}`)
+			return cydFixture.state.previewTheme==='' && cydFixture.store.get().theme===id && getComputedStyle(document.querySelector('.cydc-screen')).backgroundColor===want}`)
+	}
+	for _, id := range []string{"sea_glass", "aurora"} {
+		prior := page.MustEval(`()=>cydFixture.store.get().theme`).Str()
+		page.MustElement(`[data-cc-theme="` + id + `"]`).MustClick()
+		page.Mouse.MustMoveTo(5, 5)
+		drawn(id)
 		s.shot("designer-" + id)
+		// The picked swatch keeps the focus through every re-render; that must not preview its
+		// theme again, or an undone theme would stay on the board.
+		s.wait(`()=>document.activeElement===document.querySelector('[data-cc-theme="` + id + `"]')`)
+		page.MustEval(`()=>cydFixture.store.undo()`)
+		drawn(prior)
+		page.MustEval(`()=>cydFixture.store.redo()`)
+		drawn(id)
 	}
 	page.MustElement(`[data-cc-theme="terminal"]`).MustClick()
 	s.wait(`()=>{const th=cydFixture.inst.caps.themes.find(t=>t.id==='terminal');const probe=document.createElement('i');probe.style.color=th.tokens.bg;document.body.append(probe);const want=getComputedStyle(probe).color;probe.remove();return cydFixture.store.get().theme==='terminal' && getComputedStyle(document.querySelector('.cydc-screen')).backgroundColor===want && document.querySelector('[data-cc-widget-id="w_btn"]').textContent.includes('[')}`)
