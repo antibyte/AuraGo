@@ -16,6 +16,8 @@ Memory retrieval, hygiene, indexing, and maintenance.
 
 ### Chat retention
 
+- Keep prompt-only notices out of stored and visible history. `GetSessionMessagesForPrompt` uses role-only internal rows to flag quoted diagnostics with no recorded tool result before discarding hidden rows. `GetForLLM` applies the same check on its copy before removing orphan results. Internal user rows can carry text-mode results. The absence of a notice never verifies a claim. Verify `TestPromptHistoryDistinguishesQuotedDiagnostics`.
+
 - Keep the newest session on rotation, breaking same-second ties by insertion order. Prefer chats with current or archived messages over empty tabs even when the preview count is stale. Defer active runs and retain transactional archival for evictions. Verify `TestRotateChatSessions*`.
 
 ### Legacy graph import

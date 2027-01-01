@@ -442,12 +442,16 @@ func deriveReuseGap(result ReuseLookupResult) string {
 	}
 }
 
+func excludesTools(normalizedText string) bool {
+	return containsReuseCue(normalizedText, []string{"ohne werkzeug", "ohne tools", "keine werkzeuge", "without tools", "no tools", "do not use tools"})
+}
+
 func shouldInjectReuseLookupPrompt(userText string, result ReuseLookupResult) bool {
 	if !result.Performed || strings.TrimSpace(result.Prompt) == "" {
 		return false
 	}
 	text := normalizeAdaptiveIntentText(userText)
-	if containsReuseCue(text, []string{"ohne werkzeug", "ohne tools", "keine werkzeuge", "without tools", "no tools", "do not use tools"}) {
+	if excludesTools(text) {
 		return false
 	}
 	explicitCues := []string{

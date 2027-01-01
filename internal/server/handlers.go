@@ -492,7 +492,7 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 		} else if sessionID == "default" {
 			recentMessages = recentMessagesForRequest(sessionID, missionID, req.Messages, s.HistoryManager.GetForLLM(), nil)
 		} else {
-			sessionMsgs, err := s.ShortTermMem.GetSessionMessages(sessionID)
+			sessionMsgs, err := s.ShortTermMem.GetSessionMessagesForPrompt(sessionID)
 			if err != nil {
 				s.Logger.Error("Failed to load session messages for context", "session_id", sessionID, "error", err)
 			} else {

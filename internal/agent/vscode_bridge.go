@@ -84,7 +84,7 @@ func AskAuraGoBridge(ctx context.Context, runCfg RunConfig, message string) (str
 			Content: formatContextRecapForPrompt(summary),
 		})
 	}
-	finalMessages = append(finalMessages, historyManager.Get()...)
+	finalMessages = append(finalMessages, historyManager.GetForLLM()...)
 
 	req := openai.ChatCompletionRequest{
 		Model:    cfg.LLM.Model,

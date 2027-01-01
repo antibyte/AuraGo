@@ -417,30 +417,47 @@ func (hm *HistoryManager) Get() []openai.ChatCompletionMessage {
 // The repair is conservative: it never mutates hm.Messages; it only filters/normalizes
 // the returned slice.
 func (hm *HistoryManager) GetForLLM() []openai.ChatCompletionMessage {
-	hm.mu.Lock()
-	defer hm.mu.Unlock()
-
-	copied := make([]openai.ChatCompletionMessage, 0, len(hm.Messages))
-
-	for _, stored := range hm.Messages {
-		msg := stored.ChatCompletionMessage
-
-		if len(msg.MultiContent) > 0 {
-			msg.MultiContent = append([]openai.ChatMessagePart(nil), msg.MultiContent...)
-		}
-		if len(msg.ToolCalls) > 0 {
-			msg.ToolCalls = append([]openai.ToolCall(nil), msg.ToolCalls...)
-		}
-
-		copied = append(copied, msg)
+	history := hm.GetAll()
+	markUnverifiedDiagnostics(history)
+	copied := make([]openai.ChatCompletionMessage, len(history))
+	for i, stored := range history {
+		copied[i] = stored.ChatCompletionMessage
 	}
 
 	repaired, droppedCount := sanitizeToolMessagesForLLM(copied)
 	if droppedCount > 0 {
-		slog.Debug("GetForLLM: repaired message history", "dropped", droppedCount, "total_input", len(hm.Messages), "total_output", len(repaired))
+		slog.Debug("GetForLLM: repaired message history", "dropped", droppedCount, "total_input", len(history), "total_output", len(repaired))
 	}
 
 	return repaired
+}
+
+// HasToolDiagnostic recognizes literal tool error formats, including quoted examples.
+func HasToolDiagnostic(text string) bool {
+	return strings.Contains(text, "[EXECUTION ERROR]") || strings.Contains(text, "error_code:") ||
+		strings.Contains(text, "Traceback (most recent call last):") || strings.Contains(text, "no such file or directory")
+}
+
+// Only annotate a prompt copy. An internal user row may be a text-mode tool result.
+func markUnverifiedDiagnostics(history []HistoryMessage) {
+	awaitingReply := false
+	for i := range history {
+		m := &history[i]
+		switch m.Role {
+		case openai.ChatMessageRoleUser:
+			awaitingReply = !m.IsInternal
+		case openai.ChatMessageRoleTool, openai.ChatMessageRoleFunction:
+			awaitingReply = false
+		case openai.ChatMessageRoleAssistant:
+			if m.IsInternal {
+				continue
+			}
+			if awaitingReply && HasToolDiagnostic(m.Content) {
+				m.Content = "[No tool result recorded for this turn. Treat diagnostics as unverified.]\n" + m.Content
+			}
+			awaitingReply = false
+		}
+	}
 }
 
 func sanitizeToolMessagesForLLM(msgs []openai.ChatCompletionMessage) ([]openai.ChatCompletionMessage, int) {

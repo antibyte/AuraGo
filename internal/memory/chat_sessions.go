@@ -4,6 +4,7 @@ import (
 	"aurago/internal/uid"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -291,21 +292,45 @@ func (s *SQLiteMemory) RotateChatSessionsWithLimit(limit int) error {
 // GetSessionMessages returns all visible (non-internal) messages for a session,
 // ordered chronologically.
 func (s *SQLiteMemory) GetSessionMessages(sessionID string) ([]HistoryMessage, error) {
-	return s.querySessionMessages(sessionID, false)
+	return s.querySessionMessages(sessionID, visibleTranscript)
+}
+
+// GetSessionMessagesForPrompt retains evidence of hidden results without reading
+// their payloads into the visible transcript.
+func (s *SQLiteMemory) GetSessionMessagesForPrompt(sessionID string) ([]HistoryMessage, error) {
+	messages, err := s.querySessionMessages(sessionID, promptTranscript)
+	if err != nil {
+		return nil, err
+	}
+	markUnverifiedDiagnostics(messages)
+	return slices.DeleteFunc(messages, func(m HistoryMessage) bool { return m.IsInternal }), nil
 }
 
 // GetSessionMessagesForBridge returns session messages with SQLite IDs for agent
 // context rebuilds (e.g. MCP debug bridge). Internal tool messages are included
 // so debugging turns retain tool-call context.
 func (s *SQLiteMemory) GetSessionMessagesForBridge(sessionID string) ([]HistoryMessage, error) {
-	return s.querySessionMessages(sessionID, true)
+	return s.querySessionMessages(sessionID, bridgeTranscript)
 }
 
-func (s *SQLiteMemory) querySessionMessages(sessionID string, includeInternal bool) ([]HistoryMessage, error) {
+type transcriptView int
+
+const (
+	visibleTranscript transcriptView = iota
+	bridgeTranscript
+	promptTranscript
+)
+
+func (s *SQLiteMemory) querySessionMessages(sessionID string, view transcriptView) ([]HistoryMessage, error) {
 	query := `SELECT id, role, content, is_pinned, is_internal, timestamp FROM messages
 		 WHERE session_id = ?`
-	if !includeInternal {
+	switch view {
+	case visibleTranscript:
 		query += ` AND is_internal = 0`
+	case promptTranscript:
+		query = `SELECT id, role, CASE WHEN is_internal = 0 THEN content ELSE '' END,
+			is_pinned, is_internal, timestamp FROM messages
+			WHERE session_id = ? AND (is_internal = 0 OR role IN ('tool','function','user'))`
 	}
 	query += ` ORDER BY timestamp ASC, id ASC`
 
