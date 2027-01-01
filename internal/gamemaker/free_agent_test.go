@@ -154,6 +154,21 @@ func TestFreeAgentDraftAndCompilerFailures(t *testing.T) {
 	}
 }
 
+func TestGameMakerPreviewBrowserOrder(t *testing.T) {
+	system := func() (string, bool) { return "system", true }
+	missing := func() (string, bool) { return "", false }
+	installed := func() (string, bool) { return "installed", true }
+	if path, ok := previewBrowserPath(system, installed); !ok || path != "system" {
+		t.Fatal("system browser no longer has priority")
+	}
+	if path, ok := previewBrowserPath(missing, installed); !ok || path != "installed" {
+		t.Fatal("missed installed browser")
+	}
+	if _, ok := previewBrowserPath(missing, nil); ok {
+		t.Fatal("invented a local browser")
+	}
+}
+
 func TestFreeAgentBrowserPreservesState(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 for Chromium")

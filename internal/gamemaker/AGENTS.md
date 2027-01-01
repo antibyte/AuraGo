@@ -75,6 +75,9 @@ use optional local frameworks/assets and explicitly finish.
   remain binding. Old plan/check records are historical, readable data.
 - Publication commits the job completion and revision in the same database
   transaction. Failure of either write preserves the prior revision and draft.
+- Use a system browser first. If absent, the server may supply an existing
+  pinned Chromium. Never install a browser or use Storymaker's configured
+  executable for a game. Verify `TestGameMakerPreviewBrowserOrder`.
 - Independent previews use a tokenized loopback snapshot server and
   security.LaunchEgressBrowser with job lifetime overriding its two-minute
   default. The Studio window is not a dependency. No main-server credentials

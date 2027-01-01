@@ -466,6 +466,16 @@ func drawFrameBadge(img *image.RGBA, x, y, number int) {
 	}
 }
 
+func previewBrowserPath(system, installed func() (string, bool)) (string, bool) {
+	if path, ok := system(); ok {
+		return path, true
+	}
+	if installed != nil {
+		return installed()
+	}
+	return "", false
+}
+
 func (s *Service) newAgentPreview(ctx context.Context, jobID, dimension string) (*agentPreview, error) {
 	s.mu.RLock()
 	jobCtx := s.jobContexts[jobID]
@@ -473,7 +483,7 @@ func (s *Service) newAgentPreview(ctx context.Context, jobID, dimension string) 
 	if jobCtx == nil {
 		return nil, fmt.Errorf("job is not active")
 	}
-	bin, found := launcher.LookPath()
+	bin, found := previewBrowserPath(launcher.LookPath, s.opts.InstalledChromium)
 	if !found {
 		return nil, fmt.Errorf("Chromium is unavailable; install Chrome or Chromium and retry open")
 	}

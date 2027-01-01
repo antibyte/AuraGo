@@ -1503,6 +1503,9 @@ Server-owned HTTP and cross-component integration contracts.
   `TestGameMakerLoopErrorCodes`.
 - Explicit project finish builds and marks completion; the service publishes only
   if the run succeeds and that source/build snapshot is still current.
+- If the system lookup fails, Game Maker may use the installed Chromium
+  from the active data directory. Pass only the pinned executable. Leave
+  downloads, custom Storymaker paths, profiles and sessions separate.
 - Agent preview is independent Chromium. Screenshot pixels enter BeforeContext
   before fitting; text models use one configured vision description through the
   ordinary budget-aware minimal loop. Failure is a tool error, not a quality gate.
