@@ -116,8 +116,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   rank reset in the feedback checks. Check both new clips in Chrome.
   Verify two full five-take cycles for personal bullet hits and for each
   team's closing calls. Check helmet and near-miss sounds separately. Verify
-  five distinct slots per material and head pass, rotation across shuffles,
-  ten-metre attenuation and interception before a near miss. Exercise
+  six distinct slots each for wood, metal and stone at full gain to 2.5 m,
+  five slots for other materials and head passes, rotation across shuffles,
+  ten-metre attenuation, cracked and shattered glass, nearby fire beds and
+  interception before a near miss. Exercise
   sprinting through the cathedral during a display stall, angled approaches
   to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-input.mjs` compares batched and individual steps
@@ -204,7 +206,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
   signed bends and articulated falls with secondary impulses and edge release.
-  It runs `test-voxel-territory-joints.mjs` for rendered hinge axes and bend
+  It runs `test-voxel-territory-landings.mjs` for partial walkway support
+  and the Hafenfeuer window jump in the simulation and online predictor,
+  `test-voxel-territory-joints.mjs` for rendered hinge axes and bend
   direction, twist and neck limits, crater contacts, recovery and replay across frame rates, and
   `test-voxel-territory-voxels.mjs` for material failure, settling floor and
   roof cracks on short bearings, thin props, shelter,
@@ -262,7 +266,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Sample all four
   rises from both back and front, including a held frame and interrupted
-  help gestures. Check glove clearance and both forward and rearward prone
+  help gestures. Compare fast and gradual hand releases, glove clearance
+  and both forward and rearward prone
   signals on each side relative to the fallen torso. Keep dead and
   reduced-motion poses still. Check the room layouts,
   frames and event-driven flashes in both camera views there as well. Cover

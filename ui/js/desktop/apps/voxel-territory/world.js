@@ -223,10 +223,19 @@ export function floorAt(w, x, z, oldY = 0, groundOnly = false, radius = 0) {
     for (const a of w.decks) {
         if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
         if (w.frames[a.frame].gone) continue;
-        const h = ceiling * Math.min(1, (x - a.start) / 6);
+        let h = ceiling * Math.min(1, (x - a.start) / 6);
         const deck = x - a.start < 6 ? a.stairs : a.walkway;
-        if (deck.solids && !deck.solids.some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] &&
-            h >= b[1] && h <= b[4] + 0.001)) continue;
+        if (deck.solids) {
+            const walkway = deck === a.walkway, r = walkway ? radius : 0;
+            let support = -Infinity;
+            for (const b of deck.solids) {
+                if (x < b[0] - r || x > b[3] + r || z < b[2] - r || z > b[5] + r || h < b[1] ||
+                    (walkway ? h - b[4] > deck.h + 0.001 : h > b[4] + 0.001)) continue;
+                support = Math.max(support, walkway ? Math.min(h, b[4]) : h);
+            }
+            if (support === -Infinity) continue;
+            if (walkway) h = support;
+        }
         if (x - a.start < 6 || oldY > h - 0.46) return h;
     }
     const y = terrace(w, x, z, oldY, groundOnly, radius);

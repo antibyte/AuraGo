@@ -18,6 +18,8 @@ import { fallingMasonry, rubbleMesh } from '../ui/js/desktop/apps/voxel-territor
 import { createMatch, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { Batch, machinery, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
+import { landscape } from '../ui/js/desktop/apps/voxel-territory/online-state.js';
+import { mapVersion } from '../ui/js/desktop/apps/voxel-territory/online-wire.js';
 import { approach, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { station } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
 import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
@@ -464,6 +466,21 @@ function throughCeiling() {
     assert.ok(!lamps.some(l => l[0] === x && l[2] === z && l[1] > 4));
     assert.ok(lamps.some(l => l[0] === x && l[2] === z && l[1] < 4));
     assert.equal(trace(view, x, 4.4, z, 0, 1, 0, 12), 12);
+    // A voxel failure can end exactly at the slab top under a projecting plank.
+    const net = landscape({ index: 0, world: 1, checksum: mapVersion(view) });
+    const slab = view.frames[10].parts.find(b => b.kind === 'landing' && b.x < x);
+    const edge = slab.x, top = slab.y + slab.h;
+    const cut = [edge - 1, slab.y, z - 1, edge + 1, top, z + 1, slab.serial, 2];
+    net.apply({ world: 1, n: 1, batch: [[0, 0, 1, 0, 0, [cut]]] });
+    view.carving.sync([...g.world.cuts, ...net.world.cuts]);
+    scene.updateMatrixWorld();
+    for (const [px, supported] of [[edge, false], [edge - 1.5, true]]) {
+        const floor = floorAt(net.world, px, z, top, false, 0.34);
+        assert.equal(floor === top, supported);
+        const ray = new Raycaster(new Vector3(px, top + 0.3, z), new Vector3(0, -1, 0), 0, 0.4);
+        assert.equal(ray.intersectObjects(scene.children.filter(m => !m.isInstancedMesh && m.visible), true).length > 0,
+            supported, 'rendered planks disagree with the replicated floor');
+    }
     scene.traverse(m => {
         m.geometry?.dispose();
         m.material?.dispose();

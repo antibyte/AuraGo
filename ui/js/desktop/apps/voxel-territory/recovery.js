@@ -116,22 +116,29 @@ export function woundedMotion(rig, a, time) {
     if (!blend) return;
     // Use the physical rest tick, including after a second impact. No render
     // history, random calls or audio callbacks are needed to reproduce a pose.
-    const age = time - (fall.sleeping ? fall.start + fall.tick * dt : fall.lastRest);
+    const rest = fall.sleeping ? fall.start + fall.tick * dt : fall.lastRest;
+    const age = time - rest;
     if (age <= 0) return;
     const seed = variant(a);
-    const period = 5.2 + 0.36 * seed;
+    // Sample a fixed rhythm per injury so a late observer sees the same effort.
+    const phase = ((a.id ?? 0) * 0.618 + rest * 0.73 + seed * 0.17) % 1;
+    const period = 5.1 + 1.65 * phase;
     const cycle = Math.floor(age / period);
     const style = (seed + cycle) & 3;
-    const t = (age - cycle * period - 0.38 - 0.25 * seed) / (1 + style * 0.09);
+    const strain = (phase + cycle * 0.382) % 1;
+    const tired = strain > 0.55;
+    const t = (age - cycle * period - 0.38 - 0.66 * strain) / (0.97 + style * 0.065 + 0.16 * strain);
     // The lower body is drawn first. Keep its idle motion quiet through
     // the next sample and ease it back in once the weight has gone.
     const unloaded = fall.pinnedAt === undefined ? 1 : ease(time - fall.pinnedAt, 0.12, 0.55);
     if (!unloaded) return;
     const fade = unloaded * blend * ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
-    const breath = (0.53 - 0.47 * Math.cos(3.2 * age + 0.3 * Math.sin(age))) * fade;
-    const brace = pulse(t, 0.04, 0.79, 1.33, 2.45) * fade;
-    const look = pulse(t, 0, 0.52, 1.48, 2.36) * fade;
-    const wave = pulse(t, 0.37, 1.04, 1.32, 2.11) * fade;
+    const breath = (0.53 - 0.47 * Math.cos((2.8 + phase) * age + 0.46 * Math.sin(age))) * fade;
+    // The hand loses strength first. The braced shoulder and head follow.
+    const brace = pulse(t, 0.04, 0.79, 1.33, tired ? 2.04 : 2.55) * fade;
+    const look = pulse(t, 0, 0.52, tired ? 1.27 : 1.58, tired ? 1.92 : 2.41) * fade;
+    const release = tired ? 1.14 : 1.36 + strain * 0.4;
+    const wave = pulse(t, 0.37, 1.04, release, release + (tired ? 0.48 : 0.78)) * fade;
     vertical.copy(up).applyQuaternion(inverse.copy(root.quaternion).invert());
     spine.copy(up).applyQuaternion(body.quaternion);
     if (Math.abs(spine.dot(vertical)) > 0.82) return;
@@ -153,8 +160,8 @@ export function woundedMotion(rig, a, time) {
             .applyQuaternion(body.quaternion).add(body.position);
         if (fall.room[hand > 0 ? 0 : 1]) reach(body, support, wrist, brace, raised);
         if (wave > 0 && fall.room[hand > 0 ? 1 : 0]) {
-            const second = style === 1 ? pulse(t, 1, 1.24, 1.28, 1.57) : 0;
-            const amount = wave * (1 - 0.14 * second);
+            const second = !tired && strain < 0.3 ? pulse(t, 1, 1.2, 1.24, 1.47) : 0;
+            const amount = wave * (1 - 0.22 * second - 0.025 * strain * (1 + Math.sin(17 * t)));
             if (forward.copy(vertical).applyQuaternion(inverse.copy(raised).invert()).z > 0.52) {
                 // Face down, sweep outside the shoulder. Turn the elbow towards
                 // the head on a long reach and let the forearm unfold last.

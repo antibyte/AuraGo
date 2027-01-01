@@ -344,10 +344,35 @@ function buildingPower() {
     light.dispose();
 }
 
+function cathedralUpperPower() {
+    const root = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+    const w = makeWorld(0);
+    w.carving = excavation(w, Batch, root, mat);
+    w.lights = town(w, root, mat, light);
+    const frame = w.frames[w.site.cathedral];
+    const churchLights = w.carving.circuits.get(frame).filter(entry => entry.box.powerMask);
+    assert.ok(churchLights.length > 20, 'cathedral emissive details are outside the building circuit');
+    assert.ok(churchLights.every(entry => entry.box.powerMask & (1 << 3)), 'cathedral circuit omits upper floors');
+    const other = [...w.carving.bulbs].find(entry => entry.box.frame !== frame && entry.box.bulb);
+    assert.ok(other, 'missing non-cathedral fixture for isolation check');
+    const update = fixtureDamage(w, {}, null);
+    const { x, z, width, depth } = frame;
+    const upperCollapse = [x, w.cathedral.eaves, z, x + width / 2, frame.height, z + depth,
+        frame.serial, FALL, 0, frame.index];
+    w.carving.sync([upperCollapse]);
+    update([], true, []);
+    assert.ok(churchLights.every(entry => entry.empty || entry.unpowered), 'partial upper collapse left cathedral lights on');
+    assert.ok(!other.unpowered, 'cathedral collapse darkened another building');
+    root.traverse(n => n.geometry?.dispose());
+    mat.dispose();
+    light.dispose();
+}
+
 export async function checkFixtures() {
     await rangeAndCancellation();
     fixtures();
     authoredLights();
     buildingPower();
+    cathedralUpperPower();
     console.log('Command post, domestic radios, fixture hits, circuit outages, collapse and replay passed');
 }

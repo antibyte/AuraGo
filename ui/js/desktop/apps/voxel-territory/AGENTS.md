@@ -100,6 +100,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   parts, cumulative damage and material strength for parked vehicles and wood props.
   Use surviving vehicle and street-cover boxes for both side collision and landings in
   `terrace`. Match the 0.34 m boot radius in movement and online prediction.
+  At a cut walkway, land on the highest surviving layer under either boot.
+  Remove projecting planks with the upper slab face and hanging fittings
+  with the underside, including for cuts ending flush with either face.
+  Keep the adjoining stair slope and point queries independent of this radius.
   `landview.js` draws structures, reversible break states and team flags.
   `verges.js` defines worn ground along travelled paths. Its shared grid supplies
   paving colour, vegetation, the map layer and soft-ground checks in the simulation.
@@ -379,7 +383,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `recovery.js` adds a 250 ms
   upper-body flinch per downed hit, including the final one. Leave support
   contacts, score, revive timing and reduced motion unaffected. Layer
-  breathing and four help gestures onto resting, revivable bodies. On revival
+  breathing and four help gestures onto resting, revivable bodies. Vary timing
+  with identity, rest tick and cycle. Let a tired arm drop before the head and
+  shoulders settle. Preserve the last rest tick on support loss. On revival
   or recovery from a knockdown,
   capture the visible pose and use the shared leg solver for four staggered
   rises. Keep these poses out of the physical state and reduced motion.
@@ -419,7 +425,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   At a structural edit, check the affected building once. Cut a floor's
   circuit at 12% structural volume loss on that floor and at least 4% overall.
   At 18% overall cut the main supply. Reconstruct outages from surviving solids
-  on replay. Cool intact panes and fittings without shattering them. Retain
+  on replay. The cathedral's upper circuit feeds the candle meshes, both
+  chandelier lights and the eight shootable sconces. Keep decorative
+  emitters out of the shot test. Cool intact panes and fittings without shattering them. Retain
   fire, daylight and unrelated lights. Upload tint changes on both backends.
 - Save `smoothing` and `comic` independently, both off by default. In `screen.js`
   smooth first, then print, after hands and smoke but outside temporal history
@@ -524,7 +532,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   grid and independent of the map and match random streams.
   `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
-  smoke, sparks and nearby firelight.
+  smoke, sparks and nearby firelight. A burned window has a dark recess.
+  Keep all of its glow in the live fire so no bright panel survives a cut.
   `fall.js` samples the hit time and last movement from the match snapshot for
   articulated falls and camera descent. `pressure.js` moves the actor at
   120 Hz for throws, recovery and slides. Resolve cover before the blast
@@ -666,7 +675,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   without adjacent repeats. Play the landing accent on actual contact.
   Reserve playback for structural breaks and landings separately
   from blasts and small spalls. `ambience.js` positions fire, aircraft and motor beds, and fades in
-  underground sound. `horizon.js` plays six independent distant cues from the
+  underground sound. Mix one crackle loop for the strongest facade or debris
+  fire, including replicated fires. Boost the first 8 m and fade out by 18 m.
+  `horizon.js` plays six independent distant cues from the
   match clock. Alternate two takes per family, rotate families without adjacent
   repeats, pan in world space and fade indoors. Never queue past a map change.
   `receiver.js` groups each radio voice with its static and switch clicks.
@@ -748,7 +759,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the original buffers for other effects.
   `action-audio.js` mixes contacts, movement, kit, work and objective sounds
   separately from gunfire. Measure bullet impacts from the contact, including
-  water. Fade the seven materials and tank ricochets to silence by 10 m.
+  water. Use six shuffled takes each for wood, metal and stone at full gain
+  through 2.5 m and five takes per other bank. Fade material contacts and
+  tank ricochets to silence by 10 m. Accent a crack with a short glass chip
+  and a shattered pane with the longer glass falloff out to 20 m.
   Advance an independent shuffle only after range and burst gating. Use the
   actual hit part for wood and the local ground and shelter for soil or snow.
   Use actual hit and landing positions, one shower

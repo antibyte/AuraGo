@@ -63,8 +63,9 @@ Maintain offline source material and reproducible preparation for the original g
   source names. Pin inputs and outputs in `soundtrack.json` and credit the
   smoke recording. Without originals, `master.py` verifies the shipped encodes in place.
 - Keep seven 48 kHz mono material banks and one near-head bank as edited
-  OpenAI Sound masters. Each contains five distinct, isolated half-second
-  slots with silent tails. See `foley/README.md` for alignment and playback.
+  OpenAI Sound masters. Use six isolated half-second slots for wood, metal
+  and stone and five for each other bank. Keep the tails silent. See
+  `foley/README.md` for alignment and playback.
 - Preserve the approved mono OpenAI Sound WAVs at 48 kHz for five rocket
   impacts, five mortar impacts, five weapon reloads and the mortar launch.
   Encode the complete edits at Vorbis quality 6. Keep the 220 ms metal slide

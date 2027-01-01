@@ -47,14 +47,14 @@ export function subtract(pieces, hole) {
     return next ?? pieces;
 }
 export const bounds = (a) => [a.x0, a.y, a.z0, a.x1, a.y + a.h, a.z1];
-// Include the suspended beams and ceiling fixtures in both mesh and light
-// removal. Keep the physical slab thickness unchanged in the simulation.
+// Remove planks and hanging fittings only with the slab face that carries them.
 export function visibleCut(w, cut) {
     if (!w || cut[7] !== 2) return cut;
     const a = w.walls[cut[6]];
     if (a?.kind !== 'landing' && !(a?.kind === 'loft' && !a.assembly && a.y < 4)) return cut;
     const surface = cut.slice();
-    surface[1] = Math.min(cut[1], a.y - (a.kind === 'loft' ? 0.78 : 0.51));
+    if (cut[1] <= a.y + 1e-5) surface[1] = Math.min(cut[1], a.y - (a.kind === 'loft' ? 0.78 : 0.51));
+    if (a.kind === 'landing' && cut[4] >= a.y + a.h - 1e-5) surface[4] = Math.max(cut[4], a.y + a.h + 0.02);
     return surface;
 }
 

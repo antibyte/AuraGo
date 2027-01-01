@@ -41,7 +41,7 @@ export function excavation(world, Batch, scene, material) {
             }
             const entry = { box, group, i, visited: 0 };
             if (box.bulb) bulbs.add(entry);
-            if (box.frame && (box.bulb || box.warmPane)) attach(circuits, box.frame, entry);
+            if (box.frame && (box.bulb || box.warmPane || box.powerMask)) attach(circuits, box.frame, entry);
             if (box.radio) attach(radios, box.radio, entry);
             if (box.frame) attach(members, box.frame, entry);
             if (box.mount) {

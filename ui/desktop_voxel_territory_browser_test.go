@@ -576,7 +576,8 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
                     if(contacts.includes(path)){
-                        if(samples.length!==120000)throw Error('wrong slot count '+path);
+                        const count=['foley/strike-metal.ogg','foley/strike-wood.ogg','foley/strike-stone.ogg'].includes(path)?6:5;
+                        if(samples.length!==count*24000)throw Error('wrong slot count '+path);
                         const takes=new Set();
                         for(let i=0;i<samples.length;i+=24000){
                             const attack=samples.subarray(i,i+1920);
@@ -584,7 +585,7 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
                                 throw Error('late or overlapping contact '+path);
                             takes.add(attack.join(','));
                         }
-                        if(takes.size!==5)throw Error('duplicate contact '+path);
+                        if(takes.size!==count)throw Error('duplicate contact '+path);
                     }
                     if(reports.includes(path)&&(clip.duration>=1||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
                         throw Error('late or extended firearm report '+path);
