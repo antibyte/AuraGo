@@ -38,6 +38,7 @@ type Finding struct {
 // ValidationResult from upload validation checks.
 type ValidationResult struct {
 	Passed   bool      `json:"passed"`
+	Reason   string    `json:"reason,omitempty"`
 	Findings []Finding `json:"findings,omitempty"`
 	Message  string    `json:"message,omitempty"`
 }
@@ -441,6 +442,7 @@ func ValidateSkillUpload(fileData []byte, filename string, maxSizeMB int) *Valid
 	// Check file extension
 	if !strings.HasSuffix(strings.ToLower(filename), ".py") {
 		result.Passed = false
+		result.Reason = "extension"
 		result.Findings = append(result.Findings, Finding{
 			Severity: "critical",
 			Category: "file",
@@ -456,6 +458,7 @@ func ValidateSkillUpload(fileData []byte, filename string, maxSizeMB int) *Valid
 	}
 	if len(fileData) > maxBytes {
 		result.Passed = false
+		result.Reason = "size"
 		result.Findings = append(result.Findings, Finding{
 			Severity: "critical",
 			Category: "file",
@@ -467,6 +470,7 @@ func ValidateSkillUpload(fileData []byte, filename string, maxSizeMB int) *Valid
 	// Check for null bytes (binary content)
 	if strings.ContainsRune(string(fileData), 0) {
 		result.Passed = false
+		result.Reason = "binary"
 		result.Findings = append(result.Findings, Finding{
 			Severity: "critical",
 			Category: "file",
@@ -483,6 +487,7 @@ func ValidateSkillUpload(fileData []byte, filename string, maxSizeMB int) *Valid
 	for _, f := range staticFindings {
 		if f.Severity == "critical" {
 			result.Passed = false
+			result.Reason = "unsafe"
 		}
 	}
 

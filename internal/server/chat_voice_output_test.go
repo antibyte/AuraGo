@@ -66,6 +66,10 @@ func TestMaybeEmitChatVoiceOutputFallbackEmitsAudio(t *testing.T) {
 	runCfg := agent.RunConfig{VoiceOutputActive: true, MessageSource: "web_chat"}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
+	maybeEmitChatVoiceOutputFallback(context.Background(), cfg, logger, runCfg, broker, "[Empty Response]")
+	if gotText != "" || len(base.events) != 0 {
+		t.Fatal("the empty-response placeholder must never be synthesized or played")
+	}
 	maybeEmitChatVoiceOutputFallback(context.Background(), cfg, logger, runCfg, broker, "**Hallo** <done/>")
 
 	if gotText != "Hallo" {

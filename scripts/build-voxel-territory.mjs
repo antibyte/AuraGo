@@ -1,7 +1,7 @@
 import './build-voxel-territory-physics.mjs';
 import { multiplayerVersion } from './voxel-territory-version.mjs';
 import {
-    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks,
+    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks, contactCount,
     mortarImpacts, mortarLaunch, reloadTakes, rocketImpacts,
 } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
@@ -117,7 +117,7 @@ for (const [area, names] of Object.entries(tracks)) {
         const sound = report || collapse || weapon || bank;
         if (sound) {
             if (info?.source !== 'OpenAI Sound' || info.channels !== 1 || info.loop !== false ||
-                (bank && info.duration_seconds !== 2.5) ||
+                (bank && info.duration_seconds !== contactCount(file.slice(0, -4)) * 0.5) ||
                 (report && info.duration_seconds >= 1) || (collapse && info.duration_seconds < 2) ||
                 (weapon && !(info.duration_seconds >= 1 && info.duration_seconds < 5)) || reportTakes.has(sha256))
                 throw Error('Invalid or duplicate weapon or collapse sound: ' + path);

@@ -172,6 +172,10 @@ func RunKaggle(ctx context.Context, cfg *config.Config, domain string, raw json.
 			}
 		}
 		result, err = backend.Runtime(ctx, req)
+		if err == nil && req.Operation == "projects" {
+			// A bare array has no outcome for the agent's action ledger.
+			result = map[string]any{"status": "success", "projects": result}
+		}
 	} else {
 		var req kaggle.Request
 		if json.Unmarshal(raw, &req) != nil {

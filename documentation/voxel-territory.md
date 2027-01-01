@@ -158,7 +158,7 @@ When a bullet wounds a standing or running soldier, they can buckle onto both kn
 
 A falling character first reacts to the hit. A joint simulation then takes over. Knees and elbows each bend in one plane and in opposite directions as the body rolls. The shoulders and hips can turn only within their range of motion. The neck and ankles have their own limits. Shoulders, arms, boots and the backpack can catch on cover. A limb below a crater rim braces against the side of the step. Loose equipment can land separately. A falling floor or a nearby impact can move a resting body again. A wall can shield the torso while an exposed arm still moves. A direct hit that leaves a standing soldier at ten health points or less can tip them through an open upper window or over a tower rail. A fallen soldier can catch at the hips with their arms and head hanging outside. A medic can still reach them from inside during the revival window. If the support breaks, the body falls. A soldier who still has health left can tumble over the edge and takes normal landing damage. A falling soldier can slide down another soldier’s shoulders or rest across their legs. When the lower soldier gets up, the upper one settles again. **Reduced motion** keeps the original animated fall unless another body is supporting it. Hit detection, the first-person camera and revival use the same rules in both modes.
 
-Wounded characters breathe, lift their head and shoulders and occasionally raise a hand. When there is room on only one side, they favour the free arm. If the ground gives way during the gesture, the arm relaxes as the body falls. After a few seconds on the ground, some try to get away on hands and knees. A casualty pinned under another body or resting on top of it stays still. A new fall can interrupt a crawl. With room to move, casualties can crawl about one to one and a half metres, using an even rhythm, favouring one arm, taking quick low steps or reaching forward with a pause to look around. They stop if the route becomes unsafe or a medic comes close.
+Wounded characters breathe at different rates, lift their head and shoulders and occasionally raise a hand. Some try a second time. Others let the arm drop with exhaustion before their head sinks back down. When there is room on only one side, they favour the free arm. If the ground gives way during the gesture, the arm relaxes as the body falls. After a few seconds on the ground, some try to get away on hands and knees. A casualty pinned under another body or resting on top of it stays still. A new fall can interrupt a crawl. With room to move, casualties can crawl about one to one and a half metres, using an even rhythm, favouring one arm, taking quick low steps or reaching forward with a pause to look around. They stop if the route becomes unsafe or a medic comes close.
 
 Players and bots do this automatically. During a tank escort, casualties within 18 metres of the tank wait for help in place. Once it parks at the depot, new casualties can crawl there too. The 30-second revival window stays the same.
 
@@ -411,9 +411,10 @@ half a metre of your head plays one of five directional whizzes in place of
 the usual body pass. The struck limb and the camera react together without
 shifting your aim.
 
-Bullet strikes on masonry, wood, metal, glass, dirt or sand, snow and water
-each have five variations. Listen for them at the point of impact. They fade
-out within ten metres. Tank armour retains its own five ricochets.
+Bullet strikes on masonry, wood and metal have six variations each. You hear
+them at full strength within 2.5 metres. They fade to silence at ten metres.
+Glass, soil, snow, water and tank armour have five variations each. A chipped
+pane makes a short tick. Breaking glass rings longer. Nearby fires crackle.
 
 Nearby explosions use a [demolition recording](https://freesound.org/people/sidohzen/sounds/165808/) with outdoor reports, thunder and stone. Hand grenades explode three seconds after release, even in midair. They bounce off walls and rattle on hard ground. On earth, sand or snow they land with a muted thud and settle sooner. Smoke grenades still rattle on landing. The mortar has a separate launch sound and a shorter, heavier impact. Mines retain their shorter crack. Smoke grenades hiss at their landing point as the cloud builds. Larger blasts retain the longer rolling tail. A building's
 final impact follows the actual landing of its rubble.
@@ -450,7 +451,7 @@ All 507 audio files play locally. The Panzerfaust plays a shoulder launch record
 
 Building collapses cycle through five shuffled recordings. Glass breaks as the structure gives way and the landing accent follows the actual impact. Both machine guns use the same MG 42 report with a short crack and a softer high-frequency tail.
 
-OpenAI Sound supplied five firearm reports, five collapse recordings, ten ordnance impacts, the mortar launch, five weapon reloads and eight banks of five bullet sounds. The collapse mixes also use CC0 stone impacts. Ten more effects use CC0 recordings. The game uses 456 mixes from 455 ElevenLabs recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+OpenAI Sound supplied five firearm reports, five collapse recordings, ten ordnance impacts, the mortar launch, five weapon reloads and 43 bullet sounds across eight banks. The collapse mixes also use CC0 stone impacts. Ten more effects use CC0 recordings. The game uses 456 mixes from 455 ElevenLabs recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

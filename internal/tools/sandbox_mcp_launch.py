@@ -118,6 +118,8 @@ class _AuraGoBrokerModule(_aurago_types.ModuleType):
             payload = _aurago_json.load(response)
         _aurago_os.unlink(path)
         if payload.get("status") == "error":
+            if payload.get("code") == "tool_not_allowed":
+                raise PermissionError("tool is not allowed via AuraGo tool bridge: " + tool_name)
             raise RuntimeError(str(payload.get("result", "AuraGo tool bridge call failed")))
         return payload
 _aurago_sys.modules["aurago"] = _AuraGoBrokerModule()
@@ -161,7 +163,7 @@ class _Broker:
             raise ValueError("Tool Bridge call limit or sequence rejected")
         tool = frame.get("tool")
         if not isinstance(tool, str) or tool not in self.allowed or not isinstance(frame.get("parameters"), dict):
-            payload = {"status": "error", "result": "Tool Bridge tool or parameters denied"}
+            payload = {"status": "error", "code": "tool_not_allowed", "result": "Tool Bridge tool or parameters denied"}
         else:
             timeout = min(60, max(1, int(frame.get("timeout", 30))))
             request = urllib.request.Request(self.url + "/" + urllib.parse.quote(tool, safe=""),
@@ -183,7 +185,9 @@ class _Broker:
                     if len(body) > _BROKER_RESPONSE_LIMIT:
                         raise ValueError("Tool Bridge response exceeds byte limit")
                     payload = json.loads(body)
-            except Exception:
+            except Exception as exc:
+                if isinstance(exc, urllib.error.HTTPError):
+                    exc.close()
                 # Transport diagnostics may include the grant-bearing request.
                 payload = {"status": "error", "result": "Tool Bridge request failed or denied"}
         encoded = json.dumps(payload).encode()
@@ -224,6 +228,9 @@ def _harden(kwargs):
         # dies while a request is cancelled. No container can run indefinitely.
         "entrypoint": ["/bin/sh", "-c"],
         "command": ["exec sleep " + str(min(3600, max(1, int(kwargs.get("session_timeout") or 30))))],
+        # The program has exited by teardown. PID 1 is only its deadline sleep
+        # and ignores SIGTERM, which otherwise adds Docker's full stop timeout.
+        "stop_signal": "SIGKILL",
         "auto_remove": True,
         "tmpfs": {"/sandbox": "rw,nosuid,nodev,size=128m,mode=1777", "/tmp": "rw,nosuid,nodev,noexec,size=64m,mode=1777"},
         "environment": {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/sandbox", "PYTHONDONTWRITEBYTECODE": "1"},

@@ -22,14 +22,15 @@ const equipment = {
     mine: 'latch', bomb: 'latch', support: 'switch', satchel: 'latch', scout: 'draw',
     engineer: 'pliers', soldier: 'draw', field: 'switch',
 };
-const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wood', 'plank', 'wheel', 'loft', 'stairs']);
+const wood = new Set(['crate', 'tree', 'timber', 'log', 'shed', 'furniture', 'wood', 'plank', 'wheel', 'loft', 'landing', 'stairs']);
 const metal = new Set(['gate', 'raisedGate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wagon',
     'reservoir', 'emplacement', 'shutter', 'convoy', 'trim']);
 
 function impactMaterial(e, world) {
     if (e.cut === 'cracked' || e.cut === 'shattered') return 'glass';
-    if (e.metal || metal.has(e.surface)) return 'metal';
     const part = world.walls?.[e.part] ?? world.fragile?.[e.cover];
+    if (part && e.surface === 'trim' && world.decks?.some(a => a.walkway === part)) return 'wood';
+    if (e.metal || metal.has(e.surface)) return 'metal';
     const prop = part?.parent?.decor ?? part?.decor;
     if (prop?.model === 'snowman') return 'snow';
     if (part?.assembly?.wood || prop?.wood || wood.has(e.surface) || world.frames?.[part?.member]?.kind === 'tower')
@@ -66,13 +67,14 @@ export function actionAudio() {
         last = t;
         listener = ear.id;
         const cos = Math.cos(ear.yaw), sin = Math.sin(ear.yaw);
-        function at(p, name, volume, radius, pitch = 1, delay = 0, gap = 0.075, key = name) {
+        function at(p, name, volume, radius, pitch = 1, delay = 0, gap = 0.075, key = name, fullRange = 0) {
             if (!p || next.get(key) > t) return;
             const x = p.x - ear.x, z = p.z - ear.z;
             const d = Math.hypot(x, (p.y ?? 0) - (ear.y ?? 0), z);
             if (!(d < radius)) return;
             const floor = world.tunnel && (p.y < -1) !== (ear.y < -1);
-            const level = volume * (floor ? 0.1 : 1) * (1 - d / radius) / (1 + d * 0.11);
+            const fade = Math.max(0, d - fullRange);
+            const level = volume * (floor ? 0.1 : 1) * (1 - fade / (radius - fullRange)) / (1 + fade * 0.11);
             if (level < 0.005) return;
             const variation = ((Math.floor(t * 17) + (p.id ?? 0)) % 7 - 3) * 0.017;
             const pan = (z * cos - x * sin) / (d + 0.65);
@@ -117,9 +119,17 @@ export function actionAudio() {
                     } else if (!own) at(end, 'hit', 0.2, 8, 0.87);
                 } else if (e.armour) {
                     at(end, ricochet, 0.2, 10, 1, 0, 0.065);
-                } else if (e.surface || e.metal) {
+                } else if (e.surface || e.metal || e.cut === 'cracked' || e.cut === 'shattered') {
                     const material = impactMaterial(e, world);
-                    at(end, impacts[material], 0.2, 10, 1, 0, 0.065);
+                    if (material === 'glass') {
+                        // The contact is immediate. The pane gives way just after it.
+                        at(end, impacts.glass, 0.18, 10, 1, 0, 0.065);
+                        if (e.cut === 'shattered') at(end, 'glass', 0.76, 20, 1, 0.035, 0.12);
+                        else at(end, 'glass-chip', 0.43, 10, 1.12, 0.012);
+                    } else {
+                        const hard = material === 'wood' || material === 'metal' || material === 'stone';
+                        at(end, impacts[material], hard ? 0.28 : 0.2, 10, 1, 0, 0.065, impacts[material], hard ? 2.5 : 0);
+                    }
                 }
                 if (e.pass != null && !own && ear.human && ear.hp && !s.camera &&
                     e.victim !== ear.id && !(next.get('bullet-pass') > t)) {

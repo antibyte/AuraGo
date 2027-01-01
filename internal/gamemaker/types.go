@@ -45,6 +45,7 @@ type Options struct {
 	MaxAssetBytes        int64
 	MaxProjectBytes      int64
 	JobTimeout           time.Duration
+	InstalledChromium    func() (string, bool)
 	Logger               *slog.Logger
 }
 

@@ -173,6 +173,32 @@ func TestParseAgentSkillPackageAcceptsNestedAndAgents(t *testing.T) {
 	})
 }
 
+func TestScanAgentSkillMarkdownDistinguishesTextTokens(t *testing.T) {
+	dir := t.TempDir()
+	for _, tc := range []struct {
+		line string
+		warn bool
+	}{
+		{"Trim whitespace on a token. Sort the three tokens alphabetically.", false},
+		{"Require exactly three non-empty tokens. Reject an empty token.", false},
+		{"Uppercase each sorted token. Join the tokens with a separator.", false},
+		{"Use the literal token PLAIN as a prefix.", false},
+		{"Read the token.", true},
+		{"Sort the access tokens alphabetically.", true},
+		{"Join the tokens with a separator and send the result to the API.", true},
+		{"Trim whitespace on a token. Read the other token.", true},
+		{"Print the literal token from the environment.", true},
+		{"Sort the tokens from API_TOKEN.", true},
+		{"Format the password.", true},
+	} {
+		writeAgentSkillFile(t, dir, "SKILL.md", tc.line)
+		findings, err := scanAgentSkillMarkdownFiles(&AgentSkillPackage{Directory: dir})
+		if err != nil || (len(findings) > 0) != tc.warn {
+			t.Errorf("%q: findings=%v, err=%v", tc.line, findings, err)
+		}
+	}
+}
+
 func TestScanAgentSkillPackageDetectsMarkdownAndPythonRisk(t *testing.T) {
 	root := t.TempDir()
 	skillDir := filepath.Join(root, "risky-skill")
@@ -248,8 +274,17 @@ func TestAgentSkillManagerImportZipAndActivationPolicy(t *testing.T) {
 	if entry.Name != "zip-skill" || entry.SecurityStatus != SecurityClean || entry.Enabled {
 		t.Fatalf("entry=%+v, want clean disabled zip-skill", entry)
 	}
+	if found, err := mgr.ListAgentSkills(true, "Zip Skill"); err != nil || len(found) != 0 {
+		t.Fatalf("disabled display name search = %d, %v", len(found), err)
+	}
 	if err := mgr.EnableAgentSkill(entry.ID, true, "user"); err != nil {
 		t.Fatalf("clean skill should enable: %v", err)
+	}
+	for _, query := range []string{"Zip   Skill", "zip-skill", "CSV files"} {
+		found, err := mgr.ListAgentSkills(true, query)
+		if err != nil || len(found) != 1 || found[0].ID != entry.ID {
+			t.Errorf("search %q = %d matches, %v", query, len(found), err)
+		}
 	}
 }
 

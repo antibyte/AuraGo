@@ -11,8 +11,9 @@ contain Vorbis assets and their applicable credits. `pain/` ships 47 male perfor
 in mono Ogg Opus (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`. For the 24 wounded lines, share the first 16 and keep two
 spoken pleas and two breathless reactions per language. Preserve all five
-cloth impacts and the body near miss in `foley/`. The seven `strike-*` banks
-and `near-head` each carry five independently shuffled mono excerpts.
+cloth impacts and the body near miss in `foley/`. Shuffle six mono excerpts
+each for `strike-wood`, `strike-metal` and `strike-stone`, and five each for
+the other four `strike-*` banks and `near-head`.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
 demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
 these blasts. Source credits are in `foley/CREDITS.md`.

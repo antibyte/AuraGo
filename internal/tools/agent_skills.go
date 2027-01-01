@@ -529,6 +529,16 @@ func ScanAgentSkillPackage(ctx context.Context, pkg *AgentSkillPackage, guardian
 	return report, status, scanErr
 }
 
+// Allow token as a text-processing term only in a narrow phrase. Mixed
+// credential or transfer instructions and ambiguous uses still warn.
+var (
+	skillTextToken = regexp.MustCompile(`\b(?:(?:empty|nonempty|sorted) tokens?|` +
+		`literal token [a-z0-9_-]+ as (?:a |the )?(?:prefix|separator|delimiter)|` +
+		`whitespace on (?:a|each) token|(?:join|split) (?:the )?tokens|tokens? alphabetically|exactly \w+ tokens)\b`)
+	skillTokenRisk = regexp.MustCompile(`api|auth|access|bearer|secret|session|cookie|environment|vault|private|header|https?://|tokens?\s*[:=]|` +
+		`\b(?:env|key|send|post|upload|transmit|export|reveal|disclose|copy|read|fetch|retrieve|publish|print)\b`)
+)
+
 func scanAgentSkillMarkdownFiles(pkg *AgentSkillPackage) ([]Finding, error) {
 	var findings []Finding
 	files := []string{"SKILL.md"}
@@ -561,7 +571,8 @@ func scanAgentSkillMarkdownFiles(pkg *AgentSkillPackage) ([]Finding, error) {
 			case strings.Contains(lower, "/etc/passwd"),
 				strings.Contains(lower, "password"),
 				strings.Contains(lower, "credential"),
-				strings.Contains(lower, "token"):
+				strings.Contains(lower, "token") && (skillTokenRisk.MatchString(lower) ||
+					strings.Contains(skillTextToken.ReplaceAllString(lower, ""), "token")):
 				findings = append(findings, Finding{
 					Severity: "warning",
 					Category: "prompt",
@@ -1071,9 +1082,9 @@ func (m *AgentSkillManager) ListAgentSkills(enabledOnly bool, search string) ([]
 		query += " AND enabled = 1 AND security_status IN ('clean','warning')"
 	}
 	if strings.TrimSpace(search) != "" {
-		query += " AND (name LIKE ? OR description LIKE ?)"
+		query += " AND (name LIKE ? OR description LIKE ? OR name = ? COLLATE NOCASE)"
 		term := "%" + strings.TrimSpace(search) + "%"
-		args = append(args, term, term)
+		args = append(args, term, term, strings.Join(strings.Fields(search), "-"))
 	}
 	query += " ORDER BY name ASC"
 	rows, err := m.db.Query(query, args...)

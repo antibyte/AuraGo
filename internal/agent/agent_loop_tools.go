@@ -1,18 +1,33 @@
 package agent
 
 import (
-	"aurago/internal/prompts"
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"aurago/internal/i18n"
 	"aurago/internal/memory"
+	"aurago/internal/prompts"
 	"aurago/internal/security"
 
 	"github.com/sashabaranov/go-openai"
 )
+
+// Both chat clients use action to distinguish tool details from narration.
+// Keep the original provider message in history and the model request.
+func toolCallEventJSON(action, raw string) string {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &fields); err != nil || fields == nil {
+		fields = make(map[string]json.RawMessage)
+	} else if fields["action"] != nil {
+		return raw
+	}
+	fields["action"], _ = json.Marshal(action)
+	detail, _ := json.Marshal(fields)
+	return string(detail)
+}
 
 // processPendingToolCalls executes one queued pending tool call without invoking the LLM.
 // It returns true if a pending call was processed and the caller should continue to the
@@ -45,7 +60,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 	if isHomepageRuleTool(ptc.Action) {
 		s.homepageUsedInChain = true
 	}
-	actionLedger, toolAction := beginAgentToolAction(s, ptc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+	actionLedger, toolAction := beginAgentToolAction(s, ptc)
 	broker.Send("thinking", fmt.Sprintf("[%d] Running %s...", s.toolCallCount, ptc.Action))
 	ptcJSON := ptc.RawJSON
 	if ptcJSON == "" {
@@ -62,7 +77,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 			historyManager.Add(openai.ChatMessageRoleAssistant, ptcJSON, id, false, true)
 		}
 	}
-	broker.Send("tool_call", ptcJSON)
+	broker.Send("tool_call", toolCallEventJSON(ptc.Action, ptcJSON))
 	broker.Send("tool_start", ptc.Action)
 	if ptc.Action != "" {
 		s.sessionUsedTools[ptc.Action] = true
@@ -115,7 +130,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 		s.req.Messages = append(s.req.Messages, deferredRecoveryMessages...)
 	} else {
 		s.req.Messages = append(s.req.Messages, deferredRecoveryMessages...)
-		voiceModeActive := !s.voiceOutputSuppressed && (s.runCfg.VoiceOutputActive || GetVoiceMode()) && !isAutonomousAgentRun(s.runCfg, s.runCfg.SessionID) && !s.runCfg.IsMission
+		voiceModeActive := !s.voiceOutputSuppressed && (s.runCfg.VoiceOutputActive || s.runCfg.voiceMode()) && !isAutonomousAgentRun(s.runCfg, s.runCfg.SessionID) && !s.runCfg.IsMission
 		followUpContent := toolResultFollowUpContent(ptc, pResultContent, voiceModeActive)
 		s.req.Messages = append(s.req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: ptcJSON})
 		s.req.Messages = append(s.req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: followUpContent})
@@ -177,7 +192,7 @@ func executeAgentToolTurn(
 	if isHomepageRuleTool(tc.Action) {
 		s.homepageUsedInChain = true
 	}
-	actionLedger, toolAction := beginAgentToolAction(s, tc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+	actionLedger, toolAction := beginAgentToolAction(s, tc)
 	broker.Send("thinking", fmt.Sprintf("[%d] Running %s...", s.toolCallCount, tc.Action))
 
 	// Persist tool call to history: native path synthesizes a text representation
@@ -229,11 +244,7 @@ func executeAgentToolTurn(
 
 	sseToolContent := histContent
 	if !useNativePath {
-		if tc.RawJSON != "" {
-			sseToolContent = tc.RawJSON
-		} else {
-			sseToolContent = fmt.Sprintf(`{"action":"%s"}`, tc.Action)
-		}
+		sseToolContent = toolCallEventJSON(tc.Action, tc.RawJSON)
 	}
 	broker.Send("tool_call", sseToolContent)
 	broker.Send("tool_start", tc.Action)
@@ -406,7 +417,7 @@ func executeAgentToolTurn(
 			if isHomepageRuleTool(btc.Action) {
 				s.homepageUsedInChain = true
 			}
-			batchedLedger, batchedAction := beginAgentToolAction(s, btc, agentActionTurnID(sessionID, len(s.req.Messages), s.toolCallCount))
+			batchedLedger, batchedAction := beginAgentToolAction(s, btc)
 			broker.Send("thinking", fmt.Sprintf("[%d] Running %s (batched)...", s.toolCallCount, btc.Action))
 			broker.Send("tool_start", btc.Action)
 			if btc.Action != "" {
@@ -469,7 +480,7 @@ func executeAgentToolTurn(
 		if !xmlFallbackHandledThisTurn {
 			s.req.Messages = append(s.req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: content})
 		}
-		voiceModeActive := !s.voiceOutputSuppressed && (s.runCfg.VoiceOutputActive || GetVoiceMode()) && !isAutonomousAgentRun(s.runCfg, s.runCfg.SessionID) && !s.runCfg.IsMission
+		voiceModeActive := !s.voiceOutputSuppressed && (s.runCfg.VoiceOutputActive || s.runCfg.voiceMode()) && !isAutonomousAgentRun(s.runCfg, s.runCfg.SessionID) && !s.runCfg.IsMission
 		followUpContent := toolResultFollowUpContent(tc, resultContent, voiceModeActive)
 		s.req.Messages = append(s.req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: followUpContent})
 	}

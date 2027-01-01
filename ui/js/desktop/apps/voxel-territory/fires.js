@@ -34,13 +34,14 @@ const flame =
     turbulence +
     `
 void main(){
-    vec2 uv=(floor(coord*vec2(32.,42.))+.5)/vec2(32.,42.);
+    vec2 uv=coord;
     float t=time*2.49+variation.x*27.;
     float bend=(noise(vec2(uv.y*2.-t*.56,t*.29))-.5)*uv.y*.43;
     vec2 p=vec2(uv.x-.5+bend,uv.y);
-    float n=billow(p*vec2(6.7,3.8)-vec2(t*.28,t));
+    vec2 flow=p*vec2(7.6,3.45)-vec2(t*.21,t);
+    float n=billow(flow+vec2(bend*1.6,noise(flow*.54)*.59));
     float edge=abs(p.x)*1.78+uv.y*.78;
-    float heat=(.62+n*.94-edge-uv.y*.48)*smoothstep(.0,.13,uv.y);
+    float heat=(.47+n*1.17-edge-uv.y*.38)*smoothstep(.0,.13,uv.y);
     float alpha=smoothstep(.22,.43,heat)*smoothstep(.0,.09,uv.y)*
                 (1.-smoothstep(.90,1.,uv.y))*(1.-smoothstep(.34,.5,abs(uv.x-.5)));
     if(alpha<.003)discard;
@@ -61,8 +62,7 @@ void main(){
     float d=dot(p,p);
     if(d>.25)discard;
     float t=time*.36;
-    vec2 uv=floor(p*96.)/96.;
-    float n=billow(uv*3.8+variation.x*39.-vec2(t*.24,t));
+    float n=billow(p*3.8+variation.x*39.-vec2(t*.24,t));
     float mass=(1.-smoothstep(.02,.245,d))*smoothstep(.16,.71,n+.185-d*1.45);
     float base=variation.z;
     vec3 c=mix(vec3(.019,.016,.018),vec3(.164,.153,.143),n*n*1.47+.12*p.y);

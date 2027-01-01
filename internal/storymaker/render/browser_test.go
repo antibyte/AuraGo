@@ -51,6 +51,39 @@ func newTestBrowsers(t *testing.T) (*Browsers, *atomic.Int32) {
 	return b, probes
 }
 
+func TestInstalledChromiumUsesOnlyExistingPinnedFiles(t *testing.T) {
+	b, probes := newTestBrowsers(t)
+	b.pins[b.platform] = PinnedChromium{Exe: exeName(), SHA256: "expected"}
+	b.lookPath = func() (string, bool) { t.Fatal("unexpected system lookup"); return "", false }
+	if _, ok := b.InstalledChromium(); ok {
+		t.Fatal("accepted a missing install")
+	}
+	if err := os.Mkdir(b.PinnedDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	exe := fakeBrowserFile(t, b.PinnedDir())
+	marker := filepath.Join(b.PinnedDir(), verifiedMarker)
+	for _, digest := range []string{"wrong", "expected"} {
+		if err := os.WriteFile(marker, []byte(digest+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if path, ok := b.InstalledChromium(); ok != (digest == "expected") || (ok && path != exe) || probes.Load() != 0 {
+			t.Fatalf("digest %s: path %q, ok %t, probes %d", digest, path, ok, probes.Load())
+		}
+	}
+	if err := os.Rename(exe, exe+".old"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := b.InstalledChromium(); ok {
+		t.Fatal("accepted missing executable")
+	}
+	if os.Symlink(exe+".old", exe) == nil {
+		if _, ok := b.InstalledChromium(); ok {
+			t.Fatal("accepted symlink in place of executable")
+		}
+	}
+}
+
 func TestBrowserResolutionOrder(t *testing.T) {
 	b, _ := newTestBrowsers(t)
 	configured := fakeBrowserFile(t, t.TempDir())

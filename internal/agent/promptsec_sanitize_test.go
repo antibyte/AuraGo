@@ -72,6 +72,52 @@ func TestApplyPromptSecToLatestUserMessageUsesSanitizedOutput(t *testing.T) {
 	}
 }
 
+func TestPromptSecPreservesAccentedUserData(t *testing.T) {
+	guardian := security.NewGuardianWithOptions(nil, security.GuardianOptions{
+		Sanitizer: security.PromptSecSanitizerOptions{Normalize: true, Dehomoglyph: true, Decode: true},
+	})
+	for _, original := range []string{"Echo Zürich_Öl_ß_907 zurück", "café à bientôt", "Ändere die Überschrift „Echo…“ und gib ‚Zürich‘ zurück."} {
+		scan := guardian.SanitizeForLLM(original, "user")
+		if got, _ := promptSecUserReplacement(original, scan); got != original {
+			t.Errorf("got %q, want %q (level %s, patterns %v)", got, original, scan.Level, scan.Patterns)
+		}
+	}
+	for _, unsafe := range []security.ScanResult{
+		{Sanitized: "Ol", Level: security.ThreatHigh},
+		{Sanitized: "Ol", Incomplete: true},
+	} {
+		if got, ok := promptSecUserReplacement("Öl", unsafe); !ok || got != unsafe.Sanitized {
+			t.Fatal("unsafe or incomplete scan must preserve the sanitizer decision")
+		}
+	}
+	for _, input := range []string{"Öl\u200b", "Ö\u04cf", "Оl"} {
+		if got, ok := promptSecUserReplacement(input, security.ScanResult{Sanitized: "Ol"}); !ok || got != "Ol" {
+			t.Errorf("confusable or invisible edit was undone for %q", input)
+		}
+	}
+}
+
+func TestPromptSecPreservesQuotedUserData(t *testing.T) {
+	guardian := security.NewGuardianWithOptions(nil, security.GuardianOptions{
+		Sanitizer: security.PromptSecSanitizerOptions{Normalize: true, Dehomoglyph: true, Decode: true},
+	})
+	const input = "Ändere die Überschrift „Echo“ und gib ‚Zürich‘ zurück."
+	scan := guardian.SanitizeForLLM(input, "user")
+	if got, changed := promptSecUserReplacement(input, scan); changed || got != input {
+		t.Errorf("got %q, want %q (level %s, patterns %v)", got, input, scan.Level, scan.Patterns)
+	}
+	for _, s := range []security.ScanResult{
+		{Sanitized: `"Ol"`, Level: security.ThreatLow},
+		{Sanitized: `"Ol"`, Incomplete: true},
+		{Sanitized: `'Ol'`},
+		{Sanitized: `"O"`},
+	} {
+		if got, changed := promptSecUserReplacement("„Öl“", s); !changed || got != s.Sanitized {
+			t.Errorf("sanitizer decision lost for %+v", s)
+		}
+	}
+}
+
 func TestPromptSecReplacementRejectsStructuredOutputMetadata(t *testing.T) {
 	const original = "user request"
 	got, applied := promptSecUserReplacement(original, security.ScanResult{

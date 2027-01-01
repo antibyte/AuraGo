@@ -1087,5 +1087,10 @@ eq(first.inst.agentLocked, false, 'the editor unlocks');
 eq(first.reloaded.length, 1, 'the story is reloaded once');
 eq(byStm(first.view.el, 'agent-step').length, 0, 'the steps go');
 
+const announcement = () => one(first.view.el, 'agent-announce').textContent;
+eq(announcement(), 'storymaker.agent.outcome_ready_title', 'the result is announced');
+first.bus.emit('job', job({ id: 'job-2', created_at: '2026-01-01T10:03:00Z', updated_at: '2026-01-01T10:03:00Z', status: 'queued' }));
+eq(announcement(), '', 'a queued revision clears the previous result');
+
 console.log('storymaker agent busy ok');
 `

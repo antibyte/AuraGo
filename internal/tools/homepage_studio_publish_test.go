@@ -234,6 +234,8 @@ func TestHomepageStudioPublishVercel(t *testing.T) {
 			_, _ = io.WriteString(w, `[{}]`)
 		case strings.HasSuffix(r.URL.Path, "/containers/"+homepageContainerName+"/json"):
 			_, _ = io.WriteString(w, `{"State":{"Running":true},"HostConfig":{"Init":true}}`)
+		case r.URL.Path == "/v2/user" && r.Method == http.MethodGet:
+			_, _ = io.WriteString(w, `{"user":{"id":"user_fixture","defaultTeamId":null}}`)
 		case r.URL.Path == "/v11/projects" && r.Method == "POST":
 			created.Add(1)
 			var data struct{ Name string }

@@ -12,7 +12,10 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/security"
 	"aurago/internal/tools"
+
+	"github.com/sashabaranov/go-openai"
 )
 
 func setupDispatchAgentSkillManagerWithDB(t *testing.T) (*tools.AgentSkillManager, *sql.DB, string) {
@@ -73,12 +76,9 @@ print(json.dumps({"value": args.get("value")}))
 		t.Fatalf("list_agent_skills output = %s", out)
 	}
 
-	out, ok = dispatchComm(context.Background(), ToolCall{Action: "activate_agent_skill", Skill: "agent-demo"}, dc)
-	if !ok {
-		t.Fatal("expected dispatchComm to handle activate_agent_skill")
-	}
-	if !strings.Contains(out, "<external_data type=\"agent_skill\"") || !strings.Contains(out, "# Demo") {
-		t.Fatalf("activate_agent_skill output = %s", out)
+	activation := DispatchToolCallResult(t.Context(), &ToolCall{Action: "activate_agent_skill", Skill: "agent-demo"}, dc, "")
+	if activation.Status != ToolResultSuccess || !strings.Contains(activation.Output, "skill_md") || !strings.Contains(activation.Output, "# Demo") {
+		t.Fatalf("activation = %+v", activation)
 	}
 	used, err := mgr.GetAgentSkill(entry.ID)
 	if err != nil || used.Usage.Attempts != 1 || used.Usage.Successes != 1 {
@@ -108,6 +108,67 @@ print(json.dumps({"value": args.get("value")}))
 	used, err = mgr.GetAgentSkill(entry.ID)
 	if err != nil || used.Usage.Attempts != 2 || used.Usage.Successes != 2 {
 		t.Fatalf("script usage = %+v err=%v", used, err)
+	}
+
+	for _, step := range []struct {
+		args string
+		want string
+	}{
+		{`"{\"value\":\"wrapped\"}"`, "wrapped"},
+		{`"{}"`, "null"},
+		{`"[1]"`, "ERROR"},
+		{`"{broken"`, "ERROR"},
+		{`["wrong"]`, "ERROR"},
+	} {
+		call := NativeToolCallToToolCall(openai.ToolCall{Function: openai.FunctionCall{
+			Name:      "run_agent_skill_script",
+			Arguments: `{"skill":"agent-demo","script":"scripts/echo.py","args":` + step.args + `}`,
+		}}, dc.Logger)
+		got := dispatchRunAgentSkillScript(t.Context(), call, dc)
+		if !strings.Contains(got, step.want) {
+			t.Errorf("args %s: got %s, want %s", step.args, got, step.want)
+		}
+	}
+	used, err = mgr.GetAgentSkill(entry.ID)
+	if err != nil || used.Usage.Attempts != 4 || used.Usage.Successes != 4 {
+		t.Fatalf("malformed args must never launch a script: %+v, %v", used, err)
+	}
+}
+
+func TestAgentSkillActivationRecordsQuarantine(t *testing.T) {
+	mgr, _ := setupDispatchAgentSkillManager(t)
+	entry, err := mgr.CreateAgentSkill(t.Context(), "held-guide", "Example guide for regression testing.", "# Guide\nUse this for examples.", "test", nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.EnableAgentSkill(entry.ID, true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	tc := ToolCall{Action: "activate_agent_skill", Skill: entry.Name}
+	status := recordSkillDelivery(tc, ToolResultSuccess, "[QUARANTINE NOTICE]\nWithheld.")
+	got, err := mgr.GetAgentSkill(entry.ID)
+	if status != ToolResultDenied || err != nil || got.Usage.Failures != 1 || got.Usage.Successes != 0 {
+		t.Fatalf("quarantined skill status=%q, entry=%+v, err=%v", status, got, err)
+	}
+}
+
+func TestAgentSkillActivationDeliversBundledGuidance(t *testing.T) {
+	mgr, _ := setupDispatchAgentSkillManager(t)
+	entry, err := mgr.InstallModernWebGuidance(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	guardian := security.NewGuardianWithOptions(slog.New(slog.NewTextHandler(io.Discard, nil)), security.GuardianOptions{
+		Sanitizer: security.PromptSecSanitizerOptions{Normalize: true, Dehomoglyph: true, Decode: true},
+	})
+	tc := ToolCall{Action: "activate_agent_skill", Skill: entry.Name}
+	raw := dispatchActivateAgentSkill(t.Context(), tc, &DispatchContext{})
+	if !strings.Contains(raw, "references/INDEX.md") || !strings.Contains(raw, "indexed_guides") || len(raw) >= 8192 {
+		t.Fatalf("expected a compact index, got %d bytes", len(raw))
+	}
+	out := guardian.SanitizeToolOutput(tc.Action, security.RedactSensitiveInfo(security.Scrub(raw)))
+	if !strings.Contains(out, "skill_md") || !strings.Contains(out, "references/guides") {
+		t.Fatalf("guidance withheld (%d bytes): %.240s", len(raw), out)
 	}
 }
 

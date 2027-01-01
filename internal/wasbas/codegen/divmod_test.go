@@ -202,3 +202,50 @@ func TestReleasePairedI64Const10(t *testing.T) {
 		})
 	}
 }
+
+func TestDivSignUnsignedAndSoundness(t *testing.T) {
+	t.Run("non-negative dividend and masked positive divisor emit div_u and rem_u", func(t *testing.T) {
+		m := ir.NewModule("ds")
+		m.Level = ir.L2
+		f := m.NewFunc("DM", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		x := builder{b}.v(ir.OpAnd, ir.I32, b.Params[0], i32c(b, 0x7fffffff))
+		d := builder{b}.v(ir.OpAdd, ir.I32, builder{b}.v(ir.OpAnd, ir.I32, b.Params[0], i32c(b, 4095)), i32c(b, 1))
+		q := builder{b}.v(ir.OpDivS, ir.I32, x, d)
+		r := builder{b}.v(ir.OpRemS, ir.I32, x, d)
+		b.SetReturn(builder{b}.v(ir.OpAdd, ir.I32, q, r))
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if err := fc.values(b); err != nil {
+			t.Fatal(err)
+		}
+		hasDivU, hasDivS := false, false
+		for _, in := range decodeInsns(t, fc.a.Buf) {
+			if in.op == wasm.OpI32DivU {
+				hasDivU = true
+			}
+			if in.op == wasm.OpI32DivS {
+				hasDivS = true
+			}
+		}
+		if !hasDivU || hasDivS {
+			t.Fatalf("expected i32.div_u without i32.div_s: div_u=%v div_s=%v", hasDivU, hasDivS)
+		}
+	})
+
+	t.Run("induction var with start > lim stays sound", func(t *testing.T) {
+		m := ir.NewModule("ds_sound")
+		m.Level = ir.L2
+		f := m.NewFunc("Loop", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		p := h.AddParam(ir.I32)
+		b0.SetJump(h, i32c(b0, math.MaxInt32))
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, p, i32c(h, 10)), ir.Edge{To: body}, ir.Edge{To: exit})
+		body.SetJump(h, builder{body}.v(ir.OpAdd, ir.I32, p, i32c(body, 1)))
+		exit.SetReturn(p)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		ds := fc.initDivSign()
+		if got := ds.base[p].maxVal; got < math.MaxInt32 {
+			t.Fatalf("maxVal=%d < MaxInt32 for start=MaxInt32, lim=10", got)
+		}
+	})
+}

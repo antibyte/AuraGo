@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"strings"
@@ -72,6 +73,68 @@ func toolResultForCall(t *testing.T, messages []openai.ChatCompletionMessage, ca
 	}
 	t.Fatalf("no tool result for %s in %#v", callID, messages)
 	return openai.ChatCompletionMessage{}
+}
+
+func TestToolCallEventJSONKeepsOnlyStructuredDetails(t *testing.T) {
+	const canonical = `{"action": "check", "limit": 1}`
+	if got := toolCallEventJSON("check", canonical); got != canonical {
+		t.Errorf("canonical detail changed: %q", got)
+	}
+	for _, raw := range []string{"", "null", `{"secretField":123,"other":`, "<invoke>test</invoke>"} {
+		if got := toolCallEventJSON("check", raw); got != `{"action":"check"}` {
+			t.Errorf("invalid detail became narration: %q", got)
+		}
+	}
+}
+
+func TestToolCallEventIdentifiesWrappedCalls(t *testing.T) {
+	const raw = `{
+  "name": "retro_games",
+  "arguments": {
+    "operation": "search",
+    "platform": "msdos",
+    "limit": 1,
+    "query": ""
+  }
+}`
+	call := ParseToolCall(raw)
+	if !call.IsTool || call.Action != "retro_games" || call.RawJSON != raw {
+		t.Fatalf("unexpected parsed call: %q, raw=%q", call.Action, call.RawJSON)
+	}
+	for _, path := range []string{"primary", "queued"} {
+		t.Run(path, func(t *testing.T) {
+			s := newToolOutcomeTestState(t, func(context.Context, ToolCall) (string, bool) { return `{"status":"success"}`, true })
+			broker := &captureBroker{}
+			s.broker = broker
+			if path == "primary" {
+				if _, err, _ := executeAgentToolTurn(s, s.ctx, call, openai.ChatCompletionResponse{}, raw, false, openai.ChatCompletionMessage{}, "test", "", false); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				s.pendingTCs = []ToolCall{call}
+				processPendingToolCalls(s, s.ctx, "test")
+			}
+			var details []string
+			for _, event := range broker.events {
+				if event.event == "tool_call" {
+					details = append(details, event.message)
+				}
+			}
+			var detail struct {
+				Action    string
+				Arguments struct{ Platform string }
+			}
+			if len(details) != 1 || json.Unmarshal([]byte(details[0]), &detail) != nil || detail.Action != call.Action || detail.Arguments.Platform != "msdos" {
+				t.Errorf("missing action or debug arguments in event: %q", details)
+			}
+			for _, msg := range s.req.Messages {
+				if msg.Role == openai.ChatMessageRoleAssistant && msg.Content == raw {
+					return
+				}
+			}
+			t.Error("original model message lost")
+		})
+	}
 }
 
 func TestToolOutcomeParityAcrossDispatchPaths(t *testing.T) {

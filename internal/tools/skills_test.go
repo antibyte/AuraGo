@@ -346,6 +346,27 @@ func TestRunTimedCommandDoesNotInheritSensitiveEnv(t *testing.T) {
 	assertCleanFakePythonOutput(t, string(output))
 }
 
+func TestSandboxSkillRunsStdinPrograms(t *testing.T) {
+	requireHostPython(t)
+	python := "python"
+	if _, err := exec.LookPath("python3"); runtime.GOOS != "windows" && err == nil {
+		python = "python3"
+	}
+	for _, source := range []string{
+		"import sys, json\nif __name__ == '__main__':\n    print(json.load(sys.stdin)['value'])",
+		"import json\nprint(json.loads(input())['value'])",
+	} {
+		code, err := buildSandboxSkillExecCode("stats", source, []byte(`{"value":"O'Brien\nnext"}`), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := exec.CommandContext(t.Context(), python, "-I", "-c", code).CombinedOutput()
+		if err != nil || strings.TrimSpace(strings.ReplaceAll(string(out), "\r\n", "\n")) != "O'Brien\nnext" {
+			t.Fatalf("stdin program: %q, %v", out, err)
+		}
+	}
+}
+
 func TestBuildSandboxSkillExecCode_RejectsMissingFunction(t *testing.T) {
 	skillCode := "def other_func():\n    pass\n\nif __name__ == '__main__':\n    pass\n"
 	_, err := buildSandboxSkillExecCode("my_skill", skillCode, []byte("{}"), "")
@@ -404,23 +425,30 @@ func TestExecuteSkillInSandboxUsesManifestExecutable(t *testing.T) {
 	old := executeSkillSandboxCode
 	t.Cleanup(func() { executeSkillSandboxCode = old })
 	var capturedCode string
+	response := `{"exit_code":0,"stdout":"ok"}`
 	executeSkillSandboxCode = func(ctx context.Context, code, lang string, libraries []string, timeoutSeconds int, logger *slog.Logger) (string, error) {
 		capturedCode = code
 		if lang != "python" {
 			t.Fatalf("lang = %q, want python", lang)
 		}
-		return `{"value":"ok"}`, nil
+		return response, nil
 	}
 
 	out, err := ExecuteSkillInSandbox(dir, "custom_skill.py", map[string]interface{}{"value": "ok"}, nil, nil, 0, nil, "", "", nil)
 	if err != nil {
 		t.Fatalf("ExecuteSkillInSandbox failed: %v", err)
 	}
-	if out != `{"value":"ok"}` {
+	if out != response {
 		t.Fatalf("output = %q", out)
 	}
 	if !strings.Contains(capturedCode, "def custom_skill(value):") {
 		t.Fatalf("sandbox code did not use manifest executable content:\n%s", capturedCode)
+	}
+	for _, response = range []string{`{"exit_code":2,"stderr":"invalid input"}`, `{}`} {
+		out, err = ExecuteSkillInSandbox(dir, "custom_skill", nil, nil, nil, 0, nil, "", "", nil)
+		if err == nil || out != response {
+			t.Fatalf("worker failure lost: %q, %v", out, err)
+		}
 	}
 }
 

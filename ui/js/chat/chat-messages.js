@@ -64,7 +64,7 @@ function containsLeakedToolMarkup(text) {
         /<\/?tts\b[^>]*>/i,
         /^\[Tool Output\]/im,
         /^Tool Output:/im,
-        /\[Suggested next step\]/i,
+        /^[ \t]*\[Suggested next step\]/im,
         /"(action|tool|tool_call|tool_name)"\s*:/i,
         /"parameters"\s*:\s*\{/i
     ].some((pattern) => pattern.test(text));
@@ -88,12 +88,11 @@ function stripLeakedToolMarkup(text) {
         .replace(/<tts\b[^>]*>([\s\S]*?)<\/tts>/gi, (_, inner) => inner.trim())
         .replace(/<\/?tts\b[^>]*>/gi, '')
         .replace(/<done\s*\/?>/gi, '')
-        .replace(/```(?:json)?\s*\{\s*"(?:action|tool|tool_call|tool_name)"[\s\S]*?\}\s*```/gi, '')
-        .replace(/^```(?:json)?\n\{[\s\S]*?\}\n```$/gim, '')
+        .replace(/```(?:json)?\s*(\{[\s\S]*?)```/gi, (block, body) => containsLeakedToolMarkup(body) ? '' : block)
         .replace(/^\{\s*"(?:action|tool|tool_call|tool_name)"[\s\S]*?\}\s*$/gim, '')
         .replace(/^\[Tool Output\]\s*$/gim, '')
         .replace(/^Tool Output:.*$/gim, '')
-        .replace(/\n?\[Suggested next step\][\s\S]*$/i, '')
+        .replace(/^[ \t]*\[Suggested next step\][\s\S]*$/im, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }

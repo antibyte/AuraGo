@@ -19,6 +19,92 @@ func TestRecoveryHintForReadToolOutputMissingRef(t *testing.T) {
 	}
 }
 
+func TestGameMakerDuplicateBuildTracksSourceWrites(t *testing.T) {
+	for _, build := range []ToolCall{
+		{Action: "game_maker_project", Params: map[string]interface{}{"operation": "build"}},
+		{Action: "game_maker_validate", Operation: "validate"},
+	} {
+		s := newToolRecoveryState()
+		req := openai.ChatCompletionRequest{}
+		blocked := func(call ToolCall) bool {
+			return s.handleDuplicateToolCall(call, &req, nil, AgentTelemetryScope{})
+		}
+		record := func(op string, status ToolResultStatus) {
+			tc := ToolCall{Action: "game_maker_file", Operation: op, DispatchStatus: status}
+			s.updateToolErrorState(tc, "", &req, nil, AgentTelemetryScope{}, "", 0)
+		}
+		preview := ToolCall{Action: "game_maker_preview", Operation: "open"}
+		for _, op := range []string{"write", "replace_many", "replace"} {
+			record(op, ToolResultSuccess)
+			if blocked(build) {
+				t.Fatalf("%s after successful %s was treated as a duplicate", build.Action, op)
+			}
+			if got := blocked(preview); got != (op == "replace") {
+				t.Fatalf("preview budget changed after %s", op)
+			}
+		}
+		record("read", ToolResultSuccess)
+		if blocked(build) {
+			t.Fatal("second build was blocked early")
+		}
+		record("replace", ToolResultFailed)
+		record("replace_many", ToolResultDeferred)
+		if !blocked(build) {
+			t.Fatal("reads or unconfirmed writes renewed the build budget")
+		}
+	}
+}
+
+func TestStorymakerChecksTrackSavedChanges(t *testing.T) {
+	for _, check := range []ToolCall{
+		{Action: "storymaker_check", Operation: "validate"},
+		{Action: "storymaker_view", Operation: "screenshot", Params: map[string]interface{}{"scene_ids": []string{"s2"}}},
+		{Action: "storymaker_view", Operation: "screenshot", Params: map[string]interface{}{"draft": true}},
+	} {
+		s := newToolRecoveryState()
+		req := openai.ChatCompletionRequest{}
+		blocked := func() bool {
+			return s.handleDuplicateToolCall(check, &req, nil, AgentTelemetryScope{})
+		}
+		record := func(op, result string) {
+			raw := "Tool Output: " + result
+			tc := ToolCall{Action: "storymaker_story", Params: map[string]interface{}{"operation": op}, DispatchStatus: classifyLegacyToolResult(raw)}
+			s.updateToolErrorState(tc, raw, &req, nil, AgentTelemetryScope{}, "", 0)
+		}
+		draft, _ := check.Params["draft"].(bool)
+		for _, op := range []string{"put_scene", "patch_scene", "put_code"} {
+			if blocked() {
+				t.Fatalf("%s (draft %t) blocked after a successful change", check.Action, draft)
+			}
+			if draft {
+				record("dry_run", `{"status":"ok","preview_ready":true}`)
+			} else {
+				record(op, `{"status":"ok","rev":"new"}`)
+			}
+		}
+		if blocked() {
+			t.Fatal("first check of the new version was refused")
+		}
+		record("get", `{"status":"ok"}`)
+		record("patch_plan", `{"status":"ok"}`)
+		record("accept_board", `{"status":"ok"}`)
+		record("put_scene", `{"status":"draft","draft":true}`)
+		record("put_code", `{"status":"refused"}`)
+		record("patch_scene", `{"status":"error"}`)
+		if draft {
+			record("dry_run", `{"status":"ok","preview_ready":false}`)
+		} else {
+			record("dry_run", `{"status":"ok","preview_ready":true}`)
+		}
+		if blocked() {
+			t.Fatal("second check of the same version was refused")
+		}
+		if !blocked() {
+			t.Fatalf("read, invalid write or unrelated preview reset %s (draft %t)", check.Action, draft)
+		}
+	}
+}
+
 func TestToolRecoveryStateHandleDuplicateToolCallTriggersCircuitBreaker(t *testing.T) {
 	state := newToolRecoveryState()
 	req := openai.ChatCompletionRequest{}

@@ -101,7 +101,7 @@ export function fixtureDamage(world, history, bounce) {
         dirty = true;
     }
     function disconnect(entry) {
-        const b = entry.box, source = b.bulb?.source;
+        const b = entry.box, source = b.bulb?.source ?? b.powerSource;
         if (Array.isArray(source)) {
             const i = world.lights.indexOf(source);
             if (i !== -1) world.lights.splice(i, 1);
@@ -165,11 +165,15 @@ export function fixtureDamage(world, history, bounce) {
         if (edits && powerChecks.size) {
             for (const frame of powerChecks) {
                 const mask = outage(frame);
-                if (!mask) continue;
                 for (const entry of circuits.get(frame)) {
-                    if (entry.unpowered || entry.empty || (entry.box.bulb && !fixtures.has(entry))) continue;
+                    if (entry.unpowered || (entry.box.bulb && !fixtures.has(entry))) continue;
+                    if (entry.empty) {
+                        if (entry.box.powerSource) disconnect(entry);
+                        continue;
+                    }
                     const floor = Math.floor((entry.box[1] + entry.box[4]) / (2 * storey));
-                    if (!(mask & (1 << floor))) continue;
+                    const powerMask = entry.box.powerMask ?? (1 << floor);
+                    if (!(mask & powerMask)) continue;
                     disconnect(entry);
                     entry.unpowered = true;
                     darken(entry);

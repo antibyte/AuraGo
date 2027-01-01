@@ -24,6 +24,27 @@ func TestConsolidatedAnnouncementFeedbackRestrictsDoneToCompletion(t *testing.T)
 	}
 }
 
+func TestAnnouncementFeedbackRequiresEvidenceAndVisibleReply(t *testing.T) {
+	handler := newConsolidatedRecoveryHandler(nil, NoopBroker{}, slog.Default())
+	for _, native := range []bool{false, true} {
+		for _, recent := range [][]string{nil, {"docker"}} {
+			msg := FormatAnnouncementFeedback(native, recent)
+			if !strings.Contains(msg, "full answer") || !strings.Contains(msg, "never send <done/> alone") {
+				t.Fatalf("the marker alone loses the answer: %q", msg)
+			}
+			// Blocked and failed requests are also recorded by rememberRecentTool.
+			if strings.Contains(msg, "already ran") || strings.Contains(msg, "successfully") ||
+				!strings.Contains(msg, "evidence") {
+				t.Fatalf("a recent name is not evidence that the tool succeeded: %q", msg)
+			}
+			got := handler.buildFeedbackMessage(ToolCallProblem{SubType: "announcement_only"}, ToolCall{}, native, false, len(recent) > 0, recent)
+			if got != msg {
+				t.Fatalf("inconsistent announcement feedback: %q vs %q", got, msg)
+			}
+		}
+	}
+}
+
 func TestConsolidatedToolInFenceFeedbackUsesNativeMode(t *testing.T) {
 	handler := newConsolidatedRecoveryHandler(nil, NoopBroker{}, slog.Default())
 	msg := handler.buildFeedbackMessage(ToolCallProblem{SubType: "tool_in_fence"}, ToolCall{}, true, true, false, nil)

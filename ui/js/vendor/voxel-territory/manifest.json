@@ -3,12 +3,12 @@
   "three": "0.188.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1483026,
-      "sha256": "e869a05329e92f1afd7b5b59f1f36182895ef457ba67abd4eb402cafdcd6fda3"
+      "bytes": 1496127,
+      "sha256": "8f9760ea4bdb408442c5fdecaf54de32ef8bced40298d2560408a73f7518ba01"
     },
     "simulation.js": {
-      "bytes": 313798,
-      "sha256": "924b6543667adf81a0ceb337ae720b9dc12263e1b539b389a546963686be83ad"
+      "bytes": 313923,
+      "sha256": "3e25922827cd185c02bf14be0b6b663f5a6d3071839b2407063c365d1e5210c2"
     }
   },
   "audio": {
@@ -1585,24 +1585,24 @@
       "sha256": "2b4d7338354af9ba125326984b95556078a5e245d38eb7a02b318cfb5a968fb1"
     },
     "foley/strike-metal.ogg": {
-      "bytes": 24679,
-      "sha256": "68e485c369b4d7bf4ac3e5c98c5420b428c356e261407a3471cdf93e1cccf179"
+      "bytes": 29071,
+      "sha256": "7f023be442eb51a21dc132f37fe5a111ff303be6e90e04c82d32135ac58cb2c9"
     },
     "foley/strike-snow.ogg": {
       "bytes": 20572,
       "sha256": "33c4ddf9586d34ea7d132330f0af7686b9b33e6772c491590d0af1581a4276a1"
     },
     "foley/strike-stone.ogg": {
-      "bytes": 23326,
-      "sha256": "0ff99d262f8fd8d2c9e9017735ee7a37555a22597d90e70d6079e50650623c43"
+      "bytes": 28535,
+      "sha256": "16b075e083db9f8117423612e17ae124da2914037b55e9a7cfddac5d94f83419"
     },
     "foley/strike-water.ogg": {
       "bytes": 26500,
       "sha256": "0be3b3ce3c9e76b1423f3763e588630a3d30449149e3752d34ce81656eb60294"
     },
     "foley/strike-wood.ogg": {
-      "bytes": 19297,
-      "sha256": "db35ac53c0cba8cb46a6fd6fde285afe9ecd0ae4ae0f5071266ee82f7772d37f"
+      "bytes": 24170,
+      "sha256": "5ccd68108f3ac9225d5756b2c06a3bfc17ff6f9265a73e96a7b262893ad222df"
     },
     "foley/switch.ogg": {
       "bytes": 8517,

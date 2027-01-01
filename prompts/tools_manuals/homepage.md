@@ -349,7 +349,7 @@ Omit `project_dir` only for recovery/status restoration of an already published 
 
 ### publish_local — Build and serve locally
 Combines `build` + `webserver_start` in one step.
-For plain HTML projects (no `package.json`), the build step is skipped and a separate snapshot of the project root is published. Hidden development state, Git files, internal scripts and backups are excluded; `.well-known` remains available. Private URLs return 404 before SPA fallback.
+For plain HTML projects (no `package.json`), no Node build is needed and a separate snapshot of the project root is published. Hidden development state, Git files, internal scripts and backups are excluded; `.well-known` remains available. Private URLs return 404 before SPA fallback.
 Referenced AuraGo assets (`/files/generated_images/*`, generated image `/assets/img_*` paths, `/files/audio/*`, `/files/documents/*`) are automatically copied into the build directory so the Caddy container can serve them.
 Always pass the workspace-relative `project_dir` for the project being published.
 ```json
@@ -491,7 +491,7 @@ Starts a Cloudflare quick tunnel to expose a local port to the internet via a te
 - `homepage.workspace_path` in the config UI is only the host mount path. Tool arguments still stay relative, e.g. `project_dir: "my-site"` and `path: "my-site/src/app/page.tsx"`.
 - The container persists between sessions (uses `unless-stopped` restart policy)
 - Build output directory is auto-detected: checks `out`, `dist`, `build`, `.next`, `public`. If none exist (plain HTML), serves the project root directly.
-- Plain HTML projects (no `package.json`) skip the build step entirely — no Docker dev container needed for deployment.
+- Plain HTML projects skip Node compilation. Run `build` to collect generated images before checking the project.
 - For deployment, store credentials in the vault: `homepage_deploy_password` or `homepage_deploy_key`
 - The Caddy web server can serve with automatic HTTPS if a domain is configured (Docker mode only)
 - Use compound operations (`init_project`, `build`, `publish_local`, `deploy_netlify`, `deploy_vercel`) to save tokens and keep the pipeline recoverable — avoid running many individual `exec` calls
@@ -503,12 +503,14 @@ Starts a Cloudflare quick tunnel to expose a local port to the internet via a te
 
 **IMPORTANT:** Images generated with `generate_image` or found through `media_registry` are AuraGo-local assets first. For homepage source code, prefer copying the image into the project's deployable static directory and referencing that project asset.
 
-For Vite, React, and plain HTML projects, put local images under `public/assets/...` or the framework-equivalent static directory, then reference them with a project-relative web URL:
+For plain HTML, use the exact returned `/assets/img_<id>.<ext>` name (the filename from `generate_image`) or its `/files/generated_images/` web path. Run `homepage_project` with `operation=build`, then confirm the referenced file exists inside the project. Build copies missing images and preserves existing files. Resolve any missing image before deployment. Never use shell commands, Docker mounts or filesystem access to move generated assets.
+
+For Vite or React, put local images under `public/assets/...` or the framework-equivalent static directory, then reference the project asset:
 ```html
 <img src="/assets/banner.jpeg" alt="Banner">
 ```
 
-If an existing page already references generated AuraGo assets such as `/files/generated_images/<filename>`, generated image `/assets/img_<id>.jpeg` paths, or legacy `/img_<id>.jpeg` paths, `deploy_netlify` tries to bundle those files into the ZIP. Do not rely on that as the primary workflow for new edits: make the image a deployable project asset in `public/assets` and update the markup to `/assets/<filename>`.
+If an existing page already references generated AuraGo assets such as `/files/generated_images/<filename>`, generated image `/assets/img_<id>.jpeg` paths, or legacy `/img_<id>.jpeg` paths, `deploy_netlify` tries to bundle those files into the ZIP. Do not rely on that as the primary workflow for new framework edits: make the image a deployable project asset in `public/assets` and update the markup to `/assets/<filename>`.
 
 Never use `file://`, host filesystem paths, `/workspace/...`, `data/homepage/...`, or `agent_workspace/...` in page markup. Those paths are not fetchable from a deployed browser.
 
@@ -610,7 +612,7 @@ Notes:
 1. Treat the project as static HTML and deploy the project root directly, or
 2. Add a valid `build` script to `package.json`, then retry.
 
-If the project is plain HTML, you usually do not need a build step at all.
+Plain HTML needs no compilation. Run `build` when you reference a generated image.
 
 ### deploy_vercel: "project was not found"
 
@@ -650,7 +652,7 @@ homepage:
 - Use homepage workspace operations for homepage project files; generic workspace tools use a different location
 - **Container persistence**: The container persists between sessions (uses `unless-stopped` restart policy)
 - **Build output**: Auto-detected: `out`, `dist`, `build`, `.next`, `public`
-- **Plain HTML projects**: Skip the build step entirely — no Docker dev container needed for deployment
+- **Plain HTML projects** need no Node build. Check generated images with `build` before deployment.
 - **Auto-fix**: The `build` operation can automatically fix common errors when `auto_fix: true`
 
 

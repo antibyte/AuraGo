@@ -6424,27 +6424,27 @@
   "foley/strike-stone": {
     "source": "OpenAI Sound",
     "loop": false,
-    "master_sha256": "75c2aa587200fe84327721ba7646999d6c393aca8d7ccc99dc54d4a96d3ca4c2",
-    "sha256": "0ff99d262f8fd8d2c9e9017735ee7a37555a22597d90e70d6079e50650623c43",
-    "duration_seconds": 2.5,
+    "master_sha256": "7ce94a7c3930048492eb77dc51b65b6cffebd9aac1c5138d698a19df73e02bd3",
+    "sha256": "16b075e083db9f8117423612e17ae124da2914037b55e9a7cfddac5d94f83419",
+    "duration_seconds": 3.0,
     "channels": 1,
-    "peak_4x": 0.7345
+    "peak_4x": 0.76414
   },
   "foley/strike-wood": {
     "source": "OpenAI Sound",
     "loop": false,
-    "master_sha256": "5b26318c5a2504e7ce537423a4243aecfb1cf5d9434374f4933ecddca5638fb1",
-    "sha256": "db35ac53c0cba8cb46a6fd6fde285afe9ecd0ae4ae0f5071266ee82f7772d37f",
-    "duration_seconds": 2.5,
+    "master_sha256": "0a5ab4f3ff472925c7f7d094f42c140e80bcb5dbeb776ed5b9888c79413c1444",
+    "sha256": "5ccd68108f3ac9225d5756b2c06a3bfc17ff6f9265a73e96a7b262893ad222df",
+    "duration_seconds": 3.0,
     "channels": 1,
     "peak_4x": 0.75485
   },
   "foley/strike-metal": {
     "source": "OpenAI Sound",
     "loop": false,
-    "master_sha256": "bf183ab7a8ee0f9bb4a9b43a80a20baf1fd4811fc6535819c3d7dcec2a6a8996",
-    "sha256": "68e485c369b4d7bf4ac3e5c98c5420b428c356e261407a3471cdf93e1cccf179",
-    "duration_seconds": 2.5,
+    "master_sha256": "c97d7c09872deed42d25932ccec95018a23c1a925e8d597d1508dbd3df6d05ec",
+    "sha256": "7f023be442eb51a21dc132f37fe5a111ff303be6e90e04c82d32135ac58cb2c9",
+    "duration_seconds": 3.0,
     "channels": 1,
     "peak_4x": 0.68
   },

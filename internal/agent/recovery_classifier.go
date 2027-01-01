@@ -444,9 +444,7 @@ func (h *ConsolidatedRecoveryHandler) buildFeedbackMessage(
 		} else {
 			recoveryTool = Truncate(strings.ReplaceAll(strings.ReplaceAll(recoveryTool, "\n", " "), "\r", " "), 80)
 		}
-		return fmt.Sprintf(
-			"ERROR: Your last native function call for %q had invalid function arguments JSON and was discarded. Emit the function call again with valid JSON arguments only. Do not include source code, XML/HTML, or prose inside the function name or outside the JSON arguments.",
-			recoveryTool)
+		return FormatInvalidNativeToolArgsFeedback(recoveryTool, tc.NativeArgsError)
 
 	case "tool_in_fence":
 		if useNativeFunctions {
@@ -455,18 +453,10 @@ func (h *ConsolidatedRecoveryHandler) buildFeedbackMessage(
 		return "ERROR: Your response contained explanation text and/or markdown fences (```json). Tool calls MUST be a raw JSON object ONLY - no explanation before or after, no markdown, no fences. Output ONLY the JSON object, starting with { and ending with }. Example: {\"action\": \"co_agent\", \"operation\": \"spawn\", \"task\": \"...\"}"
 
 	case "announcement_only":
-		msg := ""
-		if useNativeFunctions {
-			msg = "ERROR: You announced what you were going to do but did not output a tool call. When executing a task, use the native function-calling API now. Do not write raw JSON, markdown fences, or prose for tool invocation."
-		} else {
-			msg = "ERROR: You announced what you were going to do but did not output a tool call. When executing a task, your ENTIRE response must be ONLY the raw JSON tool call — no explanation before it. Output the JSON tool call NOW."
+		if !lastResponseWasTool {
+			recentTools = nil
 		}
-		if lastResponseWasTool && len(recentTools) > 0 {
-			lastTool := recentTools[len(recentTools)-1]
-			msg += fmt.Sprintf(" IMPORTANT: '%s' already completed successfully in this turn. Do NOT call it again. Your next action must be a DIFFERENT tool that continues your plan.", lastTool)
-		}
-		msg += " Append <done/> only if the requested work is fully complete and no more tool calls are needed."
-		return msg
+		return FormatAnnouncementFeedback(useNativeFunctions, recentTools)
 	}
 
 	return ""

@@ -16,11 +16,15 @@ import (
 )
 
 func chatCompletionErrorMessage(lang string, err error) string {
+	category := llm.ClassifyError(err)
+	var incomplete *agent.IncompleteCompletionError
 	switch {
 	case err == nil:
 		return i18n.T(lang, "backend.handler_sync_error")
 	case agent.IsToolLimitFinalResponseInvalid(err):
 		return i18n.T(lang, "backend.handler_tool_limit_final_response_invalid")
+	case errors.As(err, &incomplete) && incomplete.FinishReason == openai.FinishReasonLength:
+		return i18n.T(lang, "backend.handler_output_limit")
 	case isToolSchemaBudgetExceeded(err):
 		return i18n.T(lang, "backend.handler_tool_schema_budget_error")
 	case agent.IsContextBudgetExceeded(err) || llm.IsContextLimitError(err):
@@ -31,9 +35,11 @@ func chatCompletionErrorMessage(lang string, err error) string {
 		return i18n.T(lang, "backend.handler_llm_quota_error")
 	case llm.IsAuthError(err):
 		return i18n.T(lang, "backend.handler_llm_auth_error")
-	case errors.Is(err, errDesktopNoModel), llm.ClassifyError(err) == llm.ErrCategoryNonRetryableConfig:
+	case errors.Is(err, errDesktopNoModel), category == llm.ErrCategoryNonRetryableConfig:
 		return i18n.T(lang, "backend.handler_llm_config_error")
-	case strings.Contains(err.Error(), "context deadline exceeded") || strings.Contains(err.Error(), "context canceled"):
+	case category == llm.ErrCategoryContextCanceled || strings.Contains(err.Error(), "context canceled"):
+		return i18n.T(lang, "backend.handler_agent_interrupted")
+	case category == llm.ErrCategoryContextDeadline || strings.Contains(err.Error(), "context deadline exceeded"):
 		return i18n.T(lang, "backend.handler_timeout_error")
 	default:
 		return i18n.T(lang, "backend.handler_sync_error")

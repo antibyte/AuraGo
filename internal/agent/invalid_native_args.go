@@ -2,6 +2,7 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -14,9 +15,10 @@ import (
 
 const (
 	invalidArgumentsGenericMessage = "Supply a complete JSON object matching the tool schema."
-	invalidArgumentsResendHint     = "Resend the call with that value corrected and send only the arguments you need: omit optional arguments instead of sending empty or default values."
-	invalidArgumentsObjectMessage  = "The arguments must be one JSON object that maps argument names to values. Resend the call with a complete JSON object."
-	invalidArgumentsSyntaxMessage  = "The arguments are not one complete JSON object (they may have been cut off). Resend the call with a complete JSON object."
+	invalidArgumentsOptionalHint   = "Optional arguments can be omitted instead of passing empty or default values."
+	invalidArgumentsObjectMessage  = "The arguments must be one JSON object that maps argument names to values."
+	invalidArgumentsSyntaxMessage  = "The arguments are not one complete JSON object (they may have been cut off)."
+	invalidArgumentsRetryLimits    = "Report this rejection even if a later attempt succeeds. Retry only if the user's tool and retry limits allow it. Otherwise stop and report what remains unverified."
 )
 
 var (
@@ -45,9 +47,9 @@ func invalidNativeArgsDetail(errText string) (field, message string) {
 		}
 		sent := invalidArgsJSONKind(match[1])
 		if want := invalidArgsGoType(match[3]); want != "" {
-			return path, "Argument '" + path + "' was sent as " + sent + " but must be " + want + ". " + invalidArgumentsResendHint
+			return path, "Argument '" + path + "' was sent as " + sent + " but must be " + want + ". " + invalidArgumentsOptionalHint
 		}
-		return path, "Argument '" + path + "' was sent as " + sent + " and has the wrong type for this tool. " + invalidArgumentsResendHint
+		return path, "Argument '" + path + "' was sent as " + sent + " and has the wrong type for this tool. " + invalidArgumentsOptionalHint
 	}
 	if nativeArgsNotObjectPattern.MatchString(errText) {
 		return "", invalidArgumentsObjectMessage
@@ -114,6 +116,8 @@ func invalidArgumentsResult(errText string) string {
 	field, message := invalidNativeArgsDetail(errText)
 	if message == "" {
 		field, message = "", invalidArgumentsGenericMessage
+	} else {
+		message += " " + invalidArgumentsRetryLimits
 	}
 	encoded, err := json.Marshal(invalidArgumentsEnvelope{Status: "error", Code: "invalid_arguments", Field: field, Message: message})
 	if err != nil {
@@ -122,21 +126,16 @@ func invalidArgumentsResult(errText string) string {
 	return string(encoded)
 }
 
-// FormatInvalidNativeToolArgsFeedback is FormatInvalidNativeToolFeedback with the
-// decoder's finding added: the detail follows the sentence that says the call was
-// discarded and the remaining instructions are kept. Without detail it returns
-// the generic feedback unchanged.
+// FormatInvalidNativeToolArgsFeedback describes a rejection without authorizing another call.
 func FormatInvalidNativeToolArgsFeedback(toolName, errText string) string {
-	base := FormatInvalidNativeToolFeedback(toolName)
+	if toolName == "" {
+		toolName = "the requested tool"
+	}
 	_, detail := invalidNativeArgsDetail(errText)
-	if detail == "" {
-		return base
+	if detail != "" {
+		detail += " "
 	}
-	// The tool name precedes this sentence, so the last occurrence is the fixed one.
-	const marker = "was discarded. "
-	if index := strings.LastIndex(base, marker); index >= 0 {
-		cut := index + len(marker)
-		return base[:cut] + detail + " " + base[cut:]
-	}
-	return base + " " + detail
+	return fmt.Sprintf("ERROR: Your last native function call for %q had invalid arguments and was discarded. ", toolName) +
+		detail + invalidArgumentsRetryLimits +
+		" Any permitted retry requires valid JSON arguments. Do not include source code, XML/HTML, or prose inside the function name or outside the JSON arguments."
 }

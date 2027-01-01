@@ -23,7 +23,7 @@ import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.j
 import { gpuLight, prepareWebGPU, rayKit, readyRayKit, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
-import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
+import { burnedWindow, damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
@@ -361,6 +361,7 @@ function districtFires() {
             assert.ok(!world.homes.includes(i), 'fire covers a playable window');
             assert.ok(Math.abs(damage.u) > 2.2 && damage.y - damage.half > 0.9);
             assert.ok(damage.y + damage.half < block[4]);
+            burnedWindow((...face) => assert.ok(!face[7], 'burned window has a permanent light'), damage, i, true);
             sources.push(damage.source);
         }
         assert.ok(sources.length >= 3);
@@ -588,7 +589,7 @@ function recoveries() {
     const actor = snapshot(createMatch({ index: 1 })).actors[1];
     const pose = { ...actor, life: 8, deaths: 1, x: 0, y: 0, z: 0, pitch: 0, yaw: -Math.PI / 2, speed: 0, pace: 0 };
     const plane = () => 0;
-    const styles = new Set(), gestures = new Set();
+    const styles = new Set(), gestures = new Set(), prone = new Set(), releases = [];
     for (const id of [0, 1, 2, 3]) for (const side of [0, Math.PI]) {
         const { root, prop, update } = kit.soldier(0, 1, 1);
         const live = { ...pose, id };
@@ -622,16 +623,27 @@ function recoveries() {
                 reached = points;
             }
             assert.ok(Math.min(points[2].y, points[3].y) < 0.32, 'both hands raised');
+            assert.ok(Math.min(points[2].y, points[3].y) > 0.06, 'glove through floor');
             same(points.slice(4), rest.slice(4), 'gesture displaced knees, boots or equipment');
         }
         assert.ok(peak > 0.46 && time > 2);
         const atRest = sample(down, 5.9);
         assert.ok(Math.max(atRest[2].y, atRest[3].y) < 0.22, 'hand never lowered');
+        const after = sample(down, time + 0.7);
+        releases.push(Math.max(after[2].y, after[3].y) / peak);
         let previous = sample(down, time);
         same(previous, reached, 'gesture changed on replay');
         assert.ok(previous[1].y > rest[1].y + 0.045, 'head stayed down');
         same(sample(down, time), previous, 'held gesture');
         if (!side) gestures.add([time, peak.toFixed(2), previous[2].y > previous[3].y].join('/'));
+        else {
+            // Measure along the fallen body, independent of the original facing.
+            const axis = previous[1].clone().sub(previous[0]).setY(0).normalize();
+            const hand = previous[2].y > previous[3].y ? 2 : 3;
+            const reach = previous[hand].clone().sub(previous[1]).dot(axis);
+            assert.ok(reach > 0.22 || reach < -0.12, 'indistinct prone gesture');
+            prone.add(hand + '/' + Math.sign(reach));
+        }
         for (let frame = 0; frame <= 114; frame++) {
             const now = time + (1 + frame) / 60;
             const points = sample(live, now);
@@ -674,6 +686,8 @@ function recoveries() {
     }
     assert.equal(styles.size, 4);
     assert.equal(gestures.size, 4);
+    assert.ok(Math.min(...releases) < 0.4 && Math.max(...releases) > 0.7, 'missing rapid or sustained reach');
+    assert.equal(prone.size, 4, 'each free hand should reach both ahead and back');
     kit.dispose();
 }
 
@@ -1648,11 +1662,11 @@ async function actionSounds(played) {
         assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
         const head = { ...near, headPass: true };
         const zip = 'foley/near-head.ogg';
-        const rotation = async (event, path) => {
+        const rotation = async (event, path, count = 5) => {
             let previous;
             for (let cycle = 0; cycle < 2; cycle++) {
                 const offsets = [];
-                for (let i = 0; i < 5; i++) {
+                for (let i = 0; i < count; i++) {
                     const start = played.length;
                     const clips = await hear(event, event);
                     assert.equal(clips.filter(c => c === path).length, 1, 'overlapping ' + path);
@@ -1662,7 +1676,7 @@ async function actionSounds(played) {
                     assert.equal(n.duration, 0.48);
                     offsets.push(previous = n.offset);
                 }
-                assert.deepEqual(offsets.sort(), [0, 0.5, 1, 1.5, 2]);
+                assert.deepEqual(offsets.sort(), Array.from({ length: count }, (_, i) => i * 0.5));
             }
         };
         await rotation(head, zip);
@@ -1713,9 +1727,30 @@ async function actionSounds(played) {
         })) {
             world.index = material === 'snow' ? 6 : 0;
             world.site.water = 4;
-            await rotation({ ...shot, ...contact, ty: 0 }, 'foley/strike-' + material + '.ogg');
+            const path = 'foley/strike-' + material + '.ogg';
+            const hard = ['wood', 'metal', 'stone'].includes(material);
+            await rotation({ ...shot, ...contact, ty: 0 }, path, hard ? 6 : 5);
+            if (hard) {
+                const levels = [];
+                for (const tx of [0.5, 2.5, 3, 6, 9, 10]) {
+                    const start = played.length;
+                    const hits = await hear({ ...shot, ...contact, x: -55, tx, ty: p.y, tz: 0 });
+                    levels.push(hits.includes(path) ? played[start + hits.indexOf(path)].next.next.gain.ramps[0][0] : 0);
+                }
+                assert.equal(levels[0], levels[1], material + ' should stay at full gain nearby');
+                assert.ok(levels.slice(2).every((v, i) => v < levels[i + 1]), material + ' distance fade');
+                assert.equal(levels.at(-1), 0);
+            }
         }
-        assert.ok((await hear({ ...shot, cut: 'shattered' })).includes('foley/strike-glass.ogg'));
+        assert.ok((await hear({ ...shot, surface: 'landing' })).includes('foley/strike-wood.ogg'));
+        const cracked = { ...shot, cut: 'cracked' }, shattered = { ...shot, cut: 'shattered' };
+        const chip = await hear(cracked, cracked);
+        assert.equal(chip.filter(x => x === 'foley/glass-chip.ogg').length, 1);
+        assert.ok(!chip.includes('foley/glass.ogg'));
+        const broken = await hear(shattered, shattered);
+        assert.ok(broken.includes('foley/strike-glass.ogg') && !broken.includes('foley/glass-chip.ogg'));
+        assert.equal(broken.filter(x => x === 'foley/glass.ogg').length, 1);
+        assert.ok(!(await hear({ ...shattered, tx: 22 })).includes('foley/glass.ogg'));
         delete world.site.water;
         delete world.index;
         const impact = await hear(shot, shot);
@@ -2665,6 +2700,21 @@ async function sound() {
         await flush();
         const fire = played.find(n => label(n) === 'foley/fire.ogg');
         assert.ok(fire.loop && fire.next.next.pan.target > 0);
+        const nearFire = fire.next.gain.target;
+        const ear = actors[frame.player];
+        world.burning = [];
+        frame.debris = [{ x: ear.x, y: ear.y, z: ear.z - 7, born: 10, life: 15 }];
+        audio.consume([], frame, world);
+        assert.ok(fire.next.gain.target > 0 && fire.next.gain.target < nearFire && fire.next.next.pan.target < 0);
+        frame.debris[0].z = ear.z - 1;
+        audio.consume([], frame, world);
+        assert.ok(fire.next.gain.target > 0.9);
+        frame.debris[0].life = 7;
+        audio.consume([], frame, world);
+        assert.equal(fire.next.gain.target, 0);
+        delete frame.debris;
+        await flush();
+        assert.equal(played.filter(n => label(n) === 'foley/fire.ogg').length, 1);
         assert.equal(played.filter(n => label(n) === 'foley/prop.ogg').length, 1);
         assert.equal(played.filter(n => label(n) === 'foley/airfall.ogg').length, 1);
         world.burning = [];

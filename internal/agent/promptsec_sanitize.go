@@ -2,8 +2,11 @@ package agent
 
 import (
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/sashabaranov/go-openai"
+	"golang.org/x/text/unicode/norm"
 
 	"aurago/internal/security"
 )
@@ -64,5 +67,37 @@ func promptSecUserReplacement(original string, scan security.ScanResult) (string
 	if scan.StructuredPrompt || scan.Sanitized == "" || scan.Sanitized == original {
 		return original, false
 	}
+	// PromptSec folds accents, curly quotes and ellipses for comparison. Preserve user
+	// data only when that is the entire change and the scan was clean.
+	if !scan.Incomplete && scan.Level == security.ThreatNone && onlyTypographyFolded(original, scan.Sanitized) {
+		return original, false
+	}
 	return scan.Sanitized, true
+}
+
+func onlyTypographyFolded(original, sanitized string) bool {
+	for _, r := range original {
+		if len(sanitized) == 0 {
+			return false
+		}
+		other, n := utf8.DecodeRuneInString(sanitized)
+		sanitized = sanitized[n:]
+		if r == other || (r == '…' && other == '.') ||
+			(other == '"' && strings.ContainsRune("„“”", r)) || (other == '\'' && strings.ContainsRune("‚‘’", r)) {
+			continue
+		}
+		if r < utf8.RuneSelf || other >= utf8.RuneSelf || !unicode.Is(unicode.Latin, r) {
+			return false
+		}
+		parts := norm.NFD.String(string(r))
+		if parts[0] != byte(other) || len(parts) == 1 {
+			return false
+		}
+		for _, mark := range parts[1:] {
+			if !unicode.Is(unicode.Mn, mark) {
+				return false
+			}
+		}
+	}
+	return len(sanitized) == 0
 }

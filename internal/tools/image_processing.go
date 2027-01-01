@@ -32,12 +32,33 @@ func imageJSON(r imageResult) string {
 
 // ExecuteImageProcessing dispatches image processing operations.
 func ExecuteImageProcessing(workspaceDir, operation, inputFile, outputFile, outputFormat string, width, height, quality, x, y, cropW, cropH, angle int) string {
-	if workspaceDir != "" && inputFile != "" {
+	return (GeneratedInputs{}).ExecuteImageProcessing(workspaceDir, operation, inputFile, outputFile, outputFormat, width, height, quality, x, y, cropW, cropH, angle)
+}
+
+// ExecuteImageProcessing keeps the output in the workspace even when the
+// input is a verified copy of a generated image.
+func (g GeneratedInputs) ExecuteImageProcessing(workspaceDir, operation, inputFile, outputFile, outputFormat string, width, height, quality, x, y, cropW, cropH, angle int) string {
+	display := inputFile
+	var cleanup func()
+	if g.Config != nil && g.Config.Directories.DataDir != "" {
+		var err error
+		inputFile, cleanup, err = g.stage(inputFile, filepath.Join(g.Config.Directories.DataDir, "generated_images"), "generated_images", "image", "generate_image")
+		if err != nil {
+			return imageJSON(imageResult{Status: "error", Message: err.Error()})
+		}
+	}
+	if cleanup != nil {
+		defer cleanup()
+		if !strings.EqualFold(operation, "info") && (strings.TrimSpace(workspaceDir) == "" || strings.TrimSpace(outputFile) == "") {
+			return imageJSON(imageResult{Status: "error", Message: "generated images require an explicit workspace output_file"})
+		}
+	} else if workspaceDir != "" && inputFile != "" {
 		resolved, err := secureResolve(workspaceDir, inputFile)
 		if err != nil {
 			return imageJSON(imageResult{Status: "error", Message: fmt.Sprintf("invalid input path: %v", err)})
 		}
 		inputFile = resolved
+		display = resolved
 	}
 	if workspaceDir != "" && outputFile != "" {
 		resolved, err := secureResolve(workspaceDir, outputFile)
@@ -58,7 +79,7 @@ func ExecuteImageProcessing(workspaceDir, operation, inputFile, outputFile, outp
 	case "rotate":
 		return imageRotate(inputFile, outputFile, angle)
 	case "info":
-		return imageInfo(inputFile)
+		return imageInfo(inputFile, display)
 	default:
 		return imageJSON(imageResult{
 			Status:  "error",
@@ -386,7 +407,7 @@ func imageRotate(inputFile, outputFile string, angle int) string {
 	})
 }
 
-func imageInfo(inputFile string) string {
+func imageInfo(inputFile, display string) string {
 	if inputFile == "" {
 		return imageJSON(imageResult{Status: "error", Message: "file_path is required"})
 	}
@@ -406,7 +427,7 @@ func imageInfo(inputFile string) string {
 	return imageJSON(imageResult{
 		Status:  "success",
 		Message: fmt.Sprintf("%s: %dx%d %s (%s)", filepath.Base(inputFile), bounds.Dx(), bounds.Dy(), format, sizeStr),
-		File:    inputFile,
+		File:    display,
 		Width:   bounds.Dx(),
 		Height:  bounds.Dy(),
 		Format:  format,

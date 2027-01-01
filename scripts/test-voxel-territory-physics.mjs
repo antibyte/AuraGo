@@ -1,4 +1,5 @@
 import { checkWoundedJoints } from './test-voxel-territory-joints.mjs';
+import { checkLandings } from './test-voxel-territory-landings.mjs';
 import { checkVoxels } from './test-voxel-territory-voxels.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -458,6 +459,7 @@ export function checkPhysics() {
     hinges();
     fallingBody();
     checkWoundedJoints();
+    checkLandings();
     overTheEdge();
     checkVoxels();
     console.log('Physics, navigation, support loads, debris and ragdoll checks passed');

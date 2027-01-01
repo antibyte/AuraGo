@@ -16,6 +16,23 @@ import (
 	"aurago/internal/security"
 )
 
+func TestProxmoxReadPolicyUsesDispatchOperation(t *testing.T) {
+	for _, tool := range []string{"proxmox", "proxmox_ve"} {
+		for _, op := range []string{"node_status", "overview", "cluster_resources", "resources", "storage", "snapshots", "task_log", "vms", "lxc"} {
+			call := ToolCall{Action: tool, Params: map[string]any{"operation": op}}
+			if a := DescribeAction(call, nil); a.Operation != op || a.Mutating {
+				t.Errorf("%s.%s GET classified as a change", tool, op)
+			}
+		}
+		for _, op := range []string{"start", "reset", "snapshot", "create_snapshot", "get_unknown"} {
+			call := ToolCall{Action: tool, Operation: op, Params: map[string]any{"operation": "node_status"}}
+			if a := DescribeAction(call, nil); !a.Mutating || a.Operation != op {
+				t.Errorf("%s.%s bypassed the write gate", tool, op)
+			}
+		}
+	}
+}
+
 func TestManageMissionsAndCronMutationsAreHighRisk(t *testing.T) {
 	for _, test := range []struct {
 		tool, operation string

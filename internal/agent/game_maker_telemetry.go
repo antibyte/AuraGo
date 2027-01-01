@@ -9,32 +9,42 @@ import (
 	"aurago/internal/gamemaker"
 )
 
-func recordGameMakerToolResult(ctx context.Context, service *gamemaker.Service, jobID string, call ToolCall, output string, elapsed time.Duration) {
+func gameMakerResultOperation(ctx context.Context, call ToolCall) string {
 	operation := firstNonEmptyToolString(call.Operation, toolArgString(call.Params, "operation"))
 	if call.Action == "find_assets" {
-		operation = "search"
+		return "search"
 	}
-	if operation == "" && call.Action == "game_maker_validate" {
-		operation = "validate"
+	if call.Action == "game_maker_validate" && (operation == "" || operation == "validate") {
+		return "validate"
 	}
-	if operation == "" && call.Action == "game_maker_file" && gamemaker.JobIDFromContext(ctx) != "" {
-		if _, ok := call.Params["content"].(string); ok || call.Content != "" {
-			operation = "write"
-		}
+	if call.Action == "game_maker_file" {
+		operation = gameMakerFileOperation(call, gamemaker.JobIDFromContext(ctx) != "")
 	}
-	switch operation {
-	case "inspect", "list_files", "get_plan", "set_plan", "set_design", "scene_inspect", "scene_set", "scene_patch", "scene_generate", "read", "search", "write", "replace", "replace_many", "generate", "list_packs", "describe_pack", "import_pack", "search_assets", "describe_asset", "validate":
-	default:
-		operation = "unknown"
+	if owner, ok := gameMakerOperationOwners()[operation]; ok && owner == call.Action {
+		return operation
 	}
+	return "unknown"
+}
+
+func gameMakerResultStatus(action, operation, output string) string {
 	var envelope struct {
 		Status string `json:"status"`
 	}
-	_ = json.Unmarshal([]byte(strings.TrimPrefix(output, "Tool Output: ")), &envelope)
-	status := "error"
-	if envelope.Status == "ok" || envelope.Status == "fallback" {
-		status = envelope.Status
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(output, "Tool Output: ")), &envelope); err != nil {
+		return "error"
 	}
+	if action == "game_maker_preview" && operation == "close" && envelope.Status == "closed" {
+		return "ok"
+	}
+	if envelope.Status == "ok" || envelope.Status == "fallback" {
+		return envelope.Status
+	}
+	return "error"
+}
+
+func recordGameMakerToolResult(ctx context.Context, service *gamemaker.Service, jobID string, call ToolCall, output string, elapsed time.Duration) {
+	operation := gameMakerResultOperation(ctx, call)
+	status := gameMakerResultStatus(call.Action, operation, output)
 	// Emit metadata only. Tool arguments, results, source and errors stay out of
 	// progress events; status describes the tool result, never publication.
 	emitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)

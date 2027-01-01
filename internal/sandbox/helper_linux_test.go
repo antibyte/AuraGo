@@ -66,6 +66,59 @@ func TestRlimitPlanSkipsProcessCount(t *testing.T) {
 	}
 }
 
+func TestAPTReadPathsAreLimitedToNativeQueries(t *testing.T) {
+	for _, item := range []struct {
+		bin  string
+		args []string
+	}{
+		{"/bin/sh", []string{"-c", "apt-cache show bash"}},
+		{"/tmp/apt-cache", []string{"show", "bash"}},
+		{"/usr/bin/apt-cache", []string{"show", "-c/tmp/other"}},
+		{"/usr/bin/apt-cache", []string{"show", "bash", "--config-file=other"}},
+		{"/usr/bin/apt", []string{"install", "bash"}},
+	} {
+		if paths := aptReadPaths(item.bin, item.args); len(paths) != 0 {
+			t.Errorf("%s %q gained package metadata", item.bin, item.args)
+		}
+	}
+	for _, path := range aptReadPaths("/usr/bin/apt-cache", []string{"show", "bash"}) {
+		if path == "/etc" || path == "/etc/apt" || strings.Contains(path, "auth.conf") || path == "/var/lib/dpkg" {
+			t.Errorf("overbroad APT grant %s", path)
+		}
+	}
+}
+
+func TestSandboxHelperReadsLocalAPTMetadata(t *testing.T) {
+	if os.Getenv("AURAGO_TEST_APT_HELPER") == "1" {
+		RunExecHelper()
+		return
+	}
+	caps := Detect()
+	if caps.LandlockABI < 3 {
+		t.Skip("Landlock ABI 3 or newer is required")
+	}
+	for _, file := range []string{"/usr/bin/apt-cache", "/usr/bin/apt", "/var/lib/dpkg/status"} {
+		if _, err := os.Stat(file); os.IsNotExist(err) {
+			t.Skip("APT is not installed")
+		}
+	}
+	dir := t.TempDir()
+	sb := NewLandlockSandbox(ShellSandboxConfig{MaxMemoryMB: 1024, MaxCPUSeconds: 30}, caps, dir, nil)
+	for _, command := range [][]string{{"/usr/bin/apt-cache", "show", "apt"}, {"/usr/bin/apt-cache", "search", "^apt$"}, {"/usr/bin/apt", "list", "--installed"}} {
+		prepared := sb.PrepareExecCommand(command[0], command[1:], dir)
+		cmd := exec.Command(os.Args[0], "-test.run=^TestSandboxHelperReadsLocalAPTMetadata$")
+		cmd.Dir, cmd.Env = dir, append(prepared.Env, "AURAGO_TEST_APT_HELPER=1")
+		out, err := cmd.Output()
+		if err != nil || !strings.Contains(string(out), "apt") {
+			var stderr []byte
+			if exit, ok := err.(*exec.ExitError); ok {
+				stderr = exit.Stderr
+			}
+			t.Errorf("%s: %v, %d output bytes, stderr %s", command[1], err, len(out), stderr)
+		}
+	}
+}
+
 func TestSandboxHelperEnforcesIsolationAndLowMemoryLimit(t *testing.T) {
 	if mode := os.Getenv("AURAGO_TEST_HELPER_MODE"); mode != "" {
 		if mode == "shell" {

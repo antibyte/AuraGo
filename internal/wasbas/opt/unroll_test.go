@@ -137,3 +137,74 @@ Print Mark(100, 3)
 		}
 	})
 }
+
+func TestUnrollAbortExitAndParallelIV(t *testing.T) {
+	t.Run("fully unrolls counted loop with unreachable raise exit", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("AbortLoop", ir.FuncUser, []ir.Type{ir.F64}, []ir.Type{ir.F64})
+		b0, h, body, abortB, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		iv := h.AddParam(ir.I32)
+		acc := h.AddParam(ir.F64)
+		z := b0.NewValue(ir.OpConstF64, ir.F64)
+		b0.SetJump(h, ci(b0, ir.I32, 0), z)
+		h.SetIf(h.NewValue(ir.OpLt, ir.I32, iv, ci(h, ir.I32, 4)), ir.Edge{To: body}, ir.Edge{To: exit})
+		cont := f.NewBlock()
+		zf := body.NewValue(ir.OpConstF64, ir.F64)
+		body.SetIf(body.NewValue(ir.OpLt, ir.I32, b0.Params[0], zf), ir.Edge{To: abortB}, ir.Edge{To: cont})
+		abortB.NewValue(ir.OpRaise, ir.Void, ci(abortB, ir.I32, 5), ci(abortB, ir.I32, -1))
+		abortB.SetUnreachable()
+		nacc := cont.NewValue(ir.OpAdd, ir.F64, acc, b0.Params[0])
+		niv := cont.NewValue(ir.OpAdd, ir.I32, iv, ci(cont, ir.I32, 1))
+		cont.SetJump(h, niv, nacc)
+		exit.SetReturn(acc)
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline = false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if fo := analysis.Loops(f); len(fo.Loops) != 0 {
+			t.Fatalf("expected abort-exit loop fully unrolled, got %d loops:\n%s", len(fo.Loops), ir.PrintFunc(m, f))
+		}
+	})
+
+	t.Run("partial unroll emits parallel iv offsets from kiv", func(t *testing.T) {
+		m := newMod()
+		dt := m.DataType(ir.I32)
+		f := m.NewFunc("ParIV", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		arr := b0.NewValue(ir.OpDataNew, ir.Ref(dt), ci(b0, ir.I32, 256), ci(b0, ir.I32, 0))
+		arr.Heap = dt
+		iv := h.AddParam(ir.I32)
+		acc := h.AddParam(ir.I32)
+		b0.SetJump(h, ci(b0, ir.I32, 0), ci(b0, ir.I32, 0))
+		h.SetIf(h.NewValue(ir.OpLe, ir.I32, iv, b0.Params[0]), ir.Edge{To: body}, ir.Edge{To: exit})
+		ld := body.NewValue(ir.OpDataGet, ir.I32, arr, iv)
+		ld.Heap = dt
+		nacc := body.NewValue(ir.OpAdd, ir.I32, acc, ld)
+		niv := body.NewValue(ir.OpAdd, ir.I32, iv, ci(body, ir.I32, 2))
+		body.SetJump(h, niv, nacc)
+		exit.SetReturn(acc)
+		o := ForProfile(ir.ProfileRelease)
+		o.Inline = false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		foundParallel := false
+		for _, l := range analysis.Loops(f).Loops {
+			for _, b := range l.Blocks {
+				kivUses := 0
+				for _, v := range b.Values {
+					if v.Op == ir.OpAdd && len(v.Args) == 2 && v.Args[0].Op == ir.OpParam && v.Args[0].Block == l.Header {
+						kivUses++
+					}
+				}
+				if kivUses >= 2 {
+					foundParallel = true
+				}
+			}
+		}
+		if !foundParallel {
+			t.Fatalf("expected parallel iv+stepOff additions from header IV:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+}

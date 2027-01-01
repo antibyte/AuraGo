@@ -233,18 +233,22 @@ func (s *SQLiteMemory) RotateChatSessions() error {
 	return s.RotateChatSessionsWithLimit(MaxChatSessions)
 }
 
-// RotateChatSessionsWithLimit deletes the oldest sessions that exceed limit.
-// It keeps the most recently active sessions and archives user/assistant messages
-// in the same transaction before deleting each rotated session.
+// RotateChatSessionsWithLimit keeps the newest session, then prefers chats with history.
+// Each evicted session is archived and deleted in one transaction.
 func (s *SQLiteMemory) RotateChatSessionsWithLimit(limit int) error {
 	if limit <= 0 {
 		return fmt.Errorf("chat session rotation limit must be positive, got %d", limit)
 	}
-	// Find sessions to delete (all except the newest MaxChatSessions)
+	// Opening a tab creates a blank session. Protect it even on a same-second tie,
+	// and check the messages themselves because preview counts can lag a turn.
 	rows, err := s.db.Query(
-		`SELECT id FROM chat_sessions
+		`SELECT id FROM chat_sessions AS c
 		 WHERE id NOT IN ('heartbeat', 'space-agent-bridge')
-		 ORDER BY last_active_at DESC
+		 ORDER BY (ROW_NUMBER() OVER (ORDER BY last_active_at DESC, rowid DESC) = 1) DESC,
+		    (message_count > 0 OR preview <> ''
+		     OR EXISTS (SELECT 1 FROM messages WHERE session_id = c.id)
+		     OR EXISTS (SELECT 1 FROM archived_messages WHERE session_id = c.id)) DESC,
+		    last_active_at DESC, rowid DESC
 		 LIMIT -1 OFFSET ?`, limit,
 	)
 	if err != nil {
@@ -269,6 +273,12 @@ func (s *SQLiteMemory) RotateChatSessionsWithLimit(limit int) error {
 	}
 
 	for _, id := range ids {
+		s.sessionRuntimeMu.Lock()
+		active := len(s.sessionRuns[id]) > 0
+		s.sessionRuntimeMu.Unlock()
+		if active {
+			continue
+		}
 		if err := s.archiveAndDeleteChatSession(id); err != nil {
 			s.logger.Warn("Failed to rotate chat session", "session_id", id, "error", err)
 			return err

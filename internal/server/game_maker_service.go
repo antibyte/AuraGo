@@ -16,6 +16,7 @@ import (
 	"aurago/internal/gamemaker"
 	"aurago/internal/llm"
 	"aurago/internal/security"
+	"aurago/internal/storymaker/render"
 	"aurago/internal/tools"
 	"aurago/internal/uid"
 
@@ -64,6 +65,14 @@ func (s *Server) initGameMaker() {
 		MaxProjectBytes:      int64(cfg.MaxProjectSizeMB) * 1024 * 1024,
 		JobTimeout:           time.Duration(cfg.JobTimeoutSeconds) * time.Second,
 		Logger:               s.Logger,
+		InstalledChromium: func() (string, bool) {
+			current := s.ConfigSnapshot()
+			if current == nil || strings.TrimSpace(current.Directories.DataDir) == "" {
+				return "", false
+			}
+			dir := storymakerDir(normalizedVideoStudioRoot(current.Directories.DataDir))
+			return render.NewBrowsers(dir).InstalledChromium()
+		},
 	})
 	if err != nil {
 		if s.Logger != nil {

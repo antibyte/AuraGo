@@ -57,9 +57,11 @@ func dispatchBluetooth(ctx context.Context, tc ToolCall, dc *DispatchContext) st
 
 	switch request.Operation {
 	case "status":
+		status := manager.Status()
+		status.Adapter.Address, status.Adapter.Name, status.Adapter.Path = "", "", ""
 		return bluetoothToolResult(map[string]interface{}{
-			"status":   manager.Status(),
-			"playback": manager.PlaybackStatus(),
+			"adapter_status": status,
+			"playback":       manager.PlaybackStatus(),
 		}, nil)
 	case "list":
 		devices, err := manager.List(ctx)

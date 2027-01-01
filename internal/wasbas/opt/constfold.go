@@ -42,6 +42,12 @@ func constFold(f *ir.Func) bool {
 		if foldUnsignedRange(b) {
 			changed = true
 		}
+		if foldFloatDivPow2(b) {
+			changed = true
+		}
+		if foldWrapArith(b) {
+			changed = true
+		}
 		dropped := filterValues(b, func(v *ir.Value) bool {
 			if foldValue(v) {
 				changed = true
@@ -261,6 +267,104 @@ func foldRemZero(b *ir.Block) bool {
 	return changed
 }
 
+// foldFloatDivPow2 rewrites x / c into x * (1/c) when c and 1/c are both normal finite powers of
+// two in v's float type (bit-for-bit exact under IEEE-754 round-to-nearest-even).
+func foldFloatDivPow2(b *ir.Block) bool {
+	changed := false
+	for i := 0; i < len(b.Values); i++ {
+		v := b.Values[i]
+		if v.Op != ir.OpDivF || len(v.Args) != 2 {
+			continue
+		}
+		c := v.Args[1]
+		if v.Type.Kind == ir.KF64 && c.Op == ir.OpConstF64 {
+			bits := math.Float64bits(c.AuxF)
+			exp := (bits >> 52) & 0x7ff
+			mant := bits & ((1 << 52) - 1)
+			if mant != 0 || exp < 1 || exp > 2045 {
+				continue
+			}
+			inv := 1.0 / c.AuxF
+			if c.AuxF == 1.0 {
+				setCopy(v, v.Args[0])
+				changed = true
+				continue
+			}
+			invC := b.InsertValue(i, ir.OpConstF64, ir.F64)
+			invC.AuxF = inv
+			v.Op, v.Args[1] = ir.OpMul, invC
+			i++
+			changed = true
+		} else if v.Type.Kind == ir.KF32 && c.Op == ir.OpConstF32 {
+			c32 := float32(c.AuxF)
+			bits := math.Float32bits(c32)
+			exp := (bits >> 23) & 0xff
+			mant := bits & ((1 << 23) - 1)
+			if mant != 0 || exp < 1 || exp > 253 {
+				continue
+			}
+			inv := float32(1.0) / c32
+			if c32 == 1.0 {
+				setCopy(v, v.Args[0])
+				changed = true
+				continue
+			}
+			invC := b.InsertValue(i, ir.OpConstF32, ir.F32)
+			invC.AuxF = float64(inv)
+			v.Op, v.Args[1] = ir.OpMul, invC
+			i++
+			changed = true
+		}
+	}
+	return changed
+}
+
+// foldWrapArith narrows wrap(add|sub|mul(extend|constI64, extend|constI64)) directly to i32.
+func foldWrapArith(b *ir.Block) bool {
+	narrowOperand := func(v *ir.Value) (src *ir.Value, k int64, isConst64 bool, ok bool) {
+		switch v.Op {
+		case ir.OpExtendS, ir.OpExtendU:
+			if len(v.Args) == 1 && v.Args[0].Type.Kind == ir.KI32 {
+				return v.Args[0], 0, false, true
+			}
+		case ir.OpConstI64:
+			return nil, int64(int32(v.AuxInt)), true, true
+		}
+		return nil, 0, false, false
+	}
+	changed := false
+	for i := 0; i < len(b.Values); i++ {
+		v := b.Values[i]
+		if v.Op != ir.OpWrap || v.Type.Kind != ir.KI32 || len(v.Args) != 1 {
+			continue
+		}
+		opv := v.Args[0]
+		if (opv.Op != ir.OpAdd && opv.Op != ir.OpSub && opv.Op != ir.OpMul) || len(opv.Args) != 2 {
+			continue
+		}
+		s0, k0, c0, ok0 := narrowOperand(opv.Args[0])
+		s1, k1, c1, ok1 := narrowOperand(opv.Args[1])
+		if !ok0 || !ok1 || (c0 && c1) {
+			continue
+		}
+		ins := 0
+		if c0 {
+			s0 = b.InsertValue(i+ins, ir.OpConstI32, ir.I32)
+			s0.AuxInt = k0
+			ins++
+		}
+		if c1 {
+			s1 = b.InsertValue(i+ins, ir.OpConstI32, ir.I32)
+			s1.AuxInt = k1
+			ins++
+		}
+		v.Op, v.Args = opv.Op, []*ir.Value{s0, s1}
+		i += ins
+		changed = true
+	}
+	return changed
+}
+
 func setInt(v *ir.Value, n int64) {
 	v.Args, v.AuxF = nil, 0
 	if v.Type.Kind == ir.KI32 {
@@ -307,9 +411,25 @@ func foldValue(v *ir.Value) bool {
 			setCopy(v, a[1])
 			return true
 		}
+		if a[0].Op == ir.OpEq && len(a[0].Args) == 2 {
+			var x *ir.Value
+			if a[0].Args[1].Op == ir.OpConstI32 && a[0].Args[1].AuxInt == 0 && a[0].Args[0].Type.Kind == ir.KI32 {
+				x = a[0].Args[0]
+			} else if a[0].Args[0].Op == ir.OpConstI32 && a[0].Args[0].AuxInt == 0 && a[0].Args[1].Type.Kind == ir.KI32 {
+				x = a[0].Args[1]
+			}
+			if x != nil {
+				v.Args = []*ir.Value{x, a[2], a[1]}
+				return true
+			}
+		}
 		if unwrapped {
 			return true
 		}
+	}
+	if v.Op == ir.OpWrap && len(a) == 1 && (a[0].Op == ir.OpExtendS || a[0].Op == ir.OpExtendU) && len(a[0].Args) == 1 && a[0].Args[0].Type.Kind == ir.KI32 {
+		setCopy(v, a[0].Args[0])
+		return true
 	}
 	if len(a) == 0 || !allConst(a) {
 		return identity(v)
@@ -357,6 +477,10 @@ func identity(v *ir.Value) bool {
 				setInt(v, 0)
 				return true
 			}
+			if c == -1 {
+				v.Op, v.Args = ir.OpNeg, []*ir.Value{a0}
+				return true
+			}
 		case ir.OpAnd:
 			if c == -1 {
 				setCopy(v, a0)
@@ -397,6 +521,10 @@ func identity(v *ir.Value) bool {
 			}
 			if c == 0 {
 				setInt(v, 0)
+				return true
+			}
+			if c == -1 {
+				v.Op, v.Args = ir.OpNeg, []*ir.Value{a1}
 				return true
 			}
 		case ir.OpAnd:

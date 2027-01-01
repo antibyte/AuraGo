@@ -10,6 +10,9 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ## Local Contracts
 
+- Docker stats derive `memory_percent` from the returned usage and limit in bytes. An unknown limit yields JSON null. Homepage web-server queries use `success` for the inspection and `running` for runtime state. A missing container is distinct from a failed inspection.
+- Agent Skill search matches a display name against its exact hyphenated package name in addition to the name and description search. Keep enabled and security filters on both paths.
+
 - Keep `desktop_dyndns_updates` on the system secret denylist. The Desktop updater alone uses its per-name credentials. Verify `TestIsPythonAccessibleSecret` and the server's `TestDesktopDynDNSIdentityAndRotation`.
 
 - `TranscribeAudio` handles `cohere_nano` before provider heuristics. Require an enabled local runtime, preserve the external-data wrapper and zero cloud cost, and propagate local failures without fallback to a provider. Keep the workspace path guard for `TranscribeAudioFile`.
@@ -51,14 +54,20 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - AgentMail uses `OpenWorkspaceAttachment`, narrowing the existing outgoing-file protection to a nonempty workspace; never use general project input resolution for email attachments.
 - Obsidian arbitrary `execute_command` requires `allow_destructive`; read-only always denies it. Named read/open operations retain their individual policy.
 - Composio execution requires an ACTIVE account with the configured user and toolkit. A preferred ID is binding; without one exactly one matching account may be selected across all pages. Never authorize from cached account metadata or model-supplied IDs alone.
-- Homepage Vercel deployments bind existing targets to `default_project_id` and verify the returned project/account against `team_id`. New projects require management permission and an explicit name; a conflict never adopts an existing project. CLI environment binds the verified project and account IDs.
+- Homepage Vercel deployments bind existing targets to `default_project_id` and verify the returned project/account against `team_id`. New projects require management permission and an explicit name. Before an unscoped creation, check `/v2/user` for an explicitly personal account with no default team and verify its ID on return. Otherwise require `team_id` before creating anything. A conflict never adopts an existing project. CLI environment binds the verified project and account IDs.
 - Manifest/OmniRoute publish exactly the configured interface; loopback never expands to wildcard. Reconcile port-binding drift without removing volumes. OmniRoute secure cookies follow the configured browser URL's HTTPS scheme.
 - Tailscale device IDs are validated before path construction, including IDs returned by hostname/IP lookup; reject path/query/fragment/control/percent-encoded input.
 
-- PDF text extraction reads the rooted file handle through `pdftext.Extract`.
+- PDF text extraction reads the rooted file handle through `pdftext.ExtractWithPageNumbers`.
+  Keep multipage labels inside the isolated content, including for summarisation.
   Pass dispatch cancellation; failed extraction never reaches the summary LLM.
   Resource limits and source maintenance belong to `../pdftext/AGENTS.md`.
   Verify `TestExecutePDFExtract*` and agent PDF summary-boundary regressions.
+- `GeneratedInputs` hands registered Document Creator PDFs to extraction and
+  read-only PDF operations and generated images to image processing. Require
+  exact output paths, live source records, bounded regular files and a matching
+  hash before staging. Keep workspace output checks and require explicit
+  destinations for image transforms. Verify `TestGeneratedInputHandoffs`.
 
 - Managed Browser Automation, its egress proxy and Ansible use the configured Docker build context unchanged. Resolve a context-root Dockerfile first for existing custom contexts, then `deploy/docker/<Dockerfile>` for source checkouts. Share this through `sidecarDockerfilePath`; verify `TestSidecarDockerfilePath` and `TestBrowserAutomationBuildFindsRepositoryDockerfiles` alongside build/fallback tests.
 
@@ -67,6 +76,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Dynamic Ansible error results use JSON encoding. ECalc enforces its effective UTF-8 byte budget on every response, including errors and desktop opens. Preserve error codes; omit optional describe detail before returning `output_budget_exceeded` for a calculation that cannot fit completely. Never present truncated quantities as a successful calculation. Verify `TestECalc*` and `TestAnsibleError*`.
 
 - Kaggle credentials (`kaggle_` Vault prefix) are integration-owned and blocked from Python export. Native platform operations and local notebook execution use the shared `internal/kaggle` and `internal/notebooks` services; see their cross-component contracts.
+- The agent-facing Kaggle project list reports success even when empty. Keep the Desktop runtime's array response unchanged. Verify `TestKaggleDispatchSharesGrantsAndIsolation`.
 
 - `virtualDesktopEvent` assigns one unique event ID before serializing tool
   output or sending browser events. Preserve it across SSE and the direct
@@ -82,6 +92,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
   Verify `TestEmailWatcherFollowsConfigAndGuardianChanges`. Their external-source header
   has meaning only with the process loopback token. See `../injectionguard/AGENTS.md`;
   verify `TestInjectionGuard*`, scraper/search/summary and email-watcher suites.
+  Preserve exact Guardian web quarantine notices without sending them to the summary model. A matching prefix alone never exempts content from scanning.
 
 - `qr_code` shares `internal/qrcode` with Desktop. Its off-by-default enable/read-only gates cover discovery and dispatch; read-only allows presets/scan only. Use effective run/server filesystem/network grants, current Desktop agent-control snapshots and bounded rooted references; Notes cannot be read through QR/Office image inputs. Publish complete artifacts atomically and create-only, or conditionally by the existing artifact SHA-256. Recheck revocation/cancellation at publication. Explicit `export_config` contains payload/resources and obeys the same write gates. Public image imports remain uncredentialed and SSRF-checked. Shared admission is two expensive HTTP/native jobs. See `documentation/qr-code.md`; verify `TestQRCode*`.
 - FindIt agent reads use only the server-published `*findit.Store` through `SetFindItStore`; never open or migrate the database from an agent query. Hold the publication read lock through `Store.Query` so withdrawal waits before shutdown closes the store. Require `findit.enabled`, `agent_access`, and the Virtual Desktop app service in both the captured run config and current live config; recheck the live grant before returning results. FindIt and Desktop read-only modes continue to allow this read-only tool. The chat schema accepts `search`, `get`, `availability` and `shortages`. Only `ExecuteFlowFindIt` also accepts `location_contents` for locations, under both grants and the same bounds. Return bounded structured results with a capped top-level `app_links` array; item/location links use verified Desktop selectors and project/template entries point to the app root with stable ID metadata. Keep the entire payload under the shared Guardian's external-content scan, isolation, and quarantine policy; never classify user-managed inventory as trusted output. Keep A2A denied in `internal/agent`. See `prompts/tools_manuals/findit.md`; verify `TestFindIt*` in tools and agent.
@@ -180,8 +191,25 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - `internal/shellpolicy` checks the original command and a detection-only view of literal command heads (paths, quotes, Windows `.exe` names and `env`/assignment, `command` and BusyBox prefixes); execution always receives the original text. `command -v`/`-V` queries remain reads; executable `find -exec`, `-execdir`, `-ok` and `-okdir` forms are conservatively refused. Use the executing shell's escape syntax: isolated workers always use POSIX, including on Windows hosts; host PowerShell uses backtick and the classic Windows remote client uses cmd caret. Decode literal escaped letters in command heads and options, preserving Windows drive/UNC paths, single-quoted backslashes and Windows PowerShell control escapes. Escaped separators/continuations and comments must not create command heads; quoted option arguments containing whitespace or command separators stay literal. `env -S`/`--split-string` is refused like a nested interpreter. This heuristic never replaces OS isolation or host-execution grants. Verify `TestValidateCommand*`, `TestShellPolicyUsesExecutionDialect`, `TestHostShellEntryPoints*`, `TestWithSudoTicketContextHonorsCancellation`, `TestExecuteSudoHonorsForegroundCancellation`, `TestSudoRechecksPermissionsAfterAuthentication`, `TestPackageManagerMutationsHonorRunPermissionsAndCancellation` and `TestExecuteShellBackgroundOutlivesDispatchContext`.
 - Operator shells (`ExecuteShell`, `ExecuteShellBackground`, `ExecuteSudo`) and host Python (`ExecutePython*`, `RunTool*`, `InstallPackage`, venv creation) use `ensureFilteredShellEnv`/`filteredShellEnv`: `sandbox.FilterEnv` minus `dockerClientEnvNames` (`DOCKER_HOST`, ...) unless the Docker tool is permitted. The global sandbox env has no Docker client variables; `ApplyShellSandboxDockerGrant` adds the configured host and unix socket only when `requireDockerPermission` allows it. `AddUnixSocketGrant` canonicalizes that socket on Linux with `filepath.Abs` and `filepath.EvalSymlinks` before appending it; a missing path stays the cleaned absolute path, and Windows keeps the raw socket string. The llm-sandbox MCP process, after its Landlock environment exists, appends that socket to `AURAGO_SBX_RW` and `AURAGO_SBX_RW_REQUIRED` and the workspace to `AURAGO_SBX_RO` and `AURAGO_SBX_RO_REQUIRED` without Docker tool permission and without making the workspace writable. `sandbox.docker_host` supplies the socket when it is `unix://`; a `tcp://` host adds no filesystem path; an empty sandbox host uses the endpoint published by `SetShellSandboxDockerHost`. Other MCP servers do not receive that socket. The not-installed sandbox status names `llmSandboxRequirement`. Verify `TestLandlockUnixSocketGrantCanonicalizesSymlink`, `TestContainerSandboxLandlockGrantAddsSocketAndReadOnlyWorkspace`, and `TestSandboxNotInstalledStatusNamesPinnedRequirement`. Python still receives Docker client variables only through `filteredShellEnv`. Call `ensureFilteredShellEnv` before `Inject*Env`; the injectors only set up their own env when `cmd.Env` is still nil. `shell.go` and `python.go` must not call `ensureFilteredEnv` (`TestShellAndPythonEntryPointsDoNotUseIntegrationEnv`). Integrations that drive Docker themselves (Ansible, MCP, image builds, Space Agent) and skills (Python, daemon, Agent Skill scripts; the Docker manager template reads `DOCKER_HOST`) keep `ensureFilteredEnv`/`sandbox.FilterEnv`. A new `DOCKER_*` Landlock `ExtraEnv` entry must join `dockerClientEnvNames`. Verify `TestFilteredShellEnv*`, `TestDockerClientEnvNamesCoverTheLandlockExtraEnvVariable`, `TestExecuteShellHidesDockerClientEnvWithoutDockerPermission`, `TestHostPythonHidesDockerClientEnvWithoutDockerPermission` and `TestSpaceAgentCommandKeepsDockerHost`.
 - Daemon skills apply the same Python/Shell and host-execution gates at start and restart. Revoking a gate stops affected running daemons before another restart can be scheduled. Starts and restarts also require a plain skill executable (no traversal, no symlink) and, while the Skill Manager is active, an enabled registry entry whose security status allows execution and whose file hash is unchanged. `tools.skill_manager.require_sandbox` denies daemons because they run only on the host. Each daemon gets its own process group and RLIMIT_AS, but no CPU-time limit and no RLIMIT_NPROC (Linux counts it per user including AuraGo's own threads); stop and max runtime kill the whole tree. Verify `TestDaemon*` and, on Linux, `TestDaemonStopKillsProcessGroupAndAppliesDaemonLimits`.
+- Use immediate stop only for the disposable sandbox's deadline process.
+  Capture the program's actual exit status before teardown. Keep the PID 1
+  timeout and automatic removal even when the supervisor disconnects.
+- Isolated Python skills call the template's named function or run a standalone
+  JSON stdin program once. Preserve worker output and check the exit code.
+  Tool Bridge policy denials raise `PermissionError`. Test with
+  `TestSandboxSkillRunsStdinPrograms` and `sandbox_launcher_security_test.py`.
+- Skill bundle import preserves parameters and the return description. Derive
+  the executable and dependencies locally. Keep imported grants and activation
+  outside the metadata copy. Verify `TestSkillBundleRetainsContractOnly`.
+- Python upload validation reports `reason` on rejection (`extension`, `size`,
+  `binary` or `unsafe`) so every creation path can explain it without showing
+  source or matching log details. Verify `TestValidateSkillUpload_*`.
+- Markdown text-processing phrases may use “token” in a lexical sense.
+  Ambiguous references and access instructions retain the warning. Verify
+  `TestScanAgentSkillMarkdownDistinguishesTextTokens`.
 - Agent Skill scripts use the same sandbox decision as `execute_skill`: the container runs when `tools.skill_manager.require_sandbox` is set or `agent.allow_unsafe_host_execution` is absent. The host path requires that unsafe-host grant, the skill venv, and the Notes file protection used by `execute_skill`. `require_sandbox` also keeps shell and JavaScript scripts in the container. Python skills with security status `warning` execute only after `warning_approved`; a rescan or a changed file hash clears that approval. Skill VirusTotal scoring uses the numeric `malicious`, `suspicious` and `positives` counts. The word `undetected` does not raise the score.
 - Daemon log rotation preserves the previous file on failure and uses the shared file replacement retries for transient Windows readers. Verify `TestDaemonRunner_LogRotation` on Windows.
+- Only `execute_skill` dispatch and its listing may accept a system `__builtin__` entry for an exact name in `GoSkillNames`. New matching entries have no script to scan. Retain existing enablement and security decisions on sync. Daemons and script tests always require verified source. Verify `TestSkillExecutionListingBuiltinGates` and `TestSkillsInsideAuraGoAreComplete`.
 - Python warning approval must atomically match the reviewed security status and
   file hash; concurrent status or source changes cannot receive stale approval.
 - Venv provisioning creates a missing workspace before launching the interpreter
@@ -322,6 +350,10 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Verify `TestWhatsAppOwnerSenderPublication`, `TestSendWhatsAppMessageResult`, `TestSendNotificationReachesWhatsAppAndJoinsAll`, `TestSendNotificationRefusesAnOversizeWhatsAppText` and `TestSendNotificationKeepsTheWhatsAppTitleOnOneBoldLine`.
 
 ### Homepage Dev Container
+- Plain HTML builds fill missing `img_*` generated image references in
+  `assets/` and `files/generated_images/` without replacing project files.
+  Keep broader asset collection in the separate deployment snapshot.
+  Verify `TestHomepagePlainHTMLBundlesOnlyMissingGeneratedImages`.
 - Create `aurago-homepage` with Docker `HostConfig.Init=true` so orphaned Chromium processes are reaped.
 - An existing legacy container without init stays in place and reports `rebuild_required`; replace it only through an explicit Homepage rebuild because replacement interrupts dev servers and changes active Cloudflare quick-tunnel URLs. The workspace bind mount survives that rebuild.
 

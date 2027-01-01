@@ -2,6 +2,8 @@
 
 AuraGo provides one Kaggle account per installation, seven native agent tools and the **Kaggle** Desktop app. The app and chat use the same services, grants, project files and durable job receipts.
 
+To count locally managed projects in chat, ask for `kaggle_runtime` with `operation=projects`. It reads the local project list without contacting Kaggle or starting a kernel. The tool returns `status: success` and an empty `projects` array when there are no projects. Only `save_notebook` needs `notebook_json`.
+
 ## Setup
 
 1. Open **Configuration → Kaggle** (`/config#kaggle`). Enable the integration and save the policy with the main configuration Save button.

@@ -466,9 +466,8 @@ func DockerStats(cfg DockerConfig, containerID string) string {
 			SystemCPUUsage uint64 `json:"system_cpu_usage"`
 		} `json:"pre_cpu_stats"`
 		MemoryStats struct {
-			Usage   uint64  `json:"usage"`
-			Limit   uint64  `json:"limit"`
-			Percent float64 `json:"percent"`
+			Usage uint64 `json:"usage"`
+			Limit uint64 `json:"limit"`
 		} `json:"memory_stats"`
 		Networks map[string]struct {
 			RxBytes uint64 `json:"rx_bytes"`
@@ -496,7 +495,10 @@ func DockerStats(cfg DockerConfig, containerID string) string {
 		"cpu_percent":        cpuPercent,
 		"memory_usage_bytes": raw.MemoryStats.Usage,
 		"memory_limit_bytes": raw.MemoryStats.Limit,
-		"memory_percent":     raw.MemoryStats.Percent,
+		"memory_percent":     nil,
+	}
+	if raw.MemoryStats.Limit > 0 {
+		result["memory_percent"] = 100 * float64(raw.MemoryStats.Usage) / float64(raw.MemoryStats.Limit)
 	}
 	if raw.Networks != nil {
 		var rxBytes, txBytes uint64

@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	invalidArgsResendSentence  = "Resend the call with that value corrected and send only the arguments you need: omit optional arguments instead of sending empty or default values."
-	invalidArgsTopLevelMessage = "The arguments must be one JSON object that maps argument names to values. Resend the call with a complete JSON object."
-	invalidArgsSyntaxMessage   = "The arguments are not one complete JSON object (they may have been cut off). Resend the call with a complete JSON object."
+	invalidArgsOptionalHint    = "Optional arguments can be omitted instead of passing empty or default values."
+	invalidArgsTopLevelMessage = "The arguments must be one JSON object that maps argument names to values."
+	invalidArgsSyntaxMessage   = "The arguments are not one complete JSON object (they may have been cut off)."
 	invalidArgsGenericResult   = `{"status":"error","code":"invalid_arguments","message":"Supply a complete JSON object matching the tool schema."}`
 )
 
@@ -50,85 +50,85 @@ func TestInvalidNativeArgsDetail(t *testing.T) {
 			name:        "bool into string",
 			errText:     "json: cannot unmarshal bool into Go struct field toolCallAlias.text of type string",
 			wantField:   "text",
-			wantMessage: "Argument 'text' was sent as a boolean but must be a string. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'text' was sent as a boolean but must be a string. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "string into string map",
 			errText:     "json: cannot unmarshal string into Go struct field toolCallAlias.ports of type map[string]string",
 			wantField:   "ports",
-			wantMessage: "Argument 'ports' was sent as a string but must be an object. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'ports' was sent as a string but must be an object. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "number into string",
 			errText:     "json: cannot unmarshal number into Go struct field toolCallAlias.channel of type string",
 			wantField:   "channel",
-			wantMessage: "Argument 'channel' was sent as a number but must be a string. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'channel' was sent as a number but must be a string. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "out of range number into int32",
 			errText:     "json: cannot unmarshal number 3000000000 into Go struct field toolCallAlias.limit of type int32",
 			wantField:   "limit",
-			wantMessage: "Argument 'limit' was sent as a number but must be an integer. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'limit' was sent as a number but must be an integer. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "fractional number into int",
 			errText:     "json: cannot unmarshal number 1.5 into Go struct field toolCallAlias.depth of type int",
 			wantField:   "depth",
-			wantMessage: "Argument 'depth' was sent as a number but must be an integer. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'depth' was sent as a number but must be an integer. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "negative number into uint",
 			errText:     "json: cannot unmarshal number -1 into Go struct field toolCallAlias.count of type uint",
 			wantField:   "count",
-			wantMessage: "Argument 'count' was sent as a number but must be an integer. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'count' was sent as a number but must be an integer. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "string into float64",
 			errText:     "json: cannot unmarshal string into Go struct field toolCallAlias.threshold of type float64",
 			wantField:   "threshold",
-			wantMessage: "Argument 'threshold' was sent as a string but must be a number. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'threshold' was sent as a string but must be a number. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "object into bool",
 			errText:     "json: cannot unmarshal object into Go struct field toolCallAlias.force of type bool",
 			wantField:   "force",
-			wantMessage: "Argument 'force' was sent as an object but must be a boolean. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'force' was sent as an object but must be a boolean. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "string into slice",
 			errText:     "json: cannot unmarshal string into Go struct field toolCallAlias.items of type []string",
 			wantField:   "items",
-			wantMessage: "Argument 'items' was sent as a string but must be an array. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'items' was sent as a string but must be an array. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "array into string",
 			errText:     "json: cannot unmarshal array into Go struct field toolCallAlias.path of type string",
 			wantField:   "path",
-			wantMessage: "Argument 'path' was sent as an array but must be a string. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'path' was sent as an array but must be a string. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "pointer type is unwrapped",
 			errText:     "json: cannot unmarshal string into Go struct field toolCallAlias.success of type *bool",
 			wantField:   "success",
-			wantMessage: "Argument 'success' was sent as a string but must be a boolean. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'success' was sent as a string but must be a boolean. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "custom type gets the shorter message",
 			errText:     "json: cannot unmarshal object into Go struct field toolCallAlias._todo of type agent.StringOrArray",
 			wantField:   "_todo",
-			wantMessage: "Argument '_todo' was sent as an object and has the wrong type for this tool. " + invalidArgsResendSentence,
+			wantMessage: "Argument '_todo' was sent as an object and has the wrong type for this tool. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "map key stays part of the field path",
 			errText:     "json: cannot unmarshal number into Go struct field toolCallAlias.headers.X-Trace of type string",
 			wantField:   "headers.X-Trace",
-			wantMessage: "Argument 'headers.X-Trace' was sent as a number but must be a string. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'headers.X-Trace' was sent as a number but must be a string. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "unknown JSON kind",
 			errText:     "json: cannot unmarshal mystery into Go struct field toolCallAlias.text of type string",
 			wantField:   "text",
-			wantMessage: "Argument 'text' was sent as a value of another type but must be a string. " + invalidArgsResendSentence,
+			wantMessage: "Argument 'text' was sent as a value of another type but must be a string. " + invalidArgsOptionalHint,
 		},
 		{
 			name:        "top level array",
@@ -202,7 +202,7 @@ func TestInvalidNativeArgsResultNamesField(t *testing.T) {
 	if strings.Contains(syntax, `"field"`) {
 		t.Fatalf("a syntax error names no argument, got: %s", syntax)
 	}
-	if body := decodeInvalidArgsResult(t, syntax); body.Message != invalidArgsSyntaxMessage {
+	if body := decodeInvalidArgsResult(t, syntax); body.Message != invalidArgsSyntaxMessage+" "+invalidArgumentsRetryLimits {
 		t.Fatalf("syntax message = %q", body.Message)
 	}
 }
@@ -245,7 +245,7 @@ func TestInvalidNativeArgsEndToEndThroughDecoder(t *testing.T) {
 		t.Fatal("truncated arguments must be rejected by the native argument decoder")
 	}
 	cutBody := decodeInvalidArgsResult(t, strings.TrimPrefix(prepareToolCall(cut, nil).PreparationError, "Tool Output: "))
-	if cutBody.Field != "" || cutBody.Message != invalidArgsSyntaxMessage {
+	if cutBody.Field != "" || cutBody.Message != invalidArgsSyntaxMessage+" "+invalidArgumentsRetryLimits {
 		t.Fatalf("truncated arguments result = %+v, want the syntax message without a field", cutBody)
 	}
 
@@ -256,19 +256,53 @@ func TestInvalidNativeArgsEndToEndThroughDecoder(t *testing.T) {
 	}
 }
 
+func TestInvalidNativeArgsRespectRetryLimits(t *testing.T) {
+	native := openai.ToolCall{
+		ID:       "bad-offset",
+		Type:     "function",
+		Function: openai.FunctionCall{Name: "read_tool_output", Arguments: `{"view":"grep","offset":"wrong"}`},
+	}
+	tc := NativeToolCallToToolCall(native, nil)
+	if !tc.NativeArgsMalformed {
+		t.Fatal("expected a rejected offset before dispatch")
+	}
+	handler := newConsolidatedRecoveryHandler(nil, NoopBroker{}, slog.Default())
+	for _, reason := range []string{tc.NativeArgsError, "unexpected end of JSON input", "json: cannot unmarshal array into Go value of type agent.toolCallAlias", ""} {
+		tc.NativeArgsError = reason
+		msg := FormatInvalidNativeToolArgsFeedback(tc.Action, reason)
+		other := handler.buildFeedbackMessage(ToolCallProblem{SubType: "invalid_native_args"}, tc, true, true, false, nil)
+		if other != msg {
+			t.Errorf("recovery paths disagree for %q", reason)
+		}
+		if !strings.Contains(msg, "Retry only if the user's tool and retry limits allow it") ||
+			!strings.Contains(msg, "Report this rejection even if a later attempt succeeds") {
+			t.Errorf("missing retry or reporting limits for %q", reason)
+		}
+		body := decodeInvalidArgsResult(t, invalidArgumentsResult(reason))
+		if reason != "" && !strings.Contains(body.Message, invalidArgumentsRetryLimits) {
+			t.Errorf("missing retry limits in the structured result for %q", reason)
+		}
+		for _, s := range []string{msg, body.Message} {
+			if strings.Contains(s, "Resend the call") || strings.Contains(s, "Emit the function call again") {
+				t.Errorf("unconditional retry instruction for %q", reason)
+			}
+		}
+	}
+}
+
 func TestInvalidNativeArgsFeedbackNamesArgument(t *testing.T) {
 	portsErr := "json: cannot unmarshal string into Go struct field toolCallAlias.ports of type map[string]string"
 	got := FormatInvalidNativeToolArgsFeedback("docker", portsErr)
-	for _, want := range []string{`last native function call for "docker"`, "'ports'", "an object", "Emit the function call again"} {
+	for _, want := range []string{`last native function call for "docker"`, "'ports'", "an object", "Retry only if"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("feedback lacks %q:\n%s", want, got)
 		}
 	}
 	discarded := strings.Index(got, "was discarded.")
 	detail := strings.Index(got, "'ports'")
-	emit := strings.Index(got, "Emit the function call again")
-	if discarded < 0 || detail < discarded || emit < detail {
-		t.Fatalf("detail must sit between the discard sentence and the resend instruction (discarded=%d detail=%d emit=%d):\n%s", discarded, detail, emit, got)
+	limit := strings.Index(got, "Retry only if")
+	if discarded < 0 || detail < discarded || limit < detail {
+		t.Fatalf("detail must sit between the discard sentence and the retry condition (discarded=%d detail=%d limit=%d):\n%s", discarded, detail, limit, got)
 	}
 	if !strings.HasSuffix(got, "outside the JSON arguments.") {
 		t.Fatalf("feedback lost its closing sentence:\n%s", got)
@@ -329,7 +363,8 @@ func TestInvalidNativeArgsRecoveryMessageNamesArgument(t *testing.T) {
 		t.Fatal("expected recovery feedback message to be appended")
 	}
 	last := s.req.Messages[len(s.req.Messages)-1].Content
-	if !strings.Contains(last, `last native function call for "docker"`) || !strings.Contains(last, "'ports'") {
+	if !strings.Contains(last, `last native function call for "docker"`) || !strings.Contains(last, "'ports'") ||
+		strings.Count(last, invalidArgumentsRetryLimits) != 1 {
 		t.Fatalf("last recovery message = %q, want docker feedback that names the ports argument", last)
 	}
 }

@@ -144,14 +144,12 @@ func storymakerAgentNeedsToolCall(phase string) bool {
 	return phase == storymaker.PhaseOutline || phase == storymaker.PhaseCast || phase == storymaker.PhaseFill
 }
 
-// storymakerAgentOutputTokens is max_tokens of one loop. The free mode's fill, check and revise phases write code and get
-// Game Maker's build reserve; every other phase keeps the general reserve.
-func storymakerAgentOutputTokens(limits llm.ModelLimits, mode, phase string) int {
-	if storymaker.EffectiveMode(mode) == storymaker.ModeFree {
-		switch phase {
-		case storymaker.PhaseFill, storymaker.PhaseCheck, storymaker.PhaseRevise:
-			return gameMakerOutputTokens(limits, gameMakerBuildAnswerTokens)
-		}
+// Scene writes in either mode can include source, structured beats and reasoning.
+// Reserve the same bounded space for both. Planning keeps the general reserve.
+func storymakerAgentOutputTokens(limits llm.ModelLimits, phase string) int {
+	switch phase {
+	case storymaker.PhaseFill, storymaker.PhaseCheck, storymaker.PhaseRevise:
+		return gameMakerOutputTokens(limits, gameMakerBuildAnswerTokens)
 	}
 	return gameMakerOutputTokens(limits, llm.ConservativeOutputTokens)
 }
@@ -457,7 +455,7 @@ func (j *storymakerAgentJob) runLoop(ctx context.Context, loop storymakerAgentLo
 	if !j.route.text && storymakerAgentNeedsToolCall(loop.phase) {
 		req.ToolChoice = "required"
 	}
-	if tokens := storymakerAgentOutputTokens(gameMakerRouteLimits(&cfg), j.studioJob.Mode, loop.phase); tokens > 0 {
+	if tokens := storymakerAgentOutputTokens(gameMakerRouteLimits(&cfg), loop.phase); tokens > 0 {
 		req.MaxTokens = tokens
 	}
 	callCtx := llm.WithStreamAttemptTimeout(ctx, time.Duration(cfg.CircuitBreaker.LLMTimeoutSeconds)*time.Second)

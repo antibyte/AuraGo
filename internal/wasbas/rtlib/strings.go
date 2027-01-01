@@ -42,38 +42,60 @@ func buildConcat(g *fn) {
 
 func buildEq(g *fn) {
 	a, b := g.p(0), g.p(1)
+	same := g.f.NewBlock()
+	byLen := g.f.NewBlock()
+	sameLen := g.f.NewBlock()
+	diff := g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpRefEq, a, b), ir.Edge{To: same}, ir.Edge{To: byLen})
+	g.b = same
+	g.ret(g.i32(1))
+
+	g.b = byLen
 	la, lb := g.slen(a), g.slen(b)
-	sameLen := func() vals {
-		vs := g.while(vals{g.i32(0), g.i32(1)},
-			func(v vals) *ir.Value { return g.bin(ir.OpAnd, g.cmp(ir.OpLt, v[0], la), v[1]) },
-			func(v vals) vals {
-				e := g.cmp(ir.OpEq, g.sget(a, v[0]), g.sget(b, v[0]))
-				return vals{g.add(v[0], g.i32(1)), e}
-			})
-		return vals{vs[1]}
-	}
-	byLen := func() vals {
-		return g.ifElse(g.cmp(ir.OpNe, la, lb), []ir.Type{ir.I32}, func() vals { return vals{g.i32(0)} }, sameLen)
-	}
-	r := g.ifElse(g.cmp(ir.OpRefEq, a, b), []ir.Type{ir.I32}, func() vals { return vals{g.i32(1)} }, byLen)
-	g.ret(r[0])
+	g.b.SetIf(g.cmp(ir.OpNe, la, lb), ir.Edge{To: diff}, ir.Edge{To: sameLen})
+	g.b = diff
+	g.ret(g.i32(0))
+
+	g.b = sameLen
+	head, body, hit, retOne, retZero := g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock()
+	i := head.AddParam(ir.I32)
+	g.b.SetJump(head, g.i32(0))
+
+	g.b = head
+	g.b.SetIf(g.cmp(ir.OpLt, i, la), ir.Edge{To: body}, ir.Edge{To: retOne})
+	g.b = retOne
+	g.ret(g.i32(1))
+
+	g.b = body
+	g.b.SetIf(g.cmp(ir.OpNe, g.sget(a, i), g.sget(b, i)), ir.Edge{To: retZero}, ir.Edge{To: hit})
+	g.b = retZero
+	g.ret(g.i32(0))
+
+	g.b = hit
+	g.b.SetJump(head, g.add(i, g.i32(1)))
 }
 
 func buildCmp(g *fn) {
 	a, b := g.p(0), g.p(1)
 	la, lb := g.slen(a), g.slen(b)
 	n := g.min(la, lb)
-	zero := g.i32(0)
-	vs := g.while(vals{zero, zero},
-		func(v vals) *ir.Value {
-			return g.bin(ir.OpAnd, g.cmp(ir.OpLt, v[0], n), g.cmp(ir.OpEq, v[1], zero))
-		},
-		func(v vals) vals {
-			d := g.sign(g.sget(a, v[0]), g.sget(b, v[0]))
-			return vals{g.add(v[0], g.i32(1)), d}
-		})
-	byLen := g.sign(la, lb)
-	g.ret(g.sel(g.cmp(ir.OpNe, vs[1], zero), vs[1], byLen))
+	head, body, next, retDiff, retLen := g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock()
+	i := head.AddParam(ir.I32)
+	g.b.SetJump(head, g.i32(0))
+
+	g.b = head
+	g.b.SetIf(g.cmp(ir.OpLt, i, n), ir.Edge{To: body}, ir.Edge{To: retLen})
+	g.b = retLen
+	g.ret(g.sign(la, lb))
+
+	g.b = body
+	ua, ub := g.sget(a, i), g.sget(b, i)
+	g.b.SetIf(g.cmp(ir.OpNe, ua, ub), ir.Edge{To: retDiff}, ir.Edge{To: next})
+	g.b = retDiff
+	g.ret(g.sel(g.cmp(ir.OpLt, ua, ub), g.i32(-1), g.i32(1)))
+
+	g.b = next
+	g.b.SetJump(head, g.add(i, g.i32(1)))
 }
 
 // slice returns the substring of s that starts at the 1-based position start
@@ -121,76 +143,172 @@ func buildRight(g *fn) {
 	g.ret(g.substr(s, g.sub(l, cnt), cnt))
 }
 
+// emitScanChar scans s[start-1 .. ls-1] for unit with a 4x unrolled loop and early return.
+func emitScanChar(g *fn, start, s, ls, unit *ir.Value) {
+	one, two, three, four := g.i32(1), g.i32(2), g.i32(3), g.i32(4)
+	limit := g.sub(ls, four)
+	uhead := g.f.NewBlock()
+	thead := g.f.NewBlock()
+	i := uhead.AddParam(ir.I32)
+	ti := thead.AddParam(ir.I32)
+	g.b.SetJump(uhead, g.sub(start, one))
+
+	g.b = uhead
+	body := g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpLe, i, limit), ir.Edge{To: body}, ir.Edge{To: thead, Args: vals{i}})
+	g.b = body
+	for k := 0; k < 4; k++ {
+		idx := i
+		if k > 0 {
+			idx = g.add(i, g.i32(int64(k)))
+		}
+		hit, miss := g.f.NewBlock(), g.f.NewBlock()
+		g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, idx), unit), ir.Edge{To: hit}, ir.Edge{To: miss})
+		g.b = hit
+		retOff := one
+		switch k {
+		case 1:
+			retOff = two
+		case 2:
+			retOff = three
+		case 3:
+			retOff = four
+		}
+		g.ret(g.add(i, retOff))
+		g.b = miss
+	}
+	g.b.SetJump(uhead, g.add(i, four))
+
+	g.b = thead
+	tbody, retZero := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpLt, ti, ls), ir.Edge{To: tbody}, ir.Edge{To: retZero})
+	g.b = retZero
+	g.ret(g.i32(0))
+
+	g.b = tbody
+	thit, tmiss := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, ti), unit), ir.Edge{To: thit}, ir.Edge{To: tmiss})
+	g.b = thit
+	g.ret(g.add(ti, one))
+	g.b = tmiss
+	g.b.SetJump(thead, g.add(ti, one))
+}
+
 // buildInstrAt: (start >= 1, s, find) -> 1-based position or 0.
 // start > len(s) gives 0; an empty find gives start.
 func buildInstrAt(g *fn) {
 	start, s, find := g.p(0), g.p(1), g.p(2)
 	ls, lf := g.slen(s), g.slen(find)
-	zero, one := g.i32(0), g.i32(1)
-	search := func() vals {
-		last := g.sub(ls, lf)
-		// lf >= 2. Reject a candidate by its endpoints before entering the
-		// inner loop. This also handles long runs with a common prefix.
-		tail := g.sub(lf, one)
-		firstUnit, lastUnit := g.sget(find, zero), g.sget(find, tail)
-		vs := g.while(vals{g.sub(start, one), zero},
-			func(v vals) *ir.Value {
-				return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLe, v[0], last))
-			},
-			func(v vals) vals {
-				i := v[0]
-				first := g.cmp(ir.OpEq, g.sget(s, i), firstUnit)
-				end := g.cmp(ir.OpEq, g.sget(s, g.add(i, tail)), lastUnit)
-				match := g.ifElse(g.bin(ir.OpAnd, first, end), []ir.Type{ir.I32}, func() vals {
-					m := g.while(vals{one, one},
-						func(w vals) *ir.Value { return g.bin(ir.OpAnd, w[1], g.cmp(ir.OpLt, w[0], tail)) },
-						func(w vals) vals {
-							e := g.cmp(ir.OpEq, g.sget(s, g.add(i, w[0])), g.sget(find, w[0]))
-							return vals{g.add(w[0], one), e}
-						})
-					return vals{m[1]}
-				}, func() vals { return vals{zero} })
-				return vals{g.add(i, one), match[0]}
-			})
-		return vals{g.sel(vs[1], vs[0], zero)}
+	zero, one, three, four := g.i32(0), g.i32(1), g.i32(3), g.i32(4)
+
+	retZero := g.f.NewBlock()
+	inRange := g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpGt, start, ls), ir.Edge{To: retZero}, ir.Edge{To: inRange})
+	g.b = retZero
+	g.ret(zero)
+
+	g.b = inRange
+	empty, nonEmpty := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpEq, lf, zero), ir.Edge{To: empty}, ir.Edge{To: nonEmpty})
+	g.b = empty
+	g.ret(start)
+
+	g.b = nonEmpty
+	single, multi := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpEq, lf, one), ir.Edge{To: single}, ir.Edge{To: multi})
+	g.b = single
+	emitScanChar(g, start, s, ls, g.sget(find, zero))
+
+	g.b = multi
+	last := g.sub(ls, lf)
+	i0 := g.sub(start, one)
+	noFit, hasFit := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpGt, i0, last), ir.Edge{To: noFit}, ir.Edge{To: hasFit})
+	g.b = noFit
+	g.ret(zero)
+
+	g.b = hasFit
+	tail := g.sub(lf, one)
+	lastU := g.sget(find, tail)
+	prevU := g.sget(find, g.sub(tail, one))
+	firstU := g.sget(find, zero)
+	secondU := g.sget(find, one)
+	// Pick an anchor unit distinct from its immediate neighbor to reduce false positives on runs.
+	useFirst := g.bin(ir.OpAnd, g.cmp(ir.OpEq, lastU, prevU), g.cmp(ir.OpNe, firstU, secondU))
+	anchorOff := g.sel(useFirst, zero, tail)
+	anchorUnit := g.sel(useFirst, firstU, lastU)
+	base := g.add(i0, anchorOff)
+	limit := g.add(last, anchorOff)
+	ulimit := g.sub(limit, three)
+
+	uhead := g.f.NewBlock()
+	thead := g.f.NewBlock()
+	verify := g.f.NewBlock()
+	ui := uhead.AddParam(ir.I32)
+	ti := thead.AddParam(ir.I32)
+	vpos := verify.AddParam(ir.I32)
+	g.b.SetJump(uhead, base)
+
+	g.b = uhead
+	ubody := g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpLe, ui, ulimit), ir.Edge{To: ubody}, ir.Edge{To: thead, Args: vals{ui}})
+	g.b = ubody
+	for k := 0; k < 4; k++ {
+		idx := ui
+		if k > 0 {
+			idx = g.add(ui, g.i32(int64(k)))
+		}
+		miss := g.f.NewBlock()
+		g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, idx), anchorUnit), ir.Edge{To: verify, Args: vals{idx}}, ir.Edge{To: miss})
+		g.b = miss
 	}
-	single := func() vals {
-		unit := g.sget(find, zero)
-		vs := g.while(vals{g.sub(start, one), zero},
-			func(v vals) *ir.Value {
-				return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLt, v[0], ls))
-			},
-			func(v vals) vals {
-				return vals{g.add(v[0], one), g.cmp(ir.OpEq, g.sget(s, v[0]), unit)}
-			})
-		return vals{g.sel(vs[1], vs[0], zero)}
-	}
-	inRange := func() vals {
-		return g.ifElse(g.cmp(ir.OpEq, lf, zero), []ir.Type{ir.I32}, func() vals { return vals{start} }, func() vals {
-			return g.ifElse(g.cmp(ir.OpEq, lf, one), []ir.Type{ir.I32}, single, search)
-		})
-	}
-	r := g.ifElse(g.cmp(ir.OpGt, start, ls), []ir.Type{ir.I32}, func() vals { return vals{zero} }, inRange)
-	g.ret(r[0])
+	g.b.SetJump(uhead, g.add(ui, four))
+
+	g.b = thead
+	tbody, tdone := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpLe, ti, limit), ir.Edge{To: tbody}, ir.Edge{To: tdone})
+	g.b = tdone
+	g.ret(zero)
+
+	g.b = tbody
+	tmiss := g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, ti), anchorUnit), ir.Edge{To: verify, Args: vals{ti}}, ir.Edge{To: tmiss})
+	g.b = tmiss
+	g.b.SetJump(thead, g.add(ti, one))
+
+	g.b = verify
+	cand := g.sub(vpos, anchorOff)
+	otherOff := g.sel(useFirst, tail, zero)
+	otherUnit := g.sel(useFirst, lastU, firstU)
+	vstart, vhead, vbody, vhit, vnext := g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock(), g.f.NewBlock()
+	j := vhead.AddParam(ir.I32)
+	// Reject quickly on the opposite endpoint before scanning the middle.
+	g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, g.add(cand, otherOff)), otherUnit), ir.Edge{To: vstart}, ir.Edge{To: uhead, Args: vals{g.add(vpos, one)}})
+
+	g.b = vstart
+	g.b.SetJump(vhead, zero)
+
+	g.b = vhead
+	g.b.SetIf(g.cmp(ir.OpLt, j, lf), ir.Edge{To: vbody}, ir.Edge{To: vhit})
+	g.b = vhit
+	g.ret(g.add(cand, one))
+
+	g.b = vbody
+	g.b.SetIf(g.cmp(ir.OpEq, g.sget(s, g.add(cand, j)), g.sget(find, j)), ir.Edge{To: vnext}, ir.Edge{To: uhead, Args: vals{g.add(vpos, one)}})
+	g.b = vnext
+	g.b.SetJump(vhead, g.add(j, one))
 }
 
 func buildInstrChar(g *fn) {
 	start, s, unit := g.p(0), g.p(1), g.p(2)
 	ls := g.slen(s)
-	zero, one := g.i32(0), g.i32(1)
-	r := g.ifElse(g.cmp(ir.OpGt, start, ls), []ir.Type{ir.I32},
-		func() vals { return vals{zero} },
-		func() vals {
-			vs := g.while(vals{g.sub(start, one), zero},
-				func(v vals) *ir.Value {
-					return g.bin(ir.OpAnd, g.cmp(ir.OpEq, v[1], zero), g.cmp(ir.OpLt, v[0], ls))
-				},
-				func(v vals) vals {
-					return vals{g.add(v[0], one), g.cmp(ir.OpEq, g.sget(s, v[0]), unit)}
-				})
-			return vals{g.sel(vs[1], vs[0], zero)}
-		})
-	g.ret(r[0])
+	retZero, scan := g.f.NewBlock(), g.f.NewBlock()
+	g.b.SetIf(g.cmp(ir.OpGt, start, ls), ir.Edge{To: retZero}, ir.Edge{To: scan})
+	g.b = retZero
+	g.ret(g.i32(0))
+
+	g.b = scan
+	emitScanChar(g, start, s, ls, unit)
 }
 
 func buildInstr2(g *fn) {

@@ -1,6 +1,7 @@
 """Protocol fixtures for the pinned supervisor; never starts Docker."""
 
 import importlib.util
+import io
 import json
 import os
 import http.server
@@ -14,7 +15,7 @@ import threading
 import time
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 
 class MCP:
@@ -246,6 +247,8 @@ class SupervisorSecurityTest(unittest.TestCase):
         calls, proxies = [], []
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
+                # Closing TLS with an unread POST body can reset the client.
+                self.rfile.read(int(self.headers["Content-Length"]))
                 calls.append((self.path, self.headers.get("X-Internal-Token")))
                 if self.path.startswith("/redirect/"):
                     self.send_response(307)
@@ -302,6 +305,19 @@ class SupervisorSecurityTest(unittest.TestCase):
                 for worker in workers:
                     worker.join(2)
 
+    def test_broker_closes_rejected_response(self):
+        module, _ = load_launcher()
+        broker = module._Broker("https://127.0.0.1/bridge", "fixture-grant", ["allowed"], 1)
+        body = io.BytesIO(b"private error")
+        problem = module.urllib.error.HTTPError(broker.url, 403, "denied", {}, body)
+        session = Session()
+        session.container = Container()
+        with patch.object(module.urllib.request, "build_opener") as opener:
+            opener.return_value.open.side_effect = problem
+            broker.dispatch(session, {"id": 1, "tool": "allowed", "parameters": {}})
+        self.assertTrue(body.closed)
+        self.assertEqual(session.container.responses[0][2]["status"], "error")
+
     def test_fixed_spec_has_no_host_mount_or_environment(self):
         module, server = load_launcher()
         spec = server.SandboxSession(lang="python", runtime_configs={"privileged": True, "volumes": ["/:/host"]}).options
@@ -309,6 +325,10 @@ class SupervisorSecurityTest(unittest.TestCase):
         self.assertTrue(runtime["read_only"])
         self.assertFalse(runtime["privileged"])
         self.assertEqual(runtime["network_mode"], "none")
+        self.assertEqual(runtime["entrypoint"], ["/bin/sh", "-c"])
+        self.assertEqual(runtime["command"], ["exec sleep 30"])
+        self.assertTrue(runtime["auto_remove"])
+        self.assertEqual(runtime["stop_signal"], "SIGKILL")
         self.assertEqual(runtime["cap_drop"], ["ALL"])
         self.assertEqual(runtime["cap_add"], ["DAC_OVERRIDE"])
         self.assertEqual(runtime["security_opt"], ["no-new-privileges:true"])
@@ -334,6 +354,15 @@ class SupervisorSecurityTest(unittest.TestCase):
         self.assertEqual(entry.mode, 0o600)
         self.assertEqual(payload["status"], "error")
         self.assertNotIn("scoped-secret-fixture", json.dumps(payload))
+        with patch.dict(sys.modules):
+            exec(module._BROKER_SDK, {})
+            sdk = sys.modules["aurago"]
+            for response, expected in ((payload, PermissionError),
+                                       ({"status": "error", "result": "call failed"}, RuntimeError)):
+                with patch("sys.stdout"), patch("os.path.isfile", return_value=True), patch("os.unlink"), \
+                        patch("builtins.open", mock_open(read_data=json.dumps(response))):
+                    with self.assertRaises(expected):
+                        sdk.call_tool("denied", {})
         with self.assertRaises(ValueError):
             broker.dispatch(session, {"id": 99, "tool": "allowed", "parameters": {}})
 

@@ -411,6 +411,11 @@ function handleSSEMessage(e) {
         let message = '';
         if (!data.event) return;
         if (data.session_id && data.session_id !== getActiveSessionId()) return;
+        if (data.event === 'action_approval') {
+            const item = typeof data.detail === 'string' ? JSON.parse(data.detail) : data.detail;
+            if (item?.action && item.session_id === getActiveSessionId()) window.AuraActionPolicy?.show(item);
+            return;
+        }
         if (!window.shouldShowAgentToolStatus(agentStatusDiv, data)) return;
         if (data.event === 'thinking' || data.event === 'tool_start' || data.event === 'co_agent_spawn' || data.event === 'coding' || data.event === 'progress') {
             chatSetHidden(agentStatusDiv, false);

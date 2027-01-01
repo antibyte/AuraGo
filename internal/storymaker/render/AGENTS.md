@@ -54,6 +54,9 @@ frame ingest, browser provisioning, the egress guard and the FFmpeg frame-input 
   leaves no browser behind. `newLauncher` only builds the flag set. `TestRenderBrowserOpensNoDevToolsPort` checks `DevToolsActivePort` and the
   listening sockets of the browser tree; `devtools_pipe_test.go` covers the framing, start-up failures (with the browser's own output in the
   error, which `launchIssue` reads) and the kill path with the test binary as a fake browser, on Windows and Linux.
+- `InstalledChromium` is a read-only lookup of the current platform pin. Require the local install directory, matching verification marker
+  and regular binary. Game Maker may reuse this executable through the server, with its own browser and isolation.
+  It never triggers a Storymaker probe or download. Verify `TestInstalledChromiumUsesOnlyExistingPinnedFiles`.
 - **Browser** (`browser.go`): `render.browser_path`, else `launcher.LookPath()`, else the pinned Chromium (revision 1321438, SHA-256 per
   platform in `pinnedChromium`, downloaded into `<DataDir>/storymaker/chromium-<rev>/` by the first export, never by a status request). The
   agent job also calls `Browsers.Ensure` before a check round, so a first agent run downloads the pinned Chromium; a status request still

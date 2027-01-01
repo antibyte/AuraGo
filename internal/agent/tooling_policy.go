@@ -589,7 +589,7 @@ func buildBasePromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts pr
 		CorePersonality:          corePersonality,
 		TokenBudget:              config.CalculateAdaptiveSystemPromptTokenBudget(cfg),
 		IsDebugMode:              cfg.Agent.DebugMode || GetDebugMode(),
-		IsVoiceMode:              GetVoiceMode() && !isAutonomousAgentRun(runCfg, runCfg.SessionID) && !runCfg.IsMission,
+		IsVoiceMode:              runCfg.voiceMode() && !isAutonomousAgentRun(runCfg, runCfg.SessionID) && !runCfg.IsMission,
 		IsCoAgent:                runCfg.IsCoAgent || isCoAgentSession(runCfg.SessionID),
 		DiscordEnabled:           flags.DiscordEnabled,
 		EmailEnabled:             flags.EmailEnabled,

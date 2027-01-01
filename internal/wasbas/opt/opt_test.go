@@ -595,3 +595,112 @@ Print MaxVal(3, 9); MaxVal(7, 2); Parity(0, 10, 4); Parity(1, 10, 4)
 		t.Fatalf("IDE-Run should keep branch diamond in MaxVal:\n%s", ir.PrintFunc(mIDE, mIDE.FuncByName("MaxVal")))
 	}
 }
+
+func TestDCEDeadAllocStores(t *testing.T) {
+	t.Run("drops write-only struct and constant data allocations", func(t *testing.T) {
+		m := newMod()
+		st := m.StructType("S", []ir.Field{{Name: "x", Type: ir.I32}})
+		dt := m.DataType(ir.I32)
+		f := m.NewFunc("Dead", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		s := b.NewValue(ir.OpStructNew, ir.Ref(st), b.Params[0])
+		s.Heap = st
+		ss := b.NewValue(ir.OpStructSet, ir.Void, s, ci(b, ir.I32, 42))
+		ss.Heap, ss.AuxInt = st, 0
+		d := b.NewValue(ir.OpDataNew, ir.Ref(dt), ci(b, ir.I32, 4), ci(b, ir.I32, 0))
+		d.Heap = dt
+		ds := b.NewValue(ir.OpDataSet, ir.Void, d, ci(b, ir.I32, 2), b.Params[0])
+		ds.Heap = dt
+		b.SetReturn(b.Params[0])
+		if !dce(f) {
+			t.Fatal("expected dce to eliminate dead allocations and stores")
+		}
+		for _, v := range b.Values {
+			if v.Op == ir.OpStructNew || v.Op == ir.OpStructSet || v.Op == ir.OpDataNew || v.Op == ir.OpDataSet {
+				t.Fatalf("dead op survived: %s", ir.PrintFunc(m, f))
+			}
+		}
+	})
+
+	t.Run("keeps allocations escaping across Term.Succs edge", func(t *testing.T) {
+		m := newMod()
+		st := m.StructType("Node", []ir.Field{{Name: "x", Type: ir.I32}})
+		f := m.NewFunc("Keep", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, join := f.Entry(), f.NewBlock()
+		p := join.AddParam(ir.Ref(st))
+		s := b0.NewValue(ir.OpStructNew, ir.Ref(st), ci(b0, ir.I32, 0))
+		s.Heap = st
+		ss := b0.NewValue(ir.OpStructSet, ir.Void, s, b0.Params[0])
+		ss.Heap, ss.AuxInt = st, 0
+		b0.SetJump(join, s)
+		g := join.NewValue(ir.OpStructGet, ir.I32, p)
+		g.Heap, g.AuxInt = st, 0
+		join.SetReturn(g)
+		dce(f)
+		hasSet := false
+		for _, v := range b0.Values {
+			if v.Op == ir.OpStructSet {
+				hasSet = true
+			}
+		}
+		if !hasSet {
+			t.Fatalf("store to edge-escaping struct was dropped:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+}
+
+func TestConstFoldFrontier(t *testing.T) {
+	t.Run("foldFloatDivPow2 exact only", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("F", ir.FuncUser, []ir.Type{ir.F64}, []ir.Type{ir.F64})
+		b := f.Entry()
+		c4 := b.NewValue(ir.OpConstF64, ir.F64)
+		c4.AuxF = 4.0
+		c3 := b.NewValue(ir.OpConstF64, ir.F64)
+		c3.AuxF = 3.0
+		cMin := b.NewValue(ir.OpConstF64, ir.F64)
+		cMin.AuxF = math.Ldexp(1.0, 1023) // 1/c is subnormal (2^-1023), must NOT fold
+		d4 := b.NewValue(ir.OpDivF, ir.F64, b.Params[0], c4)
+		d3 := b.NewValue(ir.OpDivF, ir.F64, b.Params[0], c3)
+		dMin := b.NewValue(ir.OpDivF, ir.F64, b.Params[0], cMin)
+		b.SetReturn(b.NewValue(ir.OpAdd, ir.F64, d4, b.NewValue(ir.OpAdd, ir.F64, d3, dMin)))
+		if !constFold(f) {
+			t.Fatal("expected constFold to rewrite / 4.0")
+		}
+		if d4.Op != ir.OpMul || d4.Args[1].AuxF != 0.25 {
+			t.Fatalf("expected /4.0 -> *0.25, got %v %v", d4.Op, d4.Args[1].AuxF)
+		}
+		if d3.Op != ir.OpDivF || dMin.Op != ir.OpDivF {
+			t.Fatalf("expected /3.0 and /2^1023 to stay div.f, got %v %v", d3.Op, dMin.Op)
+		}
+	})
+
+	t.Run("foldWrapArith select eq0 wrap extend mul neg1", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("I", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		x, y := b.Params[0], b.Params[1]
+		ex := b.NewValue(ir.OpExtendS, ir.I64, x)
+		ey := b.NewValue(ir.OpExtendU, ir.I64, y)
+		wa := b.NewValue(ir.OpWrap, ir.I32, b.NewValue(ir.OpAdd, ir.I64, ex, ey))
+		we := b.NewValue(ir.OpWrap, ir.I32, ex)
+		eq0 := b.NewValue(ir.OpEq, ir.I32, x, ci(b, ir.I32, 0))
+		sel := b.NewValue(ir.OpSelect, ir.I32, eq0, wa, y)
+		mn := b.NewValue(ir.OpMul, ir.I32, sel, ci(b, ir.I32, -1))
+		b.SetReturn(b.NewValue(ir.OpAdd, ir.I32, mn, we))
+		constFold(f)
+		copyProp(f)
+		if wa.Op != ir.OpAdd || wa.Type.Kind != ir.KI32 || wa.Args[0] != x || wa.Args[1] != y {
+			t.Fatalf("wrap(add(extend, extend)) not narrowed: %s", ir.PrintFunc(m, f))
+		}
+		if sel.Args[0] != x || sel.Args[1] != y || sel.Args[2] != wa {
+			t.Fatalf("select(eq(x,0), a, b) not swapped: %s", ir.PrintFunc(m, f))
+		}
+		if mn.Op != ir.OpNeg {
+			t.Fatalf("mul(x, -1) not folded to neg: %s", ir.PrintFunc(m, f))
+		}
+		if we.Op != ir.OpCopy || we.Args[0] != x {
+			t.Fatalf("wrap(extend(x)) not folded to copy(x): %s", ir.PrintFunc(m, f))
+		}
+	})
+}

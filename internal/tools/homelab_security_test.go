@@ -179,7 +179,7 @@ func TestHomepageVercelRejectsUnboundAndMismatchedTargets(t *testing.T) {
 		{name: "wrong project", bound: "prj_bound", response: `{"id":"prj_other","accountId":"user_owner"}`},
 		{name: "wrong team", bound: "prj_bound", team: "team_owner", response: `{"id":"prj_bound","accountId":"team_other"}`},
 		{name: "missing account", bound: "prj_bound", response: `{"id":"prj_bound"}`},
-		{name: "name conflict", requested: "new-site", manage: true, code: 409, response: `{"error":{"message":"exists"}}`},
+		{name: "name conflict", requested: "new-site", team: "team_owner", manage: true, code: 409, response: `{"error":{"message":"exists"}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			posts := 0

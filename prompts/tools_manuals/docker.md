@@ -110,6 +110,8 @@ For `create` and `run`, the legacy `command` field accepts only simple whitespac
 ```
 
 #### stats — Real-time resource usage of a container (CPU, Mem, Net I/O)
+Memory usage and limit are raw bytes. `memory_percent` is 100 times usage divided by the limit. A null value means no usable limit was reported.
+
 ```json
 {"action": "docker", "operation": "stats", "container_id": "my_container"}
 ```

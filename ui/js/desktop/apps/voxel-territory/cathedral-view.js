@@ -1,4 +1,5 @@
 import { bulb } from './lamp-damage.js';
+import { storey } from './landscape.js';
 import { random } from './maps.js';
 
 const limestone = 0xe9cd9f,
@@ -19,7 +20,13 @@ const sides = [-1, 1];
 export function cathedralView(c, solid, lit, lamps) {
     const { x, z, half, end, eaves, top, tower } = c;
     const B = (u, y, v, ...args) => solid(x + u, y, z + v, ...args);
-    const L = (u, y, v, ...args) => lit(x + u, y, z + v, ...args);
+    const upperStart = Math.floor(eaves / storey), upperEnd = Math.ceil((top + 6) / storey);
+    const upperPower = ((1 << upperEnd) - 1) & ~((1 << upperStart) - 1);
+    const L = (u, y, v, ...args) => {
+        const box = lit(x + u, y, z + v, ...args);
+        if (Array.isArray(box)) box.powerMask = upperPower;
+        return box;
+    };
     const lamp = (u, y, v) => {
         const point = [x + u, y, z + v];
         lamps.push(point);
@@ -286,6 +293,7 @@ function nave(c, B, L, lamp, rnd) {
     };
     // Two suspended brass crowns. Each ring has one local light budget.
     for (const v of [-4.26, 4.26]) {
+        const ringLamp = lamp(0, 4.12, v);
         B(0, 8.29, v, 0.059, 7.85, 0.059, bronze);
         B(0, 4.42, v, 0.29, 0.35, 0.29, brass);
         for (const k of sides) B(0, 4.45, v, k < 0 ? 1.9 : 0.08, 0.089, k < 0 ? 0.08 : 1.9, bronze);
@@ -296,9 +304,9 @@ function nave(c, B, L, lamp, rnd) {
             B(u, 4.5, w, 0.198, 0.14, 0.198, i % 2 ? bronze : brass);
             if (i % 2) continue;
             candle(u, 4.57, w, 0.21);
-            if (i % 4 === 0) L(u, 4.34, w, 0.073, 0.206, 0.073, 0xffbe66);
+            if (i === 0) L(u, 4.34, w, 0.073, 0.206, 0.073, 0xffbe66).powerSource = ringLamp;
+            else if (i % 4 === 0) L(u, 4.34, w, 0.073, 0.206, 0.073, 0xffbe66);
         }
-        lamp(0, 4.12, v);
     }
     // Matching wall sconces mark the transept and illuminate the ladder foot.
     for (const k of sides)

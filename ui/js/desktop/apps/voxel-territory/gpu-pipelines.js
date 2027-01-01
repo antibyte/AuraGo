@@ -2,10 +2,18 @@ import { surfaces } from './gpu-surfaces.js';
 import { vertexLayout } from './gpu-batches.js';
 import { rays } from './gpu-rays.js';
 import { mist, sprites } from './gpu-mist.js';
-import { finish } from './gpu-compose.js';
+import { finish, imageFilters } from './gpu-compose.js';
 
 export function bindings(device, layout, resources) {
     return device.createBindGroup({ layout, entries: resources.map((resource, binding) => ({ binding, resource })) });
+}
+
+export function filterImage(encoder, pipeline, group, view) {
+    const pass = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }] });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, group);
+    pass.draw(3);
+    pass.end();
 }
 
 export async function pipelines(device, format) {
@@ -31,7 +39,7 @@ export async function pipelines(device, format) {
     const scene = group(['filter', 'depth', 'compare', '3d', '3d', '2d', '2d', '3d', 'depth']);
     const trace = group(['2d', '2d', 'depth', '3d', '2d', 'write', '2d', 'filter'], COMPUTE);
     const veil = group(['depth', '3d', 'filter', '3d', 'filter']);
-    const resolve = group(['2d', 'depth', '2d', '2d', 'filter', '3d', '2d']);
+    const resolve = group(['2d', 'depth', '2d', '2d', 'filter', '3d', '2d', '2d']);
     const layout = resources => device.createPipelineLayout({ bindGroupLayouts: resources ? [frame, resources] : [frame] });
     const hdr = { format: 'rgba16float' }, normal = { format: 'rgba8unorm' };
     const screen = { format };
@@ -55,7 +63,16 @@ export async function pipelines(device, format) {
         };
         return device.createRenderPipelineAsync(descriptor);
     }
+    const filters = shader('Image filters', imageFilters);
+    const filter = (entryPoint, target) => device.createRenderPipelineAsync({
+        label: entryPoint, layout: 'auto',
+        vertex: { module: final, entryPoint: 'fullscreen' },
+        fragment: { module: filters, entryPoint, targets: [target] },
+    });
     const jobs = {
+        reducePrint: filter('halve', { format: 'rgba8unorm-srgb' }),
+        highlights: filter('highlights', hdr),
+        glow: filter('diffuseGlow', hdr),
         shadow: render(main, null, 'shadow'),
         front: render(main, null, 'visibleDepth'),
         world: render(main, scene, 'mesh', 'shade', [hdr, normal]),

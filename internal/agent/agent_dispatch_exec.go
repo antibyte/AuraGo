@@ -1601,12 +1601,17 @@ func dispatchExec(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				if mediaRegistryDB != nil {
 					imgPath := filepath.Join(cfg.Directories.DataDir, "generated_images", result.Filename)
 					imgHash, _ := tools.ComputeMediaFileHash(imgPath)
+					var fileSize int64
+					if fi, err := os.Stat(imgPath); err == nil {
+						fileSize = fi.Size()
+					}
 					if regID, dup, regErr := tools.RegisterMedia(mediaRegistryDB, tools.MediaItem{
 						MediaType:        "image",
 						SourceTool:       "generate_image",
 						Filename:         result.Filename,
 						FilePath:         imgPath,
 						WebPath:          result.WebPath,
+						FileSize:         fileSize,
 						Format:           "png",
 						Provider:         result.Provider,
 						Model:            result.Model,

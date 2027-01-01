@@ -9,11 +9,14 @@ import (
 	"fmt"
 	stdhtml "html"
 	"io"
+	"math"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/xuri/excelize/v2"
 	xhtml "golang.org/x/net/html"
@@ -51,8 +54,39 @@ type Sheet struct {
 
 type Cell struct {
 	Value   string      `json:"value,omitempty"`
+	Numeric bool        `json:"numeric,omitempty"`
 	Formula string      `json:"formula,omitempty"`
 	Format  *CellFormat `json:"format,omitempty"`
+}
+
+// UnmarshalJSON preserves explicit numeric values while keeping codes, dates
+// and zero-padded identifiers supplied as strings verbatim.
+func (c *Cell) UnmarshalJSON(data []byte) error {
+	type plain Cell
+	var next plain
+	var raw struct {
+		*plain
+		Value json.RawMessage `json:"value"`
+	}
+	raw.plain = &next
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if len(raw.Value) > 0 && string(raw.Value) != "null" {
+		if raw.Value[0] == '"' {
+			if err := json.Unmarshal(raw.Value, &next.Value); err != nil {
+				return err
+			}
+		} else {
+			var number json.Number
+			if err := json.Unmarshal(raw.Value, &number); err != nil {
+				return fmt.Errorf("cell value must be text or a number: %w", err)
+			}
+			next.Value, next.Numeric = number.String(), true
+		}
+	}
+	*c = Cell(next)
+	return nil
 }
 
 type CellFormat struct {
@@ -136,7 +170,7 @@ func DecodeDOCX(data []byte) (Document, error) {
 	if len(documentXML) == 0 {
 		return Document{}, fmt.Errorf("docx is missing word/document.xml")
 	}
-	text, htmlText, err := parseWordDocument(documentXML)
+	text, htmlText, err := parseWordDocument(documentXML, docxSourceLinks(parts["word/_rels/document.xml.rels"]))
 	if err != nil {
 		return Document{}, err
 	}
@@ -147,14 +181,19 @@ func EncodeDOCX(doc Document) ([]byte, error) {
 	buf := &bytes.Buffer{}
 	zw := zip.NewWriter(buf)
 	now := time.Now().UTC().Format(time.RFC3339)
+	document, links := documentXML(doc)
 	files := map[string]string{
 		"[Content_Types].xml": contentTypesXML,
 		"_rels/.rels":         packageRelsXML,
 		"docProps/core.xml":   coreXML(doc.Title, now),
-		"word/document.xml":   documentXML(doc),
+		"word/document.xml":   document,
 		"word/styles.xml":     stylesXML,
 	}
 	order := []string{"[Content_Types].xml", "_rels/.rels", "docProps/core.xml", "word/document.xml", "word/styles.xml"}
+	if links != "" {
+		files["word/_rels/document.xml.rels"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` + links + `</Relationships>`
+		order = append(order, "word/_rels/document.xml.rels")
+	}
 	for _, name := range order {
 		w, err := zw.Create(name)
 		if err != nil {
@@ -198,8 +237,18 @@ func EncodeWorkbook(workbook Workbook) ([]byte, error) {
 		} else if _, err := f.NewSheet(name); err != nil {
 			return nil, fmt.Errorf("create sheet %q: %w", name, err)
 		}
+		var maxColumn, lastRow int
+		reportWidth := 18
+		hasNumbers := false
 		for r, row := range sheet.Rows {
+			if len(row) != 0 {
+				maxColumn, lastRow = max(maxColumn, len(row)), r+1
+			}
 			for c, cell := range row {
+				hasNumbers = hasNumbers || cell.Numeric || cell.Formula != ""
+				if reportWidth < 40 {
+					reportWidth = max(reportWidth, min(40, utf8.RuneCountInString(cell.Value)+3))
+				}
 				addr, err := excelize.CoordinatesToCellName(c+1, r+1)
 				if err != nil {
 					return nil, fmt.Errorf("cell address: %w", err)
@@ -212,6 +261,14 @@ func EncodeWorkbook(workbook Workbook) ([]byte, error) {
 					formula = normalizeFormulaForXLSX(formula)
 					if err := f.SetCellFormula(name, addr, formula); err != nil {
 						return nil, fmt.Errorf("set formula %s!%s: %w", name, addr, err)
+					}
+				} else if cell.Numeric {
+					value, err := strconv.ParseFloat(cell.Value, 64)
+					if err != nil || math.IsInf(value, 0) || math.IsNaN(value) {
+						return nil, fmt.Errorf("invalid number at %s!%s", name, addr)
+					}
+					if err := f.SetCellFloat(name, addr, value, -1, 64); err != nil {
+						return nil, fmt.Errorf("set number %s!%s: %w", name, addr, err)
 					}
 				} else if err := f.SetCellStr(name, addr, cell.Value); err != nil {
 					return nil, fmt.Errorf("set value %s!%s: %w", name, addr, err)
@@ -228,6 +285,24 @@ func EncodeWorkbook(workbook Workbook) ([]byte, error) {
 						}
 					}
 				}
+			}
+		}
+		// Scope one-page printing to short numeric reports. A sheet default
+		// keeps typed edits available without accepting custom column geometry.
+		if hasNumbers && lastRow <= 40 && reportWidth*maxColumn <= 160 {
+			if err := f.SetSheetProps(name, &excelize.SheetPropsOptions{
+				DefaultColWidth: ptr(float64(reportWidth)), FitToPage: ptr(true),
+			}); err != nil {
+				return nil, fmt.Errorf("set report layout for %s: %w", name, err)
+			}
+		}
+		if maxColumn > 0 {
+			last, err := excelize.CoordinatesToCellName(maxColumn, lastRow)
+			if err != nil {
+				return nil, fmt.Errorf("sheet extent: %w", err)
+			}
+			if err := f.SetSheetDimension(name, "A1:"+last); err != nil {
+				return nil, fmt.Errorf("set used range for %s: %w", name, err)
 			}
 		}
 	}
@@ -443,6 +518,10 @@ func decodeXLSX(data []byte) (Workbook, error) {
 				addr, _ := excelize.CoordinatesToCellName(c+1, r+1)
 				formula, _ := f.GetCellFormula(name, addr)
 				cell := Cell{Value: value, Formula: formula}
+				if value != "" && formula == "" {
+					typ, err := f.GetCellType(name, addr)
+					cell.Numeric = err == nil && (typ == excelize.CellTypeNumber || typ == excelize.CellTypeUnset)
+				}
 				if styleID, err := f.GetCellStyle(name, addr); err == nil && styleID > 0 {
 					if style, err := f.GetStyle(styleID); err == nil {
 						cell.Format = cellFormatFromExcelizeStyle(style)
@@ -813,6 +892,7 @@ func parseCoreTitle(data []byte) string {
 
 type docxRun struct {
 	Text      string
+	Link      string
 	Bold      bool
 	Italic    bool
 	Underline bool
@@ -821,9 +901,36 @@ type docxRun struct {
 type docxParagraph struct {
 	Style string
 	Runs  []docxRun
+	Rows  [][][]docxRun
 }
 
-func parseWordDocument(data []byte) (string, string, error) {
+func validDOCXSource(href string) bool {
+	target, err := url.Parse(href)
+	return err == nil && target.Hostname() != "" && target.User == nil && (target.Scheme == "https" || target.Scheme == "http")
+}
+
+func docxSourceLinks(data []byte) map[string]string {
+	var rels struct {
+		Items []struct {
+			ID     string `xml:"Id,attr"`
+			Type   string `xml:"Type,attr"`
+			Mode   string `xml:"TargetMode,attr"`
+			Target string `xml:"Target,attr"`
+		} `xml:"Relationship"`
+	}
+	if len(data) == 0 || len(data) > 16<<20 || xml.Unmarshal(data, &rels) != nil {
+		return nil
+	}
+	links := make(map[string]string)
+	for _, r := range rels.Items {
+		if r.ID != "" && r.Mode == "External" && r.Type == "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" && validDOCXSource(r.Target) {
+			links[r.ID] = r.Target
+		}
+	}
+	return links
+}
+
+func parseWordDocument(data []byte, links map[string]string) (string, string, error) {
 	decoder := xml.NewDecoder(bytes.NewReader(data))
 	var paragraphs []docxParagraph
 	var current docxParagraph
@@ -831,6 +938,17 @@ func parseWordDocument(data []byte) (string, string, error) {
 	var inParagraph bool
 	var inText bool
 	var inRun bool
+	var link string
+	linkBudget := 16 << 20 // A single relationship can be referenced by many short runs.
+	var body strings.Builder
+	written := 0
+	flush := func() {
+		if written < len(paragraphs) {
+			body.WriteString(docxParagraphsHTML(paragraphs[written:]))
+			written = len(paragraphs)
+		}
+	}
+	tableTags := map[string]string{"tbl": "table", "tr": "tr", "tc": "td"}
 	for {
 		tok, err := decoder.Token()
 		if err == io.EOF {
@@ -842,6 +960,11 @@ func parseWordDocument(data []byte) (string, string, error) {
 		switch token := tok.(type) {
 		case xml.StartElement:
 			switch token.Name.Local {
+			case "tbl", "tr", "tc":
+				flush()
+				body.WriteString("<" + tableTags[token.Name.Local] + ">")
+			case "hyperlink":
+				link = links[attrValue(token, "id")]
 			case "p":
 				inParagraph = true
 				current = docxParagraph{}
@@ -881,10 +1004,20 @@ func parseWordDocument(data []byte) (string, string, error) {
 			}
 		case xml.EndElement:
 			switch token.Name.Local {
+			case "tbl", "tr", "tc":
+				flush()
+				body.WriteString("</" + tableTags[token.Name.Local] + ">")
+			case "hyperlink":
+				link = ""
 			case "t":
 				inText = false
 			case "r":
 				if run.Text != "" {
+					if len(link) > linkBudget {
+						return "", "", fmt.Errorf("expanded DOCX source links exceed limit")
+					}
+					linkBudget -= len(link)
+					run.Link = link
 					current.Runs = append(current.Runs, run)
 				}
 				run = docxRun{}
@@ -903,7 +1036,8 @@ func parseWordDocument(data []byte) (string, string, error) {
 	for _, paragraph := range paragraphs {
 		textParts = append(textParts, paragraphText(paragraph))
 	}
-	return strings.Join(textParts, "\n"), docxParagraphsHTML(paragraphs), nil
+	flush()
+	return strings.Join(textParts, "\n"), body.String(), nil
 }
 
 func attrValue(token xml.StartElement, local string) string {
@@ -958,13 +1092,17 @@ func docxRunHTML(run docxRun) string {
 	if run.Bold {
 		text = "<strong>" + text + "</strong>"
 	}
+	if run.Link != "" {
+		text = `<a href="` + stdhtml.EscapeString(run.Link) + `">` + text + "</a>"
+	}
 	return text
 }
 
-func documentXML(doc Document) string {
+func documentXML(doc Document) (string, string) {
 	paragraphs := docxParagraphsFromDocument(doc)
-	var body strings.Builder
-	for _, paragraph := range paragraphs {
+	var body, links strings.Builder
+	linkID := 0
+	writeParagraph := func(paragraph docxParagraph) {
 		body.WriteString(`<w:p>`)
 		if paragraph.Style != "" {
 			body.WriteString(`<w:pPr><w:pStyle w:val="`)
@@ -972,6 +1110,11 @@ func documentXML(doc Document) string {
 			body.WriteString(`"/></w:pPr>`)
 		}
 		for _, run := range paragraph.Runs {
+			if run.Link != "" {
+				linkID++
+				fmt.Fprintf(&links, `<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="%s" TargetMode="External"/>`, linkID, xmlEscape(run.Link))
+				fmt.Fprintf(&body, `<w:hyperlink xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId%d">`, linkID)
+			}
 			body.WriteString(`<w:r>`)
 			if run.Bold || run.Italic || run.Underline {
 				body.WriteString(`<w:rPr>`)
@@ -989,11 +1132,43 @@ func documentXML(doc Document) string {
 			body.WriteString(`<w:t xml:space="preserve">`)
 			body.WriteString(xmlEscape(run.Text))
 			body.WriteString(`</w:t></w:r>`)
+			if run.Link != "" {
+				body.WriteString(`</w:hyperlink>`)
+			}
 		}
 		body.WriteString(`</w:p>`)
 	}
+	for _, paragraph := range paragraphs {
+		if len(paragraph.Rows) == 0 {
+			writeParagraph(paragraph)
+			continue
+		}
+		body.WriteString(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>`)
+		for _, edge := range []string{"top", "left", "bottom", "right", "insideH", "insideV"} {
+			fmt.Fprintf(&body, `<w:%s w:val="single" w:sz="4" w:color="CBD5E1"/>`, edge)
+		}
+		body.WriteString(`</w:tblBorders></w:tblPr><w:tblGrid>`)
+		columns := 0
+		for _, row := range paragraph.Rows {
+			columns = max(columns, len(row))
+		}
+		for range columns {
+			fmt.Fprintf(&body, `<w:gridCol w:w="%d"/>`, 9360/columns)
+		}
+		body.WriteString(`</w:tblGrid>`)
+		for _, row := range paragraph.Rows {
+			body.WriteString(`<w:tr>`)
+			for _, cell := range row {
+				body.WriteString(`<w:tc>`)
+				writeParagraph(docxParagraph{Runs: cell})
+				body.WriteString(`</w:tc>`)
+			}
+			body.WriteString(`</w:tr>`)
+		}
+		body.WriteString(`</w:tbl>`)
+	}
 	body.WriteString(`<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>`)
-	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` + body.String() + `</w:body></w:document>`
+	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` + body.String() + `</w:body></w:document>`, links.String()
 }
 
 func docxParagraphsFromDocument(doc Document) []docxParagraph {
@@ -1015,6 +1190,33 @@ func docxParagraphsFromDocument(doc Document) []docxParagraph {
 	return paragraphs
 }
 
+func docxTableRows(table *xhtml.Node) [][][]docxRun {
+	var rows [][][]docxRun
+	for child := table.FirstChild; child != nil; child = child.NextSibling {
+		if child.Type != xhtml.ElementNode {
+			continue
+		}
+		switch child.Data {
+		case "thead", "tbody", "tfoot":
+			rows = append(rows, docxTableRows(child)...)
+		case "tr":
+			var row [][]docxRun
+			for cell := child.FirstChild; cell != nil; cell = cell.NextSibling {
+				if cell.Type != xhtml.ElementNode || (cell.Data != "th" && cell.Data != "td") {
+					continue
+				}
+				var runs []docxRun
+				appendDocxRunsFromHTML(cell, docxRun{Bold: cell.Data == "th"}, &runs)
+				row = append(row, runs)
+			}
+			if len(row) != 0 {
+				rows = append(rows, row)
+			}
+		}
+	}
+	return rows
+}
+
 func docxParagraphsFromHTML(raw string) []docxParagraph {
 	node, err := xhtml.Parse(strings.NewReader(raw))
 	if err != nil {
@@ -1023,6 +1225,43 @@ func docxParagraphsFromHTML(raw string) []docxParagraph {
 	var paragraphs []docxParagraph
 	var walkBlocks func(*xhtml.Node)
 	walkBlocks = func(n *xhtml.Node) {
+		if n.Type == xhtml.ElementNode && n.Data == "table" {
+			for child := n.FirstChild; child != nil; child = child.NextSibling {
+				if child.Type == xhtml.ElementNode && child.Data == "caption" {
+					var caption docxParagraph
+					appendDocxRunsFromHTML(child, docxRun{Bold: true}, &caption.Runs)
+					paragraphs = append(paragraphs, caption)
+				}
+			}
+			if rows := docxTableRows(n); len(rows) > 0 {
+				paragraphs = append(paragraphs, docxParagraph{Rows: rows})
+			}
+			return
+		}
+		if n.Type == xhtml.ElementNode && (n.Data == "body" || n.Data == "div" || n.Data == "section" || n.Data == "article" || n.Data == "main") {
+			var inline docxParagraph
+			flush := func() {
+				if strings.TrimSpace(paragraphText(inline)) != "" {
+					paragraphs = append(paragraphs, inline)
+				}
+				inline = docxParagraph{}
+			}
+			for child := n.FirstChild; child != nil; child = child.NextSibling {
+				switch child.Data {
+				case "a", "span", "b", "strong", "em", "i", "u", "br":
+					appendDocxRunsFromHTML(child, docxRun{}, &inline.Runs)
+				default:
+					if child.Type == xhtml.TextNode {
+						appendDocxRunsFromHTML(child, docxRun{}, &inline.Runs)
+						continue
+					}
+					flush()
+					walkBlocks(child)
+				}
+			}
+			flush()
+			return
+		}
 		if n.Type == xhtml.ElementNode && isDocxBlockNode(n.Data) {
 			paragraph := docxParagraph{Style: docxStyleForHTMLBlock(n.Data)}
 			if strings.EqualFold(n.Data, "li") {
@@ -1077,6 +1316,29 @@ func appendDocxRunsFromHTML(n *xhtml.Node, inherited docxRun, runs *[]docxRun) {
 	}
 	if n.Type == xhtml.ElementNode {
 		switch strings.ToLower(n.Data) {
+		case "a":
+			for _, attr := range n.Attr {
+				if attr.Key != "href" {
+					continue
+				}
+				href := strings.TrimSpace(attr.Val)
+				if !validDOCXSource(href) {
+					continue
+				}
+				// Text-only readback must retain the destination as well as the label.
+				start := len(*runs)
+				for child := n.FirstChild; child != nil; child = child.NextSibling {
+					appendDocxRunsFromHTML(child, inherited, runs)
+				}
+				label := strings.TrimSpace(paragraphText(docxParagraph{Runs: (*runs)[start:]}))
+				if label != href && label != "" {
+					*runs = append(*runs, docxRun{Text: " "})
+				} else {
+					*runs = (*runs)[:start]
+				}
+				*runs = append(*runs, docxRun{Text: href, Link: href, Underline: true})
+				return
+			}
 		case "strong", "b":
 			inherited.Bold = true
 		case "em", "i":
@@ -1261,13 +1523,26 @@ func DocumentToHTML(doc Document) string {
 }
 
 func MarshalWorkbook(raw interface{}) (Workbook, error) {
-	b, err := json.Marshal(raw)
-	if err != nil {
-		return Workbook{}, fmt.Errorf("marshal workbook: %w", err)
+	var b []byte
+	encoded, fromString := raw.(string)
+	if fromString {
+		b = []byte(strings.TrimSpace(encoded))
+		if len(b) == 0 || b[0] != '{' {
+			return Workbook{}, fmt.Errorf("workbook must be a JSON object")
+		}
+	} else {
+		var err error
+		b, err = json.Marshal(raw)
+		if err != nil {
+			return Workbook{}, fmt.Errorf("marshal workbook: %w", err)
+		}
 	}
 	var workbook Workbook
 	if err := json.Unmarshal(b, &workbook); err != nil {
 		return Workbook{}, fmt.Errorf("decode workbook: %w", err)
+	}
+	if fromString && workbook.Sheets == nil {
+		return Workbook{}, fmt.Errorf("workbook requires sheets")
 	}
 	return workbook, nil
 }

@@ -93,6 +93,8 @@ headphones and speakers do not.
 
 ## Configuration
 
+The agent's Bluetooth status response separates the result of the query from adapter availability. Read `adapter_status.present`, `adapter_status.usable` and `adapter_status.adapter.powered` to check the adapter. Playback can be idle even when the adapter works.
+
 ```yaml
 bluetooth:
   enabled: true

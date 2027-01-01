@@ -31,9 +31,9 @@ func TestStorymakerProfilesNamesToolsAndTextGuide(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s compact=%v text=%v: %v", phase, compact, text, err)
 				}
-				wantName, house, otherHouse := "storymaker/v10/"+phase+"/normal", "## House style", "## House rules"
+				wantName, house, otherHouse := "storymaker/v11/"+phase+"/normal", "## House style", "## House rules"
 				if compact {
-					wantName, house, otherHouse = "storymaker/v10/"+phase+"/compact", "## House rules", "## House style"
+					wantName, house, otherHouse = "storymaker/v11/"+phase+"/compact", "## House rules", "## House style"
 				}
 				if text {
 					wantName += "/text"
@@ -56,7 +56,7 @@ func TestStorymakerProfilesNamesToolsAndTextGuide(t *testing.T) {
 
 				system := profile.SystemPrompt()
 				if phase == storymaker.PhaseFill || phase == storymaker.PhaseCheck || phase == storymaker.PhaseRevise {
-					for _, instruction := range []string{"operation reference", "topic animation", "topic code", "get_code", "put_code", "expected_rev", "onFrame", "g.path", "SVG path data", "off-screen narration", "Keep labels as real text"} {
+					for _, instruction := range []string{"zoom amount", "1.1", "Fades overlap", "operation reference", "topic animation", "topic code", "get_code", "put_code", "expected_rev", "onFrame", "g.path", "SVG path data", "off-screen narration", "Keep labels as real text"} {
 						if !strings.Contains(system, instruction) {
 							t.Errorf("%s lacks animation instruction %q", wantName, instruction)
 						}

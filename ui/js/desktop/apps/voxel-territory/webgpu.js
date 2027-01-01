@@ -1,6 +1,6 @@
 import { Color, Matrix4, Vector3 } from 'three';
 import { fixtureSlots } from './fixture-grid.js';
-import { bindings, pipelines } from './gpu-pipelines.js';
+import { bindings, pipelines, filterImage } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 import { smokeBudget } from './graphics.js';
@@ -376,6 +376,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
             bounce.setBindGroup(1, current.trace);
             bounce.dispatchWorkgroups(Math.ceil(buffer.rw / 8), Math.ceil(buffer.rh / 8));
             bounce.end();
+            filterImage(encoder, pipes.highlights, groups.highlights, buffer.highlights);
+            filterImage(encoder, pipes.glow, groups.glow, buffer.halo);
         }
         const compose = begin([colour(screen)]);
         compose.setPipeline(pipes.present);

@@ -1,4 +1,5 @@
 import { common } from './gpu-common.js';
+import { smokeField, fireField } from './gpu-plumes.js';
 import { jetWGSL } from './flame-shader.js';
 
 // A conservative rectangle limits work to the projected volume. March only
@@ -19,6 +20,8 @@ fn corner(i:u32) -> vec2f {
 }
 fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
 ${jetWGSL}
+${smokeField}
+${fireField}
 @vertex fn bounds(@builtin(vertex_index) i:u32,@builtin(instance_index) index:u32) -> Rect {
     let c=clouds[index];
     if(c.center.w==6.){
@@ -72,13 +75,14 @@ ${jetWGSL}
     let fire=kind==2;
     let smoke=kind==0;
     let dust=kind==3;
-    let drift=kind==5;
-    let speed=select(0.12,0.52,hot);
-    let flow=select(vec3f(0.047,-speed,0.036),vec3f(-0.19,-0.032,0.021),drift)*f.eye.w;
+    let chimney=kind==4;
+    let gust=kind==5;
+    let speed=select(0.12,0.26,blast);
+    let flow=select(vec3f(0.047,-speed,0.036),vec3f(-0.19,-0.032,0.021),gust)*f.eye.w;
     var steps=select(7,select(14,22,smoke || hot),f.counts.y>=2.);
-    if(dust || drift || kind==4 || near>31.){steps=select(4,8,f.counts.y>=2.);}
+    if(dust || gust || chimney || near>31.){steps=select(4,8,f.counts.y>=2.);}
     let ds=(end-near)/f32(steps);
-    let jitter=hash(vec3f(floor(v.pos.xy),2.));
+    let jitter=fract(52.982919*fract(dot(floor(v.pos.xy),vec2f(0.06711056,0.00583715))));
     var trans=1.;
     var total=vec3f(0.);
     let sv=clamp(dot(ray,f.sun.xyz),0.,1.);
@@ -91,22 +95,66 @@ ${jetWGSL}
     let lightNear=incidentFlux(f.eye.xyz+ray*near);
     let lightFar=incidentFlux(f.eye.xyz+ray*end);
     let lightDir=normalize(f.sun.xyz/extent);
+    let rim=pow(sv,8.);
+    let flash=select(0.,1.-smoothstep(0.1,0.76,age),blast);
+    let cooling=1.-smoothstep(0.07,0.92+0.23*c.params.w,age);
+    let cool=smoothstep(0.43,1.2,age);
+    let roll=0.6*(1.-exp(-max(0.,age)*2.4))*(1.-cool);
     for(var i=0;i<steps;i++){
         let p=o+d*(near+(f32(i)+0.22+0.56*jitter)*ds);
-        let q=p*0.7+seed+flow;
-        let billow=curl(q);
-        let eddy=curl(p*1.52+flow*1.71+0.62*billow+seed.zxy);
-        let fine=curl(p*3.6+flow*2.7+vec3f(eddy*0.5));
-        let noise=(billow-0.5)*1.27+(eddy-0.5)*0.89+(fine-0.5)*0.36;
+        if(fire){
+            let gas=burning(p,seed,c.params.w);
+            if(gas.mass<0.003){continue;}
+            let h=gas.heat;
+            let soot=gas.soot;
+            let black=vec3f(0.016,0.016,0.017)+illumination*(0.31*gas.fold+0.07*p.y)*(1.-0.58*c.params.w);
+            let reflected=vec3f(0.69,0.081,0.006)*max(0.,0.34-p.y)*gas.roll*c.params.z;
+            let core=vec3f(6.7,0.73,0.016)*h+vec3f(3.3,4.2,1.38)*h*h*h*h;
+            let emit=core*mix(0.59,1.36,gas.fold)*c.params.z;
+            let opacity=1.-exp(-gas.mass*strength*ds*(0.43+soot*(0.94+0.69*c.params.w)+h*1.49));
+            total+=trans*opacity*(black+reflected+emit);
+            trans*=1.-opacity;
+            if(trans<0.007){break;}
+            continue;
+        }
         let radius=length(p);
-        var density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
-        if(drift){
+        var q:vec3f;
+        var billow:f32;
+        var eddy:f32;
+        var noise:f32;
+        var density:f32;
+        if(smoke || chimney){
+            let puff=plume(p,seed,drift());
+            q=puff.q;
+            billow=puff.large;
+            eddy=puff.small;
+            let erosion=(curl(q.yzx*4.76+vec3f(0.46,-0.28,0.63)*eddy)-0.5)*0.63;
+            if(chimney){density=driftingAsh(p,billow,eddy,erosion);}
+            else{density=smokeShape(p,puff,erosion);}
+            noise=erosion;
+        }else{
+            // The core rises faster than the shoulders of the fireball.
+            var base=p;
+            if(blast){
+                // Ease out radial expansion before the rising smoke stretches into a cone.
+                base+=vec3f(p.x*p.y,(dot(p.xz,p.xz)-0.31)*1.32,p.z*p.y)*roll;
+                base.x-=cool*0.22*p.y;
+            }
+            q=base*0.7+seed+flow;
+            billow=curl(q);
+            eddy=curl(base*1.52+flow*1.71+0.62*billow+seed.zxy);
+            let fine=curl(base*3.6+flow*2.7+vec3f(eddy*0.5));
+            noise=(billow-0.5)*1.27+(eddy-0.5)*0.89+(fine-0.5)*0.36;
+            density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
+            if(blast && cool>0.){density=mix(density,driftingAsh(p,billow,eddy,fine-0.5),cool);}
+        }
+        if(gust){
             density=smoothstep(-0.19,0.44,0.66-radius+noise-0.21*p.y)*(1.-smoothstep(0.64,1.,radius));
         }
         if(density<0.003){continue;}
         let sky=curl(q+lightDir*0.17);
         var transmission=1.;
-        if(f.counts.y>=2. && (smoke || hot)){
+        if(f.counts.y>=2. && (smoke || blast)){
             // Two coarse steps towards the sun. Denser folds cast a soft
             // shadow into the plume without paying for a second full march.
             let first=0.86-length(p+lightDir*0.24)+(sky-0.5)*1.5;
@@ -116,31 +164,33 @@ ${jetWGSL}
         let local=mix(lightNear,lightFar,(f32(i)+0.5)/f32(steps));
         let tint=local/(1.+local*0.37);
         let scatter=clamp(0.43+p.y*0.33+1.6*(billow-sky)+0.62*(eddy-0.5)+0.23*(1.-density),0.05,1.);
-        let silver=pow(sv,8.)*(1.-density);
+        let silver=rim*(1.-density);
         var colour=vec3f(0.032,0.037,0.046)+illumination*(scatter*scatter*(0.39+0.93*transmission)+silver*0.42)+tint*0.16;
         var sigma=select(0.95,2.38,smoke);
-        if(smoke){sigma*=mix(0.38+1.24*eddy,1.,strength);}
+        if(smoke || chimney){
+            let fold=clamp(scatter+noise*1.32+0.76*(billow-sky),0.,1.);
+            let soft=(0.098+0.46*fold+0.12*p.y)*(0.36+0.62*transmission);
+            let sun=(0.41+0.66*fold+0.76*silver)*transmission;
+            colour=vec3f(0.034,0.039,0.048)+illumination*(soft+sun)+tint*0.14;
+            if(smoke){sigma*=mix(0.38+1.24*eddy,1.,strength);}
+        }
         if(dust){colour*=vec3f(1.13,0.86,0.61);sigma=0.72;}
-        if(drift){
+        if(gust){
             colour=c.params.rgb*(0.34+illumination*(0.66+0.69*scatter+0.36*silver))+tint*0.19;
         }
-        if(kind==4){colour*=select(vec3f(0.41),vec3f(1.34),c.params.y>0.5);sigma=0.57;}
-        if(hot){
-            let taper=select(0.,max(0.,p.y+0.78)*0.29,fire);
-            let shape=length(p.xz)*(1.+taper)+abs(p.y+select(0.05,0.53,fire))*0.63;
-            // The first expanding shell transmits light from the core.
-            // Otherwise metres of cold soot hide the flash on large blasts.
-            let flame=select(0.,1.-smoothstep(0.10,0.76,age),blast);
-            let heat=clamp(1.03+0.13*flame-shape+noise*1.2,0.,1.)*select(1.,1.-smoothstep(0.07,0.87,age),blast);
-            let ember=vec3f(7.7,1.63,0.12)*heat*heat+vec3f(4.5,4.7,1.8)*pow(heat,5.);
-            let flash=select(0.,5.4*exp(-age*10.)*smoothstep(0.02,0.86,heat+noise),blast);
-            // Cool the surface before the centre. Preserve orange folds
-            // through the bright part of the HDR curve.
+        if(chimney){colour*=select(0.19,1.34,c.params.y>0.5);sigma=0.57;}
+        if(blast){
+            let shape=length(p.xz)+abs(p.y+0.05)*0.63;
+            let soot=smoothstep(0.46,0.73,eddy+0.43*(radius-0.61))*smoothstep(0.03,0.35,age);
+            let heat=clamp(1.06+0.08*flash-shape+noise*1.38+0.69*(eddy-0.5),0.,1.)*cooling*(1.-0.84*soot);
+            let ember=vec3f(9.2,1.58,0.081)*heat*heat+vec3f(5.,3.2,0.65)*pow(heat,6.);
+            let light=vec3f(6.,3.2,0.85)*exp(-age*12.)*smoothstep(0.04,0.76,heat+noise);
+            let ash=colour*vec3f(0.63,0.59,0.55)*(1.-0.51*soot);
+            // Cooler outer lobes stay orange even at the peak of the flash.
             let core=pow(heat,5.)*(1.-smoothstep(0.03,0.35,age));
-            let shell=mix(vec3f(1.),vec3f(1.,0.24,0.045),flame*(1.-core));
-            colour=(colour*vec3f(0.48,0.41,0.35)+(ember+vec3f(1.,0.5,0.12)*flash)*c.params.z)*shell;
-            sigma=mix(1.42,0.27,flame)+heat*2.4;
-            if(fire){density*=1.-smoothstep(0.38,1.08,p.y);}
+            let shell=mix(vec3f(1.),vec3f(1.,0.24,0.045),flash*(1.-core));
+            colour=(ash+(ember+light)*c.params.z)*shell;
+            sigma=mix(1.42,0.27,flash)+heat*2.4;
         }
         let opacity=1.-exp(-density*sigma*strength*ds);
         total+=trans*opacity*colour;

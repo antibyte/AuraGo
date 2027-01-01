@@ -2,6 +2,7 @@ package tools
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"path"
 	"strings"
@@ -13,7 +14,18 @@ import (
 func virtualDesktopDocument(args map[string]interface{}) (office.Document, error) {
 	var doc office.Document
 	if raw, ok := args["document"]; ok {
-		if err := mapToStruct(raw, &doc); err != nil {
+		if encoded, ok := raw.(string); ok {
+			encoded = strings.TrimSpace(encoded)
+			if !strings.HasPrefix(encoded, "{") {
+				return doc, fmt.Errorf("document must be a JSON object")
+			}
+			if err := json.Unmarshal([]byte(encoded), &doc); err != nil {
+				return doc, fmt.Errorf("invalid document: %w", err)
+			}
+			if doc.Text == "" && doc.HTML == "" && len(doc.Delta.Ops) == 0 {
+				return doc, fmt.Errorf("encoded document requires text, html or delta content")
+			}
+		} else if err := mapToStruct(raw, &doc); err != nil {
 			return doc, fmt.Errorf("invalid document: %w", err)
 		}
 	}

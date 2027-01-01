@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"aurago/internal/desktop"
+	"aurago/internal/office"
 )
 
 func TestExecuteOfficeDocumentWritePatchReadExport(t *testing.T) {
@@ -96,6 +97,82 @@ func TestExecuteOfficeDocumentWritePatchReadExport(t *testing.T) {
 	}
 	if exportPayload.Status != "ok" || exportPayload.Data.OutputPath != "Documents/report.md" {
 		t.Fatalf("export payload = %+v output=%s", exportPayload, exported.Output)
+	}
+}
+
+func TestOfficeDocumentAcceptsSingleEncodedObject(t *testing.T) {
+	cfg := testVirtualDesktopConfig(t)
+	cfg.Tools.OfficeDocument.Enabled = true
+	const source = `<table><tr><td>12</td></tr></table><p><a href="https://example.org/">Source</a></p>`
+	doc := map[string]any{"title": "Planets", "html": source}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, payload := range map[string]any{"object": doc, "string": string(raw)} {
+		path := "Documents/" + name + ".docx"
+		for _, op := range []string{"write", "read"} {
+			args := map[string]any{"operation": op, "path": path}
+			if op == "write" {
+				args["document"] = payload
+			}
+			result := ExecuteOfficeDocument(context.Background(), cfg, args)
+			var out struct {
+				Status string
+				Data   struct{ Document office.Document }
+			}
+			if err := json.Unmarshal([]byte(result.Output), &out); err != nil || out.Status != "ok" {
+				t.Errorf("%s %s: %s", name, op, result.Output)
+				break
+			}
+			html := out.Data.Document.HTML
+			if op == "read" && (!strings.Contains(html, "<table>") || !strings.Contains(html, `href="https://example.org/"`)) {
+				t.Errorf("%s: native table or link missing: %s", name, html)
+			}
+		}
+	}
+	for _, bad := range []string{"null", "[]", "{", `"{\"text\":\"double\"}"`, `{"text":true}`, `{"unknown":"empty"}`} {
+		if _, err := virtualDesktopDocument(map[string]any{"document": bad}); err == nil {
+			t.Errorf("accepted invalid document %q", bad)
+		}
+	}
+}
+
+func TestExecuteOfficeWorkbookKeepsNumericCellsAndStringCodes(t *testing.T) {
+	t.Parallel()
+	cfg := testVirtualDesktopConfig(t)
+	cfg.Tools.OfficeWorkbook.Enabled = true
+	for _, args := range []map[string]interface{}{
+		{"operation": "write", "workbook": `{"sheets":[{"name":"Data","rows":[[{"value":"0007"},{"value":2.5}]]}]}`},
+		{"operation": "set_cell", "sheet": "Data", "cell": "C1", "value": float64(8)},
+		{"operation": "set_range", "sheet": "Data", "start_cell": "D1", "values": []interface{}{
+			[]interface{}{json.Number("0"), map[string]interface{}{"value": -12}, "017"},
+		}},
+		{"operation": "read"},
+	} {
+		args["path"] = "Documents/typed.xlsx"
+		result := ExecuteOfficeWorkbook(context.Background(), cfg, args)
+		var out struct {
+			Status string
+			Data   struct {
+				Workbook office.Workbook
+			}
+		}
+		if err := json.Unmarshal([]byte(result.Output), &out); err != nil || out.Status != "ok" {
+			t.Fatalf("%s: %v %s", args["operation"], err, result.Output)
+		}
+		if args["operation"] == "read" {
+			cells := out.Data.Workbook.Sheets[0].Rows[0]
+			want := []string{"0007", "2.5", "8", "0", "-12", "017"}
+			if len(cells) != len(want) {
+				t.Fatalf("row: %+v", cells)
+			}
+			for i, value := range want {
+				if cells[i].Value != value || cells[i].Numeric != (i > 0 && i < 5) {
+					t.Errorf("cell %d: %+v", i, cells[i])
+				}
+			}
+		}
 	}
 }
 

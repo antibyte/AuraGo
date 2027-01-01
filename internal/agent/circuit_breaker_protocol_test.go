@@ -173,6 +173,44 @@ func TestRunCompletionPreservesCancellation(t *testing.T) {
 	}
 }
 
+func TestAgentLoopPersistsOnlyExplicitStopDuringCompletion(t *testing.T) {
+	for _, explicit := range []bool{false, true} {
+		cfg, _, cleanup := newPromptPipelineTestRunConfig(t, "stop-while-waiting", "web_chat")
+		defer cleanup()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		cfg.LLMClient = &circuitBreakerSequenceClient{
+			responses: []openai.ChatCompletionResponse{gameMakerCacheFinalResponse()},
+			onResponse: func() {
+				if explicit {
+					StopSession(cfg.ShortTermMem, cfg.SessionID)
+				} else {
+					cancel()
+				}
+			},
+		}
+		_, err := ExecuteAgentLoop(ctx, openai.ChatCompletionRequest{Model: cfg.Config.LLM.Model,
+			Messages: []openai.ChatCompletionMessage{{Role: openai.ChatMessageRoleUser, Content: "Check progress."}},
+		}, cfg, false, NoopBroker{})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("explicit=%t: got %v, want cancellation", explicit, err)
+		}
+		messages, err := cfg.ShortTermMem.GetSessionMessagesForBridge(cfg.SessionID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stops := 0
+		for _, message := range messages {
+			if message.Content == "⏹ Stopped." {
+				stops++
+			}
+		}
+		if (explicit && stops != 1) || (!explicit && stops != 0) {
+			t.Errorf("explicit=%t: stored %d stop messages", explicit, stops)
+		}
+	}
+}
+
 func TestRunCompletionDuringProviderResponsePreservesLateCancellation(t *testing.T) {
 	runCfg, _, cleanup := newPromptPipelineTestRunConfig(t, "phase-complete-late-cancel", "game_maker")
 	defer cleanup()

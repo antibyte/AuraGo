@@ -206,4 +206,50 @@ Print s
 			t.Fatalf("expected integer reduction kernel:\n%s", ir.Print(m))
 		}
 	})
+
+	t.Run("static short copy, fill, and i32x4 SIMD reduction", func(t *testing.T) {
+		const src = `Dim a(20) As Integer
+Dim b(20) As Integer
+Dim c(100) As Integer
+Dim i As Integer, s As Integer
+For i = 0 To 7
+  a(i) = 5
+Next
+For i = 0 To 10
+  b(i) = a(i)
+Next
+For i = 0 To 14
+  b(i) = a(i)
+Next
+For i = 0 To 100
+  c(i) = i
+Next
+For i = 0 To 100
+  s += c(i) * 3
+Next
+Print b(3); s
+`
+		file := filepath.Join(t.TempDir(), "short_simd.bas")
+		if err := os.WriteFile(file, []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		m, _ := compileProgram(t, file, ir.ProfileRelease)
+		out, err := Emit(m, Options{Profile: ir.ProfileRelease, ArrayLoops: true, SIMD: true, Peephole: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.Validate(out.Wasm); err != nil {
+			t.Fatal(err)
+		}
+		foundI32x4Add := false
+		for i := 0; i+1 < len(out.Wasm); i++ {
+			if out.Wasm[i] == wasm.OpPrefixSIMD && out.Wasm[i+1] == 0xae { // i32x4.add (LEB128 0xae 0x01)
+				foundI32x4Add = true
+				break
+			}
+		}
+		if !foundI32x4Add {
+			t.Fatalf("expected i32x4.add in SIMD integer reduction wasm")
+		}
+	})
 }

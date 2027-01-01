@@ -8,6 +8,8 @@ tags: ["always"]
 
 Process and transform images locally. Supports PNG, JPEG, GIF, BMP, and TIFF formats.
 
+Use the exact `web_path` from `generate_image` as `file_path` for a registered image. For every transform set `output_file` to a new workspace path. Use `info` to check the source and result. Never modify the generated original.
+
 ## Operations
 
 | Operation | Description | Required Params |

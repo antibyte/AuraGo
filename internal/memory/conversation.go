@@ -6,17 +6,36 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+)
+
+const (
+	conversationMessageSQL  = `role IN ('user', 'assistant') AND ` + nonInternalMessageSQL
+	conversationSearchRunes = 4000
 )
 
 // ConversationEntry is a bounded same-session search result from activity,
 // active chat messages, or archived chat messages.
 type ConversationEntry struct {
-	ID        string `json:"id"`
-	Source    string `json:"source"`
-	Role      string `json:"role,omitempty"`
-	Timestamp string `json:"timestamp,omitempty"`
-	Content   string `json:"content"`
-	score     int
+	ID          string `json:"id"`
+	Source      string `json:"source"`
+	Role        string `json:"role,omitempty"`
+	Timestamp   string `json:"timestamp,omitempty"`
+	Content     string `json:"content"`
+	score       int
+	userRequest string
+}
+
+// MatchesMessage compares the stored projection, not the combined activity summary.
+func (e ConversationEntry) MatchesMessage(role, text string) bool {
+	if e.Source == "activity" {
+		return role == "user" && e.userRequest != "" && e.userRequest == truncateForActivity(text, activityRequestRunes)
+	}
+	if role != e.Role || e.Content == "" {
+		return false
+	}
+	return strings.TrimSpace(e.Content) == strings.TrimSpace(text) ||
+		(strings.HasPrefix(text, e.Content) && utf8.RuneCountInString(e.Content) == conversationSearchRunes)
 }
 
 // SearchSessionConversationEntries searches every conversation store without
@@ -46,7 +65,8 @@ func (s *SQLiteMemory) SearchSessionConversationEntries(sessionID, keyword strin
 		}, "\n"))
 		entries = append(entries, ConversationEntry{
 			ID: "activity:" + strconv.FormatInt(turn.ID, 10), Source: "activity",
-			Timestamp: turn.Timestamp, Content: content, score: conversationRelevance(content, terms),
+			userRequest: turn.UserRequest,
+			Timestamp:   turn.Timestamp, Content: content, score: conversationRelevance(content, terms),
 		})
 	}
 
@@ -77,14 +97,14 @@ func (s *SQLiteMemory) searchSessionConversationMessages(sessionID string, terms
 	where := strings.Join(clauses, " OR ")
 	query := fmt.Sprintf(`
 		SELECT id, source, role, content, timestamp FROM (
-			SELECT id, 'message' AS source, role, substr(content, 1, 4000) AS content,
+			SELECT id, 'message' AS source, role, substr(content, 1, %[1]d) AS content,
 				CAST(timestamp AS TEXT) AS timestamp
-			FROM messages WHERE session_id = ? AND (%s)
+			FROM messages WHERE session_id = ? AND %[2]s AND (%[3]s)
 			UNION ALL
-			SELECT id, 'archive' AS source, role, substr(content, 1, 4000) AS content,
+			SELECT id, 'archive' AS source, role, substr(content, 1, %[1]d) AS content,
 				CAST(COALESCE(original_timestamp, archived_at) AS TEXT) AS timestamp
-			FROM archived_messages WHERE session_id = ? AND (%s)
-		) ORDER BY timestamp DESC LIMIT ?`, where, where)
+			FROM archived_messages WHERE session_id = ? AND %[2]s AND (%[3]s)
+		) ORDER BY timestamp DESC LIMIT ?`, conversationSearchRunes, conversationMessageSQL, where)
 	args := make([]any, 0, 2+len(patterns)*2+1)
 	args = append(args, sessionID)
 	args = append(args, patterns...)
@@ -170,7 +190,7 @@ func (s *SQLiteMemory) GetSessionConversationEntry(sessionID, reference string) 
 	if kind == "archive" {
 		table, timestamp = "archived_messages", "COALESCE(original_timestamp, archived_at)"
 	}
-	query := fmt.Sprintf(`SELECT role, substr(content, 1, 16000), CAST(%s AS TEXT) FROM %s WHERE session_id = ? AND id = ? LIMIT 1`, timestamp, table)
+	query := fmt.Sprintf(`SELECT role, substr(content, 1, 16000), CAST(%s AS TEXT) FROM %s WHERE session_id = ? AND id = ? AND %s LIMIT 1`, timestamp, table, conversationMessageSQL)
 	entry := ConversationEntry{ID: reference, Source: kind}
 	if err := s.db.QueryRow(query, sessionID, id).Scan(&entry.Role, &entry.Content, &entry.Timestamp); err != nil {
 		return ConversationEntry{}, err

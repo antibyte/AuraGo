@@ -112,7 +112,7 @@ func (fc *fctx) planTrees(escapes map[*ir.Value]bool, last map[*ir.Value]int) {
 		depth := make(map[*ir.Value]int)
 		for j := len(b.Values) - 1; j >= 0; j-- {
 			u := b.Values[j]
-			if fc.uses[u] != 1 || escapes[u] || fc.immediate(u) || fc.negCond[u] || !treeableOp(u) {
+			if fc.uses[u] != 1 || escapes[u] || fc.immediate(u) || fc.negCond[u] || fc.slpOwned[u] || fc.slpSkip[u] || fc.slpLeaf[u] || fc.slpAt[u] != nil || !treeableOp(u) {
 				continue
 			}
 			c, has := cons[u]
@@ -177,6 +177,22 @@ func (fc *fctx) cond(c *ir.Value) {
 		if k, ok := constOperand(c.Args[0]); ok && k == 0 {
 			fc.consume(c.Args[1])
 			return
+		}
+	}
+	if fc.tree[c] && c.Op == ir.OpEq && c.Args[0].Type.Kind == ir.KI32 {
+		var cmp *ir.Value
+		if k, ok := constOperand(c.Args[1]); ok && k == 0 {
+			cmp = c.Args[0]
+		} else if k, ok := constOperand(c.Args[0]); ok && k == 0 {
+			cmp = c.Args[1]
+		}
+		if cmp != nil && fc.tree[cmp] {
+			if inv, ok := exactInvertCmp(cmp); ok {
+				fc.args(cmp)
+				ops, _ := binOpcode(inv)
+				fc.a.Op(ops[kidx(cmp.Args[0].Type)])
+				return
+			}
 		}
 	}
 	fc.consume(c)

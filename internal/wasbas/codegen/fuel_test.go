@@ -112,6 +112,27 @@ func decodeInsns(t *testing.T, code []byte) []insn {
 			default:
 				t.Fatalf("GC sub-opcode %d is not handled", sub)
 			}
+		case op == wasm.OpPrefixSIMD:
+			sub := uint32(leb(false))
+			in.imm = int64(sub)
+			switch sub {
+			case wasm.I32x4Splat, wasm.I64x2Splat, wasm.F32x4Splat, wasm.F64x2Splat,
+				wasm.F32x4Eq, wasm.F32x4Ne, wasm.F32x4Lt, wasm.F32x4Gt, wasm.F32x4Le, wasm.F32x4Ge,
+				wasm.F64x2Eq, wasm.F64x2Ne, wasm.F64x2Lt, wasm.F64x2Gt, wasm.F64x2Le, wasm.F64x2Ge,
+				wasm.V128And, wasm.V128Or, wasm.V128Xor, wasm.V128Bitselect, wasm.V128AnyTrue,
+				wasm.I32x4Neg, wasm.I32x4Add, wasm.I32x4Sub, wasm.I32x4Mul,
+				wasm.I64x2Add, wasm.I64x2Sub,
+				wasm.F32x4Abs, wasm.F32x4Neg, wasm.F32x4Sqrt, wasm.F32x4Add, wasm.F32x4Sub, wasm.F32x4Mul, wasm.F32x4Div, wasm.F32x4Min, wasm.F32x4Max,
+				wasm.F64x2Abs, wasm.F64x2Neg, wasm.F64x2Sqrt, wasm.F64x2Add, wasm.F64x2Sub, wasm.F64x2Mul, wasm.F64x2Div, wasm.F64x2Min, wasm.F64x2Max,
+				wasm.F32x4ConvertI32x4S, wasm.F64x2ConvertLowI32x4S:
+			case wasm.I32x4ExtractLane, wasm.I32x4ReplaceLane,
+				wasm.I64x2ExtractLane, wasm.I64x2ReplaceLane,
+				wasm.F32x4ExtractLane, wasm.F32x4ReplaceLane,
+				wasm.F64x2ExtractLane, wasm.F64x2ReplaceLane:
+				pc++
+			default:
+				t.Fatalf("SIMD sub-opcode %d is not handled", sub)
+			}
 		case op == wasm.OpPrefixMisc:
 			sub := uint32(leb(false))
 			in.imm = int64(sub)

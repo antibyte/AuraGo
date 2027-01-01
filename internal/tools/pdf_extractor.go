@@ -39,7 +39,7 @@ func ExecutePDFExtractContext(ctx context.Context, workspaceDir, filePath string
 	if err != nil {
 		return pdfError(fmt.Sprintf("Failed to stat PDF: %v", err))
 	}
-	content, err := pdftext.Extract(ctx, input, info.Size())
+	content, err := pdftext.ExtractWithPageNumbers(ctx, input, info.Size())
 	if err != nil {
 		return pdfError(err.Error())
 	}

@@ -10,6 +10,34 @@ import (
 	"testing"
 )
 
+func TestHomepageVercelChecksDefaultTeamBeforeCreatingProject(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("hello"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v2/user" {
+			t.Errorf("unexpected request before binding: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write([]byte(`{"user":{"id":"user_fixture","defaultTeamId":"team_fixture"}}`))
+	}))
+	defer srv.Close()
+	oldBase, oldClient := vercelBaseURL, vercelHTTPClient
+	defer func() { vercelBaseURL, vercelHTTPClient = oldBase, oldClient }()
+	vercelBaseURL, vercelHTTPClient = srv.URL, srv.Client()
+	got := HomepageDeployVercel(HomepageConfig{WorkspacePath: dir},
+		VercelConfig{Token: "fixture", AllowDeploy: true, AllowProjectManagement: true},
+		".", ".", "new-site", "production", "", "", true, false, slogDiscard())
+	if !strings.Contains(got, "vercel.team_id") || !strings.Contains(got, "No project was created") || strings.Contains(got, "team_fixture") {
+		t.Fatalf("unsafe or unclear response: %s", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, homepageArtifactManifestName)); !os.IsNotExist(err) {
+		t.Fatal("missing account scope must stop the deployment before preparing files")
+	}
+}
+
 func TestHomepageVercelVerifiesProductionAliasInsteadOfProtectedPreview(t *testing.T) {
 	t.Setenv("AURAGO_SSRF_ALLOW_LOOPBACK", "true")
 	workspace := t.TempDir()

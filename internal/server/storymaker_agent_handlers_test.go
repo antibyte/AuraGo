@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/config"
 	"aurago/internal/llm"
@@ -111,5 +112,46 @@ func TestStorymakerAgentRoutesRefuseDisabledReadOnlyAndBusy(t *testing.T) {
 	decodeBody(t, storymakerRequest(s, token, http.MethodGet, "/status", nil, nil), &status)
 	if !status.Agent.Enabled || !status.Agent.Available || status.Agent.Model != "test-model" {
 		t.Fatalf("status agent = %+v", status.Agent)
+	}
+}
+
+func TestStorymakerAgentReviseUsesProjectLength(t *testing.T) {
+	queued := make(chan storymakerAgentPayload, 1)
+	s, rt, token := storymakerAgentRouteFixture(t, func(_ context.Context, _ render.Job, payload any, _ *render.Handle) (render.Output, error) {
+		queued <- payload.(storymakerAgentPayload)
+		return render.Output{}, nil
+	})
+	p := createStorymakerProject(t, s, token)
+	ctx := context.Background()
+	p.Story.Scenes = []storymaker.Scene{{ID: "s1", Narration: "A star rises over the horizon."}}
+	data, err := storymaker.CanonicalJSON(p.Story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.projects.SaveStory(ctx, p.Project.ID, data, p.ETag); err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.projects.SetAgentMeta(ctx, p.Project.ID, 15, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	w := storymakerRequest(s, token, http.MethodPost, "/projects/"+p.Project.ID+"/agent/revise", strings.NewReader(`{"instruction":"Use a wide shot."}`), nil)
+	if w.Code != http.StatusAccepted {
+		t.Fatalf("revise = %d %s", w.Code, w.Body.String())
+	}
+	select {
+	case req := <-queued:
+		project, err := rt.projects.Get(ctx, req.ProjectID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := s.ConfigSnapshot()
+		if got := storymakerAgentTargetSeconds(cfg, req.LengthSeconds, project.TargetSeconds); got != 15 {
+			t.Errorf("revision target = %d, want the saved 15 seconds", got)
+		}
+		if got := storymakerAgentTargetSeconds(cfg, 30, project.TargetSeconds); got != 30 {
+			t.Errorf("explicit target = %d, want 30 seconds", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("revision did not start")
 	}
 }

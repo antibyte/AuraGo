@@ -40,6 +40,7 @@ type structurer struct {
 	ctx         []ctxEntry
 	dispatchIdx int
 	kernels     map[*ir.Block]*arrayKernel
+	lockstep    map[*ir.Block]*lockstepKernel
 	rot         map[*ir.Block]*rotatedLoop
 }
 
@@ -53,6 +54,9 @@ func emitFunc(fc *fctx, fixed []*ir.Block) error {
 	if len(p.entries) == 1 {
 		if fc.g.o.ArrayLoops && fc.g.o.Profile == ir.ProfileRelease && !fc.hasFuel && !f.Resumable && len(f.Blocks) >= 3 && len(fc.decls)+int(fc.nParams) < maxLocals-96 {
 			s.kernels = fc.arrayKernels()
+		}
+		if fc.g.o.SIMD && fc.g.o.Profile == ir.ProfileRelease && !fc.hasFuel && !f.Resumable && len(f.Blocks) >= 4 && len(fc.decls)+int(fc.nParams) < maxLocals-96 {
+			s.lockstep = fc.lockstepKernels()
 		}
 		s.doTree(p.entries[0], p.infos[p.entries[0]])
 	} else {
@@ -202,27 +206,32 @@ func (s *structurer) bindNonNullLoopRefs(x *ir.Block, ri *regionInfo) []*ir.Valu
 			}
 			switch v.Op {
 			case ir.OpDataGet, ir.OpDataSet, ir.OpDataLen, ir.OpDataCopy, ir.OpDataFill, ir.OpStructGet, ir.OpStructSet:
-				r := v.Args[0]
-				if r.Type.Kind != ir.KRef || r.Type.Heap == nil || seen[r] || !fc.nn[r] {
-					continue
+				checkRef := func(r *ir.Value) {
+					if len(refs) >= 16 || r.Type.Kind != ir.KRef || r.Type.Heap == nil || seen[r] || !fc.nn[r] {
+						return
+					}
+					if _, ok := fc.nnShadow[r]; ok {
+						return
+					}
+					if _, ok := fc.local[r]; !ok {
+						return
+					}
+					if r.Block == nil || inLoop[r.Block] {
+						return
+					}
+					seen[r] = true
+					refs = append(refs, r)
 				}
-				if _, ok := fc.nnShadow[r]; ok {
-					continue
-				}
-				if _, ok := fc.local[r]; !ok {
-					continue
-				}
-				if r.Block == nil || inLoop[r.Block] {
-					continue
-				}
-				seen[r] = true
-				refs = append(refs, r)
-				if len(refs) >= 8 {
-					break
+				checkRef(v.Args[0])
+				if v.Op == ir.OpDataCopy && len(v.Args) >= 3 {
+					checkRef(v.Args[2])
 				}
 			}
+			if len(refs) >= 16 {
+				break
+			}
 		}
-		if len(refs) >= 8 {
+		if len(refs) >= 16 {
 			break
 		}
 	}
@@ -265,7 +274,7 @@ func (s *structurer) canRotateLoop(x *ir.Block, ri *regionInfo) (*rotatedLoop, b
 	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || fc.hasFuel || fc.f.Resumable {
 		return nil, false
 	}
-	if s.kernels[x] != nil || x.Term.Kind != ir.TermIf || len(x.Values) > 6 {
+	if s.kernels[x] != nil || s.lockstep[x] != nil || x.Term.Kind != ir.TermIf || len(x.Values) > 6 {
 		return nil, false
 	}
 	for _, v := range x.Values {
@@ -316,10 +325,19 @@ func (s *structurer) canRotateLoop(x *ir.Block, ri *regionInfo) (*rotatedLoop, b
 			queue = append(queue, p)
 		}
 	}
-	for b := range inLoop {
-		if b != x && ri.loop[b] {
-			return nil, false
+	fo := fc.forest()
+	if fo.Irreducible {
+		return nil, false
+	}
+	var lp *analysis.Loop
+	for _, l := range fo.Loops {
+		if l.Header == x {
+			lp = l
+			break
 		}
+	}
+	if lp == nil || fo.Innermost(latches[0]) != lp {
+		return nil, false
 	}
 	e0, e1 := x.Term.Succs[0], x.Term.Succs[1]
 	isBody := func(e ir.Edge) bool {
@@ -391,6 +409,11 @@ func (s *structurer) emitRotated(x *ir.Block, ys []*ir.Block, r *rotatedLoop, ri
 // nodeWithin wraps x's code in one block per merge child; each child's code follows its block.
 func (s *structurer) nodeWithin(x *ir.Block, ys []*ir.Block, ri *regionInfo) {
 	if len(ys) == 0 {
+		if lk := s.lockstep[x]; lk != nil {
+			s.fc.emitLockstepKernel(lk)
+			s.branch(x, lk.exit, ri)
+			return
+		}
 		k := s.kernels[x]
 		if k != nil {
 			s.fc.emitArrayKernel(k)

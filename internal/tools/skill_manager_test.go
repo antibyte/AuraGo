@@ -27,6 +27,38 @@ func setupTestSkillManager(t *testing.T) (*SkillManager, string) {
 	return mgr, skillsDir
 }
 
+func TestSkillBundleRetainsContractOnly(t *testing.T) {
+	mgr, dir := setupTestSkillManager(t)
+	manifest := SkillManifest{
+		Name: "parity", Description: "Count even values", Executable: "other.py",
+		Parameters: map[string]any{"values": "integer array"}, Returns: "even count",
+		InternalTools: []string{"read_file"}, Dependencies: []string{"unused"},
+	}
+	sk, err := mgr.ImportSkillBundle(&SkillExportBundle{Manifest: manifest, Code: "print(2)"}, "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sk.Parameters["values"] != "integer array" || sk.Enabled || sk.SecurityStatus != SecurityPending {
+		t.Fatalf("unexpected registry state: %+v", sk)
+	}
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	onDisk, err := ListSkills(dir)
+	if err != nil || len(onDisk) != 1 {
+		t.Fatalf("disk manifests: %+v, %v", onDisk, err)
+	}
+	bundle, err := mgr.ExportSkillBundle(sk.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, got := range []SkillManifest{onDisk[0], bundle.Manifest} {
+		if got.Parameters["values"] != "integer array" || got.Returns != manifest.Returns || got.Executable != "parity.py" || len(got.InternalTools)+len(got.Dependencies) != 0 {
+			t.Errorf("unexpected manifest: %+v", got)
+		}
+	}
+}
+
 func TestInitSkillsDB(t *testing.T) {
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "skills.db")
@@ -571,6 +603,68 @@ func TestSyncFromDiskNewPythonSkillDisabledByDefault(t *testing.T) {
 	}
 	if skills[0].Enabled {
 		t.Fatal("new disk-synced Python skill should be disabled")
+	}
+}
+
+func TestSkillExecutionListingBuiltinGates(t *testing.T) {
+	mgr, dir := setupTestSkillManager(t)
+	for _, name := range []string{"pdf_extractor", "unknown_builtin"} {
+		data := `{"name":"` + name + `","executable":"__builtin__","parameters":{}}`
+		if err := os.WriteFile(filepath.Join(dir, name+".json"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		status  SecurityStatus
+		enabled bool
+		want    bool
+	}{
+		{"pdf_extractor", SecurityClean, true, true},
+		{"pdf_extractor", SecurityClean, false, false},
+		{"pdf_extractor", SecurityPending, true, false},
+		{"pdf_extractor", SecurityDangerous, true, false},
+		{"pdf_extractor", SecurityError, true, false},
+		{"pdf_extractor", SecurityWarning, true, false},
+		{"unknown_builtin", SecurityClean, true, false},
+	} {
+		if _, err := mgr.db.Exec("UPDATE skills_registry SET security_status = ?, enabled = ? WHERE name = ?", tc.status, tc.enabled, tc.name); err != nil {
+			t.Fatal(err)
+		}
+		if err := mgr.SyncFromDisk(); err != nil {
+			t.Fatal(err)
+		}
+		enabled, status, executable, found := mgr.SkillExecutionListing(tc.name)
+		if !found || enabled != tc.enabled || status != tc.status || executable != tc.want {
+			t.Errorf("%+v: listed enabled=%v status=%s executable=%v found=%v", tc, enabled, status, executable, found)
+		}
+		if _, err := mgr.GetExecutableSkillByName(tc.name); err == nil {
+			t.Errorf("built-in %q accepted as a script", tc.name)
+		}
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET security_status = 'warning', enabled = 1, warning_approved = 1 WHERE name = 'pdf_extractor'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err != nil {
+		t.Errorf("approved warning: %v", err)
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET origin = ? WHERE name = 'pdf_extractor'", OriginUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err == nil {
+		t.Error("non-system marker passed dispatch")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "reader.py"), []byte("pass"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := mgr.db.Exec("UPDATE skills_registry SET origin = ?, executable = 'reader.py', security_status = 'clean' WHERE name = 'pdf_extractor'", OriginSystem); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.CheckSkillDispatch("pdf_extractor"); err == nil || !strings.Contains(err.Error(), "source changed on disk") {
+		t.Errorf("script with a built-in name needs a verified hash: %v", err)
 	}
 }
 

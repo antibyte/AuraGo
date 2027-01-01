@@ -45,6 +45,7 @@ See [the tool manual](../prompts/tools_manuals/manus.md) for request shapes and 
 
 ## Security model
 
+- The local `capabilities` result keeps the configured `allow_*` switches. Its `effective_permissions` apply the read-only override to creation, messaging, stopping, uploads and downloads. The suggested workflow omits disabled actions. Resource allowlists still apply.
 - The API base is fixed to `https://api.manus.ai`, and authentication uses `x-manus-api-key`.
 - AuraGo stores only its own Manus task IDs plus non-sensitive task metadata in `data/manus.db`. Messages, file content, and foreign account tasks are not persisted.
 - Every new task is private. Connectors and explicit skills are checked against local allowlists.

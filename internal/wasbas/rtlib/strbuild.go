@@ -66,9 +66,22 @@ func buildSBAdd(g *fn) {
 		g.sbSet(b, sbBuf, grown)
 		return vals{grown}
 	}, func() vals { return vals{buf} })
-	g.scopy(cur[0], l, x, g.i32(0), lx)
+	g.scopyTiny(cur[0], l, x, g.i32(0), lx)
 	g.sbSet(b, sbLen, n)
 	g.ret()
+}
+
+// scopyTiny copies n UTF-16 units inline when n <= 8 to avoid array.copy setup overhead.
+func (g *fn) scopyTiny(dst, di, src, si, n *ir.Value) {
+	g.ifElse(g.cmp(ir.OpLe, n, g.i32(8)), nil, func() vals {
+		g.loop(g.i32(0), n, func(i *ir.Value) {
+			g.sset(dst, g.add(di, i), g.sget(src, g.add(si, i)))
+		})
+		return nil
+	}, func() vals {
+		g.scopy(dst, di, src, si, n)
+		return nil
+	})
 }
 
 // buildSBStr: rt_sb_str(b) returns a new string of the first b.len units of the buffer.
@@ -100,7 +113,7 @@ func buildSBAddSlice(g *fn) {
 		g.sbSet(b, sbBuf, grown)
 		return vals{grown}
 	}, func() vals { return vals{buf} })
-	g.scopy(cur[0], l, s, off, lx)
+	g.scopyTiny(cur[0], l, s, off, lx)
 	g.sbSet(b, sbLen, total)
 	g.ret()
 }

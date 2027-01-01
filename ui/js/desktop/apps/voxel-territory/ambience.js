@@ -101,20 +101,23 @@ export function ambience(context, output, buffer) {
         clearSmoke(time);
 
         let loudest = 0, firePan = 0;
-        for (const fires of [world.burning, world.debris]) {
+        for (const fires of [world.burning, s.debris ?? world.debris]) {
             if (!fires) continue;
             for (const f of fires) {
                 const dx = f.x - p.x, dz = f.z - p.z;
                 const d = Math.hypot(dx, dz, p.y - f.y);
                 if (d >= 18) continue;
                 const floor = world.tunnel && (f.y < -1) !== inside;
-                const amount = intensity(f, time) * (floor ? 0.12 : 1) * (1 - d / 18) / (1 + d * 0.18);
+                // Bring out the close crackle without stacking copies of the same loop.
+                const near = Math.max(0, 1 - d / 8);
+                const amount = intensity(f, time) * (floor ? 0.12 : 1) *
+                    (0.58 * (1 - d / 18) / (1 + d * 0.18) + 0.56 * near);
                 if (amount <= loudest) continue;
                 loudest = amount;
                 firePan = pan(dx, dz, d);
             }
         }
-        bed('fire', loudest * 0.58, firePan);
+        bed('fire', loudest, firePan);
 
         let closest, distance = Infinity;
         for (const f of s.flights || []) {

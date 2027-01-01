@@ -466,6 +466,16 @@ func drawFrameBadge(img *image.RGBA, x, y, number int) {
 	}
 }
 
+func previewBrowserPath(system, installed func() (string, bool)) (string, bool) {
+	if path, ok := system(); ok {
+		return path, true
+	}
+	if installed != nil {
+		return installed()
+	}
+	return "", false
+}
+
 func (s *Service) newAgentPreview(ctx context.Context, jobID, dimension string) (*agentPreview, error) {
 	s.mu.RLock()
 	jobCtx := s.jobContexts[jobID]
@@ -473,7 +483,7 @@ func (s *Service) newAgentPreview(ctx context.Context, jobID, dimension string) 
 	if jobCtx == nil {
 		return nil, fmt.Errorf("job is not active")
 	}
-	bin, found := launcher.LookPath()
+	bin, found := previewBrowserPath(launcher.LookPath, s.opts.InstalledChromium)
 	if !found {
 		return nil, fmt.Errorf("Chromium is unavailable; install Chrome or Chromium and retry open")
 	}
@@ -588,6 +598,7 @@ func (s *Service) openAgentPage(ctx context.Context, jobID string, p *agentPrevi
 	}
 	job, _ := s.GetJob(ctx, jobID)
 	relative := func(raw string) string { return strings.TrimPrefix(raw, p.url) }
+	defaultIcon, _ := url.JoinPath(p.url, "..", "favicon.ico")
 	log := func(message string, frames []RuntimeFrame) {
 		message = s.RedactHostPaths(message)
 		message = strings.ReplaceAll(message, p.url, "")
@@ -655,6 +666,11 @@ func (s *Service) openAgentPage(ctx context.Context, jobID string, p *agentPrevi
 			path := p.requests[e.RequestID]
 			delete(p.requests, e.RequestID)
 			p.mu.Unlock()
+			// Chromium probes the origin root outside the snapshot. Keep blocking it
+			// but report actual project and network failures, including custom icons.
+			if path == defaultIcon && e.Type == proto.NetworkResourceTypeOther && strings.HasPrefix(e.ErrorText, "net::ERR_BLOCKED_BY_CLIENT") {
+				return
+			}
 			log("Resource failed: "+path+": "+e.ErrorText, nil)
 		},
 		func(e *proto.NetworkResponseReceived) {

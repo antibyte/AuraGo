@@ -6,7 +6,7 @@
 .action-policy-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .action-policy-panel button, .action-policy-dialog button { padding: 8px 14px; border: 1px solid var(--border, #7778); border-radius: 6px; background: var(--bg-input, transparent); color: inherit; cursor: pointer; }
 .action-policy-panel button:disabled, .action-policy-dialog button:disabled { opacity: .5; cursor: default; }
-.action-policy-dialog { width: min(640px, calc(100vw - 48px)); max-height: 82vh; overflow: auto; padding: 24px; border: 1px solid var(--border, #7778); border-radius: 14px; background: var(--bg-secondary, var(--bg-primary, #202028)); color: var(--text-primary, #eee); box-shadow: 0 16px 50px #0006; }
+.action-policy-dialog { box-sizing: border-box; width: min(640px, calc(100vw - 48px)); max-height: 82vh; overflow: auto; padding: 24px; border: 1px solid var(--border, #7778); border-radius: 14px; background: var(--bg-secondary, var(--bg-primary, #202028)); color: var(--text-primary, #eee); box-shadow: 0 16px 50px #0006; }
 .action-policy-dialog::backdrop { background: #0008; }
 .action-policy-dialog h2 { margin-top: 0; }
 .action-policy-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32vh; overflow: auto; padding: 12px; border: 1px solid var(--border, #7775); border-radius: 6px; }

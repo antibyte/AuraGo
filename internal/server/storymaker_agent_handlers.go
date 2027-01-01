@@ -201,7 +201,10 @@ func (s *Server) storymakerStartAgentJob(ctx context.Context, acc *storymakerAcc
 	}
 	p.Provider = strings.TrimSpace(acc.cfg.Storymaker.Agent.Provider)
 	p.Model = strings.TrimSpace(acc.cfg.Storymaker.Agent.Model)
-	p.LengthSeconds = storymakerStartSeconds(acc.cfg, p.LengthSeconds)
+	// A revision without a requested length inherits the saved project target at job start.
+	if p.Kind != storymaker.AgentKindRevise || p.LengthSeconds > 0 {
+		p.LengthSeconds = storymakerStartSeconds(acc.cfg, p.LengthSeconds)
+	}
 	p.Language = strings.TrimSpace(p.Language)
 	if p.Language == "" {
 		p.Language = i18n.NormalizeLang(acc.cfg.Server.UILanguage)

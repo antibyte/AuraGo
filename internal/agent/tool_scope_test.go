@@ -73,7 +73,7 @@ func TestAgentSkillScopeIsBinding(t *testing.T) {
 	if agentSkillAllowed(dc, "untrusted-game-skill") {
 		t.Fatal("skill outside binding scope was allowed")
 	}
-	got := dispatchActivateAgentSkill(ToolCall{
+	got := dispatchActivateAgentSkill(t.Context(), ToolCall{
 		Action: "activate_agent_skill",
 		Name:   "untrusted-game-skill",
 	}, dc)

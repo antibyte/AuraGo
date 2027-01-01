@@ -98,16 +98,16 @@ def run():
     return {"result": "ok"}
 `)
 	result := ValidateSkillUpload(code, "my_skill.py", 1)
-	if !result.Passed {
-		t.Errorf("expected valid upload to pass, findings: %v", result.Findings)
+	if !result.Passed || result.Reason != "" {
+		t.Errorf("expected valid upload to pass, got %+v", result)
 	}
 }
 
 // TestValidateSkillUpload_WrongExtension rejects non-.py files.
 func TestValidateSkillUpload_WrongExtension(t *testing.T) {
 	result := ValidateSkillUpload([]byte("data"), "script.sh", 1)
-	if result.Passed {
-		t.Error("expected non-.py file to be rejected")
+	if result.Passed || result.Reason != "extension" {
+		t.Errorf("expected extension rejection, got %+v", result)
 	}
 }
 
@@ -118,8 +118,8 @@ func TestValidateSkillUpload_TooLarge(t *testing.T) {
 		data[i] = 'a'
 	}
 	result := ValidateSkillUpload(data, "big.py", 1) // 1MB limit
-	if result.Passed {
-		t.Error("expected oversized file to be rejected")
+	if result.Passed || result.Reason != "size" {
+		t.Errorf("expected size rejection, got %+v", result)
 	}
 }
 
@@ -127,8 +127,8 @@ func TestValidateSkillUpload_TooLarge(t *testing.T) {
 func TestValidateSkillUpload_NullBytes(t *testing.T) {
 	data := []byte("normal code\x00hidden binary")
 	result := ValidateSkillUpload(data, "tricky.py", 1)
-	if result.Passed {
-		t.Error("expected file with null bytes to be rejected")
+	if result.Passed || result.Reason != "binary" {
+		t.Errorf("expected binary rejection, got %+v", result)
 	}
 }
 
@@ -152,8 +152,8 @@ func TestValidateSkillUpload_WithCritical(t *testing.T) {
 data = pickle.load(open("data.pkl", "rb"))
 `)
 	result := ValidateSkillUpload(code, "dangerous.py", 1)
-	if result.Passed {
-		t.Error("expected file with critical findings to fail")
+	if result.Passed || result.Reason != "unsafe" {
+		t.Errorf("expected unsafe code rejection, got %+v", result)
 	}
 }
 

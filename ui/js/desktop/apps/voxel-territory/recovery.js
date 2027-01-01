@@ -116,22 +116,29 @@ export function woundedMotion(rig, a, time) {
     if (!blend) return;
     // Use the physical rest tick, including after a second impact. No render
     // history, random calls or audio callbacks are needed to reproduce a pose.
-    const age = time - (fall.sleeping ? fall.start + fall.tick * dt : fall.lastRest);
+    const rest = fall.sleeping ? fall.start + fall.tick * dt : fall.lastRest;
+    const age = time - rest;
     if (age <= 0) return;
     const seed = variant(a);
-    const period = 5.2 + 0.36 * seed;
+    // Sample a fixed rhythm per injury so a late observer sees the same effort.
+    const phase = ((a.id ?? 0) * 0.618 + rest * 0.73 + seed * 0.17) % 1;
+    const period = 5.1 + 1.65 * phase;
     const cycle = Math.floor(age / period);
     const style = (seed + cycle) & 3;
-    const t = (age - cycle * period - 0.38 - 0.25 * seed) / (1 + style * 0.09);
+    const strain = (phase + cycle * 0.382) % 1;
+    const tired = strain > 0.55;
+    const t = (age - cycle * period - 0.38 - 0.66 * strain) / (0.97 + style * 0.065 + 0.16 * strain);
     // The lower body is drawn first. Keep its idle motion quiet through
     // the next sample and ease it back in once the weight has gone.
     const unloaded = fall.pinnedAt === undefined ? 1 : ease(time - fall.pinnedAt, 0.12, 0.55);
     if (!unloaded) return;
     const fade = unloaded * blend * ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
-    const breath = (0.53 - 0.47 * Math.cos(3.2 * age + 0.3 * Math.sin(age))) * fade;
-    const brace = pulse(t, 0.04, 0.79, 1.33, 2.45) * fade;
-    const look = pulse(t, 0, 0.52, 1.48, 2.36) * fade;
-    const wave = pulse(t, 0.37, 1.04, 1.32, 2.11) * fade;
+    const breath = (0.53 - 0.47 * Math.cos((2.8 + phase) * age + 0.46 * Math.sin(age))) * fade;
+    // The hand loses strength first. The braced shoulder and head follow.
+    const brace = pulse(t, 0.04, 0.79, 1.33, tired ? 2.04 : 2.55) * fade;
+    const look = pulse(t, 0, 0.52, tired ? 1.27 : 1.58, tired ? 1.92 : 2.41) * fade;
+    const release = tired ? 1.14 : 1.36 + strain * 0.4;
+    const wave = pulse(t, 0.37, 1.04, release, release + (tired ? 0.48 : 0.78)) * fade;
     vertical.copy(up).applyQuaternion(inverse.copy(root.quaternion).invert());
     spine.copy(up).applyQuaternion(body.quaternion);
     if (Math.abs(spine.dot(vertical)) > 0.82) return;
@@ -140,7 +147,8 @@ export function woundedMotion(rig, a, time) {
     // Favour the free arm when resting on a shoulder.
     const hand = Math.abs(bank) > 0.36 ? Math.sign(bank) :
         fall.room[0] !== fall.room[1] ? (fall.room[1] ? 1 : -1) : style & 1 ? 1 : -1;
-    const angle = style === 2 ? 0.155 : 0.245;
+    const effort = style === 0 ? ease(forward.crossVectors(side, spine).dot(vertical), 0.68, 0.93) : 0;
+    const angle = style === 2 ? 0.155 : 0.245 + 0.08 * effort;
     const hinge = spine.cross(vertical).normalize();
     if (brace > 0) {
         const free = limbs[hand > 0 ? 1 : 0], support = limbs[hand > 0 ? 0 : 1];
@@ -152,30 +160,37 @@ export function woundedMotion(rig, a, time) {
             .applyQuaternion(body.quaternion).add(body.position);
         if (fall.room[hand > 0 ? 0 : 1]) reach(body, support, wrist, brace, raised);
         if (wave > 0 && fall.room[hand > 0 ? 1 : 0]) {
-            const second = style === 1 ? pulse(t, 1, 1.24, 1.28, 1.57) : 0;
-            forward.crossVectors(side, vertical).normalize();
-            wrist.copy(free.upper.position).applyQuaternion(raised).add(body.position)
-                .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
-                .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
-                .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
-            const amount = wave * (1 - 0.14 * second);
-            // Face down, the sky is behind the shoulder. Sweep out to
-            // the side first so the elbow can fold toward the head.
+            const second = !tired && strain < 0.3 ? pulse(t, 1, 1.2, 1.24, 1.47) : 0;
+            const amount = wave * (1 - 0.22 * second - 0.025 * strain * (1 + Math.sin(17 * t)));
             if (forward.copy(vertical).applyQuaternion(inverse.copy(raised).invert()).z > 0.52) {
-                axis.set(-0.82, 0, hand * (1.39 + 0.075 * style));
+                // Face down, sweep outside the shoulder. Turn the elbow towards
+                // the head on a long reach and let the forearm unfold last.
+                const ahead = style === 0 || style === 3;
+                if (ahead) axis.set(style === 0 ? -0.41 : -0.56, 0, hand * (style === 0 ? 2.48 : 2.24));
+                else axis.set(-0.82, 0, hand * (1.39 + 0.075 * style));
                 const swing = axis.length();
                 rotation.setFromAxisAngle(axis.normalize(), swing)
-                    .multiply(twist.setFromAxisAngle(up, hand * 1.59));
+                    .multiply(twist.setFromAxisAngle(up, hand * (ahead ? -1.59 : 1.59)));
                 reachShoulder(free.upper.quaternion, rotation, hand, amount);
-                free.arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), 1.05 + style * 0.14), amount);
-            } else reach(body, free, wrist, amount, raised);
+                // Keep the glove clear while the bent-arm signal rolls through palm down.
+                const bend = ahead ? 0.84 - (style === 0 ? 0.47 : 0.28) * pulse(t, 0.76, 1.23, 1.33, 1.89)
+                    : (1.05 + style * 0.14) * amount * amount;
+                free.arm.quaternion.slerp(rotation.setFromAxisAngle(axis.set(1, 0, 0), bend), amount);
+            } else {
+                forward.crossVectors(side, vertical).normalize();
+                wrist.copy(free.upper.position).applyQuaternion(raised).add(body.position)
+                    .addScaledVector(vertical, style === 2 ? 0.245 : style === 3 ? 0.32 : 0.39)
+                    .addScaledVector(side, hand * (style === 3 ? 0.27 : 0.105))
+                    .addScaledVector(forward, style === 2 ? -0.35 : -0.21);
+                reach(body, free, wrist, amount, raised);
+            }
         }
     }
     itemInRoot(rig);
     body.quaternion.premultiply(lift.setFromAxisAngle(hinge, angle * brace + 0.015 * breath));
     // The chin leads the effort. Keep nod direction correct face up or down.
     hinge.applyQuaternion(inverse.copy(body.quaternion).invert());
-    head.quaternion.premultiply(rotation.setFromAxisAngle(hinge, 0.24 * look + 0.011 * breath));
+    head.quaternion.premultiply(rotation.setFromAxisAngle(hinge, (0.24 + 0.12 * effort) * look + 0.011 * breath));
     head.rotateY(-hand * look * (style === 3 ? 0.39 : 0.18));
     const angleToRest = head.quaternion.angleTo(neutral);
     if (angleToRest > 1.16) head.quaternion.slerp(neutral, 1 - 1.16 / angleToRest);

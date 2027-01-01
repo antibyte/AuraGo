@@ -5,7 +5,7 @@ Manage the shared Kaggle workspace, durable jobs and **local** stateful Python k
 | Operation | Inputs / result |
 | --- | --- |
 | `status` | Current permissions, configuration and storage usage. No remote mutation. |
-| `projects` | Managed project IDs and titles. |
+| `projects` | No additional arguments. A successful local read returns `status: success` and a `projects` array of managed project IDs and titles. An empty array means no projects. |
 | `create_project` | `title`; returns the new project ID. |
 | `files` | `project_id`; lists regular project files. |
 | `read_file` | `project_id`, `file`; bounded UTF-8 preview for logs and text results (256 KiB). Binary files use Desktop download. |

@@ -14,7 +14,8 @@ extension. Use Tabellen or a separate simplified export for complex workbooks.
 ## Operations
 
 - `read`: use `path`; returns `entry`, `workbook`, and `office_version`.
-- `write`: use `path` and `workbook` shaped as `{sheets:[{name, rows:[[ {value, formula} ]]}]}`.
+- `write`: use `path` and `workbook` shaped as `{sheets:[{name, rows:[[ {value, formula} ]]}]}`. Use JSON numbers for quantities (`{"value":365.25}`) and strings for text or codes (`{"value":"0017"}`). Send the object directly or as a single JSON string. Readback keeps a text `value` and marks numbers with `numeric: true`.
+- Short numeric reports have wider default columns for printing. For PDF delivery, verify the exported page count, labels and numbers separately. Values in the sheet remain authoritative.
 - `set_cell`: use `path`, `sheet`, `cell`, and either `value` or `formula`.
 - `set_range`: use `path`, `sheet`, `start_cell`, and `values` as a 2D array of strings or `{value, formula}` cells.
 - `evaluate_formula`: use `path`, `sheet`, and `formula`; supports AuraGo's safe formula subset (`SUM`, `AVG`/`AVERAGE`, `MIN`, `MAX`, `COUNT`, arithmetic, and same-sheet ranges).

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -16,10 +17,34 @@ func TestDispatchManusCapabilitiesReportsLocalPolicy(t *testing.T) {
 	t.Parallel()
 
 	cfg := testManusConfig(t)
-	cfg.Manus.ReadOnly = true
-	out := dispatchManusCallWithClient(context.Background(), manusCallArgs{Operation: "capabilities"}, cfg, nil)
-	if !strings.Contains(out, `"read_only":true`) || !strings.Contains(out, `"confirm_action_exposed":false`) {
-		t.Fatalf("capabilities output = %s", out)
+	cfg.Manus.AllowCreateTasks = true
+	cfg.Manus.AllowFileDownloads = true
+	cfg.Manus.AllowFileUploads = true
+	for _, readOnly := range []bool{true, false} {
+		cfg.Manus.ReadOnly = readOnly
+		out := dispatchManusCallWithClient(context.Background(), manusCallArgs{Operation: "capabilities"}, cfg, nil)
+		var got struct {
+			Effective map[string]bool `json:"effective_permissions"`
+			Workflow  []string        `json:"recommended_workflow"`
+		}
+		if err := json.Unmarshal([]byte(strings.TrimPrefix(out, "Tool Output: ")), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, `"confirm_action_exposed":false`) || !strings.Contains(out, `"allow_file_downloads":true`) || (readOnly && !strings.Contains(out, `"read_only":true`)) {
+			t.Fatalf("configured policy missing: %s", out)
+		}
+		for _, op := range []string{"create_task", "send_message", "stop_task", "file_upload", "download_attachments"} {
+			want := !readOnly && op != "send_message" && op != "stop_task"
+			if allowed, ok := got.Effective[op]; !ok || allowed != want {
+				t.Errorf("read_only=%t: effective %s=%t, present=%t, want %t", readOnly, op, allowed, ok, want)
+			}
+		}
+		policy := manusPolicyFromConfig(cfg.Manus)
+		for _, op := range got.Workflow {
+			if err := policy.Authorize(op); err != nil {
+				t.Errorf("recommended blocked operation: %v", err)
+			}
+		}
 	}
 }
 

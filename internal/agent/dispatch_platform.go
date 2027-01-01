@@ -658,13 +658,17 @@ func dispatchPlatform(ctx context.Context, tc ToolCall, dc *DispatchContext) (st
 			if manager == nil || !cfg.RuView.Enabled || !cfg.RuView.AgentAccess {
 				return `Tool Output: {"status":"error","message":"RuView agent read access is disabled"}`
 			}
-			result, err := manager.Read(ctx, strings.ToLower(strings.TrimSpace(tc.Operation)))
-			if err != nil {
-				result = map[string]string{"status": "error", "message": err.Error()}
+			operation := strings.ToLower(strings.TrimSpace(tc.Operation))
+			result, readErr := manager.Read(ctx, operation)
+			if readErr != nil {
+				result = map[string]string{"status": "error", "message": readErr.Error()}
 			}
 			data, err := json.Marshal(result)
 			if err != nil {
 				return `Tool Output: {"status":"error","message":"RuView result encoding failed"}`
+			}
+			if operation == "status" && readErr == nil && ctx.Err() == nil {
+				setToolOutcome(ctx, ToolResultSuccess)
 			}
 			return "Tool Output: " + string(data)
 		case "go2rtc":
@@ -692,7 +696,13 @@ func dispatchPlatform(ctx context.Context, tc ToolCall, dc *DispatchContext) (st
 			}
 			switch operation {
 			case "status":
-				return encode(manager.Status(ctx))
+				status := manager.Status(ctx)
+				if status.APIUsable && ctx.Err() == nil {
+					setToolOutcome(ctx, ToolResultSuccess)
+				} else {
+					setToolOutcome(ctx, ToolResultFailed)
+				}
+				return encode(status)
 			case "diagnose_stream":
 				return encode(manager.Diagnose(ctx, streamID))
 			case "list_streams":

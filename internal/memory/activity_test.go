@@ -1,6 +1,8 @@
 package memory
 
 import (
+	"database/sql"
+	"errors"
 	"io"
 	"log/slog"
 	"strconv"
@@ -119,6 +121,49 @@ func TestSessionActivitySearchAndLookupStaySessionBound(t *testing.T) {
 	}
 	if _, err := stm.GetSessionConversationEntry("session-b", "message:"+strconv.FormatInt(activeID, 10)); err == nil {
 		t.Fatal("cross-session message lookup unexpectedly succeeded")
+	}
+}
+
+func TestSessionConversationExcludesInternalRecords(t *testing.T) {
+	stm, err := NewSQLiteMemory(":memory:", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stm.Close() })
+	for _, store := range []string{"message", "archive"} {
+		id, err := stm.InsertMessage("chat", "assistant", "private draft evidence", false, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if store == "archive" {
+			if err := stm.DeleteMessagesByID("chat", []int64{id}); err != nil {
+				t.Fatal(err)
+			}
+			if err := stm.db.QueryRow("SELECT id FROM archived_messages WHERE session_id='chat'").Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := stm.GetSessionConversationEntry("chat", store+":"+strconv.FormatInt(id, 10)); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("internal %s lookup: %v", store, err)
+		}
+	}
+	if _, err := stm.db.Exec(`INSERT INTO archived_messages(session_id, role, content, original_timestamp, is_internal) VALUES
+		('chat', 'user', '[SYSTEM CRON TRIGGER] evidence', CURRENT_TIMESTAMP, NULL),
+		('chat', 'user', '[SYSTEM CRON TRIGGER] evidence quoted', CURRENT_TIMESTAMP, 0),
+		('chat', 'assistant', 'older evidence', CURRENT_TIMESTAMP, NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	hits, err := stm.SearchSessionConversationEntries("chat", "evidence", 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hits) != 2 || hits[0].Content == hits[1].Content {
+		t.Fatalf("expected visible quote and legacy answer, got %d records", len(hits))
+	}
+	for _, hit := range hits {
+		if hit.Content != "[SYSTEM CRON TRIGGER] evidence quoted" && hit.Content != "older evidence" {
+			t.Errorf("unexpected conversation source %s", hit.ID)
+		}
 	}
 }
 

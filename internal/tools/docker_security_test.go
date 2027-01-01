@@ -27,6 +27,33 @@ func configureDockerSecurityTestPermissions(t *testing.T, readOnly bool) {
 	})
 }
 
+func TestDockerStatsMemoryPercent(t *testing.T) {
+	configureDockerSecurityTestPermissions(t, true)
+	host := fakeDockerHost(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Query().Get("stream") != "false" {
+			http.Error(w, "unexpected request", http.StatusBadRequest)
+			return
+		}
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/containers/limited/stats"):
+			w.Write([]byte(`{"memory_stats":{"usage":1,"limit":8}}`))
+		case strings.HasSuffix(r.URL.Path, "/containers/unknown/stats"):
+			w.Write([]byte(`{"memory_stats":{"usage":1}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	for id, want := range map[string]any{"limited": 12.5, "unknown": nil} {
+		var result map[string]any
+		if err := json.Unmarshal([]byte(DockerStats(DockerConfig{Host: host}, id)), &result); err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := result["memory_percent"]; !ok || got != want || result["memory_usage_bytes"] != 1.0 {
+			t.Errorf("%s stats = %v, want memory_percent %v", id, result, want)
+		}
+	}
+}
+
 func fakeDockerHost(t *testing.T, handler http.HandlerFunc) string {
 	t.Helper()
 	server := newDockerAPITestServer(handler)

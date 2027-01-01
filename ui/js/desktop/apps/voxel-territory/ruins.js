@@ -128,7 +128,6 @@ export function burnedWindow(face, damage, seed, rich) {
     exposedBrick(face, u - sign * 1.23, bottom + 0.28, 0.62, seed + 987, 0.294);
     face(u, y, 0.344, 1.52, 2 * half, 0.135, 0x211c1c);
     face(u, y, 0.42, 1.23, 2 * half - 0.19, 0.041, 0x120e0d);
-    face(u, bottom + 0.42, 0.45, 1.12, 0.66, 0.041, 0xff6821, true);
     for (const k of [-1, 1]) {
         face(u + k * 0.68, y - 0.15, 0.436, 0.094, 2 * half - 0.22, 0.099, 0x49332b);
         for (let j = 0; j < 6; j++) {

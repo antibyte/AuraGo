@@ -131,6 +131,7 @@
   "backend.handler_followup_circuit_breaker": "Follow-up circuit breaker tripped. Max recursion depth reached.",
   "backend.handler_timeout_error": "The request timed out. Please try again or switch to a faster model.",
   "backend.handler_sync_error": "An internal error occurred. Check server logs for details.",
+  "backend.handler_output_limit": "The model reached its output limit. The incomplete response was discarded. Ask for a shorter answer.",
   "backend.handler_tool_limit_final_response_invalid": "The agent reached its tool limit and tried to perform another action instead of returning a final answer. No further action was executed. Please retry the task.",
   "backend.handler_context_budget_error": "The request exceeds the model context limit. Shorten the conversation or reduce the enabled tools.",
   "backend.handler_tool_schema_budget_error": "The required tool schemas exceed the configured limit. Check the agent's tool settings.",

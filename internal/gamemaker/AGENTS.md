@@ -75,12 +75,17 @@ use optional local frameworks/assets and explicitly finish.
   remain binding. Old plan/check records are historical, readable data.
 - Publication commits the job completion and revision in the same database
   transaction. Failure of either write preserves the prior revision and draft.
+- Use a system browser first. If absent, the server may supply an existing
+  pinned Chromium. Never install a browser or use Storymaker's configured
+  executable for a game. Verify `TestGameMakerPreviewBrowserOrder`.
 - Independent previews use a tokenized loopback snapshot server and
   security.LaunchEgressBrowser with job lifetime overriding its two-minute
   default. The Studio window is not a dependency. No main-server credentials
   enter the browser. Keep proxy, SSRF, CSP and private-file isolation.
 - Open/reload build current files. Errors and source maps belong to the loaded
   snapshot's build ID. Diagnostics are untrusted, bounded and host-path redacted.
+  Keep Chromium's implicit root favicon request blocked outside the snapshot.
+  Omit only that browser probe from game diagnostics. Report missing project assets.
   Studio repair sends a fixed localized request and carries errors only through
   `preview_diagnostics`, which the server isolates as external data.
 - Screenshots include the rendered HTML viewport and preserve running state.

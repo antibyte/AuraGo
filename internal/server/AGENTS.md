@@ -184,6 +184,16 @@ Server-owned HTTP and cross-component integration contracts.
 
 - Administrator question-response routes require `question_id` from the pending payload; missing/stale IDs, invalid choices and internal loopbacks return a conflict without consuming the question. Chat text resolves the current ID before the turn lock. Trusted adapter identities cannot come from request JSON. Telnyx ownership requires its explicit allowed E.164 binding; other SMS senders remain in isolated conversations.
 
+- Validate Python uploads, inline drafts and bundle code before creating
+  files. Run the required scan for all three and keep bundle imports disabled.
+  Both draft generation and repair share the configured LLM time budget.
+  Return 504 on deadline expiry. Chat cancellation uses the interruption
+  message. Verify `TestSkillCreationRejectsInvalidCodeBeforeSaving`,
+  `TestHandleImportSkillRunsRequiredScanWithoutActivation` and
+  `TestHandleGenerateSkillDraftHonorsProviderBudget`.
+- Report a provider length stop separately from input overflow. Never apply
+  a partial completion. Verify `TestChatCompletionErrorMessageOutputLimit`.
+
 - `initSkillManagers` installs and verifies the embedded `modern-web-guidance`
   package before background discovery, independently of the classic Python
   Skill Manager toggle. Use the Agent Skill Manager's installer; no network or
@@ -495,7 +505,9 @@ Server-owned HTTP and cross-component integration contracts.
   Project GETs serve metadata or one verified copy independently of that
   grant. Verify `TestStorymakerFormaProjectIsolation` and `TestStorymakerFormaAgent`.
 
-- `storymaker_agent_profile.go` supplies `storymaker/v10` catalog prompts (animated props and ambience) and `storymaker/v9/free` for both calling profiles. Every loop receives the brief and scoped revision instruction. Keep phase operations aligned with Studio, including catalog checks, draft samples for vision models and code-only revisions. The agent can author bounded drawings beside lip-synced actors. Never grant filesystem or raw renderer access.
+- `storymaker_agent_profile.go` supplies `storymaker/v11` catalog prompts (camera zoom factors and transition timing) and `storymaker/v9/free` for both calling profiles. Every loop receives the brief and scoped revision instruction. Keep phase operations aligned with Studio, including catalog checks, draft samples for vision models and code-only revisions. The agent can author bounded drawings beside lip-synced actors. Never grant filesystem or raw renderer access.
+- Scene authoring, review and revision in both modes share Game Maker's route-capped build reserve. Outline and cast keep the general reserve. Preserve the existing small-route fallback. Verify `TestStorymakerAgentOutputTokens`.
+- Keep an unspecified revision length unset in the queue. The runner resolves the saved project target before falling back to the default. Verify `TestStorymakerAgentReviseUsesProjectLength`.
 - `storymaker_agent_thumbnails.go` serves only requested catalog thumbnails verified against delivery metadata. `storymaker_agent_track.go` prepares an explicitly selected registered local track without generation. Invalidate the Studio compile cache after narration before any repair loop. Preserve outstanding fallback checks across jobs. Verify `TestStorymakerAgentWorkflow` and the scripted creation and revision tests.
 - Chat export options apply to the snapshot only. Keep the current source revision and separate authoring and render outcomes in status. Bind retries to the project, prepared revision, audio and options. A handoff launch presents an eligible render for explicit import.
 - Startup verifies the catalog v2 delivery inventory, exact hashes, byte sizes, encoded image dimensions and bounded self-contained GLB structure/textures before exposing the runtime. The opaque player CSP permits only the existing player path and exact local `js/vendor/storymaker/runtime.js` path, with `connect-src 'none'` retained. Asset bounds and source ownership belong to `../../assets/storymaker/ASSET-CONTRACT.md`.
@@ -649,6 +661,13 @@ Server-owned HTTP and cross-component integration contracts.
   operator docs in `documentation/infra.md`.
 
 ### HTTP trust and shutdown boundaries
+
+- Web chat reads the speaker switch from a host-only session cookie set by
+  `/api/preferences` and the operator-only web `/voice` command. It carries
+  no authority. Without it, use the operator default. A browser preference
+  never changes other clients or channels. Skip speech for the empty-response
+  placeholder. Verify `TestWebSpeakerPreferencesStayInOneBrowser` and
+  `TestMaybeEmitChatVoiceOutputFallbackEmitsAudio`.
 
 - Chat `/stop` bypasses pending questions and session-turn acquisition. Web,
   Desktop and AgoDesk cancellation use `agent.StopSession`; keep cancellation
@@ -1520,6 +1539,9 @@ Server-owned HTTP and cross-component integration contracts.
   `TestGameMakerLoopErrorCodes`.
 - Explicit project finish builds and marks completion; the service publishes only
   if the run succeeds and that source/build snapshot is still current.
+- If the system lookup fails, Game Maker may use the installed Chromium
+  from the active data directory. Pass only the pinned executable. Leave
+  downloads, custom Storymaker paths, profiles and sessions separate.
 - Agent preview is independent Chromium. Screenshot pixels enter BeforeContext
   before fitting; text models use one configured vision description through the
   ordinary budget-aware minimal loop. Failure is a tool error, not a quality gate.

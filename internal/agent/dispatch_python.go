@@ -46,6 +46,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 			if err != nil {
 				return fmt.Sprintf("Tool Output: [EXECUTION ERROR] starting isolated background Python: %v", err)
 			}
+			setToolOutcome(ctx, ToolResultDeferred)
 			return isolatedBackgroundStartedOutput(task.ID)
 		}
 		// Resolve vault secrets
@@ -72,6 +73,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 			if bgErr != nil {
 				return fmt.Sprintf("Tool Output: [EXECUTION ERROR] starting background process: %v", bgErr)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			msg := backgroundProcessStartedOutput("Process", pid)
 			if rejectedInfo != "" {
 				msg = rejectedInfo + "\n" + msg
@@ -130,7 +132,10 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 			sb.WriteString(fmt.Sprintf("STDERR:\n%s\n", stderr))
 		}
 		if pyErr != nil {
+			setToolOutcome(ctx, ToolResultFailed)
 			sb.WriteString(fmt.Sprintf("[EXECUTION ERROR]: %s\n", security.Scrub(pyErr.Error())))
+		} else {
+			setToolOutcome(ctx, ToolResultSuccess)
 		}
 		if tools.RequiresIsolatedExecution(ctx, false) {
 			sb.WriteString(isolatedExecutionWorkspaceNote + "\n")
@@ -158,6 +163,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 		if err := manifest.SaveTool(cfg.Directories.ToolsDir, req.Name, req.Description, req.Code); err != nil {
 			return fmt.Sprintf("Tool Output: ERROR saving tool: %v", err)
 		}
+		setToolOutcome(ctx, ToolResultSuccess)
 		return fmt.Sprintf("Tool Output: Tool '%s' saved and registered successfully.", req.Name)
 
 	case "list_tools":
@@ -179,6 +185,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 		sb.WriteString("\n[NOTE] 'list_tools' ONLY lists custom reusable Python tools saved in tools/manifest.json. It does NOT list built-in AuraGo tools or pre-built skills.\n")
 		sb.WriteString("[NOTE] For built-in skills/integrations such as 'virustotal_scan', 'brave_search', 'web_scraper', 'wikipedia_search', or 'pdf_extractor', use the direct built-in action if available in your prompt/tool list, or use {\"action\":\"list_skills\"} followed by {\"action\":\"execute_skill\", ...}. Do NOT assume an integration is unavailable just because it does not appear in 'list_tools'.\n")
 		sb.WriteString("[NOTE] Core capabilities like 'filesystem', 'execute_python', 'core_memory', 'query_memory', and other built-in tools are separate from custom tools. See your system prompt and tool manuals for details.")
+		setToolOutcome(ctx, ToolResultSuccess)
 		return sb.String()
 
 	case "discover_tools":
@@ -230,6 +237,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 				if err != nil {
 					return fmt.Sprintf("Tool Output: [EXECUTION ERROR] starting isolated background tool: %v", err)
 				}
+				setToolOutcome(ctx, ToolResultDeferred)
 				return isolatedBackgroundStartedOutput(task.ID)
 			}
 			logger.Info("LLM requested background tool execution", "name", req.Name)
@@ -254,6 +262,7 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 			if bgErr != nil {
 				return fmt.Sprintf("Tool Output: ERROR starting background tool: %v", bgErr)
 			}
+			setToolOutcome(ctx, ToolResultSuccess)
 			msg := backgroundProcessStartedOutput("Tool", pid)
 			if rejInfo != "" {
 				msg = rejInfo + "\n" + msg
@@ -281,7 +290,10 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 		}
 		errStr := ""
 		if runErr != nil {
+			setToolOutcome(ctx, ToolResultFailed)
 			errStr = security.Scrub(runErr.Error())
+		} else {
+			setToolOutcome(ctx, ToolResultSuccess)
 		}
 		result := fmt.Sprintf("Tool Output:\nSTDOUT:\n%s\nSTDERR:\n%s\nERROR:\n%s\n", security.Scrub(stdout), security.Scrub(stderr), errStr)
 		if rejectedInfo != "" {

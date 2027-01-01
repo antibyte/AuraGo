@@ -100,14 +100,14 @@ func TestGameMakerNudgesLeaveOtherRunsUntouched(t *testing.T) {
 			s := announcementState(t, native, allowed)
 			s.recentTools = []string{"docker"}
 			got := recoveryNudge(t, s)
-			if want := FormatAnnouncementFeedback(native, []string{"docker"}); got != want || !strings.Contains(got, "<done/>") || !strings.Contains(got, "'docker' already ran") {
+			if want := FormatAnnouncementFeedback(native, []string{"docker"}); got != want || !strings.Contains(got, "<done/>") || !strings.Contains(got, "'docker' was already recorded") {
 				t.Fatalf("%s native=%v: generic nudge changed: %q", name, native, got)
 			}
 		}
 	}
-	// A pre-existing literal pins the exact text.
+	// Generic text mode must retain the raw JSON path even without a prior request.
 	s := announcementState(t, false, nil)
-	if got := recoveryNudge(t, s); got != "ERROR: Your last response was text-only — it contained neither a tool call (raw JSON starting with {) nor the <done/> completion signal. If you want to call a tool, output the raw JSON object NOW (starting with {). Append <done/> only if the requested work is fully complete and no more tool calls are needed." {
+	if got := recoveryNudge(t, s); got != FormatAnnouncementFeedback(false, nil) || !strings.Contains(got, "raw JSON object") {
 		t.Fatalf("generic text-mode nudge changed: %q", got)
 	}
 }

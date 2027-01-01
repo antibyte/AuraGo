@@ -127,6 +127,10 @@ func (m *SkillManager) ExportSkillBundle(id string) (*SkillExportBundle, error) 
 	if err != nil {
 		return nil, err
 	}
+	manifests, err := ListSkills(m.skillsDir)
+	if err != nil {
+		return nil, err
+	}
 	manifest := SkillManifest{
 		Name:          skill.Name,
 		Description:   skill.Description,
@@ -134,10 +138,15 @@ func (m *SkillManager) ExportSkillBundle(id string) (*SkillExportBundle, error) 
 		Category:      skill.Category,
 		Tags:          skill.Tags,
 		Parameters:    skill.Parameters,
-		Returns:       "JSON object with 'status' and 'result' or 'message' fields.",
 		Dependencies:  skill.Dependencies,
 		VaultKeys:     skill.VaultKeys,
 		CheatsheetIDs: skill.CheatsheetIDs,
+	}
+	for _, stored := range manifests {
+		if stored.Name == skill.Name && stored.Executable == skill.Executable {
+			manifest.Returns = stored.Returns
+			break
+		}
 	}
 	docContent, _ := m.GetSkillDocumentation(id)
 	if docContent != "" {
@@ -191,7 +200,7 @@ func (m *SkillManager) ImportSkillBundle(bundle *SkillExportBundle, createdBy st
 		return nil, fmt.Errorf("unsupported skill bundle format: %s", bundle.Format)
 	}
 	manifest := bundle.Manifest
-	entry, err := m.CreateSkillEntry(manifest.Name, manifest.Description, bundle.Code, SkillTypeUser, createdBy, manifest.Category, manifest.Tags)
+	entry, err := m.createSkillEntry(manifest, bundle.Code, SkillTypeUser, createdBy)
 	if err != nil {
 		return nil, err
 	}

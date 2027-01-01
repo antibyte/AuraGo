@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
 )
@@ -54,6 +55,9 @@ func EmitContext(ctx context.Context, m *ir.Module, o Options) (*Output, error) 
 		return nil, err
 	}
 	g := newGen(m, o)
+	if o.ArrayLoops && o.Profile == ir.ProfileRelease {
+		g.ab = analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
+	}
 	marks := make([][][2]int, len(m.Funcs))
 	g.emitBodies = func(funcs []*ir.Func) ([]wasm.FuncBody, error) {
 		bodies := make([]wasm.FuncBody, len(funcs))
@@ -117,6 +121,7 @@ type gen struct {
 	vectorized   bool // At least one emitted group actually used SIMD instructions.
 	m            *ir.Module
 	o            Options
+	ab           *analysis.ArrayBoundsInfo
 	mod          *wasm.Module
 	emitBody     func(f *ir.Func) (wasm.FuncBody, error)
 	emitBodies   func(funcs []*ir.Func) ([]wasm.FuncBody, error)

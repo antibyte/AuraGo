@@ -121,6 +121,7 @@ type agentLoopState struct {
 	promptGuideVersions   map[string]string
 	ctx                   context.Context
 	loopStartedAt         time.Time
+	actionTurnID          string
 	stream                bool
 	broker                FeedbackBroker
 	runCfg                RunConfig
@@ -183,6 +184,7 @@ type agentLoopState struct {
 	usedMemoryDocIDs  map[string]int
 	turnToolNames     []string
 	turnToolSummaries []string
+	stopActions       []string
 
 	coreMemCache       string
 	coreMemUpdatedAt   time.Time
@@ -529,7 +531,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	var cachedTurnGuides []string
 	preparedExplicitGuideKey := ""
 	toolLimitFinalizing := false
-	conversationRecall, recalledHistoryTokens := buildConversationRecallMessage(shortTermMem, sessionID, initialUserMsg, req.Model)
+	conversationRecall, recalledHistoryTokens := buildConversationRecallMessage(shortTermMem, sessionID, initialUserMsg, req.Model, req.Messages)
 	req.Messages = insertConversationRecall(req.Messages, conversationRecall)
 	taskAnchorIndex := latestGenuineUserIndex(req.Messages)
 	taskAnchorText := ""
@@ -542,6 +544,13 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 	loopStartedAt := time.Now()
 	s.loopStartedAt = loopStartedAt
+	// StopSession can cancel an in-flight model request before the next
+	// iteration gets to consume the explicit interrupt.
+	defer func() {
+		if retErr != nil && ctx.Err() == context.Canceled && !runCfg.SuppressTurnSideEffects && checkAndClearInterrupt(sessionID, loopStartedAt) {
+			s.persistUserStop()
+		}
+	}()
 	loopIterationCount := 0
 	personalityPrepared := false
 	var personalityBasis *memory.PersonalitySnapshot
@@ -589,17 +598,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		if checkAndClearInterrupt(sessionID, loopStartedAt) {
 			s.currentLogger.Warn("[Sync] User interrupted the agent — stopping immediately")
 			broker.Send("thinking", i18n.T(cfg.Server.UILanguage, "backend.stream_thinking_stopped_by_user"))
-			stopContent := "⏹ Stopped."
-			// Persist the stop event so the agent remembers it was stopped
-			if shortTermMem != nil {
-				msgID, stopErr := shortTermMem.InsertMessage(sessionID, openai.ChatMessageRoleAssistant, stopContent, false, false)
-				if stopErr != nil {
-					s.currentLogger.Error("Failed to persist stop message to SQLite", "error", stopErr)
-				}
-				if sessionID == "default" && historyManager != nil && ShouldAppendHistoryMessage(msgID, stopErr) {
-					historyManager.Add(openai.ChatMessageRoleAssistant, stopContent, msgID, false, false)
-				}
-			}
+			stopContent := s.persistUserStop()
 			return openai.ChatCompletionResponse{
 				ID:      "stop-" + sessionID,
 				Object:  "chat.completion",
@@ -1493,8 +1492,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		flags.Tier = s.turnSnapshot.holdTier(holdTurnValues, func() string {
 			return decideTurnPromptTier(flags, runCfg.IsMission, toolingPolicy, telemetryScope, s.currentLogger)
 		})
-		flags.IsDebugMode = cfg.Agent.DebugMode || GetDebugMode()                                                                       // re-check each iteration (toggleable at runtime)
-		flags.IsVoiceMode = GetVoiceMode() && !s.voiceOutputSuppressed && !isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission // re-check each iteration (toggleable at runtime)
+		flags.IsDebugMode = cfg.Agent.DebugMode || GetDebugMode() // re-check each iteration (toggleable at runtime)
+		flags.IsVoiceMode = runCfg.voiceMode() && !s.voiceOutputSuppressed && !isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission
 		if shouldInjectSpecialistAwareness(lastUserMsg, "") {
 			flags.SpecialistsAvailable = specialistsAvailable(cfg)
 			flags.SpecialistsStatus = buildSpecialistsStatus(cfg)

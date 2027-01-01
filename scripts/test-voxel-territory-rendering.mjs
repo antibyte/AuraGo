@@ -5,6 +5,7 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { mapTextures, targets } from '../ui/js/desktop/apps/voxel-territory/gpu-targets.js';
 import { cameraFrame } from '../ui/js/desktop/apps/voxel-territory/retention.js';
 import { atmosphere } from '../ui/js/desktop/apps/voxel-territory/scene.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
@@ -13,7 +14,82 @@ import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { Batch, masonry } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 import { flameStreams } from '../ui/js/desktop/apps/voxel-territory/flame-stream.js';
+import { blastVolumes } from '../ui/js/desktop/apps/voxel-territory/plumes.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
+
+function imageFiltering() {
+    const uploads = [], passes = [], destroyed = [];
+    const reducePrint = { getBindGroupLayout: () => 'mip' };
+    const device = {
+        createSampler: options => options,
+        createBindGroup: ({ entries }) => entries.map(e => e.resource),
+        createTexture: options => ({
+            ...options,
+            createView(range) { return { texture: this, ...range }; },
+            destroy() { destroyed.push(this); },
+        }),
+        queue: {
+            writeTexture() {},
+            copyExternalImageToTexture(_, { texture }) { uploads.push(texture); },
+            submit() {},
+        },
+        createCommandEncoder: () => ({
+            beginRenderPass({ colorAttachments: [{ view }] }) {
+                return {
+                    setPipeline(pipe) { assert.equal(pipe, reducePrint); },
+                    setBindGroup(_, [src]) {
+                        assert.equal(src.texture, view.texture);
+                        assert.equal(src.mipLevelCount, 1);
+                        assert.equal(view.mipLevelCount, 1);
+                        passes.push([src.baseMipLevel, view.baseMipLevel]);
+                    },
+                    draw(count) { assert.equal(count, 3); },
+                    end() {},
+                };
+            },
+            finish() {},
+        }),
+    };
+    const sheet = { image: { width: 1536, height: 1024 } };
+    const pixel = { image: { width: 1, height: 1, data: new Uint8Array(4) }, version: 0 };
+    const previous = globalThis.GPUTextureUsage;
+    globalThis.GPUTextureUsage ??= { TEXTURE_BINDING: 4, COPY_DST: 2, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 };
+    try {
+        const filter = { getBindGroupLayout: () => 'filter' };
+        const maps = mapTextures(device, pixel, null, null, { reducePrint, highlights: filter, glow: filter });
+        const material = maps.bind({ traces: [] }).material;
+        assert.equal(material(null)[0].maxAnisotropy, undefined);
+        assert.equal(material(sheet)[0].maxAnisotropy, 4);
+        assert.equal(material(sheet)[0].mipmapFilter, 'linear');
+        assert.equal(maps.bind({ traces: [] }).material(sheet)[6], maps.print(sheet));
+        assert.equal(maps.print(pixel).texture.mipLevelCount, 1);
+        assert.deepEqual(uploads.map(t => t.mipLevelCount), [3, 1]);
+        assert.deepEqual(passes, [[0, 1], [1, 2]]);
+        for (const quality of [0, 1, 2, 3]) {
+            const target = targets(device, 101, 63, quality, 1);
+            const groups = maps.bind(target);
+            if (quality >= 2) {
+                assert.deepEqual(target.highlights.texture.size, [26, 16]);
+                assert.deepEqual(target.halo.texture.size, [26, 16]);
+                assert.equal(groups.highlights[0], target.lit);
+                assert.equal(groups.glow[0], target.highlights);
+            } else {
+                assert.ok(!target.highlights && !target.halo);
+            }
+            for (const { resolve } of [...groups.groupsFor, ...groups.compactGroups]) {
+                assert.equal(resolve[7], quality >= 2 ? target.halo : target.lit);
+            }
+            target.dispose();
+            for (const view of [target.highlights, target.halo]) {
+                if (view) assert.equal(destroyed.filter(t => t === view.texture).length, 1);
+            }
+        }
+        maps.dispose();
+        assert.deepEqual(destroyed.filter(t => uploads.includes(t)), uploads);
+    } finally {
+        if (previous === undefined) delete globalThis.GPUTextureUsage;
+    }
+}
 
 function flameVolumes() {
     const field = turbulenceTexture();
@@ -68,6 +144,26 @@ function flameVolumes() {
         assert.ok(all.every(c => c.every(Number.isFinite)));
         stream(null, false, camera, camera, null, []);
         assert.ok(scene.children.every(child => !child.visible), 'no streams in menu');
+
+        // The same mesh and GPU record can be reused for a different source next frame.
+        const emit = blastVolumes(scene, { site: { fog: 0 } }, field, ultra);
+        const fire = { x: 0, y: 0, z: -5, size: 1, born: 0, life: 8, fuel: true };
+        function burn(time, reduced) {
+            emit([], [fire], time, reduced);
+            return gather(scene, overlay, { openings: [] }, null, vp, vp, camera.position, time).volumes[0];
+        }
+        const gas = burn(2, false);
+        assert.equal(gas[3], 2);
+        assert.equal(gas[11], 1, 'fuel produces heavier soot');
+        const fireOpacity = gas[7], flash = gas[10];
+        fire.fuel = false;
+        const dying = burn(7, true);
+        assert.equal(dying[11], 0, 'pooled wood fire must not inherit fuel');
+        assert.ok(dying[7] > 0 && dying[7] < fireOpacity && dying[10] < flash);
+        const debris = scene.getObjectByName('Debris fire');
+        assert.equal(debris.material.uniforms.clock.value, 0);
+        assert.equal(debris.material.uniforms.fuel.value, dying[11]);
+        debris.geometry.dispose();
         scene.children.forEach(child => {
             child.dispose();
             child.material.dispose();
@@ -323,8 +419,22 @@ function materialFaces() {
     for (const geometry of [original, cut, knife.geometry, blood, new BoxGeometry()]) {
         const data = new Uint8Array(cache.get(geometry).vertices.getMappedRange());
         assert.equal(data.length, geometry.attributes.position.count * 24);
+        const packed = new Uint16Array(data.buffer);
         for (let i = 0; i < geometry.attributes.position.count; i++) {
             assert.equal(data[i * 24 + 19], geometry.attributes.vtSurface?.getX(i) ?? 0);
+            if (geometry.attributes.uv) assert.equal(data[i * 24 + 15], 0);
+        }
+        if (geometry === original || geometry === cut) {
+            const width = geometry === cut ? 100 : 4000;
+            const corner = i => [data[i * 24 + 15], packed[i * 12 + 10] - 32768, packed[i * 12 + 11] - 32768];
+            assert.deepEqual(corner(0), [1, -1000, -1000]);
+            assert.deepEqual(corner(10), [2, 1000, width]);
+            assert.deepEqual(corner(23), [3, -width, 1000]);
+            if (geometry === original) assert.equal(corner(8 * 24)[0], 0, 'plain face');
+        } else if (geometry.attributes.uv) {
+            const uv = geometry.attributes.uv.array;
+            for (let i = 0; i < uv.length; i++)
+                assert.equal(packed[12 * (i >> 1) + 10 + i % 2], Math.round(uv[i] * 65535));
         }
         geometry.dispose();
     }
@@ -455,6 +565,7 @@ async function startup() {
 }
 
 export async function checkRendering() {
+    imageFiltering();
     flameVolumes();
     alphaOrder();
     shadowCulling();

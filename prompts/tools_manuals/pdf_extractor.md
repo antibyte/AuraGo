@@ -2,6 +2,11 @@
 
 Extract plain text content from a PDF file. This is a built-in tool — no Python required.
 
+For multipage PDFs the full text marks each text-bearing page with its physical
+position, e.g. `[Page 3 of 5]`. Blank or scanned pages may have no text. For a
+page-specific request, use only the requested section. Report missing evidence
+if it is absent. Never infer page boundaries from line breaks.
+
 When **summary mode** is enabled, the extracted text is automatically sent to a
 separate summarisation model before being returned to you. In this mode you
 **must** include the `search_query` parameter so the summariser knows which
@@ -20,7 +25,7 @@ information to extract from the document.
 ```
 
 ### Parameters
-- `filepath` (string, required): Path to the PDF file (relative to workspace workdir, or absolute).
+- `filepath` (string, required) accepts a workspace PDF or the exact returned `file_path` or `web_path` of a registered `document_creator` PDF. Stop if that handoff fails. Do not copy it with other tools.
 - `search_query` (string, optional but **required in summary mode**): Tell the summarisation model exactly what information you are looking for in the document. Be specific — e.g. "revenue figures and growth trends" rather than just "summary".
 
 ### Notes

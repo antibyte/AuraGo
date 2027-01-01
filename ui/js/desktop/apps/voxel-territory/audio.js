@@ -383,6 +383,8 @@ export function createAudio(asset, options) {
         buffer('foley/mine-pressure');
         buffer('foley/fall-thud');
         buffer('foley/flame-jet');
+        buffer('foley/glass');
+        buffer('foley/glass-chip');
         for (let i = 1; i <= 2; i++) buffer('pain/burn-' + i);
         for (let n = 1; n <= 3; n++) buffer('pain/fall-' + n);
         for (const lang of ['en', 'de']) for (const clip of fourTakes('warning/' + lang + '-grenade')) buffer(clip);

@@ -133,17 +133,26 @@ func (b *Browsers) PinnedDir() string {
 	return filepath.Join(b.dir, fmt.Sprintf("chromium-%d", PinnedRevision))
 }
 
-func (b *Browsers) pinnedInstalled() (string, bool) {
+// InstalledChromium looks up only the locally installed pin, without a
+// system lookup, browser probe, download or change to the installation.
+func (b *Browsers) InstalledChromium() (string, bool) {
 	pin, ok := b.pin()
 	if !ok {
 		return "", false
 	}
-	marker, err := os.ReadFile(filepath.Join(b.PinnedDir(), verifiedMarker))
+	if st, err := os.Lstat(b.PinnedDir()); err != nil || !st.IsDir() {
+		return "", false
+	}
+	name := filepath.Join(b.PinnedDir(), verifiedMarker)
+	if st, err := os.Lstat(name); err != nil || !st.Mode().IsRegular() || st.Size() > 128 {
+		return "", false
+	}
+	marker, err := os.ReadFile(name)
 	if err != nil || strings.TrimSpace(string(marker)) != pin.SHA256 {
 		return "", false
 	}
 	exe := filepath.Join(b.PinnedDir(), filepath.FromSlash(pin.Exe))
-	if info, err := os.Stat(exe); err != nil || !info.Mode().IsRegular() {
+	if info, err := os.Lstat(exe); err != nil || !info.Mode().IsRegular() {
 		return "", false
 	}
 	return exe, true
@@ -214,7 +223,7 @@ func (b *Browsers) resolve(ctx context.Context, configuredPath string, download 
 		}
 		return BrowserStatus{Source: SourceMissing, Issue: issue}, ""
 	}
-	exe, installed := b.pinnedInstalled()
+	exe, installed := b.InstalledChromium()
 	if !installed && download {
 		var err error
 		if exe, err = b.install(ctx, pin, progress); err != nil {
@@ -383,7 +392,7 @@ func (b *Browsers) install(ctx context.Context, pin PinnedChromium, progress Bro
 		return "", ctx.Err()
 	}
 	defer func() { <-b.dl }()
-	if exe, ok := b.pinnedInstalled(); ok {
+	if exe, ok := b.InstalledChromium(); ok {
 		return exe, nil // another job finished the install while this one waited
 	}
 	if err := os.MkdirAll(b.dir, 0o700); err != nil {

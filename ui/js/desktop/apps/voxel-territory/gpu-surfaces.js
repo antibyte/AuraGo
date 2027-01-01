@@ -30,7 +30,8 @@ struct Varying {
     @location(4) @interpolate(flat) index: u32,
     @location(5) local: vec3f,
     @location(6) @interpolate(flat) plane: vec3f,
-    @location(7) @interpolate(flat) finish: vec4f
+    @location(7) @interpolate(flat) finish: vec4f,
+    @location(8) @interpolate(flat) face: vec3f
 }
 ${finishLookup(true)}
 ${finishHighlights(true)}
@@ -93,6 +94,11 @@ fn sheen(response: vec4f, finish: vec4f, n: vec3f, eye: vec3f) -> vec3f {
     out.tint=vec4f(v.tint.rgb*2.*o.tint.rgb,o.tint.a);
     out.finish=vtProfile(i32(round(v.tint.a*255.)));
     out.uv=v.uv;
+    out.face=vec3f(0);
+    if(v.normal.w>0.){
+        out.uv=(v.uv*65535.-32768.)*0.0005;
+        out.face=vec3f(abs(out.uv),round(v.normal.w*127.));
+    }
     // Keep wear on the moving part. Sample just inside the voxel so the
     // normal coordinate never straddles a cell boundary during interpolation.
     out.local=v.pos-v.normal.xyz*0.0002;
@@ -117,18 +123,28 @@ fn surfaceDepth(v:Varying)->f32{
 }
 fn shadowAt(p: vec3f,n: vec3f) -> f32 {
     if(f.counts.y<0.5){return 1.;}
-    let s=clip(f.shadow*vec4f(p+n*0.032,1));
+    let texel=1./f32(textureDimensions(sunMask).x);
+    // Offset grazing receivers by the projected width of a shadow texel.
+    // The light spans 76 m. Faces square to the sun need only the depth bias.
+    let cosine=dot(n,f.sun.xyz);
+    let offset=(0.91*76.)*texel*sqrt(max(0.,1.-cosine*cosine));
+    let s=clip(f.shadow*vec4f(p+n*offset,1));
     let uv=screen(s);
     if(!inside(uv)){return 1.;}
-    let texel=0.68/vec2f(textureDimensions(sunMask));
-    let z=s.z-0.00018;
-    let center=textureSampleCompareLevel(sunMask,sunComparison,uv,z);
-    if(f.counts.y<2.){return center;}
-    return (center+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel,z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv-texel,z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(1,-1),z)+
-        textureSampleCompareLevel(sunMask,sunComparison,uv+texel*vec2f(-1,1),z))*0.2;
+    let z=s.z-0.000024;
+    if(f.counts.y<2.){return textureSampleCompareLevel(sunMask,sunComparison,uv,z);}
+    // Two bilinear comparisons per axis integrate a quadratic B-spline.
+    // Their outer weights are (1-t)^2/2 and t^2/2 across each texel.
+    let t=fract(uv/texel);
+    let center=uv+(0.5-t)*texel;
+    let lo=center-(1.-t)*(1.-t)*texel;
+    let hi=center+t*t*texel;
+    let lit=0.25*(
+        textureSampleCompareLevel(sunMask,sunComparison,lo,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,hi,z)+
+        textureSampleCompareLevel(sunMask,sunComparison,vec2f(lo.x,hi.y),z)+
+        textureSampleCompareLevel(sunMask,sunComparison,vec2f(hi.x,lo.y),z));
+    return mix(lit,1.,smoothstep(0.87,1.,max(abs(s.x),abs(s.y))));
 }
 fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     let span=length(d);
@@ -144,6 +160,16 @@ fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     return 1.-0.84*smoothstep(0.18,0.92,occlusion)*smoothstep(0.92,2.65,span);
 }
 struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin(frag_depth) z:f32 }
+// Blend only across chip boundaries covered by a pixel. Use the same hash
+// and cell centres as the unfaded grain, including the vertical layer.
+fn pavingGrain(p: vec3f, span: vec2f) -> f32 {
+    let q=p.xz-0.5;
+    let a=floor(p-vec3f(0.5,0,0.5));
+    let f=clamp((fract(q)-0.5)/max(span*1.5,vec2f(0.001))+0.5,vec2f(0.),vec2f(1.));
+    return mix(mix(hash(a),hash(a+vec3f(1,0,0)),f.x),
+        mix(hash(a+vec3f(0,0,1)),hash(a+vec3f(1,0,1)),f.x),f.y);
+}
+
 // Albedo, film and finish of an opaque or cut-out voxel surface, shared with
 // the ray-traced G-buffer. "classic" adds the faked grazing sheen of wet soil
 // and darkens metal; traced rays produce both themselves.
@@ -151,7 +177,11 @@ struct Surface {
     albedo: vec3f, reflectivity: f32, response: vec4f, finished: bool,
     grain: f32, fine: f32, rough: f32, film: f32, joint: vec2f
 }
-fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
+// Take derivatives before any discard. A half-level bias keeps fine lettering crisp.
+fn printGrad(uv: vec2f) -> vec4f {
+    return vec4f(dpdx(uv),dpdy(uv))*0.7;
+}
+fn surfaceOf(v: Varying, footprint: vec3f, grad: vec4f, classic: bool) -> Surface {
     let o=objects[v.index];
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
@@ -166,7 +196,7 @@ fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
     var cover=0.;
     var soil=0u;
     if(kind==2){
-        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        let print=textureSampleGrad(paint,linearClamp,v.uv,grad.xy,grad.zw);
         if(print.a<0.48){discard;}
         albedo*=print.rgb;
     }else if(kind==1){
@@ -189,14 +219,28 @@ fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
                 albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
                 patina=0.99+0.085*(fine-0.5)+0.11*grain+0.1*large;
             }else{
-                var stones=p.xz*vec2f(2.42,3.8);
+                let course=vec2f(2.42,3.8);
+                if(f.counts.y>=2.){
+                    let fleck=pavingGrain(v.local*12.,footprint.xz);
+                    let chips=pavingGrain(v.local*3.,footprint.xz*0.25);
+                    patina=0.71+0.32*chips+0.19*large+0.37*(fleck-0.5)*fade*detail;
+                }
+                var stones=p.xz*course;
                 stones.x+=fract(floor(stones.y)*0.5);
-                let d=abs(fract(stones)-0.5);
-                let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
                 let side=fract(stones)-0.5;
-                joint=sign(side)*smoothstep(vec2f(0.36),vec2f(0.5),d)*worn*fade;
-                patina*=mix(1.,0.78+0.44*hash(vec3f(floor(stones),1))-
-                    0.34*smoothstep(0.416,0.498,max(d.x,d.y)),worn*fade);
+                let edge=abs(side)-0.5;
+                // Filter both sides of each mortar line. Where whole rows fit
+                // inside a pixel, keep their mean tone instead of a moving stripe.
+                let span=footprint.xz*(course/12.);
+                let radius=max(vec2f(0.041),span*0.68);
+                let mortar=smoothstep(-radius,radius,edge+0.043)-smoothstep(-radius,radius,edge-0.043);
+                let sharp=1.-smoothstep(0.18,0.84,max(span.x,span.y));
+                let border=-edge/max(span*0.76,vec2f(0.001));
+                let rim=min(1.,min(border.x,border.y));
+                let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
+                joint=sign(side)*smoothstep(vec2f(-0.14),vec2f(0.),edge)*worn*fade*sharp*rim;
+                let tone=0.44*rim*(hash(vec3f(floor(stones),1))-0.5)-0.34*max(mortar.x,mortar.y);
+                patina*=1.+worn*fade*mix(-0.055,tone,sharp);
             }
         }
         albedo*=mix(1.,patina,0.5+0.5*fade);
@@ -267,6 +311,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
     let footprint=fwidth(v.local)*12.;
+    let grad=printGrad(v.uv);
     // Writing corrected depth prevents hardware early Z. Reject hidden
     // fragments before noise, lighting and texture reads. Leave more than
     // twice the 0.3% plane tolerance for coincident faces and thin layers.
@@ -289,7 +334,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         let glass=albedo*0.54+highlight*(1.25+0.8*fresnel);
         return Output(vec4f(glass,v.tint.a+0.42*fresnel+0.13*solar),vec4f(0),surfaceDepth(v));
     }
-    let detailSurface=surfaceOf(v,footprint,true);
+    let detailSurface=surfaceOf(v,footprint,grad,true);
     let albedo=detailSurface.albedo;
     let reflectivity=detailSurface.reflectivity;
     let response=detailSurface.response;
@@ -302,6 +347,11 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
     if(f.counts.y>=2. && inGrid(coord)){
         let field=textureSampleLevel(probes,linearClamp,coord,0.).rg;
         light*=0.37+0.66*field.g;
+        // Skylight cools open shade. The underside picks up the ground colour.
+        let up=max(n.y,0.);
+        let ground=max(-n.y,0.)+0.32*(1.-abs(n.y));
+        let bounce=select(vec3f(0.24,0.043,-0.13),vec3f(0.07,0.105,0.16),f.weather.w==6.);
+        light*=1.+field.g*(vec3f(-0.094,-0.021,0.106)*up+bounce*ground);
     }
     let underground=p.y< -0.5 && !water;
     if(underground){light=vec3f(0.084,0.113,0.142);}
@@ -311,20 +361,40 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         specular=light*sheen(response,v.finish,n,eye);
         if(v.finish.w<0.){specular=.18*specular+light*vtFilm(reflect(-eye,n),p,response.rgb);}
     }
-    let ndl=max(0.,dot(n,f.sun.xyz));
+    // The stone bevel catches a sliver of direct light. Keep the true
+    // face for shadow bias, and level the bevel as water fills the joint.
+    let paved=f.counts.y>=3. && n.y>0.85 && kind==1;
+    var stone=n;
+    if(paved){
+        let tilt=detailSurface.joint*(0.21-0.18*detailSurface.film);
+        stone=normalize(n+vec3f(tilt.x,0,tilt.y));
+    }
+    if(v.face.z>0. && f.counts.y>=2. && dist<18.){
+        // Roll the shading normal over a narrow lip, leaving depth and
+        // shadow projection on the real face. Fade unresolved bevels.
+        let width=min(0.016,0.28*min(v.face.x,v.face.y));
+        let pixel=max(0.001,dist*2./(f.size.y*f.size.w));
+        let edge=1.-smoothstep(vec2f(0),vec2f(width+0.6*pixel),v.face.xy-abs(v.uv));
+        let tilt=sign(v.uv)*edge*(width/(width+pixel))*(1.-smoothstep(8.,18.,dist));
+        let d=select(select(vec3f(0,tilt),vec3f(tilt.y,0,tilt.x),v.face.z==2.),vec3f(tilt,0),v.face.z==3.);
+        let bent=(o.model*vec4f(d,0)).xyz;
+        stone=normalize(stone+0.83*bent);
+        light*=1.+0.48*(stone.y-n.y)+0.25*length(tilt);
+    }
+    let ndl=max(0.,dot(stone,f.sun.xyz));
     if(!underground && ndl>0.){
         let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
         light+=ndl*solar;
-        if(finished){specular+=solar*glint(response,n,eye,f.sun.xyz);}
+        if(finished){specular+=solar*glint(response,stone,eye,f.sun.xyz);}
     }
     let span=lightSpan(p);
     for(var i=0u;i<span.y;i++){
         let l=sceneLight(span,i);let delta=l.p.xyz-p;
-        if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(n,delta)<=0.)){continue;}
+        if(dot(delta,delta)>=l.p.w*l.p.w || (reflectivity<=0.01 && dot(stone,delta)<=0.)){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
-        light+=lit*max(0.,dot(dir,n));
-        if(finished){specular+=lit*glint(response,n,eye,dir);}
+        light+=lit*max(0.,dot(dir,stone));
+        if(finished){specular+=lit*glint(response,stone,eye,dir);}
         if(reflectivity>0.01){
             specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
         }
@@ -334,11 +404,7 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),scorch(p,n,grain,fine));
     }
     var normal=n;
-    if(f.counts.y>=3. && n.y>0.85 && kind==1){
-        // The film fills worn joints. A ripple catches a sliver of skylight
-        // even where the low-resolution reflected image is nearly uniform.
-        let tilt=detailSurface.joint*(0.17-0.14*detailSurface.film);
-        let stone=normalize(n+vec3f(tilt.x,0,tilt.y));
+    if(paved){
         normal=rainNormal(stone,p,detailSurface.film,dist);
         rgb+=light*(0.44*max(0.,dot(eye,normal-stone)));
     }
@@ -448,9 +514,10 @@ fn leadedGlass(uv: vec2f, tint: vec3f, p: vec3f, face: vec3f) -> Glass {
     var face=normalize(v.n);
     if(held){face=turn*face;}
     let footprint=fwidth(v.local)*12.;
+    let grad=printGrad(v.uv);
     if(!held && textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
     let kind=i32(o.params.x);
-    let s=surfaceOf(v,footprint,false);
+    let s=surfaceOf(v,footprint,grad,false);
     let dist=select(distance(p,f.eye.xyz),length(p),held);
     let depth_=surfaceDepth(v);
     let z=select(min(depth_,0.4999),0.5+0.5*depth_,held);
@@ -604,6 +671,7 @@ fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
     return light;
 }
 @fragment fn pane(v: Varying) -> @location(0) vec4f {
+    let grad=printGrad(v.uv);
     let o=objects[v.index];
     let p=v.p; var n=normalize(v.n);
     let view=normalize(p-f.eye.xyz);
@@ -611,7 +679,7 @@ fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
     let kind=i32(o.params.x);
     var albedo=v.tint.rgb;
     if(kind==2){
-        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        let print=textureSampleGrad(paint,linearClamp,v.uv,grad.xy,grad.zw);
         if(print.a<0.05){discard;}
         albedo*=print.rgb;
     }

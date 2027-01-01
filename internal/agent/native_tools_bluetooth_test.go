@@ -1,10 +1,13 @@
 package agent
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"aurago/internal/bluetooth"
 	"aurago/internal/config"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -51,6 +54,26 @@ func containsOperation(operations []string, wanted string) bool {
 		}
 	}
 	return false
+}
+
+func TestBluetoothStatusPreservesAdapterAndPlayback(t *testing.T) {
+	previous := bluetooth.DefaultManager()
+	t.Cleanup(func() { bluetooth.SetDefaultManager(previous) })
+	manager := bluetooth.NewManager(nil)
+	manager.SeedStatus(bluetooth.Status{Present: true, Usable: true, Adapter: bluetooth.AdapterStatus{Powered: true, Address: "private-address"}})
+	bluetooth.SetDefaultManager(manager)
+	reply := dispatchBluetooth(t.Context(), ToolCall{Operation: "status"}, &DispatchContext{Cfg: &config.Config{}})
+	var got struct {
+		Status   string                    `json:"status"`
+		Adapter  bluetooth.Status          `json:"adapter_status"`
+		Playback *bluetooth.PlaybackStatus `json:"playback"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(reply, "Tool Output: ")), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "ok" || !got.Adapter.Present || !got.Adapter.Adapter.Powered || got.Playback == nil || strings.Contains(reply, "private-address") {
+		t.Fatalf("unexpected Bluetooth status: %s", reply)
+	}
 }
 
 func TestBluetoothToolSchemaCapabilityGates(t *testing.T) {

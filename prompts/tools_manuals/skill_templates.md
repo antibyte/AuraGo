@@ -12,7 +12,7 @@ Returns all available templates with their names, descriptions, and expected par
 
 ### Create Skill from Template (`create_skill_from_template`)
 
-Generate a complete skill (manifest + Python code) from a template. The skill is immediately usable via `execute_skill`.
+Generate a Python file and manifest. Check the returned registration, scan and enablement state. For a create-only request, stop after creation. Do not call `execute_skill` on a disabled or unapproved skill.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -91,18 +91,18 @@ Generate a complete skill (manifest + Python code) from a template. The skill is
 }
 ```
 
-After creation, use:
+For an authorized test after verification and enablement, use
 ```json
 {"action": "execute_skill", "skill": "weather_api", "skill_args": {"endpoint": "weather?q=Berlin", "method": "GET"}}
 ```
 
 ### After Creation: Editing the Generated Skill
 
-If the template is only a starting point, edit the generated agent-owned `.py` file deliberately, keep the function name equal to the generated function name, and then test the skill with `execute_skill`. Do not modify user-owned skills unless the user explicitly asked for that. For a fully custom reusable capability, start with `minimal_skill`, replace the generated function body, update the manifest parameters/dependencies, write documentation, and verify with safe sample input.
+If the template is only a starting point, edit the generated agent-owned `.py` file deliberately, keep the function name equal to the generated function name, and check the new scan before testing. Do not modify user-owned skills unless the user explicitly asked for that. For a fully custom reusable capability, start with `minimal_skill`, replace the generated function body, update the manifest parameters/dependencies, write documentation, and test only when authorized and enabled.
 
 ### Editing the Manifest
 
-`create_skill_from_template` writes both the Python script and the `.json` manifest. If the generated skill needs advanced fields, edit the manifest deliberately and then refresh or re-run the skill:
+`create_skill_from_template` writes both the Python script and the `.json` manifest. If the generated skill needs advanced fields, edit the manifest deliberately and check the new registration and scan.
 
 - Add `internal_tools` when the skill must call native AuraGo tools through the Tool Bridge.
 - Add daemon settings under the `daemon` object for long-running skills.
@@ -113,7 +113,7 @@ For the complete schema, read `skill_manifest_spec.md`.
 
 ### Testing Your Skill
 
-After creating or editing a normal skill, call `execute_skill` with small safe test arguments before telling the user it is ready. For daemon templates, run `manage_daemon` with `refresh`, then `start`, then `status` and inspect the status/logs before declaring success.
+If a test is requested and the skill is approved and enabled, call `execute_skill` with small safe test arguments and compare the actual fields with the manual. The unmodified `minimal_skill` returns `status=success` and `result` containing the supplied text or `ok`. For an authorized daemon test, run `manage_daemon` with `refresh`, `start` and `status`. Report blocked or unverified steps without retrying.
 
 ### Vault Secrets — User Action Required
 

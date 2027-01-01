@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +36,36 @@ func (b *streamedErrorCaptureBroker) SendTyped(event string, payload interface{}
 	b.typedEvent = event
 	b.typed, _ = payload.(AgentErrorPayload)
 	return true
+}
+
+func TestChatCompletionErrorMessageCancellation(t *testing.T) {
+	i18n.Load(ui.Content, slog.Default())
+	for _, lang := range []string{"de", "en"} {
+		for _, cause := range []error{context.Canceled, errors.New("generation: context canceled")} {
+			got := chatCompletionErrorMessage(lang, fmt.Errorf("run: %w", cause))
+			if got != i18n.T(lang, "backend.handler_agent_interrupted") {
+				t.Errorf("cancellation reported as %q", got)
+			}
+		}
+		if got := chatCompletionErrorMessage(lang, context.DeadlineExceeded); got != i18n.T(lang, "backend.handler_timeout_error") {
+			t.Errorf("deadline reported as %q", got)
+		}
+	}
+}
+
+func TestChatCompletionErrorMessageOutputLimit(t *testing.T) {
+	i18n.Load(ui.Content, slog.Default())
+	const key = "backend.handler_output_limit"
+	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		err := fmt.Errorf("completion: %w", &agent.IncompleteCompletionError{FinishReason: openai.FinishReasonLength, HasToolCalls: true})
+		got := chatCompletionErrorMessage(lang, err)
+		if got == "" || got == key || got != i18n.T(lang, key) {
+			t.Errorf("%s: wrong output limit message %q", lang, got)
+		}
+	}
+	if got := chatCompletionErrorMessage("de", &agent.IncompleteCompletionError{}); got == i18n.T("de", key) {
+		t.Error("missing finish reason reported as length limit")
+	}
 }
 
 func TestChatCompletionErrorMessageQuotaExceeded(t *testing.T) {

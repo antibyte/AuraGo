@@ -2,6 +2,8 @@
 
 Create PDF documents, convert files to PDF, merge PDFs, and take screenshots. Backend is configured in settings: `maroto` (built-in, create_pdf only) or `gotenberg` (Docker sidecar, all operations).
 
+For registered PDFs pass the returned `web_path` directly to `pdf_extractor` as `filepath` or to `pdf_operations` as `file_path` for `page_count`, `metadata` or `form_fields`. Do not work around a rejected handoff with shell commands, Docker mounts or HTTP.
+
 ## Operations
 
 | Operation | Description |
