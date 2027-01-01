@@ -299,6 +299,11 @@ func TestEasyDragActionsAgreeBrowser(t *testing.T) {
 			t.Fatalf("shortcut of %s: ran %d times, expected %d", id, res.Count, res.Expected)
 		}
 		fired += res.Count
+		// The test dialog opens only after the save, the preview and the test data have answered. Closing dialogs before
+		// that finds none and leaves it open for the next shortcut.
+		if id == "flow.test" && res.Count == 1 {
+			s.wait(`()=>!!document.querySelector('.ed-modal--test')`)
+		}
 		// Detail fields keep Escape. A dialog handles Escape on the backdrop,
 		// while quick-add listens on its search field even if focus has moved.
 		for i := 0; i < 4 && p.MustEval(`()=>!!(document.querySelector('.ed-modal-backdrop')||document.querySelector('.ed-detail-backdrop')||document.querySelector('.ed-quick'))`).Bool(); i++ {

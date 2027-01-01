@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,11 +11,10 @@ import (
 	"aurago/internal/i18n"
 	"aurago/internal/realtimespeech"
 	"aurago/internal/speechlab"
-	"aurago/ui"
 )
 
 func TestRealtimeSpeechProgressAudioUsesActiveSpeechLabVoice(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	server, _ := newRealtimeSpeechTestServer(t)
 	server.Cfg.Server.UILanguage = "de"
 	synthesized := make(chan map[string]string, 1)

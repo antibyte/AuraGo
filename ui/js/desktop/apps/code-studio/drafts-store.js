@@ -2,7 +2,8 @@
     // without the key: that there is a draft, its size, its time and the number of its workspace. Not the text, and not its file.
     //
     //   putDraft(draft, text)     keeps it. Until the database has it, the page does (draftStore.unconfirmed): while there is no
-    //                             key, no storage or no room, it stays there and comes back as long as the page lives
+    //                             key, no storage or no room, it stays there and comes back as long as the page lives.
+    //                             The copies in draft.replaces go once the database has it
     //   listDrafts()              all of them, from both places. draftStore.closed: those that this key does not open
     //   readDraftText(draft)      its text, or null
     //   removeDraft({ key, id })  deletes it, unless somebody has written over it since
@@ -146,11 +147,8 @@
 
     /* ---- Writing ---- */
 
-    async function putDraft(draft, text, before) {
-        const previous = before && draftStore.unconfirmed.get(before.key);
-        const retire = previous && previous.draft.id === before.id ? [...previous.retire] : [];
-        if (before && before.key !== draft.key) retire.push(before);
-        draftStore.unconfirmed.set(draft.key, { draft, text, retire });
+    async function putDraft(draft, text) {
+        draftStore.unconfirmed.set(draft.key, { draft, text });
         keepRoomToLeave();
         if (sealing.key) await storeDraft(draftStore.unconfirmed.get(draft.key));
         else sealAsked().then(() => emitToAll('drafts', {}));
@@ -171,10 +169,7 @@
         }
         if (!current()) return;
         unconfirmed.delete(draft.key);
-        if (item.retire.length) {
-            const shown = await shownDrafts(item.retire.map(old => old.key));
-            for (const old of item.retire) if (!shown.has(old.key)) await removeDraft(old);
-        }
+        await retireDrafts(draft.replaces);
         if (!unconfirmed.size) forgetLeftDrafts();
         setDraftTrouble('');
         if (before) storeWaitingDrafts();

@@ -132,7 +132,7 @@ func beyondFixture(t *testing.T) *beyondEnv {
 	s.Cfg.LLM.Model = "main-model"
 	s.Cfg.LLM.StructuredOutputs = true
 	s.Cfg.LLM.UseNativeFunctions = true
-	i18n.Load(ui.Content, s.Logger)
+	loadUITranslations()
 	fake := &beyondFakeLLM{respond: func(openai.ChatCompletionRequest) openai.ChatCompletionResponse { return beyondTextAnswer(beyondReply) }}
 	previous := beyondLLMOverride
 	beyondLLMOverride = fake

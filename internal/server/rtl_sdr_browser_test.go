@@ -1,10 +1,8 @@
 package server
 
 import (
-	"aurago/internal/i18n"
 	"aurago/ui"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,7 +23,7 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 		}
 		return string(b)
 	}
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(read("desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	scripts := `<script type="application/json" id="aurago-template-data">__DATA__</script><script src="/js/shared/template-data.js"></script><script>window._auragoSharedInitialized=true;</script><script src="/js/shared/shared-core.js"></script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/sdr-shell.js"></script><script src="/sdr-fixture.js"></script>`
@@ -161,6 +159,8 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 	page.MustElement(`[data-sdr="transcribe"]`).MustClick()
 	page.MustElement(`.sdr-job-form button[type="submit"]`).MustClick()
 	wait(`()=>document.querySelector('[data-sdr="jobs"]').textContent.includes('Noon news')`)
+	// The list can show the recording before its request is through; until then the app takes no other job.
+	wait(`()=>!document.querySelector('.sdr-job-form button[type="submit"]').disabled`)
 	page.MustElement(`[data-tab="schedules"]`).MustClick()
 	page.MustElement(`[data-sdr="name"]`).MustInput("Daily news")
 	page.MustElement(`.sdr-job-form button[type="submit"]`).MustClick()

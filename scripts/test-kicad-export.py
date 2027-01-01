@@ -44,7 +44,7 @@ def prepare(job, operation):
 
 def check(job, operation):
     if operation == "probe":
-        assert json.loads((job / "probe.json").read_text()) == {"version": "10.0.8", "protocol": 1}
+        assert json.loads((job / "probe.json").read_text()) == {"version": "10.0.9", "protocol": 1}
     elif operation == "netlist":
         assert (job / "result.net").read_bytes().lstrip().startswith(b"(export")
     else:
@@ -63,7 +63,7 @@ def unit():
     worker = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(worker)
     def fake_run(args):
-        if args == ["version"]: return "10.0.8"
+        if args == ["version"]: return "10.0.9"
         if "--help" in args: return "usage"
         output = Path(args[args.index("--output") + 1])
         if args[:3] == ["sch", "export", "netlist"]:
@@ -71,7 +71,7 @@ def unit():
             output.write_text("(export (version D))")
         elif args[:3] == ["pcb", "export", "gerbers"]:
             assert "--no-x2" not in args and "--check-zones" in args
-            (output / "test-F_Cu.gbr").write_text("%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8*%")
+            (output / "test-F_Cu.gbr").write_text("%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9*%")
         elif args[:3] == ["pcb", "export", "drill"]:
             assert args[args.index("--format") + 1] == "excellon"
             (output / "test.drl").write_text("M48\nMETRIC\nM30")

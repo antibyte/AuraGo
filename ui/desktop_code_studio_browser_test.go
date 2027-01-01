@@ -458,6 +458,9 @@ func newCodeStudioBrowserOver(t *testing.T, over func(http.Handler) http.Handler
 	srv := httptest.NewServer(over(mux))
 	t.Cleanup(srv.Close)
 	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).Set("disable-gpu").Set("enable-unsafe-swiftshader") // see launchSmokeBrowser
+	// A desktop computer with a mouse. A machine without one, such as a runner of CI, reports no pointer that can hover, and
+	// the page then behaves as on a touch screen: tests of a finger ask for it with touch emulation.
+	launch.Set("blink-settings", "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
 	t.Cleanup(launch.Cleanup)
 	t.Cleanup(browser.MustClose)

@@ -147,13 +147,20 @@ func TestDesktopOfficeAppsRespectReadonlyMode(t *testing.T) {
 
 	fileManagerJS := readDesktopOfficeTestFile(t, filepath.Join("js", "desktop", "file-manager.js"))
 	for _, marker := range []string{
-		"function isReadonly()",
+		"function isReadonly(instance = fm)",
 		"data-readonly=\"true\"",
 		"if (isReadonly()) return;",
 		"readonlyGuardItems",
 	} {
 		if !strings.Contains(fileManagerJS, marker) {
 			t.Fatalf("file manager missing readonly marker %q", marker)
+		}
+	}
+	_, body, _ := strings.Cut(strings.ReplaceAll(fileManagerJS, "\r\n", "\n"), "function isReadonly(instance = fm) {")
+	body, _, _ = strings.Cut(body, "\n    }")
+	for _, state := range []string{"instance.callbacks?.readonly", "storageReadonly(instance)"} {
+		if !strings.Contains(body, state) {
+			t.Fatalf("file manager isReadonly no longer reads %q", state)
 		}
 	}
 }

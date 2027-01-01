@@ -478,8 +478,9 @@ func TestDesktopSessionActionsSheetsPendingEditsBrowser(t *testing.T) {
 			const first=SheetsApp.instances.get('test');
 			await first.act('new');
 			if(!first.session||!first.book)throw new Error('Sheets New did not create a workbook: '+(document.querySelector('#host [data-notice-text]')?.textContent||''));
-			await first.state.save();
-			if(first.session.dirty)throw new Error('Sheets fixture could not persist the clean starting workbook');
+			// A blank starter stays clean and unwritten until the user saves it; the Save action writes it.
+			await first.act('save');
+			if(first.session.dirty||!first.state.etag)throw new Error('Sheets fixture could not persist the clean starting workbook');
 			context.path=first.path;
 			window.sheetSessionInitTimedOut=false;setTimeout(()=>{window.sheetSessionInitTimedOut=true;},60000);
 			SheetsApp.dispose('test');SheetsApp.render(document.getElementById('host'),'test',context);

@@ -45,7 +45,7 @@ func TestUII18NSectionsManifestCoversEveryPage(t *testing.T) {
 }
 
 func TestPersonalityTemplateDataIncludesTranslations(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	pages := map[string][]string{
 		"config":    {"personality_dynamics.", "personality_legacy.", "webauthn."},
 		"dashboard": {"personality_dynamics."},

@@ -17,7 +17,7 @@ async () => {
     check(moved.includes('example: "[literal](image.png)"')&&moved.includes('\u0060[code](image.png)\u0060')&&moved.includes('~~~md\n[code](image.png)\n~~~'),'Move rewrote literal source');
 
     await app.session.save();
-    const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a4mcAAAAASUVORK5CYII='),char=>char.charCodeAt(0));
+    const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNo+A8AAgIBgG5WixMAAAAASUVORK5CYII='),char=>char.charCodeAt(0));
     for(const [name,paste,image] of [['pasted.png',true,true],['inserted.png',false,true],['attachment.txt',false,false]]){
         const transfer=new DataTransfer();
         transfer.items.add(new File([image?png:'Attachment content'],name,{type:image?'image/png':'text/plain'}));

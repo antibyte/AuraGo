@@ -111,10 +111,14 @@ class PhononPreparationTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("powershell"), "Windows release cleanup requires PowerShell")
     def test_windows_release_cleanup_preserves_prepared_resources(self):
+        # A versioned file that the cleanup removes leaves a dirty tree, and the release stops after the complete build.
+        listed = subprocess.run(["git", "ls-files", "--", "deploy"], cwd=prepare.REPO, check=True, capture_output=True, text=True)
+        versioned = tuple(listed.stdout.splitlines())
+        self.assertIn("deploy/docker/Dockerfile.code-studio", versioned)
         for script in ("make_release.bat", "make_release.ps1"):
             with self.subTest(script=script), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                keep = ("deploy/phonon/model/checkpoint.bin", "deploy/docker/Dockerfile")
+                keep = ("deploy/phonon/model/checkpoint.bin",) + versioned
                 stale = ("deploy/old [version].dat", "deploy/old-runtime/ptts")
                 for name in keep + stale:
                     path = root / name

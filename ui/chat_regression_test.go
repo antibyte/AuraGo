@@ -1649,7 +1649,8 @@ func TestConfigFrontendManifestI18nKeysAndSecretHelpExist(t *testing.T) {
 		"{ key: 'manifest'",
 		"manifest: { m: 'manifest', fn: 'renderManifestSection' }",
 		"function fieldLabelText",
-		"const labelKey = 'config.' + fullPath + '_label';",
+		"function fieldLabelTranslation",
+		"for (const labelKey of ['config.' + fullPath + '_label', ",
 	} {
 		if !strings.Contains(mainJS, marker) {
 			t.Fatalf("%s missing Manifest config marker %q", mainPath, marker)
@@ -2948,7 +2949,7 @@ func TestMediaFrontend_VideoTabFlowRemainsPresent(t *testing.T) {
 		`id="panel-videos"`,
 		`MEDIA_TABS_ORDER = ['images', 'audio', 'videos', 'documents']`,
 		`type: 'video'`,
-		`function loadVideos()`,
+		`async function loadVideos(offset = videoOffset)`,
 		`className = 'media-video-player'`,
 		`.media-video-grid`,
 	}

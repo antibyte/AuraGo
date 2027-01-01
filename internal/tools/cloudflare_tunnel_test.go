@@ -161,7 +161,7 @@ func captureNativeQuickTunnelArgs(t *testing.T, cfg CloudflareTunnelConfig, star
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		data, err := os.ReadFile(argsPath)
-		if err == nil {
+		if err == nil && len(data) > 0 { // the file exists for a moment before its text is written
 			return strings.Split(strings.TrimSpace(string(data)), "\n")
 		}
 		time.Sleep(20 * time.Millisecond)

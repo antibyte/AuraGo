@@ -349,6 +349,8 @@ await waitFor(()=>emailLaunches.length===1&&!document.querySelector('dialog'));
 const svg=emailLaunches[0].exportFiles[0];if(svg.name!=='QR.svg'||svg.type!=='image/svg+xml'||!(await svg.text()).includes('<svg'))throw Error('Native QR export metadata/content lost');
 
 // Run Pixel's email feature against the real unsaved document and canvas engine.
+// The earlier subtests left unsaved layers, which a re-render keeps behind its save prompt. Start a new instance.
+PixelApp.dispose('pixel');delete window.rt;AuraPixelApp.registerModule('qr-browser-runtime',r=>window.rt=r);
 PixelApp.render(document.querySelector('#pixel'),'pixel',ctx);rt.newBlankCanvas(3,2);rt.fileName='Unsaved.ora';
 const layer=rt.layers[0],paint=layer.canvas.getContext('2d');paint.fillStyle='#e80000';paint.fillRect(0,0,3,2);rt.markLayerDirty(layer);rt.pushHistory('Email edit');
 await waitFor(()=>document.querySelector('#pixel [data-email-export]')&&!document.querySelector('#pixel [data-email-export]').disabled);

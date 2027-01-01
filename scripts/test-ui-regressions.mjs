@@ -5623,7 +5623,46 @@ function testGreenSlimeSimulation() {
   }
 }
 
-// The Voxel World sky model, island generator and mesher are DOM-free and run in plain Node.
+function testPaperTheatre() {
+  const context = { window: {} };
+  vm.createContext(context);
+  // Pure parts in bundle order (scripts/build-ui-bundles.js).
+  for (const part of ['plan', 'shaders', 'brush', 'cast', 'band', 'gags', 'scene']) vm.runInContext(read('ui/js/desktop/theme-fx/paper-theatre-' + part + '.js'), context);
+  const { AuraPaperTheatrePlan: plans, AuraPaperTheatreBrush: brushes, AuraPaperTheatreCast: cast, AuraPaperTheatreBand: band, AuraPaperTheatreGags: gags, AuraPaperTheatre: theatre, AuraPaperTheatreShaders: shaders } = context.window;
+  const atlas = JSON.parse(read('ui/img/themes/paper-theatre/atlas.json'));
+
+  // Screens of every shape: wide desktops, small laptops, upright tablets and phones, with one to three icon columns.
+  for (const [width, height, floor, left] of [[1920, 1080, 993, 100], [1920, 1080, 993, 230], [1600, 900, 813, 190], [1366, 768, 681, 280], [1280, 720, 633, 100], [1024, 768, 681, 100], [820, 1180, 1093, 100], [390, 844, 757, 190], [2560, 1440, 1353, 190], [3440, 1440, 1353, 190]]) {
+    const plan = plans.create(width, height, floor, left), name = width + 'x' + height + '/' + left;
+    for (const id of ['professor', 'sky', 'piano', 'octopus']) assert.ok(plan[id].x > 0 && plan[id].x < plan.W && plan[id].y > 0 && plan[id].y < plan.H, name + ': ' + id + ' stands beside the stage');
+    assert.ok(plan.L * plan.u <= Math.max(left, width * .3) + 1 && plan.F * plan.u <= height, name + ': stage behind the icons');
+
+    // Every incident, every state of the figures: only known pictures, no broken number and room left in the buffer.
+    const brush = brushes.create(atlas), unknown = new Set(), draw = brush.sprite;
+    const b = { ...brush, sprite(id, ...rest) { if (!atlas.sprites[id]) unknown.add(id); return draw(id, ...rest); } };
+    const NEVER = -999, state = { at: { professor: NEVER, sky: NEVER, foot: NEVER, cow: NEVER, octopus: NEVER, moustache: NEVER, thump: NEVER, lent: NEVER }, count: { professor: 0 }, troupe: [], scared: {}, eyes: [], boxes: {}, walkers: [], look: [300, 200], pointer: null, unread: 0, online: true, windows: 0, sun: true, dt: .03, still: false, gag: null };
+    const frame = (t, more = {}) => {
+      Object.assign(state, more); b.begin();
+      const gag = gags.draw(b, plan, state, t); if (gag) gag();
+      cast.drawSky(b, plan, state, t); cast.ropeAct(b, plan, state, t); band.drawHills(b, plan); cast.drawFoot(b, plan, state, t); cast.drawProfessor(b, plan, state, t);
+      band.drawBand(b, plan, state, t); cast.drawEyes(b, plan, state, t, .03, state.still); band.drawParade(b, plan, state, t); band.drawMoustache(b, plan, state, t);
+      const used = b.quads();
+      assert.ok(used > 40 && used < brushes.QUADS * .8, name + ': ' + used + ' cut-outs at ' + t);
+      for (let i = 0; i < used * 4 * brushes.FLOATS; i++) if (!Number.isFinite(b.data[i])) assert.fail(name + ': broken number at ' + t);
+    };
+    const played = new Set();
+    for (let t = 2; t < 240; t += 1.7) { frame(t, { sun: t % 60 < 30, unread: t % 50 < 10 ? 2 : 0, online: t % 40 > 5, windows: Math.floor(t) % 9 }); if (state.playing) played.add(state.playing); }
+    assert.deepEqual([...played].sort(), [...gags.names].sort(), name + ': every incident has its turn');
+    for (const id of Object.keys(state.at)) { state.at[id] = 500; for (const q of [.05, .4, 1.1, 2.6, 5]) frame(500 + q); state.at[id] = NEVER; }
+    assert.deepEqual([...unknown], [], name + ': pictures that the sheet does not have');
+    for (const id of ['professor', 'sky', 'octopus', 'moustache', 'cow', 'foot', 'eye0']) assert.ok(state.boxes[id] && state.boxes[id].every(Number.isFinite) && state.boxes[id][2] > 0 && state.boxes[id][3] > 0, name + ': ' + id + ' does not answer');
+  }
+
+  assert.ok(theatre.nightAt(0) === 1 && theatre.nightAt(12) === 0 && theatre.nightAt(24) === 1, 'midnight and noon');
+  for (let hour = .05, prev = 1; hour <= 24.0001; hour += .05) { const next = theatre.nightAt(Math.min(24, hour)); assert.ok(Math.abs(next - prev) < .05, 'the night jumps at ' + hour.toFixed(2)); prev = next; }
+  for (const source of [shaders.FULL, shaders.BACKDROP, shaders.SPRITE_VS, shaders.SPRITE]) assert.match(source, /^#version 300 es/, 'WebGL2 shader');
+}
+
 function testNightSketchbook() {
   const context = { window: {} };
   vm.createContext(context);
@@ -6129,6 +6168,7 @@ const tests = [
   ['Invasion nest secret field hides only without effect', testInvasionNestSecretFieldHidesOnlyWithoutEffect],
   ['Green Slime simulation: geometry, bubbles, strands, pools and splats', testGreenSlimeSimulation],
   ['Voxel World: light of the day, boat lanes and blocks of the harbour', testVoxelHarbour],
+  ['Crazy: stage, figures, incidents and night of the paper theatre', testPaperTheatre],
   ['Electronic Dreams: circuit, machine and light of the night sketchbook', testNightSketchbook],
   ['Orbit: camera, rings, ring ice and courier flight', testOrbitStage],
   ['Chat defers the optional PromptSec advisory until the conversation is under way', testChatOptionalAdvisoryWaitsForConversation],

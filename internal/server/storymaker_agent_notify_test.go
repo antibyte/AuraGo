@@ -2,21 +2,18 @@ package server
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"aurago/internal/desktop"
-	"aurago/internal/i18n"
 	"aurago/internal/storymaker"
 	"aurago/internal/storymaker/render"
-	"aurago/ui"
 )
 
 func TestStorymakerAgentNotifiesOncePerJob(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	s, _, token := storymakerAgentRouteFixture(t, func(_ context.Context, _ render.Job, _ any, h *render.Handle) (render.Output, error) {
 		h.SetAgent(storymaker.AgentJobInfo{Outcome: storymaker.OutcomeReadyUnverified})
 		return render.Output{}, nil

@@ -565,6 +565,11 @@
     transform: translateY(0);
 }
 
+/* Same query that lets .vd-workspace scroll sideways (desktop-icons.css): a closed popover that stays laid out would widen it. */
+@media (max-width: 820px), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
+    .vd-window-menu:not(.open) > .vd-window-menu-popover { display: none; }
+}
+
 .vd-window-menu-submenu {
     position: relative;
 }

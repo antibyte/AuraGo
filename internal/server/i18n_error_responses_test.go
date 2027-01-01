@@ -2,18 +2,15 @@ package server
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"aurago/internal/config"
-	"aurago/internal/i18n"
-	"aurago/ui"
 )
 
 func TestLocalizedErrorResponsesContainMessageNotEncodedJSON(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	s := &Server{Cfg: &config.Config{}}
 	s.Cfg.Server.UILanguage = "de"
 

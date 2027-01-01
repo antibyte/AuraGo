@@ -94,7 +94,7 @@ export function createMailbox(flags = {}) {
     const box = {
         accounts, folders, messages, drafts: [], outbox: [], writes: [], queries: [],
         // Faults and results a check switches on.
-        refuse: new Set(), outcome: '', failUpload: false, holdUpload: null, conflict: false,
+        refuse: new Set(), outcome: '', failUpload: false, holdUpload: null, holdThread: null, conflict: false,
         templates: [{id: 'tpl1', name: 'Short answer', subject: 'Answer', text: 'Thank you.', revision: 1}],
         signatures: [], rules: [],
         ruleRuns: [
@@ -170,6 +170,13 @@ export function createMailbox(flags = {}) {
             return ok({items: rows.slice(from, from + limit), total: rows.length, next_cursor: from + limit < rows.length ? String(from + limit) : '', search_scope: url.searchParams.get('remote') ? 'provider' : 'local'});
         }
         if (head === 'threads' && method === 'GET') {
+            // Holds the next load of one thread, so that a check can refresh the list underneath it.
+            if (box.holdThread?.id === id) {
+                const held = box.holdThread;
+                box.holdThread = null;
+                held.started = true;
+                await held.wait;
+            }
             const list = messages.filter(item => item.thread_id === id).sort((a, b) => a.date.localeCompare(b.date));
             if (!list.length) return fail(404, 'not_found');
             const latest = list.at(-1);

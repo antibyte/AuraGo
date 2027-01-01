@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"testing"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 func TestTTSCloudProviderConfigBrowser(t *testing.T) {
@@ -16,14 +18,18 @@ func TestTTSCloudProviderConfigBrowser(t *testing.T) {
 	waitForJSBool(t, page, `() => !!document.querySelector('.pw-overview-card')`)
 	page.MustEval(`async () => {
         await selectSection('tts', {scrollBehavior:'auto'});
-        const realFetch = window.fetch;
-        const vaultWrites = [];
+        window.realFetch = window.fetch;
+        window.vaultWrites = [];
         window.fetch = async (url, options) => {
             if (String(url) === '/api/vault/secrets') vaultWrites.push(String(url));
             return realFetch(url, options);
         };
-        const providerSelect = document.querySelector('[data-path="tts.provider"]');
-        for (const provider of ['xai','openai','stepfun','resemble']) {
+    }`)
+	// Chrome would keep the page open behind its leave prompt for the unsaved draft.
+	defer page.MustEval(`()=>window.removeEventListener('beforeunload',handleConfigBeforeUnload)`)
+	for _, name := range []string{"xai", "openai", "stepfun", "resemble"} {
+		page.MustEval(`provider => {
+            const providerSelect = document.querySelector('[data-path="tts.provider"]');
             if (!Array.from(providerSelect.options).some(option => option.value === provider)) throw Error('Missing provider: ' + provider);
             providerSelect.value = provider;
             providerSelect.dispatchEvent(new Event('change', {bubbles:true}));
@@ -34,8 +40,14 @@ func TestTTSCloudProviderConfigBrowser(t *testing.T) {
             }
             const input = document.getElementById('tts-' + provider + '-api-key');
             if (input.type !== 'password' || input.value) throw Error('Key is exposed');
-            input.value = 'fixture-' + provider;
-            input.dispatchEvent(new Event('input', {bubbles:true}));
+            input.focus();
+        }`, name)
+		// Real key presses: the page discards secret input that did not follow a trusted gesture.
+		for _, key := range "fixture-" + name {
+			page.Keyboard.MustType(input.Key(key))
+		}
+		page.MustEval(`provider => {
+            const providerSelect = document.querySelector('[data-path="tts.provider"]');
             AuraConfigState.syncFromDOM();
             // The key joins the save dock; there is no own vault button or vault request.
             if (AuraConfigState.get('tts.' + provider + '.api_key') !== 'fixture-' + provider) throw Error('Key is not part of the save dock draft: ' + provider);
@@ -56,7 +68,9 @@ func TestTTSCloudProviderConfigBrowser(t *testing.T) {
             AuraConfigState.syncFromDOM();
             const draft = AuraConfigState.snapshot().draft.tts;
             if (draft.provider !== provider || draft[provider].voice_id !== 'custom-' + provider) throw Error('Draft lost provider or custom voice: ' + JSON.stringify({provider,selected:providerSelect.value,savedProvider:draft.provider,savedVoice:draft[provider].voice_id}));
-        }
+        }`, name)
+	}
+	page.MustEval(`async () => {
         const sent = AuraConfigState.snapshot().draft;
         // The server answers a save with masked secrets.
         const answer = JSON.parse(JSON.stringify(sent));

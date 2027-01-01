@@ -193,7 +193,7 @@ Upstream: [Beszel REST API](https://beszel.dev/guide/rest-api),
 ## Ziro exports
 
 Connect Ziro and grant execution to enable `ziro_export`. No URL or app credential
-is required. The capability test prepares the fixed KiCad 10.0.8 worker image and
+is required. The capability test prepares the fixed KiCad 10.0.9 worker image and
 checks its version/CLI without exporting. Docker write and Desktop publication
 permissions remain mandatory. Unsaved browser edits are excluded.
 
@@ -215,8 +215,9 @@ Excellon and a manifest with source/output SHA-256 hashes and KiCad version.
 Results appear under a new `Shared/Store/ziro/<job>/` path. Export does not certify
 electrical correctness or fabrication readiness.
 
-The worker build uses the official signed KiCad release PPA, KiCad 10.0.8 package
+The worker build uses the official signed KiCad release PPA, KiCad 10.0.9 package
 checksums for amd64/arm64 and a pinned Ubuntu base. `docker-publish.yml` gates
-publication on real netlist/manufacturing smokes on both architectures. Release
-maintainers must pin the resulting verified image digest after these smokes;
-the version tag is not a claim that this new image has already been published.
+publication on real netlist/manufacturing smokes on both architectures. AuraGo
+requests the image by version tag and the digest verified after these smokes.
+The PPA keeps only its newest KiCad version: once KiCad moves on, the image can
+no longer be rebuilt with the old pins. The published image keeps working.

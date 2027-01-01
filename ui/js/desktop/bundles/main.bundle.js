@@ -233,7 +233,7 @@
 // Shared by the shell and the generated SDK bundle; manifests own semantic mappings.
 (function () {
     'use strict';
-    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook'];
+    const themes = ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook', 'paper_theatre'];
     function normalize(name) { return String(name || '').trim().toLowerCase().replace(/[^a-z0-9:_-]+/g, '_'); }
     function path(manifests, settings, scheme, name, usage) {
         let key = normalize(name), theme = settings['appearance.icon_theme'] || 'papirus';
@@ -1139,7 +1139,7 @@
                         ['alpine_dawn', 'desktop.settings_wallpaper_alpine_dawn'], ['city_rain', 'desktop.settings_wallpaper_city_rain'], ['ocean_cliff', 'desktop.settings_wallpaper_ocean_cliff'],
                         ['aurora_glass', 'desktop.settings_wallpaper_aurora_glass'], ['nebula_flow', 'desktop.settings_wallpaper_nebula_flow'], ['paper_waves', 'desktop.settings_wallpaper_paper_waves'],
                         ['silk_flow', 'desktop.settings_wallpaper_silk_flow'], ['firefly_dusk', 'desktop.settings_wallpaper_firefly_dusk'],
-                        ['neon_overdrive', 'desktop.settings_wallpaper_neon_overdrive'], ['fractal_trip', 'desktop.settings_wallpaper_fractal_trip'],
+                        ['neon_overdrive', 'desktop.settings_wallpaper_neon_overdrive'], ['fractal_trip', 'desktop.settings_wallpaper_fractal_trip'], ['crazy', 'desktop.settings_wallpaper_crazy'],
                         ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
                         ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
                     ]),
@@ -1165,7 +1165,7 @@
                     settingSelect('appearance.icon_theme', 'desktop.settings_icon_theme', 'desktop.settings_icon_theme_desc', [
                         ['papirus', 'desktop.settings_icon_theme_papirus'], ['whitesur', 'desktop.settings_icon_theme_whitesur'], ['windows_xp', 'desktop.settings_icon_theme_windows_xp'],
                         ['tela', 'desktop.settings_icon_theme_tela'], ['candy', 'desktop.settings_icon_theme_candy'], ['fluent', 'desktop.settings_icon_theme_fluent'], ['buuf_nestort', 'desktop.settings_icon_theme_buuf_nestort'],
-                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'], ['night_sketchbook', 'desktop.settings_icon_theme_night_sketchbook'],
+                        ['voxel_harbour', 'desktop.settings_icon_theme_voxel_harbour'], ['night_sketchbook', 'desktop.settings_icon_theme_night_sketchbook'], ['paper_theatre', 'desktop.settings_icon_theme_paper_theatre'],
                         ...installed('icons')
                     ]),
                     settingSelect('appearance.font', 'desktop.look_font', 'desktop.look_font_desc', [
@@ -3933,13 +3933,13 @@
     }
 
     async function loadIconManifest() {
-        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour, nightSketchbook] = await Promise.all([
+        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour, nightSketchbook, paperTheatre] = await Promise.all([
             api('/img/desktop-icons-sprite.json').catch(() => null),
             api('/img/papirus/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/whitesur/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/desktop-mini/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/windows-xp/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
-            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour', 'night-sketchbook'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
+            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour', 'night-sketchbook', 'paper-theatre'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
         ]);
         state.iconManifest = spriteManifest;
         state.miniIconManifest = miniManifest;
@@ -3949,7 +3949,7 @@
             papirus: defaultThemeManifest,
             whitesur: whitesurThemeManifest,
             windows_xp: xpThemeManifest,
-            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour, night_sketchbook: nightSketchbook
+            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour, night_sketchbook: nightSketchbook, paper_theatre: paperTheatre
         };
     }
 
@@ -4550,11 +4550,16 @@
         writeJSONStorage(ICON_POSITIONS_KEY, positions);
     }
 
+    // A theme with a tall taskbar keeps the last icon row clear of it.
+    function desktopIconReserve() {
+        return parseFloat(getComputedStyle(document.body).getPropertyValue('--vd-icon-reserve')) || 0;
+    }
+
     function defaultIconPosition(index) {
         const cellW = 92;
         const cellH = 104;
         const workspace = $('vd-workspace');
-        const availableH = Math.max(320, (workspace && workspace.clientHeight) || 520);
+        const availableH = Math.max(320, ((workspace && workspace.clientHeight) || 520) - desktopIconReserve());
         const rows = Math.max(1, Math.floor((availableH - 36) / cellH));
         const col = Math.floor(index / rows);
         const row = index % rows;
@@ -4564,7 +4569,7 @@
     function desktopIconGridMetrics() {
         const workspace = $('vd-workspace');
         const width = (workspace && workspace.clientWidth) || window.innerWidth || 920;
-        const height = (workspace && workspace.clientHeight) || window.innerHeight || 520;
+        const height = ((workspace && workspace.clientHeight) || window.innerHeight || 520) - desktopIconReserve();
         const originX = 18;
         const originY = 18;
         const cellW = 92;
@@ -6649,7 +6654,7 @@
         Object.freeze({ id: 'amiga', labelKey: 'desktop.settings_theme_amiga', descKey: 'desktop.settings_theme_amiga_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: true, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'slate', thumb: '/img/themes/amiga.svg', cursorTheme: 'amiga', soundTheme: 'amiga', motion: Object.freeze({ open: 20, close: 20, minimize: 20, restore: 20, menuOpen: 20, menuClose: 20, startOpen: 20, startClose: 20 }) }),
         Object.freeze({ id: 'cyberpunk', labelKey: 'desktop.settings_theme_cyberpunk', descKey: 'desktop.settings_theme_cyberpunk_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'city_rain', thumb: '/img/themes/cyberpunk.svg', cursorTheme: 'cyberpunk', soundTheme: 'cyberpunk', motion: Object.freeze({ open: 200, close: 150, minimize: 190, restore: 190, menuOpen: 120, menuClose: 100, startOpen: 160, startClose: 120 }) }),
         Object.freeze({ id: 'black_gloss', labelKey: 'desktop.settings_theme_black_gloss', descKey: 'desktop.settings_theme_black_gloss_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'whitesur', iconFamily: 'fruity', accent: 'user', glassPolish: true, fx: false, staticFx: false, wallpaper: 'midnight', thumb: '/img/themes/black_gloss.svg', cursorTheme: 'black_gloss', soundTheme: 'black_gloss', motion: Object.freeze({ open: 260, close: 180, minimize: 230, restore: 240, menuOpen: 150, menuClose: 130, startOpen: 200, startClose: 160 }) }),
-        Object.freeze({ id: 'crazy', labelKey: 'desktop.settings_theme_crazy', descKey: 'desktop.settings_theme_crazy_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: true, staticFx: false, wallpaper: 'fractal_trip', thumb: '/img/themes/crazy.svg', cursorTheme: 'crazy', soundTheme: 'crazy', motion: Object.freeze({ open: 520, close: 380, minimize: 440, restore: 440, menuOpen: 300, menuClose: 180, startOpen: 340, startClose: 220 }) }),
+        Object.freeze({ id: 'crazy', labelKey: 'desktop.settings_theme_crazy', descKey: 'desktop.settings_theme_crazy_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'paper_theatre', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'crazy', thumb: '/img/themes/crazy.svg', cursorTheme: 'crazy', soundTheme: 'crazy', motion: Object.freeze({ open: 480, close: 430, minimize: 460, restore: 440, menuOpen: 200, menuClose: 120, startOpen: 340, startClose: 180 }) }),
         Object.freeze({ id: 'lollipop', labelKey: 'desktop.settings_theme_lollipop', descKey: 'desktop.settings_theme_lollipop_desc', scheme: 'light', schemeSetting: '', shell: 'dock', startMenu: 'classic', globalMenu: true, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: false, staticFx: false, wallpaper: 'paper_waves', thumb: '/img/themes/lollipop.svg', cursorTheme: 'lollipop', soundTheme: 'lollipop', motion: Object.freeze({ open: 300, close: 200, minimize: 260, restore: 280, menuOpen: 180, menuClose: 140, startOpen: 240, startClose: 180 }) }),
         Object.freeze({ id: 'organic', labelKey: 'desktop.settings_theme_organic', descKey: 'desktop.settings_theme_organic_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: true, fx: false, staticFx: false, wallpaper: 'forest', thumb: '/img/themes/organic.svg', cursorTheme: 'organic', soundTheme: 'organic', motion: Object.freeze({ open: 280, close: 190, minimize: 240, restore: 250, menuOpen: 160, menuClose: 130, startOpen: 220, startClose: 170 }) }),
         Object.freeze({ id: 'electronic_dreams', labelKey: 'desktop.settings_theme_electronic_dreams', descKey: 'desktop.settings_theme_electronic_dreams_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'night_sketchbook', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'electronic_dreams', thumb: '/img/themes/electronic_dreams.svg', cursorTheme: 'electronic_dreams', soundTheme: 'electronic_dreams', motion: Object.freeze({ open: 340, close: 170, minimize: 200, restore: 240, menuOpen: 150, menuClose: 100, startOpen: 220, startClose: 130 }) }),
@@ -8103,7 +8108,7 @@
         return /(?:^|\s)(?:vd-(?:tool|context-papirus|window-menu-papirus|settings-nav|settings-pane-papirus|settings-hamburger|modal-action|window-ai-button|quickchat-send|dock-scroll|todo-action|calendar-(?:action|mini)|gallery-action|chess-action|chat-(?:toolbar|sidebar|scroll|voice|send|context)|qc-(?:btn|filter|close|input)|launchpad-action|store-(?:btn|terminal-action|terminal-tab-close)|hp-(?:btn|send)|viewer-action)|fm-(?:btn|search|sort-indicator|drop|context)|cs-(?:button|icon-button|file-action|tab-close)|pixel-toolbar|oscad-btn|camera-btn)-icon(?:\s|$)/.test(String(className || ''));
     }
     function miniIconName(key) {
-        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour|night_sketchbook):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
+        const name = normalizeIconName(key).replace(/^(?:papirus|whitesur|windows_xp|tela|candy|fluent|buuf_nestort|voxel_harbour|night_sketchbook|paper_theatre):/, '').replace(/_/g, '-').replace(/-symbolic$/, '');
         return MINI_ALIASES[name] || name;
     }
     function miniIconMarkup(key, className, size) {
@@ -14497,7 +14502,7 @@ void main(){
             camera: { width: 720, height: 600 },
             'network-cameras': { width: 1120, height: 720 },
             meshcore: { width: 1080, height: 720 },
-            'sip-phone': { width: 420, height: 760 },
+            'sip-phone': { width: 420, height: 796 },
             'live-speech': { width: 520, height: 620 },
             viewer: { width: 900, height: 700 },
             'viewer-3d': { width: 900, height: 700 },
@@ -15731,149 +15736,7 @@ function windowOverlapsFruityDock(win, dockRect) {
     }
 
 ;
-/* ui/js/desktop/core/window-interactions-runtime.js */
-    function minimizeWindow(id) {
-        const item = state.windows.get(id);
-        if (!item) return;
-        if (item.isGadget) return; // gadgets cannot be minimized
-        if (item.minimizing) return;
-        closeWindowLayoutPopupFor(id);
-        emitDesktopWindowEffect('minimize', id);
-        item.minimizing = true;
-        const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
-        if (state.activeWindowId === id) state.activeWindowId = '';
-        const delta = windowMinimizeTargetDelta(item.element, id);
-        if (delta) {
-            item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
-            item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
-        } else {
-            item.element.style.removeProperty('--vd-minimize-dx');
-            item.element.style.removeProperty('--vd-minimize-dy');
-        }
-        desktopSound('window.minimize', { element: item.element });
-        renderTaskbar();
-        animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
-            if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
-            item.element.style.display = 'none';
-            refreshDesktopWindowEffects();
-            item.minimizing = false;
-            notifyDesktopWindowOcclusionChange();
-            scheduleFruityDockOcclusionCheck();
-        });
-    }
-
-    /* Compute the translation from the window center to its taskbar button
-       (standard) or dock icon (fruity) so minimize/restore can travel there. */
-    function windowMinimizeTargetDelta(win, id) {
-        const item = state.windows.get(id);
-        const host = $('vd-taskbar-apps');
-        if (!item || !host) return null;
-        let target = null;
-        if (shellLayout() === 'dock') {
-            target = host.querySelector('.vd-dock-button[data-app-id="' + cssSel(item.appId) + '"]');
-        } else {
-            target = host.querySelector('.vd-task-button[data-app-id="' + cssSel(item.appId) + '"]');
-        }
-        if (!target) return null;
-        const winRect = win.getBoundingClientRect();
-        const btnRect = target.getBoundingClientRect();
-        if (!winRect.width || !btnRect.width) return null;
-        return {
-            dx: Math.round((btnRect.left + btnRect.width / 2) - (winRect.left + winRect.width / 2)),
-            dy: Math.round((btnRect.top + btnRect.height / 2) - (winRect.top + winRect.height / 2))
-        };
-    }
-
-    /* Run a programmatic bounds change (maximize/restore/snap) with a smooth
-       transition. Never used during pointer drag/resize. */
-    function animateWindowBounds(win, apply) {
-        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
-            apply();
-            notifyDesktopWindowOcclusionChange();
-            return;
-        }
-        win.classList.add('vd-window-bounds-animated');
-        apply();
-        window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
-    }
-
-    function clearShowDesktopPeek() {
-        state.showDesktopPeekIds = null;
-        const btn = document.getElementById('vd-show-desktop-btn');
-        if (btn) {
-            btn.classList.remove('active');
-            btn.setAttribute('aria-pressed', 'false');
-            btn.title = t('desktop.show_desktop');
-        }
-    }
-
-    function toggleShowDesktop() {
-        if (isCompactViewport()) {
-            minimizeAllWindows();
-            return;
-        }
-        const btn = document.getElementById('vd-show-desktop-btn');
-        if (state.showDesktopPeekIds && state.showDesktopPeekIds.length) {
-            const ids = state.showDesktopPeekIds.filter(id => state.windows.has(id));
-            state.showDesktopPeekIds = null;
-            if (btn) {
-                btn.classList.remove('active');
-                btn.setAttribute('aria-pressed', 'false');
-                btn.title = t('desktop.show_desktop');
-            }
-            ids.forEach(id => {
-                const win = state.windows.get(id);
-                if (!win || !win.element) return;
-                win.minimizing = false;
-                win.element.style.display = '';
-            });
-            if (ids.length) focusWindow(ids[ids.length - 1], { fromShowDesktopRestore: true });
-            renderTaskbar();
-            scheduleSessionPersist();
-            return;
-        }
-        const ids = taskbarWindows()
-            .filter(win => win.element && win.element.style.display !== 'none')
-            .map(win => win.id);
-        if (!ids.length) return;
-        state.showDesktopPeekIds = ids.slice();
-        ids.forEach(id => minimizeWindow(id));
-        if (btn) {
-            btn.classList.add('active');
-            btn.setAttribute('aria-pressed', 'true');
-            btn.title = t('desktop.show_desktop_restore');
-        }
-    }
-
-    function minimizeAllWindows() {
-        state.windows.forEach((item, id) => minimizeWindow(id));
-        clearShowDesktopPeek();
-    }
-
-    function scheduleWindowPointerFrame(target, callback) {
-        if (!target) return;
-        target.pendingFrame = callback;
-        if (target.raf) return;
-        const schedule = window.requestAnimationFrame || ((fn) => window.setTimeout(fn, 16));
-        target.raf = schedule(() => {
-            const pending = target.pendingFrame;
-            target.raf = 0;
-            target.pendingFrame = null;
-            if (pending) pending();
-        });
-    }
-
-    function cancelWindowPointerFrame(target, flush) {
-        if (!target || !target.raf) return;
-        const pending = target.pendingFrame;
-        const cancel = window.cancelAnimationFrame || window.clearTimeout;
-        cancel(target.raf);
-        target.raf = 0;
-        target.pendingFrame = null;
-        if (flush && pending) pending();
-    }
-
+/* ui/js/desktop/core/window-layout-menu-runtime.js */
     let activeDesktopWindowLayoutPopup = null;
 
     function wireWindowLayoutControl(button, id) {
@@ -16071,6 +15934,150 @@ function windowOverlapsFruityDock(win, dockRect) {
         const first = menu.querySelector('button:not(:disabled)');
         if (first) first.focus({ preventScroll: true });
         return true;
+    }
+
+;
+/* ui/js/desktop/core/window-interactions-runtime.js */
+    function minimizeWindow(id) {
+        const item = state.windows.get(id);
+        if (!item) return;
+        if (item.isGadget) return; // gadgets cannot be minimized
+        if (item.minimizing) return;
+        closeWindowLayoutPopupFor(id);
+        emitDesktopWindowEffect('minimize', id);
+        item.minimizing = true;
+        const minimizeRevision = item.minimizeRevision = (item.minimizeRevision || 0) + 1;
+        if (state.activeWindowId === id) state.activeWindowId = '';
+        const delta = windowMinimizeTargetDelta(item.element, id);
+        if (delta) {
+            item.element.style.setProperty('--vd-minimize-dx', delta.dx + 'px');
+            item.element.style.setProperty('--vd-minimize-dy', delta.dy + 'px');
+        } else {
+            item.element.style.removeProperty('--vd-minimize-dx');
+            item.element.style.removeProperty('--vd-minimize-dy');
+        }
+        desktopSound('window.minimize', { element: item.element });
+        renderTaskbar();
+        animateThen(item.element, 'vd-window-minimizing', themeMotionMs('minimize'), () => {
+            if (item.minimizeRevision !== minimizeRevision || !item.minimizing || item.closing) return;
+            item.element.style.display = 'none';
+            refreshDesktopWindowEffects();
+            item.minimizing = false;
+            notifyDesktopWindowOcclusionChange();
+            scheduleFruityDockOcclusionCheck();
+        });
+    }
+
+    /* Compute the translation from the window center to its taskbar button
+       (standard) or dock icon (fruity) so minimize/restore can travel there. */
+    function windowMinimizeTargetDelta(win, id) {
+        const item = state.windows.get(id);
+        const host = $('vd-taskbar-apps');
+        if (!item || !host) return null;
+        let target = null;
+        if (shellLayout() === 'dock') {
+            target = host.querySelector('.vd-dock-button[data-app-id="' + cssSel(item.appId) + '"]');
+        } else {
+            target = host.querySelector('.vd-task-button[data-app-id="' + cssSel(item.appId) + '"]');
+        }
+        if (!target) return null;
+        const winRect = win.getBoundingClientRect();
+        const btnRect = target.getBoundingClientRect();
+        if (!winRect.width || !btnRect.width) return null;
+        return {
+            dx: Math.round((btnRect.left + btnRect.width / 2) - (winRect.left + winRect.width / 2)),
+            dy: Math.round((btnRect.top + btnRect.height / 2) - (winRect.top + winRect.height / 2))
+        };
+    }
+
+    /* Run a programmatic bounds change (maximize/restore/snap) with a smooth
+       transition. Never used during pointer drag/resize. */
+    function animateWindowBounds(win, apply) {
+        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || (document.body && document.body.dataset.animations === 'false')) {
+            apply();
+            notifyDesktopWindowOcclusionChange();
+            return;
+        }
+        win.classList.add('vd-window-bounds-animated');
+        apply();
+        window.setTimeout(() => win.classList.remove('vd-window-bounds-animated'), 240);
+    }
+
+    function clearShowDesktopPeek() {
+        state.showDesktopPeekIds = null;
+        const btn = document.getElementById('vd-show-desktop-btn');
+        if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.title = t('desktop.show_desktop');
+        }
+    }
+
+    function toggleShowDesktop() {
+        if (isCompactViewport()) {
+            minimizeAllWindows();
+            return;
+        }
+        const btn = document.getElementById('vd-show-desktop-btn');
+        if (state.showDesktopPeekIds && state.showDesktopPeekIds.length) {
+            const ids = state.showDesktopPeekIds.filter(id => state.windows.has(id));
+            state.showDesktopPeekIds = null;
+            if (btn) {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+                btn.title = t('desktop.show_desktop');
+            }
+            ids.forEach(id => {
+                const win = state.windows.get(id);
+                if (!win || !win.element) return;
+                win.minimizing = false;
+                win.element.style.display = '';
+            });
+            if (ids.length) focusWindow(ids[ids.length - 1], { fromShowDesktopRestore: true });
+            renderTaskbar();
+            scheduleSessionPersist();
+            return;
+        }
+        const ids = taskbarWindows()
+            .filter(win => win.element && win.element.style.display !== 'none')
+            .map(win => win.id);
+        if (!ids.length) return;
+        state.showDesktopPeekIds = ids.slice();
+        ids.forEach(id => minimizeWindow(id));
+        if (btn) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
+            btn.title = t('desktop.show_desktop_restore');
+        }
+    }
+
+    function minimizeAllWindows() {
+        state.windows.forEach((item, id) => minimizeWindow(id));
+        clearShowDesktopPeek();
+    }
+
+    function scheduleWindowPointerFrame(target, callback) {
+        if (!target) return;
+        target.pendingFrame = callback;
+        if (target.raf) return;
+        const schedule = window.requestAnimationFrame || ((fn) => window.setTimeout(fn, 16));
+        target.raf = schedule(() => {
+            const pending = target.pendingFrame;
+            target.raf = 0;
+            target.pendingFrame = null;
+            if (pending) pending();
+        });
+    }
+
+    function cancelWindowPointerFrame(target, flush) {
+        if (!target || !target.raf) return;
+        const pending = target.pendingFrame;
+        const cancel = window.cancelAnimationFrame || window.clearTimeout;
+        cancel(target.raf);
+        target.raf = 0;
+        target.pendingFrame = null;
+        if (flush && pending) pending();
     }
 
     function desktopWindowSnapPartnerZone(zone) {
@@ -20873,7 +20880,7 @@ function wireWindow(win, id) {
     }
 
     function knownWallpaperIds() {
-        return ['groupshoot', 'aurora', 'midnight', 'slate', 'ember', 'forest', 'alpine_dawn', 'city_rain', 'ocean_cliff', 'aurora_glass', 'nebula_flow', 'paper_waves', 'silk_flow', 'firefly_dusk', 'neon_overdrive', 'fractal_trip', 'electronic_dreams', 'windows_xp', 'green_slime', 'voxel_world', 'orbit', 'dimension', 'giger', 'minimal'];
+        return ['groupshoot', 'aurora', 'midnight', 'slate', 'ember', 'forest', 'alpine_dawn', 'city_rain', 'ocean_cliff', 'aurora_glass', 'nebula_flow', 'paper_waves', 'silk_flow', 'firefly_dusk', 'neon_overdrive', 'fractal_trip', 'crazy', 'electronic_dreams', 'windows_xp', 'green_slime', 'voxel_world', 'orbit', 'dimension', 'giger', 'minimal'];
     }
 
     function normalizeWallpaperId(value) {
@@ -21498,6 +21505,9 @@ function wireWindow(win, id) {
     // and measuring from the button made popovers overlap the taskbar or hang loose under the menubar.
     function placeTrayPopover(panel, anchor) {
         if (!panel || !anchor || !anchor.getBoundingClientRect) return;
+        // A compact taskbar keeps tray buttons behind "More": a panel that is moved while its button is
+        // not rendered (rotation, resize) opens from "More" instead of the empty box at the top left.
+        if (!anchor.getClientRects().length) anchor = document.getElementById('vd-taskbar-more') || anchor;
         const rect = anchor.getBoundingClientRect();
         const bar = anchor.closest?.('.vd-taskbar, .vd-global-bar');
         const edge = bar ? bar.getBoundingClientRect() : rect;
@@ -31214,7 +31224,7 @@ function renderNetworkCamerasWidget(container, widget) {
             ['aurora_glass', 'desktop.settings_wallpaper_aurora_glass'],
             ['nebula_flow', 'desktop.settings_wallpaper_nebula_flow'],
             ['paper_waves', 'desktop.settings_wallpaper_paper_waves'],
-            ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
+            ['crazy', 'desktop.settings_wallpaper_crazy'], ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
             ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
         ];
         const animated = [
@@ -32474,7 +32484,7 @@ function renderNetworkCamerasWidget(container, widget) {
         const compactMenus = menus.length > 5 || (slotted && menus.length > 1) ? [{
             id: compactMenuID,
             labelKey: 'desktop.menu_all',
-            label: desktopText('desktop.menu_all', 'All menus'),
+            label: t('desktop.menu_all'),
             items: menus.map(menu => ({ type: 'submenu', id: 'group-' + menu.id, label: menu.label, labelKey: menu.labelKey, items: menu.items }))
         }] : [];
         win.element.classList.toggle('has-window-menu-compact', menus.length > 5);

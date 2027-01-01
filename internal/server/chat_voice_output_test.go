@@ -14,11 +14,9 @@ import (
 
 	"aurago/internal/agent"
 	"aurago/internal/config"
-	"aurago/internal/i18n"
 	"aurago/internal/security"
 	"aurago/internal/speechlab"
 	"aurago/internal/tools"
-	"aurago/ui"
 )
 
 type chatVoiceOutputCaptureBroker struct {
@@ -319,7 +317,7 @@ Container llama-cpp-vulkan wird erstellt mit Port 9999, OpenAI-kompatibler API, 
 }
 
 func TestChatVoiceOutputTextUsesConfiguredLanguageForLongFallback(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	input := strings.Repeat("Dies ist ein langer Antwortabschnitt mit neutralem Inhalt. ", 8)
 
 	got := chatVoiceOutputText(input, "de")

@@ -28,6 +28,16 @@ func clickSel(t *testing.T, page *rod.Page, sel string) {
 	}`, sel)
 }
 
+// The shutter stays locked until the live video has a frame; a click before that does nothing.
+func clickShutter(t *testing.T, page *rod.Page, app string) {
+	t.Helper()
+	sel := app + `[data-action="capture"]`
+	if err := page.Timeout(8 * time.Second).Wait(rod.Eval(`sel => document.querySelector(sel)?.disabled === false`, sel)); err != nil {
+		t.Fatalf("the shutter never unlocked: %v", err)
+	}
+	clickSel(t, page, sel)
+}
+
 func TestDesktopCameraHandoffBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	browser := newSmokeBrowser(t)
@@ -85,7 +95,7 @@ func TestDesktopCameraHandoffBrowser(t *testing.T) {
 		});
 	}`)
 	page.Timeout(8 * time.Second).MustWait(`() => { const video = document.querySelector('[data-video]'); return !!video && video.videoWidth > 0; }`)
-	clickSel(t, page, `[data-action="capture"]`)
+	clickShutter(t, page, "")
 	page.Timeout(5 * time.Second).MustWait(`() => { const button = document.querySelector('[data-action="open-pixel"]'); return !!button && !button.hidden && document.querySelector('[data-action="open-studio"]').hidden; }`)
 	page.MustEval(`() => { const btn = document.querySelector('[data-action="open-pixel"]'); btn.click(); btn.disabled = false; btn.click(); }`)
 	page.Timeout(5 * time.Second).MustWait(`() => window.__uploads.length === 1`)
@@ -106,7 +116,7 @@ func TestDesktopCameraHandoffBrowser(t *testing.T) {
 
 	clickSel(t, page, `[data-action="retake"]`)
 	page.Timeout(5 * time.Second).MustWait(`() => document.querySelector('.camera-app').dataset.state === 'live'`)
-	clickSel(t, page, `[data-action="capture"]`)
+	clickShutter(t, page, "")
 	page.Timeout(5 * time.Second).MustWait(`() => !document.querySelector('[data-action="open-pixel"]').hidden`)
 	clickSel(t, page, `[data-action="open-pixel"]`)
 	page.Timeout(5 * time.Second).MustWait(`() => window.__uploads.length === 2`)
@@ -128,7 +138,7 @@ func TestDesktopCameraHandoffBrowser(t *testing.T) {
 	})`)
 	page.Timeout(8 * time.Second).MustWait(`() => document.querySelector('[data-camera-app="cam-2"] [data-video]')?.videoWidth > 0`)
 	clickSel(t, page, `[data-camera-app="cam-2"] [data-mode="video"]`)
-	clickSel(t, page, `[data-camera-app="cam-2"] [data-action="capture"]`)
+	clickShutter(t, page, `[data-camera-app="cam-2"] `)
 	time.Sleep(1500 * time.Millisecond)
 	clickSel(t, page, `[data-camera-app="cam-2"] [data-action="capture"]`)
 	if err := page.Timeout(8 * time.Second).Wait(rod.Eval(`() => { const button = document.querySelector('[data-camera-app="cam-2"] [data-action="open-studio"]'); return !!button && !button.hidden; }`)); err != nil {

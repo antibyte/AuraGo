@@ -866,10 +866,10 @@ func TestDesktopThemeSweepBrowser(t *testing.T) {
 		s.waitFor(t, "saved custom wallpaper to survive settings hydration", 5*time.Second, `() => document.body.dataset.wallpaper === 'ember'`)
 		click(t, "crazy")
 		saved(t, "the explicit Crazy preset to replace custom backgrounds", map[string]string{
-			"appearance.theme": "crazy", "appearance.wallpaper": "fractal_trip", "appearance.wallpaper_by_space": "{}",
+			"appearance.theme": "crazy", "appearance.wallpaper": "crazy", "appearance.wallpaper_by_space": "{}",
 		})
-		s.waitFor(t, "the selected theme background to become visible", 5*time.Second, `() => document.body.dataset.wallpaper === 'fractal_trip'`)
-		for key, want := range map[string]string{"appearance.wallpaper": "fractal_trip", "appearance.wallpaper_by_space": "{}"} {
+		s.waitFor(t, "the selected theme background to become visible", 5*time.Second, `() => document.body.dataset.wallpaper === 'crazy'`)
+		for key, want := range map[string]string{"appearance.wallpaper": "crazy", "appearance.wallpaper_by_space": "{}"} {
 			if writes := s.store.writesTo(key); len(writes) != 1 || writes[0] != want {
 				t.Errorf("explicit theme selection must write %s=%s once, got %v", key, want, writes)
 			}
@@ -913,23 +913,27 @@ func TestDesktopCrazyThemeHonoursReducedMotionBrowser(t *testing.T) {
 				return
 			}
 
+			// The theme keeps a still picture of its stage, but nothing of it may move.
+			s.waitFor(t, "the still Crazy stage", 20*time.Second, `() => window.AuraDesktopThemeFx?.activeId() === 'crazy'`)
 			time.Sleep(1500 * time.Millisecond)
 			var got struct {
-				Layers   int
-				ActiveFx string
-				Running  []string
+				Layers  int
+				Acts    int
+				Moving  bool
+				Running []string
 			}
 			s.evalInto(t, &got, `() => ({
 				Layers: document.querySelectorAll('.vd-theme-fx-layer').length,
-				ActiveFx: window.AuraDesktopThemeFx ? AuraDesktopThemeFx.activeId() : '',
+				Acts: document.querySelectorAll('.vd-fx-crazy-act').length,
+				Moving: AuraDesktopThemeFx.inspect().motion || AuraDesktopThemeFx.inspect().rafPending,
 				Running: document.getAnimations().filter(animation => animation.playState === 'running').map(animation => {
 					const target = animation.effect && animation.effect.target;
 					const owner = target ? (target.id ? '#' + target.id : '') + (typeof target.className === 'string' && target.className ? '.' + target.className.trim().split(/\s+/).join('.') : '') || target.tagName : '?';
 					return (animation.animationName || animation.transitionProperty || animation.constructor.name) + ' on ' + owner;
 				})
 			})`)
-			if got.Layers != 0 || got.ActiveFx != "" {
-				t.Errorf("%d .vd-theme-fx-layer elements (active effect %q), want none", got.Layers, got.ActiveFx)
+			if got.Layers != 1 || got.Acts != 0 || got.Moving {
+				t.Errorf("%d effect layers with %d acts (moving: %v), want one still layer", got.Layers, got.Acts, got.Moving)
 			}
 			if len(got.Running) != 0 {
 				t.Errorf("%d animations still run: %v", len(got.Running), got.Running)

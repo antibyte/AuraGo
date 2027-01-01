@@ -821,210 +821,1145 @@
 })();
 
 ;
+/* ui/js/desktop/theme-fx/paper-theatre-plan.js */
+(function () {
+    'use strict';
+
+    // Where everything stands on the paper stage, in units of the plan (one unit = 1/900 of the screen height on a wide screen),
+    // and the few curves that all figures share.
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mix = (a, b, k) => a + (b - a) * k;
+    const smooth = k => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
+    const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+    // 0 → 1 → 0: rises from `a` for `up` seconds, stays for `hold`, falls for `down`.
+    const swell = (t, a, up, hold, down) => t < a ? 0 : t < a + up ? smooth((t - a) / up) : t < a + up + hold ? 1 : 1 - smooth((t - a - up - hold) / down);
+    // Overshooting arrival of a paper figure that is pushed onto the stage.
+    const spring = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * 13);
+    // Hop of everything that stands on the floor when something heavy comes down.
+    const hop = (t, at, late) => { const k = (t - at - late) / .44; return k <= 0 || k >= 1.7 ? 0 : k < 1 ? Math.sin(Math.PI * k) : .22 * Math.sin(Math.PI * (k - 1) / .7); };
+
+    function create(width, height, floor, left) {
+        const u = Math.min(height / 900, width / 760), W = width / u, H = height / u, F = floor / u, L = clamp(left / u, W * .03, W * .3), span = W - L;
+        const wide = span >= 1120, narrow = W < 1000, sky = F * (narrow ? .17 : .2);
+        const plan = {
+            u, W, H, F, L, wide, narrow,
+            centre: [L + span * (narrow ? .5 : .44), F * .4],
+            professor: { x: narrow ? W * .25 : L + Math.max(150, span * .125), y: F + 46, scale: narrow ? .84 : 1 },
+            sky: { x: narrow ? W * .76 : L + span * (wide ? .7 : .78), y: Math.max(sky, 128), scale: narrow ? .84 : 1 },
+            foot: { x: narrow ? W * .4 : L + span * .45, y: narrow ? -300 : -272, scale: narrow ? .86 : 1 },
+            piano: { x: W - (narrow ? 170 : wide ? 270 : 240), y: F - 2, scale: narrow ? .74 : .94 },
+            tower: narrow ? null : { x: L + Math.max(64, span * .06), y: F * .43, scale: .94 },
+            giraffe: wide ? { x: W - 122, y: F + 4, scale: .96 } : null,
+            lane: { y: F + 5, scale: narrow ? .8 : .86 }
+        };
+        const p = plan.piano;
+        plan.octopus = { x: p.x - 235 * p.scale - 18 * p.scale, y: F - 26 * p.scale, scale: p.scale * .98 };
+        plan.rope = { a: plan.tower ? [plan.tower.x + 26, plan.tower.y - 118] : [-14, F * .47], b: plan.giraffe ? null : [W + 14, F * (narrow ? .5 : .42)], sag: narrow ? 26 : 34 };
+        plan.eyes = narrow ? [[W * .16, F * .33], [W * .84, F * .4]] : [[L + span * .24, F * .17], [L + span * .6, F * .47], [W - span * .045, F * .15]];
+        plan.clouds = [[.12, .10, .8, 5], [.58, .06, .62, 3.4], [.86, .33, .7, 4.2], [.36, .27, .5, 2.6]].map(([x, y, scale, speed]) => ({ x: x * (W + 460), y: y * F + 20, scale, speed }));
+        return plan;
+    }
+
+    window.AuraPaperTheatrePlan = Object.freeze({ create, clamp, mix, smooth, hash, swell, spring, hop });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-shaders.js */
+(function () {
+    'use strict';
+
+    // Programs of the paper theatre: one for the printed backdrop, one for the cut-outs in front of it.
+    // Kinds of a cut-out quad: 0 picture, 1 its shadow, 2 pupil and lid of a blank eye, 3 plain ellipse, 4 rope, 5 light beam.
+
+    const FULL = `#version 300 es
+    void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); gl_Position=vec4(p,0.,1.); }`;
+
+    const BACKDROP = `#version 300 es
+    precision highp float;
+    uniform vec2 uRes; uniform float uUnit,uTime,uSweep,uFloor,uSeed; uniform vec2 uCentre; uniform vec4 uMode; uniform vec3 uPink,uYellow,uBlue,uRed; uniform sampler2D uGrain;
+    out vec4 o;
+    const float TAU=6.2831853; const vec3 INK=vec3(.086,.062,.055),PAPER=vec3(.985,.957,.894);
+    float px;
+    float hash(float n){ return fract(sin(n*127.1+uSeed)*43758.5453); }
+    mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
+    // Printed halftone: how much of this place the dots of a screen cover.
+    float dots(vec2 p,float cell,float turn,float cover){ vec2 g=fract(rot(turn)*p/cell)-.5; float r=sqrt(clamp(cover,0.,1.))*.70,w=px/cell; return cover<=.004?0.:smoothstep(w,-w,length(g)-r); }
+    float band(float x,float w){ float f=fract(x); return clamp(min((f-.5)/w,(1.-f)/w)+.5,0.,1.)*step(.25,f)+clamp(.5-f/w,0.,1.)*step(f,.25); }
+
+    vec3 rays(vec2 p,float t){
+        vec2 d=p-uCentre; float r=length(d),N=15.,a=atan(d.y,d.x)/TAU*N+t*.055,w=px*N/(TAU*max(r,1.)),b=band(a,w),i=floor(a-.25);   // one number per pink ray, changed in the middle of the yellow one
+        float shift=hash(mod(i,N))*2.,ring=floor(r/240.+shift),turquoise=step(.74,hash(mod(i,N)*3.7+ring*1.3))*step(200.,(ring-shift)*240.);
+        vec3 warm=mix(uYellow,uRed,dots(p,9.,.32,smoothstep(520.,40.,r)*.72+.03));
+        vec3 cold=mix(mix(uPink,uBlue,turquoise),INK,dots(p,8.,.78,.05+.10*smoothstep(200.,1200.,r))*.55);
+        return mix(warm,cold,b);
+    }
+    vec3 swirl(vec2 p,float t){
+        vec2 d=p-uCentre; float r=length(d)+1.,a=atan(d.y,d.x)/TAU*6.+log(r)*1.55-t*.10,w=px*6./(TAU*r)+px*1.6/r,b=band(a,w),f=fract(a);
+        vec3 one=mix(uBlue,INK,dots(p,8.,.5,(1.-smoothstep(.0,.42,f))*.42)*.8),two=mix(uRed,uYellow,dots(p,10.,.2,smoothstep(.5,1.,f)*.85));
+        return mix(one,two,b);
+    }
+    vec3 waves(vec2 p,float t){
+        float y=p.y+24.*sin(p.x/96.+t*.35)+9.*sin(p.x/37.-t*.2),b=band(y/148.,px/148.); vec2 g=vec2(p.x+t*9.,p.y); float row=floor(g.y/150.); g.x+=mod(row,2.)*80.;
+        vec2 q=(fract(g/vec2(160.,150.))-.5)*vec2(160.,150.); float ball=smoothstep(px,-px,length(q)-38.),shade=smoothstep(px,-px,length(q-vec2(8.,10.))-38.);
+        vec3 c=mix(uYellow,mix(uPink,uYellow,dots(p,9.,.4,.12)),b);
+        c=mix(c,INK,shade*(1.-ball)*band((p.x+p.y)/7.,px/7.)*.85);
+        return mix(c,mix(uBlue,PAPER,dots(p,8.,.6,smoothstep(26.,-26.,q.x+q.y)*.55)),ball);
+    }
+    vec3 tunnel(vec2 p,float t){
+        vec2 d=p-uCentre; float r=length(d)+.5,u=atan(d.y,d.x)/TAU*22.+.35*sin(log(r)*3.-t*.3),v=log(r)*3.5-t*.16,wu=px*22./(TAU*r),wv=px*3.5/r,a=band(u*.5,wu*.5),b=band(v*.5,wv*.5),k=a+b-2.*a*b;
+        vec3 light=mix(uYellow,uRed,dots(p,9.,.3,fract(v)*.5)),dark=mix(uPink,INK,dots(p,8.,.7,.08+.30*(1.-fract(v)))*.7);
+        return mix(light,dark,k);
+    }
+    vec3 scene(float m,vec2 p){ return m<.5?rays(p,uTime):m<1.5?waves(p,uTime):m<2.5?swirl(p,uTime):tunnel(p,uTime); }
+
+    void main(){
+        px=1./uUnit; vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)*px,size=uRes*px; vec3 g=texture(uGrain,p/190.).rgb,g2=texture(uGrain,p/71.+.37).rgb; vec3 c;
+        if(uSweep<=0.) c=scene(uMode.x,p); else {                       // the next backdrop is pushed in, its edge is torn
+            float e=mix(-70.,size.x+70.,uSweep)+20.*sin(p.y/83.+uMode.z*9.)+9.*sin(p.y/23.)+(g2.r-.5)*26.,d=p.x-e;
+            if(d<0.) c=scene(uMode.y,p); else { c=scene(uMode.x,p); if(d<13.+(g.b-.5)*9.) c=PAPER*(.93+.07*g.r); else c=mix(c,INK,.42*smoothstep(46.,13.,d)); }
+        }
+        float corner=length((p-size*.5)/size*vec2(1.,1.1))*1.5; c=mix(c,INK,dots(p,7.,.9,smoothstep(.62,1.35,corner)*.34)*.8);
+        float ground=uFloor-26.+4.*sin(p.x/61.)+2.5*sin(p.x/17.+1.)+(g2.r-.5)*5.;    // the boards are a torn strip of newspaper
+        if(p.y>ground-9.){ float d=p.y-ground; vec3 news=PAPER*(.95+.05*g.r); float line=floor(d/6.5),column=floor(p.x/118.),gap=step(8.,mod(p.x,118.)),word=step(.24,hash(floor(p.x/9.)+line*31.+column));
+            news=mix(news,INK,step(.42,fract(d/6.5))*step(fract(d/6.5),.42+.36)*gap*word*step(3.,d)*.62); c=d<0.?mix(c,INK,.34*smoothstep(-9.,0.,d)):d<2.2?PAPER:news; }
+        c=mix(c,PAPER,g.g*.13); c*=1.+(g.b-.5)*.10+(g.r-.5)*.06; o=vec4(c,1.);
+    }`;
+
+    const SPRITE_VS = `#version 300 es
+    layout(location=0) in vec2 aPos; layout(location=1) in vec2 aUv; layout(location=2) in vec4 aColour; layout(location=3) in vec3 aMore;
+    uniform vec2 uSize; out vec2 vUv; out vec4 vColour; out vec2 vPlace; flat out int vKind;
+    void main(){ gl_Position=vec4(aPos.x/uSize.x*2.-1.,1.-aPos.y/uSize.y*2.,0.,1.); vUv=aUv; vColour=aColour; vPlace=aMore.yz; vKind=int(aMore.x+.5); }`;
+
+    const SPRITE = `#version 300 es
+    precision highp float;
+    uniform sampler2D uAtlas; uniform vec3 uLight; uniform float uTime; in vec2 vUv; in vec4 vColour; in vec2 vPlace; flat in int vKind; out vec4 o;
+    const vec3 INK=vec3(.086,.062,.055),PAPER=vec3(.985,.957,.894);
+    void main(){
+        if(vKind==0){ vec4 c=texture(uAtlas,vUv,-.35); o=vec4(c.rgb*vColour.rgb*uLight,c.a)*vColour.a; return; }
+        if(vKind==1){ float a=texture(uAtlas,vUv,2.4).a*vColour.a; o=vec4(INK*a*.6,a); return; }
+        if(vKind==2){                                                    // vColour: gaze x, gaze y, lid 0..1, size of the iris; vPlace: 1 = half width of the eye
+            vec4 c=texture(uAtlas,vUv); float white=smoothstep(.945,.99,c.b/max(c.a,.01))*c.a,w=fwidth(vPlace.x)*1.2; vec2 d=vPlace-vColour.xy; float r=length(d)/vColour.a,a=atan(d.y,d.x);
+            float iris=smoothstep(1.+w/vColour.a,1.-w/vColour.a,r),fibre=.5+.5*sin(a*26.+sin(a*7.)*2.),pupil=smoothstep(.52+w,.52-w,r),rim=smoothstep(.72,1.,r);
+            vec3 k=mix(vec3(.62,.60,.57),vec3(.30,.28,.27),fibre*.75); k=mix(k,INK,rim*.9); k=mix(k,INK,pupil); k=mix(k,vec3(1.),smoothstep(.24+w,.24-w,length(d/vColour.a-vec2(-.34,-.36))));
+            float lid=vColour.z*1.5-.72,at=vPlace.y-lid+.22*vPlace.x*vPlace.x,shut=vColour.z>.01?smoothstep(w,-w,at):0.,line=smoothstep(.085+w,.085-w,abs(at))*step(.01,vColour.z);
+            vec3 skin=mix(PAPER*.93,INK,.34*smoothstep(.35,.65,.5+.5*sin(vPlace.y*52.+vPlace.x*vPlace.x*14.))*smoothstep(-.9,.1,at+.5));
+            vec3 q=mix(k,skin,shut); q=mix(q,INK,line); float alpha=white*max(iris,max(shut,line)); o=vec4(q*uLight*alpha,alpha)*1.; return; }
+        if(vKind==3){ float r=length(vPlace),w=fwidth(r),a=smoothstep(1.+w*.5,1.-w,r)*vColour.a; o=vec4(vColour.rgb*uLight*a,a); return; }
+        if(vKind==4){                                                    // twisted rope with the paper edge of a cut-out
+            float v=vPlace.x,w=fwidth(v),t=fract(vPlace.y/9.+v*.42),edge=smoothstep(1.,1.-w*1.5,abs(v)),core=smoothstep(.62+w,.62-w,abs(v));
+            vec3 c=mix(PAPER*.86,INK,max(smoothstep(.16,.04,t),smoothstep(.9,.98,t))); c=mix(c,INK,smoothstep(.1,.62,v)*.42); c=mix(PAPER,c,core); c=mix(c,INK,smoothstep(.10,.0,abs(abs(v)-.62))*.8); o=vec4(c*uLight,1.)*edge*vColour.a; return; }
+        float v=abs(vPlace.x),w=fwidth(vPlace.x),edge=smoothstep(1.,1.-w*2.,v),stripe=step(.5,fract(vPlace.y*7.-uTime*1.6)); vec3 c=mix(vColour.rgb,PAPER,stripe*.55); c=mix(c,INK,smoothstep(.93-w,.93,v)*.9); o=vec4(c,1.)*edge*vColour.a;
+    }`;
+
+    window.AuraPaperTheatreShaders = Object.freeze({ FULL, BACKDROP, SPRITE_VS, SPRITE });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-brush.js */
+(function () {
+    'use strict';
+
+    // Collects every cut-out of a frame as quads (position, picture position, colour, kind and place inside the quad) in the
+    // order in which they lie on the stage. Kinds are explained in paper-theatre-shaders.js. Positions are units of the plan.
+
+    const FLOATS = 11, QUADS = 3600;
+    const SHADOW_X = 5, SHADOW_Y = 8, SHADOW = .38;
+
+    function create(atlas) {
+        const data = new Float32Array(QUADS * 4 * FLOATS), [aw, ah] = atlas.size, sprites = atlas.sprites;
+        let n = 0, ox = 0, oy = 0;
+        const put = (x, y, u, v, r, g, b, a, kind, px, py) => {
+            const i = n++ * FLOATS;
+            data[i] = x + ox; data[i + 1] = y + oy; data[i + 2] = u; data[i + 3] = v; data[i + 4] = r; data[i + 5] = g; data[i + 6] = b; data[i + 7] = a; data[i + 8] = kind; data[i + 9] = px; data[i + 10] = py;
+        };
+        const room = () => n + 4 <= QUADS * 4;
+        const NONE = {};
+
+        // Axes of a placed picture: where its left upper corner lies and where its two edges lead.
+        function frame(s, x, y, o) {
+            const k = (o.scale === undefined ? 1 : o.scale) / s[6], w = s[2] * k * (o.sx === undefined ? 1 : o.sx) * (o.flip ? -1 : 1), h = s[3] * k * (o.sy === undefined ? 1 : o.sy), c = Math.cos(o.turn || 0), z = Math.sin(o.turn || 0);
+            const lx = -s[4] * w, ly = -s[5] * h;
+            return [x + lx * c - ly * z, y + lx * z + ly * c, w * c, w * z, -h * z, h * c];
+        }
+        function quad(f, u0, v0, u1, v1, r, g, b, a, kind) {
+            if (!room()) return;
+            put(f[0], f[1], u0, v0, r, g, b, a, kind, -1, -1); put(f[0] + f[2], f[1] + f[3], u1, v0, r, g, b, a, kind, 1, -1);
+            put(f[0] + f[4], f[1] + f[5], u0, v1, r, g, b, a, kind, -1, 1); put(f[0] + f[2] + f[4], f[1] + f[3] + f[5], u1, v1, r, g, b, a, kind, 1, 1);
+        }
+
+        const api = {
+            data, sprites,
+            begin() { n = ox = oy = 0; },
+            shift(x, y) { ox = x; oy = y; },                            // moves everything that follows: a figure on its way onto the stage
+            quads: () => n / 4,
+            size: name => [sprites[name][2] / sprites[name][6], sprites[name][3] / sprites[name][6]],
+            // o: turn, scale, sx, sy, flip, alpha, tone (brightness), depth (distance of the shadow, 0 = none)
+            sprite(name, x, y, o = NONE) {
+                const s = sprites[name], alpha = o.alpha === undefined ? 1 : o.alpha, depth = o.depth === undefined ? 1 : o.depth, tone = o.tone === undefined ? 1 : o.tone;
+                if (!s || alpha < .004) return;
+                const f = frame(s, x, y, o), u0 = s[0] / aw, v0 = s[1] / ah, u1 = (s[0] + s[2]) / aw, v1 = (s[1] + s[3]) / ah;
+                if (depth) { f[0] += SHADOW_X * depth; f[1] += SHADOW_Y * depth; quad(f, u0, v0, u1, v1, 0, 0, 0, SHADOW * alpha, 1); f[0] -= SHADOW_X * depth; f[1] -= SHADOW_Y * depth; }
+                quad(f, u0, v0, u1, v1, tone, tone, tone, alpha, 0);
+            },
+            // The point of a placed picture that lies at the given part of its box.
+            spot(name, x, y, o, fx, fy) { const f = frame(sprites[name], x, y, o || NONE); return [f[0] + f[2] * fx + f[4] * fy, f[1] + f[3] * fx + f[5] * fy]; },
+            // Pupils and lids of a picture with blank eyes; `look` is the point of the stage it stares at.
+            eyes(name, x, y, o, look, lid, iris) {
+                const s = sprites[name], f = frame(s, x, y, o || NONE), alpha = o && o.alpha !== undefined ? o.alpha : 1;
+                if (!s[7] || alpha < .5) return;
+                const wide = Math.hypot(f[2], f[3]), tall = Math.hypot(f[4], f[5]);
+                for (const [cx, cy, rx, ry] of s[7]) {
+                    if (!room()) return;
+                    const ex = f[0] + f[2] * cx + f[4] * cy, ey = f[1] + f[3] * cx + f[5] * cy, dx = look[0] - ex, dy = look[1] - ey, d = Math.hypot(dx, dy) || 1, squash = ry * tall / (rx * wide), far = Math.min(1, d / 170);
+                    // Gaze in the axes of the picture, so that a turned or mirrored face looks at the right place.
+                    const gx = (dx * f[2] + dy * f[3]) / wide / d * far * (1 - iris * .62), gy = (dx * f[4] + dy * f[5]) / tall / d * far * squash * .55;
+                    const x0 = cx - rx, x1 = cx + rx, y0 = cy - ry, y1 = cy + ry;
+                    for (const [px, py, qx, qy] of [[x0, y0, -1, -1], [x1, y0, 1, -1], [x0, y1, -1, 1], [x1, y1, 1, 1]])
+                        put(f[0] + f[2] * px + f[4] * py, f[1] + f[3] * px + f[5] * py, (s[0] + s[2] * px) / aw, (s[1] + s[3] * py) / ah, gx, gy, lid || 0, iris, 2, qx, qy * squash);
+                }
+            },
+            // A long picture bent along a path; path(0..1) gives the points from its left to its right end.
+            limb(name, path, columns, o = NONE) {
+                const s = sprites[name], k = (o.scale === undefined ? 1 : o.scale) / s[6], up = s[5] * s[3] * k, down = (1 - s[5]) * s[3] * k, tone = o.tone === undefined ? 1 : o.tone, side = o.flip ? -1 : 1, alpha = o.alpha === undefined ? 1 : o.alpha;
+                const points = [];
+                for (let i = 0; i <= columns; i++) points.push(path(i / columns));
+                for (const pass of o.depth === 0 ? [0] : [1, 0]) {
+                    const sx = pass ? SHADOW_X * (o.depth || 1) : 0, sy = pass ? SHADOW_Y * (o.depth || 1) : 0; let last = null;
+                    for (let i = 0; i <= columns; i++) {
+                        const a = points[Math.max(0, i - 1)], c = points[Math.min(columns, i + 1)], p = points[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * side, ny = (c[0] - a[0]) / d * side;
+                        const now = [p[0] - nx * up + sx, p[1] - ny * up + sy, p[0] + nx * down + sx, p[1] + ny * down + sy, (s[0] + s[2] * i / columns) / aw];
+                        if (last && room()) {
+                            const v0 = s[1] / ah, v1 = (s[1] + s[3]) / ah, t = pass ? 0 : tone, q = pass ? SHADOW * alpha : alpha;
+                            put(last[0], last[1], last[4], v0, t, t, t, q, pass, 0, 0); put(now[0], now[1], now[4], v0, t, t, t, q, pass, 0, 0); put(last[2], last[3], last[4], v1, t, t, t, q, pass, 0, 0); put(now[2], now[3], now[4], v1, t, t, t, q, pass, 0, 0);
+                        }
+                        last = now;
+                    }
+                }
+            },
+            rope(points, width, alpha = 1) {
+                let last = null, run = 0;
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i], a = points[Math.max(0, i - 1)], c = points[Math.min(points.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * width / 2, ny = (c[0] - a[0]) / d * width / 2;
+                    if (i) run += Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]);
+                    const now = [p[0] - nx, p[1] - ny, p[0] + nx, p[1] + ny, run];
+                    if (last && room()) { put(last[0], last[1], 0, 0, 1, 1, 1, alpha, 4, -1, last[4]); put(now[0], now[1], 0, 0, 1, 1, 1, alpha, 4, -1, now[4]); put(last[2], last[3], 0, 0, 1, 1, 1, alpha, 4, 1, last[4]); put(now[2], now[3], 0, 0, 1, 1, 1, alpha, 4, 1, now[4]); }
+                    last = now;
+                }
+            },
+            disc(x, y, rx, ry, r, g, b, a) { if (room() && a > .004) { put(x - rx, y - ry, 0, 0, r, g, b, a, 3, -1, -1); put(x + rx, y - ry, 0, 0, r, g, b, a, 3, 1, -1); put(x - rx, y + ry, 0, 0, r, g, b, a, 3, -1, 1); put(x + rx, y + ry, 0, 0, r, g, b, a, 3, 1, 1); } },
+            beam(x, y, top, bottom, height, alpha) { if (room() && alpha > .004) { put(x - top, y, 0, 0, 1, .88, .05, alpha, 5, -1, 0); put(x + top, y, 0, 0, 1, .88, .05, alpha, 5, 1, 0); put(x - bottom, y + height, 0, 0, 1, .88, .05, alpha, 5, -1, 1); put(x + bottom, y + height, 0, 0, 1, .88, .05, alpha, 5, 1, 1); } }
+        };
+        return api;
+    }
+
+    window.AuraPaperTheatreBrush = Object.freeze({ create, FLOATS, QUADS });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-cast.js */
+(function () {
+    'use strict';
+
+    // The soloists of the paper theatre: the professor with the hinged hat, sun and moon, the big foot, and the cow that rides
+    // a unicycle over a rope between the tower and the giraffe. Everything is a function of the clock and of the moments kept
+    // in `s` (see paper-theatre-scene.js), so a frozen frame can be repeated.
+
+    const { clamp, mix, smooth, hash, swell, spring, hop } = window.AuraPaperTheatrePlan;
+    const TAU = Math.PI * 2, HAT_EVERY = 34, STOMP_EVERY = 61;
+
+    const blink = (t, seed) => { const beat = t * .23 + seed * 7.3, n = Math.floor(beat), at = hash(n + seed) * .8, k = (beat - n - at) / .045; return k > 0 && k < 1 ? Math.sin(Math.PI * k) : 0; };
+
+    // ---- Professor -------------------------------------------------------------------------------------------------------------
+
+    // What climbs out of the open head, `k` 0..1 = how far it is out, `q` = seconds since the hat opened.
+    const INSIDE = [
+        function fish(b, at, k, q, t) {
+            for (let i = 0; i < 7; i++) {
+                const age = q - .5 - i * .42; if (age < 0) continue;
+                const far = age * (92 + i * 9), a = -1.25 + .34 * Math.sin(i * 2.4), x = at[0] + Math.cos(a) * far * .9 + 24 * Math.sin(age * 2 + i), y = at[1] + 30 + Math.sin(a) * far - 14 * Math.sin(age * 3.1 + i), size = Math.min(1, age * 1.6) * (.62 + .2 * hash(i));
+                winged(b, 'carp', x, y, size, t + i * .3, Math.sin(age * 2 + i) * .2, 1);
+            }
+        },
+        function arm(b, at, k, q, t) { b.sprite('wave', at[0] - 6, at[1] + 34, { turn: Math.sin(t * 7) * .24 * k, scale: .98, sy: spring(q / .9) * k + .02 }); },
+        function nested(b, at, k, q, t, look, depth) { professor(b, { x: at[0], y: at[1] + 30, scale: .05 + .41 * spring(q / .8) * k, t: t + 3, look, open: smooth((q - 1.5) / .5) * smooth((6.4 - q) / .5), jaw: .5 + .5 * Math.sin(t * 9), q: q - 1.5, item: depth ? 1 : 2, depth: (depth || 0) + 1, lid: 0, turn: Math.sin(t * 2.2) * .06, flags: 0 }); },
+        function works(b, at, k, q, t) {
+            const parts = ['gear', 'spring', 'heart', 'key', 'bone', 'feather', 'button', 'gear', 'spring', 'heart', 'star', 'key'];
+            for (let i = 0; i < parts.length; i++) {
+                const age = q - .4 - i * .23; if (age < 0 || age > 2.6) continue;
+                const vx = (hash(i * 3.1) - .45) * 270, x = at[0] + vx * age, y = at[1] + 26 - 420 * age + 300 * age * age;
+                b.sprite(parts[i], x, y, { turn: age * (hash(i) - .5) * 14, scale: parts[i] === 'star' ? .4 : .95 });
+            }
+        },
+        function dusting(b, at, k, q, t) { b.sprite('duster', at[0] + 20 + Math.sin(t * 8) * 34 * k, at[1] - 236 + (1 - k) * -330, { turn: Math.sin(t * 8) * .12, scale: .92 }); },
+        function tea(b, at, k, q, t) { b.sprite('teapot', at[0], at[1] + 26 - Math.abs(Math.sin(t * 6)) * 26 * k, { turn: .26 * Math.sin(t * 3), scale: .05 + .9 * spring(q / .8) * k }); }
+    ];
+
+    // o: x, y, scale, t, look, open 0..1, jaw 0..1, q seconds since opening, item, lid, turn, flags (unread notices)
+    function professor(b, o) {
+        const place = { scale: o.scale, turn: o.turn || 0 }, on = (fx, fy) => b.spot('professor', o.x, o.y, place, fx, fy);
+        const wrap = (fn, mouth) => fn(b, mouth, smooth(o.open), o.q, o.t, o.look, o.depth || 0);
+        b.sprite('professor', o.x, o.y, place);
+        b.eyes('professor', o.x, o.y, place, o.look, Math.max(o.lid || 0, blink(o.t, 1)), .5);
+        if (o.jaw > .02) {
+            const at = on(.517, .45), k = o.jaw * o.scale;
+            b.disc(at[0], at[1] + 9 * k, 34 * o.scale, 15 * k, .07, .02, .03, 1);
+            b.sprite('jaw', at[0], at[1] + 17 * k, { scale: o.scale, turn: place.turn, depth: .3 });
+        }
+        const hinge = on(.188, .158), opened = o.open > .02, tilt = place.turn - 1.16 * spring(o.open);
+        if (!opened) { b.sprite('bowler-shut', hinge[0], hinge[1], { scale: o.scale, turn: place.turn }); return; }
+        b.sprite('bowler', hinge[0], hinge[1], { scale: o.scale, turn: tilt });
+        const mouth = on(.505, .02);
+        if (o.flags && !o.depth) b.sprite('flag', mouth[0] - 62, mouth[1] + 36, { turn: Math.sin(o.t * 5) * .1, scale: .9, sy: .02 + .98 * smooth(o.open) });
+        const inside = INSIDE[o.item % INSIDE.length];
+        if (o.q < 90) wrap(inside, mouth);
+        const brow = on(.505, .0644); b.sprite('brow', brow[0], brow[1], { scale: o.scale, turn: place.turn, depth: 0 });
+    }
+
+    function winged(b, name, x, y, scale, t, turn, face) {                 // a flying cut-out: one wing behind, one in front
+        const beat = Math.sin(t * 11) * .62, flip = face < 0;
+        b.sprite('wing', x + 4 * face * scale, y - 8 * scale, { scale: scale * .8, turn: (.5 + beat * .8) * face + turn, flip, tone: .84 });
+        b.sprite(name, x, y, { scale, turn, flip });
+        b.sprite('wing', x + 10 * face * scale, y - 6 * scale, { scale: scale * .86, turn: (.1 + beat) * face + turn, flip, depth: .6 });
+    }
+
+    function hat(t, s) {                                                   // when the head opens, and what comes out this time
+        const n = Math.floor(t / HAT_EVERY), own = t - n * HAT_EVERY - 9, asked = t - s.at.professor;
+        const pressed = asked < 7.4 ? { q: asked, item: s.count.professor + 1 } : null, q = pressed ? pressed.q : own, item = pressed ? pressed.item : n;
+        let open = q < 0 ? 0 : smooth(q / .5) * smooth((7.2 - q) / .55);
+        if (!pressed && s.unread) open = Math.max(open, .9);
+        return { open, q: q < 0 || q > 7.4 ? 99 : q, item };
+    }
+
+    function drawProfessor(b, plan, s, t) {
+        const p = plan.professor, h = hat(t, s), jump = hop(t, s.at.thump, .05) * 30, shock = swell(t, s.at.thump, .06, .9, .5), poke = s.nose || 0;
+        const jaw = Math.max(h.open * (h.q < 3 ? 1 : .35 + .35 * Math.sin(t * 8)), shock, poke) * (h.open > .02 || shock > .02 || poke > .02 ? 1 : 0);
+        s.boxes.professor = [p.x - 150 * p.scale, p.y - 480 * p.scale, 300 * p.scale, 440 * p.scale];
+        professor(b, { x: p.x + poke * 18, y: p.y - jump + 5 * Math.sin(t * .9), scale: p.scale, t, look: s.look, open: h.open, jaw: clamp(jaw, 0, 1), q: h.q, item: h.item, lid: 0, turn: Math.sin(t * .62) * .022 + poke * .07 + (h.open > .1 ? Math.sin(t * 17) * .006 : 0), flags: s.unread });
+    }
+
+    // ---- Sun and moon -------------------------------------------------------------------------------------------------------------
+
+    function drawSky(b, plan, s, t) {
+        const p = plan.sky, age = t - s.at.sky, turning = age < 1.5 ? age / 1.5 : 1, spin = turning < 1 ? (1 - Math.pow(1 - turning, 3)) * TAU * 2 : 0, sneeze = s.tickle || 0;
+        const name = s.sun ? 'sun' : 'moon', bob = 7 * Math.sin(t * .5), place = { scale: p.scale * (1 + .1 * Math.sin(Math.PI * turning) + .06 * sneeze), turn: Math.sin(t * .4) * .1 + spin + Math.sin(t * 38) * .05 * sneeze, depth: 1.5 };
+        s.boxes.sky = [p.x - 116 * p.scale, p.y - 116 * p.scale, 232 * p.scale, 232 * p.scale];
+        b.sprite(name, p.x, p.y + bob, place);
+        b.eyes(name, p.x, p.y + bob, place, s.look, Math.max(blink(t, 2), sneeze * .8), .56);
+    }
+
+    // ---- The foot -------------------------------------------------------------------------------------------------------------------
+
+    // Height of the sole above its resting place: the toes tap to the music, now and then the whole leg comes down.
+    function footAt(plan, s, t) {
+        const p = plan.foot, rest = p.y, ground = plan.F - 552 * p.scale, n = Math.floor(t / STOMP_EVERY), own = t - n * STOMP_EVERY - 41, asked = t - s.at.foot, q = asked < 4 ? asked : own;
+        const beat = Math.pow(Math.abs(Math.sin(t * Math.PI * .5)), 3), dodge = s.cow ? 150 * smooth(1 - (Math.abs(s.cow[0] - p.x) - 70) / 150) : 0;
+        let y = rest - 16 * beat - dodge;
+        if (q >= 0 && q < 4) {
+            const up = mix(y, rest - 190, smooth(q / .7));
+            if (q < .8) y = up; else if (q < .98) y = mix(rest - 190, ground, Math.pow((q - .8) / .18, 2)); else if (q < 2.1) y = ground; else y = mix(ground, rest - 16 * beat, smooth((q - 2.1) / 1.6));
+        }
+        return { y, down: q >= .97 && q < 2.1, landed: q >= .98 && q < 4 ? t - q + .98 : -99, squash: q > .97 && q < 1.3 ? Math.sin((q - .97) / .33 * Math.PI) : 0 };
+    }
+    function drawFoot(b, plan, s, t) {
+        const p = plan.foot, f = footAt(plan, s, t), size = 560 * p.scale;
+        f.y -= swell(t, s.at.lent, .12, 1.15, .4) * 420 * p.scale;                 // it is busy with a window right now
+        if (f.landed > s.at.thump + .2) { s.at.thump = f.landed; s.landed = true; }
+        s.crushed = f.down ? [p.x - 100 * p.scale, p.x + 104 * p.scale] : null;
+        s.boxes.foot = [p.x - 96 * p.scale, f.y + size - 260 * p.scale, 200 * p.scale, 260 * p.scale];
+        b.sprite('foot', p.x, f.y + size * .05 * f.squash, { scale: p.scale, sy: 1 - .05 * f.squash, sx: 1 + .06 * f.squash, turn: Math.sin(t * .7) * .012, depth: 1.8 });
+        const cuff = Math.max(f.y + 40, 34);
+        b.sprite('cloud', p.x - 58 * p.scale, cuff - 14, { scale: .74 * p.scale, turn: .04 }); b.sprite('cloud', p.x + 74 * p.scale, cuff + 4, { scale: .62 * p.scale, flip: true });
+    }
+
+    // ---- Rope act ---------------------------------------------------------------------------------------------------------------------
+
+    function ropeAct(b, plan, s, t) {
+        const g = plan.giraffe, a = plan.rope.a; let end = plan.rope.b;
+        if (plan.tower) {
+            const p = plan.tower, sway = Math.sin(t * .55) * .02;
+            b.sprite('tower', p.x, p.y, { scale: p.scale, turn: sway, depth: 1.2 });
+            b.sprite('cloud', p.x + 6, p.y + 8, { scale: .62 }); a[1] = p.y - 118 * p.scale;
+        }
+        if (g) {
+            const place = { scale: g.scale, flip: true, turn: Math.sin(t * .47) * .022 + .012 * Math.sin(t * 2.6) }, y = g.y - hop(t, s.at.thump, .3) * 20;
+            end = b.spot('giraffe', g.x, y, place, .975, .272);
+            s.boxes.giraffe = [end[0] - 10, end[1] - 130, 230, 330];
+            s.giraffe = { place, y };
+        }
+        const cycle = t * .115, ride = .5 - .43 * Math.cos(cycle), way = Math.sin(cycle), dip = 20 * Math.min(1, ride * 6, (1 - ride) * 6), off = s.lift || 0;
+        const at = q => { const pull = off > .02 ? 0 : dip * Math.min(q / ride, (1 - q) / (1 - ride)); return [mix(a[0], end[0], q), mix(a[1], end[1], q) + plan.rope.sag * 4 * q * (1 - q) + pull + (off > .02 ? 9 * Math.sin(q * Math.PI * 3) * Math.sin(t * 13) * Math.exp(-off * 3) : 0)]; };
+        const points = []; for (let i = 0; i <= 34; i++) points.push(at(i / 34));
+        b.rope(points, 10);
+        if (g) { b.sprite('giraffe', g.x, s.giraffe.y, s.giraffe.place); b.eyes('giraffe', g.x, s.giraffe.y, s.giraffe.place, s.look, .34 + .5 * blink(t, 3), .6); }
+        const spot = at(ride), face = clamp(way * 5, -1, 1), size = plan.narrow ? .72 : .8, jump = swell(t, s.at.cow, .3, .1, .4) * 90, run = ride * (end[0] - a[0]);
+        s.cow = [spot[0], spot[1]];
+        if (off >= .999) return;
+        const lean = Math.sin(t * 1.7) * .10 + Math.sin(t * 2.9) * .05 + (jump ? (t - s.at.cow) / .8 * TAU : 0), x = spot[0] + (s.drift || 0), y = spot[1] - 6 - off * (s.liftHigh || 0) - jump, shrink = size * (1 - off * .72), turn = lean + off * 7;
+        const rot = (dx, dy) => [x + (dx * Math.cos(turn) - dy * Math.sin(turn)) * shrink, y - 36 * shrink + (dx * Math.sin(turn) + dy * Math.cos(turn)) * shrink];
+        const hub = rot(0, 0), saddle = rot(0, -78), seat = rot(0, -70);
+        b.sprite('wheel', hub[0], hub[1], { scale: shrink, turn: run / (36 * size) });
+        b.sprite('fork', saddle[0], saddle[1], { scale: shrink, turn, sx: face < 0 ? -1 : 1, depth: .4 });
+        const place = { scale: shrink, turn, flip: face < 0, sx: Math.max(.25, Math.abs(face)) };
+        b.sprite('cow', seat[0], seat[1], place); b.eyes('cow', seat[0], seat[1], place, s.look, blink(t, 4), .62);
+        s.boxes.cow = [x - 70 * size, y - 250 * size, 140 * size, 250 * size];
+    }
+
+    // ---- Winged eyes ----------------------------------------------------------------------------------------------------------------------
+
+    function drawEyes(b, plan, s, t, dt, still) {
+        plan.eyes.forEach((home, i) => {
+            const goal = [home[0] + 58 * Math.sin(t * .31 + i * 2.1), home[1] + 34 * Math.sin(t * .47 + i * 1.3)], e = s.eyes[i] || (s.eyes[i] = { x: goal[0], y: goal[1], vx: 0, vy: 0 });
+            if (still) { e.x = goal[0]; e.y = goal[1]; } else {
+                const p = s.pointer; let ax = (goal[0] - e.x) * 5, ay = (goal[1] - e.y) * 5;
+                if (p) { const dx = e.x - p[0], dy = e.y - p[1], d = Math.hypot(dx, dy) || 1; if (d < 150) { const f = (150 - d) * 26; ax += dx / d * f; ay += dy / d * f; } }
+                e.vx = (e.vx + ax * dt) * Math.exp(-dt * 3.4); e.vy = (e.vy + ay * dt) * Math.exp(-dt * 3.4); e.x += e.vx * dt; e.y += e.vy * dt;
+            }
+            const scale = [1, .82, .7][i % 3] * (plan.narrow ? .8 : 1), beat = Math.sin(t * 8 + i * 2) * .5, y = e.y - beat * 6, turn = clamp(e.vx * .0012, -.4, .4), place = { scale, turn };
+            b.sprite('wing', e.x - 34 * scale, y + 4 * scale, { scale: scale * .92, turn: beat + .1 }); b.sprite('wing', e.x + 34 * scale, y + 4 * scale, { scale: scale * .92, turn: -beat - .1, flip: true });
+            b.sprite('eye', e.x, y, place); b.eyes('eye', e.x, y, place, s.look, blink(t, 5 + i), .5);
+            s.boxes['eye' + i] = [e.x - 56 * scale, y - 40 * scale, 112 * scale, 80 * scale];
+        });
+    }
+
+    window.AuraPaperTheatreCast = Object.freeze({ drawProfessor, drawSky, drawFoot, ropeAct, drawEyes, winged, blink });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-band.js */
+(function () {
+    'use strict';
+
+    // Floor of the paper theatre: hills, the octopus at the grand piano and the parade of things on legs. One thing walks for
+    // every open window (at least three), and everything steps to the beat of the piano.
+
+    const { clamp, mix, smooth, hash, swell, spring, hop } = window.AuraPaperTheatrePlan;
+    const BEAT = 1.92, TAU = Math.PI * 2;
+    // name, distance from the hip up to the anchor, width between the hips, kind of legs
+    const WALKERS = [['teapot', 4, 15, 0], ['typewriter', 6, 20, 1], ['sunpot', 4, 15, 2], ['alarm', 6, 13, 0], ['armchair', 4, 22, 1], ['snail', 6, 16, 2], ['bathtub', 8, 20, 1], ['globe', 6, 12, 0], ['helmet', 4, 14, 2]];
+    const THIGH = 45, SHANK = 50;
+
+    function bezier(p, q) { const r = 1 - q, a = r * r * r, b = 3 * r * r * q, c = 3 * r * q * q, d = q * q * q; return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]]; }
+
+    function drawHills(b, plan) { for (let x = 260, i = 0; x < plan.W + 360; x += 560, i++) b.sprite('hills', x, plan.F + 6, { scale: .94, flip: i % 2 === 1, tone: .94, depth: .7 }); }
+
+    // The octopus plays, holds the candles and conducts; without a connection it does not know how the piece goes on.
+    function drawBand(b, plan, s, t) {
+        const p = plan.piano, o = plan.octopus, k = p.scale, playing = s.online ? 1 : 0, rush = swell(t, s.at.octopus, .2, 2.4, .6), tempo = t * BEAT * (rush > .5 ? 2 : 1), hit = Math.pow(Math.abs(Math.sin(tempo * Math.PI)), 2), jump = hop(t, s.at.thump, .22) * 26;
+        const px = p.x, py = p.y - jump * .8 - playing * (1.6 + 5 * rush) * hit, ox = o.x + 5 * Math.sin(tempo * Math.PI * .5) * playing, oy = o.y - jump - 5 * hit * playing;
+        const root = [ox, oy - 34 * k], keys = [px - 212 * k, py - 132 * k], place = { scale: o.scale, turn: .05 * Math.sin(tempo * Math.PI * .5) * playing };
+        const arm = (points, o2) => b.limb('tentacle', q => bezier(points, q), 18, o2), w = (f, a) => a * Math.sin(t * f);
+        s.boxes.octopus = [ox - 90 * k, oy - 236 * k, 180 * k, 220 * k];
+        // Behind: one arm with the candles, one that conducts, two that lie on the floor.
+        const lamp = [ox - 104 * k + w(1.1, 8), oy - 232 * k + w(1.7, 10)];
+        arm([[ox - 34 * k, root[1]], [ox - 150 * k, root[1] + 20], [ox - 160 * k, lamp[1] + 110 * k], [lamp[0], lamp[1] + 6]], { scale: .82 * k, flip: true, tone: .9 });
+        b.sprite('candles', lamp[0], lamp[1] + 8, { scale: .82 * k, turn: w(1.7, .07) });
+        const stick = [ox + 78 * k + 26 * Math.sin(tempo * Math.PI), oy - 262 * k - 22 * Math.abs(Math.sin(tempo * Math.PI))];
+        arm([[ox + 26 * k, root[1]], [ox + 120 * k, root[1] - 40 * k], [ox + 40 * k, oy - 200 * k], stick], { scale: .66 * k, tone: .9 });
+        b.sprite('piano', px, py, { scale: k, turn: .006 * rush * Math.sin(t * 30), depth: 1.4 });
+        arm([[ox - 26 * k, root[1] + 8], [ox - 110 * k, plan.F + 8], [ox - 170 * k + w(.9, 10), plan.F - 4], [ox - 196 * k, plan.F - 58 * k + w(1.4, 16)]], { scale: .78 * k, flip: true });
+        arm([[ox + 20 * k, root[1] + 10], [ox + 80 * k, plan.F + 14], [ox + 150 * k, plan.F + 4], [ox + 196 * k + w(1.1, 8), plan.F - 34 * k + w(1.9, 10)]], { scale: .7 * k });
+        // In front: two arms that strike the keys in turn.
+        for (let i = 0; i < 2; i++) {
+            const down = playing ? Math.max(0, Math.sin(tempo * Math.PI + i * Math.PI)) : .5, tip = [keys[0] + (i ? 34 : 4) * k + w(2.3 + i, 5), keys[1] - 40 * k * down];
+            arm([[ox + (i ? 30 : 8) * k, root[1] - 8], [ox + 50 * k, root[1] - (96 + i * 26) * k], [tip[0] - 14 * k, tip[1] - (84 + i * 14) * k], tip], { scale: .68 * k, depth: .7 });
+        }
+        b.sprite('octopus', ox, oy, place); b.eyes('octopus', ox, oy, place, s.look, window.AuraPaperTheatreCast.blink(t, 9), .55);
+        if (!s.online) b.sprite('what', ox + 58 * k, oy - 262 * k + w(2, 6), { turn: w(2.2, .2), scale: 1.1 });
+        const count = playing ? 6 : 0;
+        for (let i = 0; i < count; i++) {
+            const life = (t * (.13 + .1 * rush) + i / count) % 1, size = Math.min(1, life * 7, (1 - life) * 7) * .92, seed = Math.floor(t * .13 + i / count) + i * 5;
+            b.sprite('note' + (1 + Math.floor(hash(seed) * 3)), px - 20 * k + 190 * k * (hash(seed + .3) - .4) + 30 * Math.sin(life * 9 + i), py - 236 * k - life * 330, { scale: size, turn: .35 * Math.sin(life * 11 + i) });
+        }
+    }
+
+    // Knee and foot of one leg: the foot rests on the floor while the hip moves on, then it is lifted forward.
+    function leg(b, kind, hip, ground, phase, stride, scale, tone, bent) {
+        const f = ((phase % 1) + 1) % 1, stand = f < .56, q = stand ? f / .56 : (f - .56) / .44, x = hip[0] + stride * (stand ? .5 - q : -.5 + smooth(q)), y = ground - (stand ? 0 : Math.sin(Math.PI * q) * 20 * scale) - bent;
+        const l1 = THIGH * scale, l2 = SHANK * scale, dx = x - hip[0], dy = y - hip[1], d = clamp(Math.hypot(dx, dy), 12 * scale, (l1 + l2) * .998), base = Math.atan2(dy, dx), inner = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), a = base - inner;
+        const knee = [hip[0] + Math.cos(a) * l1, hip[1] + Math.sin(a) * l1], low = Math.atan2(hip[1] + Math.sin(base) * d - knee[1], hip[0] + Math.cos(base) * d - knee[0]);
+        b.sprite('shank' + kind, knee[0], knee[1], { scale, turn: low - Math.PI / 2 + (stand ? 0 : .18 * Math.sin(Math.PI * q)), tone, depth: .5 });
+        b.sprite('thigh' + kind, hip[0], hip[1], { scale, turn: a - Math.PI / 2, tone, depth: .5 });
+    }
+
+    function drawParade(b, plan, s, t) {
+        const lane = plan.lane, room = plan.W + 280, count = clamp(s.windows, 3, plan.narrow ? 4 : 7), speed = 50 * lane.scale, z = lane.scale;
+        s.walkers = [];
+        for (let i = 0; i < 7; i++) {
+            const known = s.troupe[i] || (s.troupe[i] = { shown: i < count ? 1 : 0 }), goal = i < count ? 1 : 0;
+            known.shown = s.still ? goal : clamp(known.shown + (goal ? s.dt : -s.dt) * 1.4, 0, 1);
+            if (known.shown <= 0) continue;
+            const run = t * speed + i * room / count + 60 * Math.sin(i * 2.7), lap = Math.floor(run / room), x = run - lap * room - 140, kind = Math.floor(hash(i * 5.3 + lap * 1.7) * WALKERS.length) % WALKERS.length, [name, rise, wide, legs] = WALKERS[(kind + i) % WALKERS.length];
+            const scare = clamp(1 - (t - (s.scared[i] || -99)) / 1.1, 0, 1), sink = (1 - spring(known.shown)) * 240, squashed = s.crushed && x > s.crushed[0] && x < s.crushed[1], phase = run / (74 * z) + i * .37, jump = hop(t, s.at.thump, Math.abs(x - plan.foot.x) * .0006) * 44 + Math.sin(Math.PI * scare) * 96;
+            const ground = lane.y + sink + (i % 2) * 5, flat = squashed ? .2 : 1, high = ground - (88 * z + 3 * Math.cos(phase * TAU * 2)) * flat - jump, turn = .07 * Math.sin(phase * TAU) + scare * TAU * (scare > 0 ? 1 : 0), hipY = high + 2;
+            leg(b, 1 + (legs + 1) % 3, [x + wide * z * .5, hipY], ground, phase + .5, 62 * z, z * (squashed ? .4 : 1), .8, jump);
+            b.sprite(name, x, high + rise * z, { scale: z, turn, sy: squashed ? .3 : 1 + .03 * Math.cos(phase * TAU * 2), sx: squashed ? 1.35 : 1 });
+            leg(b, 1 + (legs + 1) % 3, [x - wide * z * .5, hipY], ground, phase, 62 * z, z * (squashed ? .4 : 1), 1, jump);
+            if (scare > .05) b.sprite('bang', x + 4, high - 128 * z, { scale: spring(1 - scare) * 1.1, turn: .1 });
+            s.walkers.push([x - 56 * z, high - 100 * z, 112 * z, 190 * z, i]);
+        }
+    }
+
+    function drawMoustache(b, plan, s, t) {                                // it belongs to the mouth that is the taskbar
+        const twirl = clamp(1 - (t - s.at.moustache) / 1.3, 0, 1), x = plan.L * .5 + plan.W * .5, y = plan.F - (plan.narrow ? 16 : 23) - hop(t, s.at.thump, .02) * 16, size = plan.narrow ? 1 : 1.24;
+        s.boxes.moustache = [x - 160 * size, y - 30, 320 * size, 44];
+        b.sprite('moustache', x, y, { scale: size, turn: .02 * Math.sin(t * 1.3) + twirl * .16 * Math.sin(twirl * 24), sy: 1 + .10 * Math.sin(t * 2.1) + .5 * twirl * Math.abs(Math.sin(twirl * 16)), sx: 1 - .04 * Math.sin(t * 2.1) });
+    }
+
+    window.AuraPaperTheatreBand = Object.freeze({ drawHills, drawBand, drawParade, drawMoustache, WALKERS: WALKERS.length });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-gags.js */
+(function () {
+    'use strict';
+
+    // Incidents: every half minute something happens on the paper stage that nobody asked for. Each one is a function of its age,
+    // sets the moments that other figures react to (`s.lift`, `s.nose`, `s.tickle`) and is over when it returns.
+
+    const { clamp, mix, smooth, hash, swell, hop } = window.AuraPaperTheatrePlan;
+    const EVERY = 27, FIRST = 13, HAND = 236;
+
+    const GAGS = [
+        { id: 'ufo', long: 13, draw(b, plan, s, q, t) {                    // a flying teacup borrows the cow and gives it back upside down
+            const cow = s.cow || [plan.W * .5, plan.F * .45], high = Math.max(cow[1] - 330, 70), here = [cow[0], high + 9 * Math.sin(t * 2.3)], from = [plan.W + 160, -90], to = [-190, -60];
+            const come = smooth(q / 2.4), go = smooth((q - 10.4) / 2.2), x = mix(mix(from[0], here[0], come), to[0], go), y = mix(mix(from[1], here[1], come), to[1], go) - 50 * Math.sin(Math.PI * come), taken = smooth((q - 3) / 1.5) - smooth((q - 8.2) / 1.4);
+            s.lift = clamp(taken, 0, 1); s.liftHigh = cow[1] - high - 20;
+            if (q > 2.6 && q < 10) b.beam(x, y + 34, 26, 96, cow[1] - y - 20, .82 * swell(q, 2.6, .3, 6.6, .3));
+            b.sprite('ufo', x, y, { scale: plan.narrow ? .8 : 1.05, turn: .12 * Math.sin(t * 1.9) + (go - (1 - come)) * -.3, depth: 1.6 });
+            if (q > 5 && q < 8) b.sprite('and', x + 100, y - 40, { scale: smooth((q - 5) * 4) * smooth((8 - q) * 4), turn: .2 * Math.sin(t * 6) });
+        } },
+        { id: 'pig', long: 9, draw(b, plan, s, q, t) {                     // the pig pilot flies a loop
+            const k = q / 9, x = mix(plan.W + 150, -190, k), loop = swell(k, .3, .001, .3, .001) ? (k - .3) / .3 * Math.PI * 2 : 0, y = plan.F * .3 + 40 * Math.sin(q * 1.4) - 110 * (1 - Math.cos(loop)), xx = x + 110 * Math.sin(loop);
+            for (let i = 1; i < 5; i++) b.sprite('streak', xx + 60 + i * 120 * Math.cos(loop * .4), y + 12 * Math.sin(q * 3 - i), { scale: .34 - i * .05, depth: .5 });
+            window.AuraPaperTheatreCast.winged(b, 'pig', xx, y, 1, t, -loop + .1 * Math.sin(q * 3), 1);
+        } },
+        { id: 'balloon', long: 16, draw(b, plan, s, q, t) { const k = q / 16; b.sprite('balloon', plan.L + (plan.W - plan.L) * (.3 + .3 * k) + 30 * Math.sin(q * .7), mix(plan.F + 130, -130, k), { scale: 1.06, turn: .09 * Math.sin(q * 1.1), depth: 1.6 }); } },
+        { id: 'duster', long: 8, draw(b, plan, s, q, t) {                  // housekeeping comes for the sun and the moon
+            const p = plan.sky, down = swell(q, 0, .8, 4.2, .9), rub = Math.sin(t * 9), x = p.x + 46 * rub * p.scale, y = p.y - 250 * p.scale - (1 - down) * 360;
+            s.tickle = q > 1.2 && q < 6.6 ? swell(q, 1.2, 1.4, 1.6, 2) : 0;
+            b.sprite('duster', x, y, { scale: 1.02, turn: rub * .15, depth: 1.8 });
+            if (q > 1) for (let i = 0; i < 12; i++) { const a = q - 1 - i * .34; if (a > 0 && a < 1.6) b.sprite('scrap' + (1 + i % 4), p.x + (hash(i) - .5) * 260, p.y + 40 + 150 * a * a, { scale: .5, turn: a * 6 * (hash(i + 9) - .5) }); }
+            if (q > 5 && q < 6.8) b.sprite('star', p.x - 130 * p.scale, p.y + 90 * p.scale, { scale: smooth((q - 5) * 6) * smooth((6.8 - q) * 5) * .9, turn: .2 });
+        } },
+        { id: 'poke', long: 7.5, draw(b, plan, s, q, t) {                  // a stranger's finger wants to know whether the professor is real
+            const p = plan.professor, tip = p.x - 84 * p.scale, far = 1 - swell(q, 0, 1.1, 4.6, .8), stab = Math.max(0, Math.sin((q - 1.4) * 4.2)) * (q > 1.4 && q < 5.4 ? 1 : 0);
+            s.nose = stab * .8;
+            b.sprite('point', tip - far * 460 - 46 + 58 * stab, p.y - 186 * p.scale, { scale: 1.06, turn: -.12 + .06 * stab, depth: 1.8 });
+            if (stab > .7) b.sprite('bolt', tip - 6, p.y - 262 * p.scale, { scale: 1.1, turn: .3 });
+        } },
+        { id: 'sardines', long: 11, draw(b, plan, s, q, t) {               // light showers, umbrella advised
+            const cow = s.cow || [0, 0], shade = swell(q, .3, .8, 8, .8);
+            for (let i = 0; i < 44; i++) {
+                const a = q - .8 - hash(i * 1.9) * 6.6; if (a < 0) continue;
+                const x = plan.L * .4 + hash(i * 3.7) * (plan.W - plan.L * .4), y = -30 + 250 * a + 160 * a * a; if (y > plan.F + 30) continue;
+                b.sprite('sardine', x + 12 * Math.sin(a * 5 + i), y, { turn: 1.3 + .7 * Math.sin(a * 6 + i * 2), scale: .9 + .4 * hash(i) });
+            }
+            const y = cow[1] - 300 - (1 - shade) * 420; b.sprite('umbrella', cow[0] + 6, y, { scale: 1.25, turn: .1 * Math.sin(t * 4) }); b.sprite('hand', cow[0] + 6, y + 6, { scale: .95, turn: .06 * Math.sin(t * 2), depth: 1.4 });
+        } },
+        { id: 'fishmonger', long: 12, draw(b, plan, s, q, t) {             // the hatted fish takes the air route
+            for (let i = 0; i < 3; i++) { const k = (q - i * 1.1) / 9.4; if (k > 0 && k < 1) window.AuraPaperTheatreCast.winged(b, 'dandy', mix(-160, plan.W + 160, k), plan.F * (.24 + .12 * i) - 90 * Math.sin(k * Math.PI) + 16 * Math.sin(q * 2 + i), .9 - i * .14, t + i, -.12 + .1 * Math.sin(q * 1.6 + i), 1); }
+        } }
+    ];
+
+    function moment(t, s) {                                                // the incident of this moment, or none
+        if (s.gag) { const q = t - s.gag.at, g = GAGS[s.gag.index]; if (q >= 0 && q < g.long) return [g, q]; if (q >= g.long) s.gag = null; }
+        const n = Math.floor((t - FIRST) / EVERY), q = t - FIRST - n * EVERY;
+        if (n < 0) return null;
+        const g = GAGS[(n * 3 + Math.floor(n / GAGS.length)) % GAGS.length];
+        return q < g.long ? [g, q] : null;
+    }
+    function draw(b, plan, s, t) {
+        s.lift = s.nose = s.tickle = 0;
+        const now = moment(t, s); s.playing = now ? now[0].id : '';
+        return now ? () => now[0].draw(b, plan, s, now[1], t) : null;
+    }
+
+    window.AuraPaperTheatreGags = Object.freeze({ draw, names: GAGS.map(g => g.id) });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-scene.js */
+(function () {
+    'use strict';
+
+    // Living paper theatre behind the desktop shell (z-index -1): one WebGL2 canvas over the poster of the wallpaper. A frame is
+    // one printed backdrop and one list of cut-outs from a single atlas. The figures are functions of the clock, so a frozen
+    // frame is reproducible; only the winged eyes, which avoid the pointer, keep a memory.
+
+    const S = window.AuraPaperTheatreShaders, P = window.AuraPaperTheatrePlan, Cast = window.AuraPaperTheatreCast, Band = window.AuraPaperTheatreBand, Gags = window.AuraPaperTheatreGags;
+    const BASE = '/img/themes/paper-theatre/', NEVER = -999;
+    const QUALITY = [{ scale: 1, fps: 60 }, { scale: .8, fps: 60 }, { scale: .62, fps: 40 }];
+    const MAX_SIDE = 2880, RESIZE_SETTLE_MS = 160, OPENING = 3.4, BACKDROPS = 4, BACKDROP_EVERY = 95, SWEEP = 1.15;
+    const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
+    const DAY = [[1, .10, .54], [1, .885, 0], [.06, .775, .775], [1, .29, .15]], NIGHT = [[.42, .10, .74], [1, .62, .06], [.05, .43, .70], [.90, .10, .42]];
+    // Night at 0 and 1: the colours change with the hour, the engravings stay readable.
+    const HOURS = [[0, 1], [5.2, 1], [7, .25], [8.5, 0], [17.5, 0], [19.5, .4], [21.5, 1], [24, 1]];
+
+    function nightAt(hour) {
+        let i = 1; while (i < HOURS.length - 1 && HOURS[i][0] < hour) i++;
+        const a = HOURS[i - 1], b = HOURS[i]; return P.mix(a[1], b[1], P.clamp((hour - a[0]) / (b[0] - a[0]), 0, 1));
+    }
+
+    function create({ motion, noteError, readState, onThump }) {
+        const host = document.createElement('div');
+        host.className = 'vd-fx-crazy-scene';
+        host.setAttribute('aria-hidden', 'true');
+        host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 420ms ease;';
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'width:100%;height:100%;display:block;';
+        host.appendChild(canvas);
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'default', preserveDrawingBuffer: false });
+        if (!gl) throw new Error('WebGL2 is not available');
+        // Software WebGL would load the processor for a background: the poster stays. A test can ask for the drawing anyway.
+        const names = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        if (SOFTWARE_GPU.test(gpu) && window.__auraCrazySoftwareGL !== true) {
+            const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            return null;
+        }
+        document.body.insertBefore(host, document.body.firstChild);
+
+        let disposed = false, paused = false, ready = false, lost = false, raf = 0, timer = 0, settle = 0;
+        let last = 0, drawn = 0, started = 0, idle = 0, frames = 0, cost = 0, reveal = motion ? 0 : 1;
+        let hourOverride = null, freeze = null, quality = 0, qualityLock = null, slow = 0, quick = 0, gaps = [], spent = 0, rest = 1000 / 60;
+        let width = 1, height = 1, plan = null, brush = null, atlas = null, res = null, signature = '';
+        let mode = 0, next = 0, sweepAt = NEVER, lap = 0, light = [1, 1, 1];
+        const s = { at: { professor: NEVER, sky: NEVER, foot: NEVER, cow: NEVER, octopus: NEVER, moustache: NEVER, thump: NEVER, lent: NEVER }, count: { professor: 0 }, troupe: [], scared: {}, eyes: [], boxes: {}, walkers: [], look: [0, 0], pointer: null, unread: 0, online: true, windows: 0, sun: true, dt: 0, still: !motion, gag: null };
+
+        function program(vs, fs) {
+            const compile = (type, source) => { const sh = gl.createShader(type); gl.shaderSource(sh, source); gl.compileShader(sh); return sh; };
+            const p = gl.createProgram(), a = compile(gl.VERTEX_SHADER, vs), b = compile(gl.FRAGMENT_SHADER, fs);
+            gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + String(gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p)).slice(0, 300));
+            gl.deleteShader(a); gl.deleteShader(b);
+            const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+            return { p, u };
+        }
+        const address = name => BASE + name + '?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev');
+        async function picture(name) {
+            const response = await fetch(address(name), { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(name + ' ' + response.status);
+            return createImageBitmap(await response.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+        }
+        function texture(source, repeat) {
+            const t = gl.createTexture(), wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+            gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.generateMipmap(gl.TEXTURE_2D); if (source.close) source.close();
+            return t;
+        }
+        async function build() {
+            const parts = { back: program(S.FULL, S.BACKDROP), sprite: program(S.SPRITE_VS, S.SPRITE), empty: gl.createVertexArray(), vao: gl.createVertexArray(), buffer: gl.createBuffer(), index: gl.createBuffer() };
+            const { FLOATS, QUADS } = window.AuraPaperTheatreBrush, stride = FLOATS * 4, order = new Uint16Array(QUADS * 6);
+            for (let i = 0; i < QUADS; i++) order.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
+            gl.bindVertexArray(parts.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, parts.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, parts.buffer); gl.bufferData(gl.ARRAY_BUFFER, QUADS * 4 * stride, gl.DYNAMIC_DRAW);
+            [[0, 2, 0], [1, 2, 8], [2, 4, 16], [3, 3, 32]].forEach(([slot, size, offset]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, stride, offset); });
+            gl.bindVertexArray(null);
+            const [sheet, grain, map] = await Promise.all([picture('atlas.webp'), picture('grain.webp'), atlas || fetch(address('atlas.json'), { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error('atlas.json ' + r.status); return r.json(); })]);
+            if (disposed || lost) { sheet.close(); grain.close(); return; }
+            atlas = map; brush = window.AuraPaperTheatreBrush.create(atlas);
+            parts.atlas = texture(sheet, false); parts.grain = texture(grain, true);
+            res = parts; signature = ''; layout();
+            ready = true; started = performance.now(); idle = 0;
+            host.style.opacity = '1'; host.dataset.ready = 'true';
+            schedule(true);
+        }
+
+        const level = () => QUALITY[qualityLock === null ? quality : qualityLock];
+        function hourNow() { if (hourOverride !== null) return hourOverride; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+        const clockNow = now => freeze !== null ? freeze : motion ? 2 + (now - started - idle) / 1000 : 12;
+
+        function layout() {
+            const state = readState();
+            width = Math.max(1, state.width); height = Math.max(1, state.height);
+            const k = Math.min(Math.min(window.devicePixelRatio || 1, 2) * level().scale, MAX_SIDE / Math.max(width, height)), w = Math.max(2, Math.round(width * k)), h = Math.max(2, Math.round(height * k));
+            const key = [w, h, width, height, Math.round(state.floor), Math.round(state.left)].join('/');
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            if (key === signature) return;
+            signature = key; plan = P.create(width, height, state.floor, state.left); s.eyes = []; s.boxes = {};
+        }
+
+        // Which backdrop hangs now; the next one is torn across the stage after a while or when somebody spins the sun.
+        function backdrop(t) {
+            if (motion && freeze === null) {
+                const n = Math.floor(t / BACKDROP_EVERY);
+                if (n > lap) { lap = n; change(t); }
+                if (t - sweepAt >= SWEEP) { mode = next; }
+            }
+            const k = freeze === null ? (t - sweepAt) / SWEEP : 1;
+            return k > 0 && k < 1 && mode !== next ? P.smooth(k) : 0;
+        }
+        function change(t) { mode = next; next = (next + 1) % BACKDROPS; sweepAt = t; }
+
+        // The figures are pushed onto the stage one after the other.
+        function enter(order, dx, dy, paint) { const k = P.spring((reveal * OPENING - order * .16) / 1.1); if (k <= 0) return; brush.shift(dx * (1 - k), dy * (1 - k)); paint(); brush.shift(0, 0); }
+
+        function draw(now) {
+            const begin = performance.now(), t = clockNow(now), hour = hourNow(), night = nightAt(hour), dt = drawn ? Math.min((now - drawn) / 1000, .1) : .016, state = readState();
+            drawn = now; if (reveal < 1) reveal = freeze !== null ? 1 : Math.min(1, reveal + dt / OPENING);
+            s.dt = dt; s.sun = hour >= 6 && hour < 20; s.windows = state.windows; s.still = freeze !== null || !motion;
+            const wander = [plan.L + (plan.W - plan.L) * (.5 + .42 * Math.sin(t * .37)), plan.F * (.5 + .38 * Math.sin(t * .23 + 1))], goal = s.pointer || wander, follow = s.still ? 1 : 1 - Math.exp(-dt * (s.pointer ? 14 : 3));
+            s.look = [P.mix(s.look[0], goal[0], follow), P.mix(s.look[1], goal[1], follow)];
+
+            const b = brush, sweep = backdrop(t); b.begin(); s.landed = false;
+            const gag = Gags.draw(b, plan, s, t);
+            if (gag) { gag(); b.begin(); }                              // first run: what the others react to (lifted cow, poked nose); painted later
+            enter(0, 0, -260, () => { for (const c of plan.clouds) b.sprite('cloud', ((c.x + t * c.speed) % (plan.W + 460)) - 230, c.y + 5 * Math.sin(t * .3 + c.x), { scale: c.scale, depth: .8 }); });
+            enter(1, 0, -420, () => Cast.drawSky(b, plan, s, t));
+            enter(2, 0, plan.F, () => Cast.ropeAct(b, plan, s, t));
+            enter(0, 0, 160, () => Band.drawHills(b, plan));
+            enter(5, 0, -700, () => Cast.drawFoot(b, plan, s, t));
+            enter(4, 0, 560, () => Cast.drawProfessor(b, plan, s, t));
+            enter(6, 620, 0, () => Band.drawBand(b, plan, s, t));
+            enter(8, 0, -500, () => Cast.drawEyes(b, plan, s, t, dt, s.still));
+            const behind = s.playing === 'ufo'; if (gag && behind) gag();
+            enter(9, -300, 0, () => Band.drawParade(b, plan, s, t));
+            if (gag && !behind) gag();
+            enter(3, 0, 120, () => Band.drawMoustache(b, plan, s, t));
+            if (s.landed && motion && freeze === null && onThump) onThump(plan.foot.x * plan.u, plan.F * plan.u);
+
+            const tint = DAY.map((c, i) => c.map((v, j) => P.mix(v, NIGHT[i][j], night))); light = [P.mix(1, .88, night), P.mix(1, .89, night), P.mix(1, 1, night)];
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+            const u = res.back.u, unit = canvas.width / plan.W;
+            gl.useProgram(res.back.p); gl.disable(gl.BLEND); gl.bindVertexArray(res.empty);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, res.grain); gl.uniform1i(u.uGrain, 0);
+            gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uUnit, unit); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uSweep, sweep); gl.uniform1f(u.uFloor, plan.F); gl.uniform1f(u.uSeed, 3.7);
+            gl.uniform2f(u.uCentre, plan.centre[0], plan.centre[1]); gl.uniform4f(u.uMode, mode, next, lap, 0);
+            gl.uniform3fv(u.uPink, tint[0]); gl.uniform3fv(u.uYellow, tint[1]); gl.uniform3fv(u.uBlue, tint[2]); gl.uniform3fv(u.uRed, tint[3]);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            const n = b.quads(), v = res.sprite.u;
+            gl.useProgram(res.sprite.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.bindVertexArray(res.vao); gl.bindBuffer(gl.ARRAY_BUFFER, res.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.data, 0, n * 4 * window.AuraPaperTheatreBrush.FLOATS);
+            gl.bindTexture(gl.TEXTURE_2D, res.atlas); gl.uniform1i(v.uAtlas, 0); gl.uniform2f(v.uSize, plan.W, plan.H); gl.uniform3fv(v.uLight, light); gl.uniform1f(v.uTime, t);
+            gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0);
+            gl.bindVertexArray(null);
+            frames++; cost = cost * .9 + (performance.now() - begin) * .1;
+        }
+
+        // `rest` is the natural interval of the display, measured before the first picture. The quality only falls when frames take
+        // clearly longer than both that interval and the wanted pace: a slow remote screen is no reason for a coarse picture.
+        // A window is 90 frames, or five seconds where 90 frames would take longer: the slowest machines need relief soonest.
+        function adjust(gap) {
+            if (qualityLock !== null || document.hidden || gap > 900) return;
+            gaps.push(gap); spent += gap; if (gaps.length < 90 && (spent < 5000 || gaps.length < 8)) return;
+            const typical = gaps.sort((a, b) => a - b)[Math.floor(gaps.length * .6)]; gaps = []; spent = 0;
+            if (typical > Math.max(1000 / level().fps, rest) * 1.45) { slow++; quick = 0; } else { slow = 0; quick++; }
+            if (slow >= 2 && quality < QUALITY.length - 1) setLevel(quality + 1); else if (quick > 60 && quality > 0) setLevel(quality - 1);
+        }
+        function setLevel(value) { quality = value; slow = quick = 0; layout(); }
+        function measureDisplay() {
+            return new Promise(resolve => { const list = []; let previous = 0; const step = now => { if (previous) list.push(now - previous); previous = now; if (disposed || list.length >= 14) { list.sort((a, b) => a - b); rest = P.clamp(list[4] || rest, 4, 70); resolve(); } else requestAnimationFrame(step); }; requestAnimationFrame(step); window.setTimeout(resolve, 900); });
+        }
+        function tick(now) {
+            raf = 0;
+            if (disposed || paused || !ready || lost) return;
+            const covered = readState().coverage > .985, gap = covered ? 1000 : 1000 / level().fps;
+            if (now - last >= gap - 3) {
+                if (last && !covered) adjust(now - last);
+                last = now;
+                try { draw(now); } catch (error) { noteError('paper theatre frame', error); ready = false; return; }
+            }
+            schedule();
+        }
+        function schedule(force) {
+            if (disposed || paused || !ready || lost) return;
+            if (!motion || freeze !== null) {                           // still picture: draw on demand and once a minute
+                if (force && !raf) raf = requestAnimationFrame(now => { raf = 0; if (!disposed && ready && !lost) draw(now); });
+                if (!timer && hourOverride === null) timer = window.setTimeout(() => { timer = 0; schedule(true); }, 60000);
+                return;
+            }
+            if (!raf) raf = requestAnimationFrame(tick);
+        }
+        function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (timer) clearTimeout(timer); timer = 0; }
+        function resize() {                                             // the canvas stretches at once, the plan follows when the size rests
+            if (settle) clearTimeout(settle);
+            settle = window.setTimeout(() => { settle = 0; if (disposed || !ready || lost) return; layout(); schedule(true); }, RESIZE_SETTLE_MS);
+        }
+        let hiddenAt = 0;
+        function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = drawn = 0; schedule(true); }
+
+        const inside = (box, x, y) => !!box && x >= box[0] && y >= box[1] && x <= box[0] + box[2] && y <= box[1] + box[3];
+        function hit(x, y) {                                            // what lies on top is asked first
+            for (const w of s.walkers) if (inside(w, x, y)) return 'walker' + w[4];
+            for (const id of ['moustache', 'eye0', 'eye1', 'eye2', 'octopus', 'cow', 'foot', 'professor', 'giraffe', 'sky']) if (inside(s.boxes[id], x, y)) return id;
+            return '';
+        }
+        function touch(px, py) {
+            if (!ready) return '';
+            const x = px / plan.u, y = py / plan.u, id = hit(x, y), t = clockNow(performance.now());
+            if (!id) return '';
+            if (id.startsWith('walker')) s.scared[id.slice(6)] = t;
+            else if (id.startsWith('eye')) { const e = s.eyes[id.slice(3)]; if (e) { e.vx += (e.x - x) * 34 + 300; e.vy -= 760; } }
+            else if (id === 'giraffe') s.at.cow = t;
+            else { if (id === 'professor') { if (t - s.at.professor < 7.4) return id; s.count.professor++; } if (id === 'foot' && t - s.at.foot < 4) return id; s.at[id] = t; if (id === 'sky' && t - sweepAt > SWEEP) change(t); }
+            return id;
+        }
+
+        canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; build().catch(error => noteError('paper theatre restore', error)); });
+        (motion ? measureDisplay() : Promise.resolve()).then(build).catch(error => { noteError('paper theatre', error); host.remove(); });
+
+        return {
+            pause, resume, resize, touch,
+            look(x, y) { if (plan) s.pointer = [x / plan.u, y / plan.u]; },
+            leave() { s.pointer = null; },
+            lendFoot() { if (ready) s.at.lent = clockNow(performance.now()); },
+            thump() { if (ready) s.at.thump = clockNow(performance.now()); },
+            setStatus(status) { s.unread = status.unread; s.online = status.online; schedule(true); },
+            setHour(h) { hourOverride = h === null ? null : ((h % 24) + 24) % 24; schedule(true); },
+            setFreeze(t) { freeze = t; reveal = 1; if (t === null) last = 0; schedule(true); },
+            setOpening(k) { reveal = P.clamp(k, 0, 1); schedule(true); },
+            setBackdrop(n) { mode = next = ((Math.round(n) % BACKDROPS) + BACKDROPS) % BACKDROPS; schedule(true); },
+            setGag(name) { const index = Gags.names.indexOf(name); s.gag = index < 0 ? null : { index, at: clockNow(performance.now()) }; },
+            setQuality(value) { qualityLock = value === null ? null : P.clamp(Math.round(value), 0, QUALITY.length - 1); if (ready) layout(); schedule(true); },
+            inspect() {
+                const hour = hourNow();
+                return {
+                    backend: 'webgl2', ready, lost, frames, hour: Math.round(hour * 100) / 100, night: Math.round(nightAt(hour) * 100) / 100, reveal: Math.round(reveal * 100) / 100, unread: s.unread, online: s.online, sky: s.sun ? 'sun' : 'moon',
+                    backdrop: next, gag: s.playing || '', walkers: s.walkers.length, quality: qualityLock === null ? quality : qualityLock, frozen: freeze !== null, canvas: [canvas.width, canvas.height], costMs: Math.round(cost * 10) / 10, quads: brush ? brush.quads() : 0,
+                    unit: plan ? Math.round(plan.u * 1000) / 1000 : 0, boxes: s.boxes, running: !!raf
+                };
+            },
+            dispose() {
+                disposed = true; halt(); if (settle) clearTimeout(settle); host.remove();
+                const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
+        };
+    }
+
+    window.AuraPaperTheatre = Object.freeze({ create, nightAt, gags: Gags.names });
+})();
+
+;
+/* ui/js/desktop/theme-fx/paper-theatre-acts.js */
+(function () {
+    'use strict';
+
+    // What the paper theatre does to the windows: a foot stamps a closed window flat, golden dentures bite it away or a hand
+    // carries it off; the tongue of the taskbar pulls a minimised window in; a dragged window runs on chicken legs.
+    // All of it is plain pictures in the effect layer, moved by Web Animations on transform and opacity. Nothing runs between two acts.
+
+    const BASE = '/img/themes/paper-theatre/acts/', EXITS = ['stomp', 'bite', 'snatch'], CELLS = 16, PIECES = 46;
+    // Measures of the pictures at 1:1, `pin` is the point that is put on the stage.
+    const PARTS = { foot: [620, 1518, .5, .985], upper: [720, 320, .5, 1], lower: [720, 337, .5, 0], burst: [440, 450, .5, .5], tongue: [150, 1500, .5, .02], hand: [190, 427, .6, .985], spread: [330, 526, .5, .93], thigh: [88, 152, .5255, .0905], shank: [102, 159, .3396, .0905] };
+    const SIGNS = [12, 13, 14, 15], BITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), between = (a, b) => a + Math.random() * (b - a);
+
+    function create({ layer, size, floorAt, thump }) {
+        const running = new Set(); let live = 0, paused = false, disposed = false, turn = 0, legs = null, played = [];
+        const address = name => BASE + name + '.webp?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev');
+        const ready = {}; for (const name of Object.keys(PARTS).concat('scraps')) { const img = new Image(); img.decoding = 'async'; img.onload = () => { ready[name] = true; }; img.src = address(name); ready[name] = false; }
+        const px = v => v.toFixed(1) + 'px', move = (x, y, r, sx, sy) => `translate3d(${px(x)},${px(y)},0) rotate(${(r || 0).toFixed(2)}deg) scale(${(sx === undefined ? 1 : sx).toFixed(3)},${(sy === undefined ? sx === undefined ? 1 : sx : sy).toFixed(3)})`;
+
+        // A picture whose pin lies at 0,0 of the layer; every key frame moves the pin.
+        function part(name, wide, parent) {
+            const [w, h, ax, ay] = PARTS[name], k = wide / w, node = document.createElement('div');
+            node.className = 'vd-fx-crazy-act'; node.dataset.act = name;
+            node.style.cssText = `position:absolute;left:${px(-w * k * ax)};top:${px(-h * k * ay)};width:${px(w * k)};height:${px(h * k)};transform-origin:${ax * 100}% ${ay * 100}%;background:url("${address(name)}") 0 0/100% 100% no-repeat;pointer-events:none;`;
+            (parent || layer).appendChild(node); live++;
+            return node;
+        }
+        function scrap(cell, wide) {
+            const node = document.createElement('div'), x = cell % 4, y = cell >> 2;
+            node.className = 'vd-fx-crazy-act'; node.dataset.act = 'scrap';
+            node.style.cssText = `position:absolute;left:${px(-wide / 2)};top:${px(-wide / 2)};width:${px(wide)};height:${px(wide)};background:url("${address('scraps')}") ${x * 100 / 3}% ${y * 100 / 3}%/400% 400% no-repeat;pointer-events:none;`;
+            layer.appendChild(node); live++;
+            return node;
+        }
+        function drop(node) { if (node.isConnected) { node.remove(); live--; } }
+        function play(node, frames, options, keep) {
+            const a = node.animate(frames, Object.assign({ fill: 'both', easing: 'linear' }, options)); running.add(a);
+            const end = () => { running.delete(a); if (!keep) drop(node); };
+            a.onfinish = end; a.oncancel = end; if (paused) a.pause();
+            return a;
+        }
+        function later(ms, fn) { const node = document.createElement('i'); layer.appendChild(node); live++; const a = play(node, [{ opacity: 0 }, { opacity: 0 }], { duration: Math.max(1, ms) }); a.addEventListener('finish', () => { if (!disposed) fn(); }); }
+
+        function burst(x, y, wide, sign) {
+            if (disposed || live > PIECES) return;
+            const tilt = between(-24, 24);
+            play(part('burst', wide), [{ transform: move(x, y, tilt - 50, .1), opacity: 1, easing: 'cubic-bezier(.2,.9,.3,1.4)' }, { transform: move(x, y, tilt, 1.06), opacity: 1, offset: .42 }, { transform: move(x, y, tilt + 4, 1), opacity: 1, offset: .72, easing: 'ease-in' }, { transform: move(x, y, tilt + 30, .05), opacity: 1 }], { duration: 560 });
+            if (sign !== false) play(scrap(SIGNS[Math.floor(Math.random() * SIGNS.length)], wide * .46), [{ transform: move(x, y, -30, .1), easing: 'cubic-bezier(.2,.9,.3,1.5)' }, { transform: move(x, y, 8, 1.1), offset: .5 }, { transform: move(x, y - 8, -4, 1), offset: .78, easing: 'ease-in' }, { transform: move(x, y - 16, 20, .05) }], { duration: 640 });
+        }
+        function scraps(x, y, spread, count) {                          // torn paper, springs and buttons fly out and fall
+            const { height } = size();
+            for (let i = 0; i < count && live < PIECES; i++) {
+                const vx = between(-1, 1) * spread, rise = between(90, 250), fall = Math.min(height - y + 60, between(240, 460)), r = between(-540, 540);
+                play(scrap(BITS[Math.floor(Math.random() * BITS.length)], between(28, 52)), [{ transform: move(x + vx * .15, y, 0, .5), easing: 'cubic-bezier(.15,.7,.4,1)' }, { transform: move(x + vx * .7, y - rise, r * .45, 1), offset: .4, easing: 'cubic-bezier(.5,0,.85,.6)' }, { transform: move(x + vx, y + fall, r, .9) }], { duration: between(720, 1050) });
+            }
+        }
+
+        // ---- Closing: three ends, one after the other. The class of the shell carries the window itself (css/desktop-theme-crazy.css).
+        function close(element, rect) {
+            const kinds = EXITS.filter(kind => kind !== 'bite' || rect.width < 1000), kind = kinds[turn++ % kinds.length], cx = rect.x + rect.width / 2, bottom = rect.y + rect.height;
+            if (element) element.dataset.crazyExit = kind;
+            played.push(kind);
+            if (kind === 'stomp') {
+                const wide = clamp(Math.max(rect.width * .62, (bottom + 60) / 2.41), 170, 900), foot = part('foot', wide), up = -40;
+                play(foot, [{ transform: move(cx, up, -3), easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: move(cx, bottom + 4, 0), offset: .14 }, { transform: move(cx, bottom + 4, 0, 1.07, .95), offset: .2 }, { transform: move(cx, bottom + 4, 0), offset: .27 }, { transform: move(cx, bottom + 4, 2.5), offset: .4 }, { transform: move(cx, bottom + 4, -1), offset: .56, easing: 'cubic-bezier(.6,0,.8,.5)' }, { transform: move(cx, up, 4) }], { duration: 1080 });
+                later(150, () => { if (thump) thump(); scraps(cx, bottom - 20, rect.width * .62, 12); burst(cx + wide * .5, bottom - 60, clamp(rect.width * .3, 130, 240), false); });
+            } else if (kind === 'bite') {
+                const wide = clamp(rect.width * 1.12, 220, 980), cy = rect.y + rect.height / 2, off = rect.height / 2 + 26, shut = 'cubic-bezier(.7,0,.9,.5)', tall = wide * 337 / 720;
+                const jaw = (name, s) => play(part(name, wide), [{ transform: move(cx, cy + s * (off + tall), s * -5), opacity: 1 }, { transform: move(cx, cy + s * off, 0), opacity: 1, offset: .16, easing: shut }, { transform: move(cx, cy - s * 4, 0), offset: .32 }, { transform: move(cx, cy + s * 30, s * 3), offset: .43 }, { transform: move(cx, cy - s * 4, 0), offset: .52 }, { transform: move(cx, cy + s * 24, s * -3), offset: .62 }, { transform: move(cx, cy - s * 4, 0), offset: .71, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: move(cx, cy + 60, 14, .04), opacity: 1 }], { duration: 1050 });
+                jaw('lower', 1); jaw('upper', -1); later(330, () => scraps(cx, cy, rect.width * .6, 9)); later(560, () => scraps(cx, cy, rect.width * .5, 5));
+            } else {
+                const wide = clamp(rect.width * .3, 120, 240), y = rect.y + 34, away = -bottom - 90;
+                if (element) element.style.setProperty('--vd-theme-crazy-away', px(away));
+                play(part('spread', wide), [{ transform: move(cx, -30, 8) }, { transform: move(cx, y, 0), offset: .335, easing: 'steps(1,end)' }, { transform: move(cx, -4000), offset: .34 }, { transform: move(cx, -4000) }], { duration: 430 });
+                play(part('hand', wide * .62), [{ transform: move(cx, -4000), easing: 'steps(1,end)' }, { transform: move(cx, y, 0), offset: .335 }, { transform: move(cx, y + 10, -3), offset: .447, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: move(cx, y + away, 6) }], { duration: 430 });
+            }
+            return kind;
+        }
+        function open(rect) {                                           // two fingers let the window down on its thread
+            if (live > PIECES) return;
+            const wide = clamp(rect.width * .16, 84, 132), cx = rect.x + rect.width / 2, y = rect.y - 4;
+            play(part('hand', wide), [{ transform: move(cx, y - 74, 0), easing: 'cubic-bezier(.3,.7,.4,1)' }, { transform: move(cx, y + 6, 0), offset: .4 }, { transform: move(cx, y - 10, -6), offset: .56, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: move(cx, -30, 10) }], { duration: 900 });
+        }
+        // ---- Tongue: runs from the button in the taskbar to the window and back. `out` = the window comes out of the mouth.
+        function tongue(rect, from, out) {
+            const to = [rect.x + rect.width / 2, rect.y + rect.height * .55], dx = to[0] - from[0], dy = to[1] - from[1], far = Math.max(60, Math.hypot(dx, dy)), r = Math.atan2(dx, -dy) * 180 / Math.PI, wide = clamp(far / 9, 64, 128), at = (k, w) => move(from[0] + dx * k, from[1] + dy * k, r + (w || 0));
+            const node = part('tongue', wide);
+            if (out) play(node, [{ transform: at(-.06), easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: at(1), offset: .46 }, { transform: at(.95, 4), offset: .6 }, { transform: at(-.1) }], { duration: 640 });
+            else play(node, [{ transform: at(-.06), easing: 'cubic-bezier(.1,.9,.3,1)' }, { transform: at(1.04), offset: .3 }, { transform: at(1), offset: .42, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: at(-.1) }], { duration: 460 });
+        }
+        function settleDown(rect) { const { width } = size(), wide = clamp(rect.width * .2, 110, 200); burst(clamp(rect.x + 20, 40, width - 40), Math.max(rect.y + 10, 40), wide, true); scraps(rect.x + rect.width / 2, rect.y + 30, rect.width * .5, 8); }
+
+        // ---- Legs of a dragged window -----------------------------------------------------------------------------------------------------
+        function run(rect) {
+            if (!legs) {
+                const box = document.createElement('div'), pairs = rect.width > 620 ? 2 : 1, wide = clamp(rect.width * .075, 40, 60); box.className = 'vd-fx-crazy-legs'; box.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;';
+                layer.appendChild(box); live++; legs = { box, moves: [], x: rect.x, face: 1, speed: 0 };
+                for (let i = 0; i < pairs * 2; i++) {
+                    const hip = document.createElement('div'), place = pairs === 1 ? .5 : i < 2 ? .22 : .78, side = i % 2; hip.style.cssText = `position:absolute;left:${px(rect.width * place + (side ? 1 : -1) * wide * .55)};top:8px;`; hip.dataset.place = place;
+                    box.appendChild(hip);
+                    const thigh = part('thigh', wide, hip), knee = document.createElement('div'); knee.style.cssText = `position:absolute;left:52%;top:90%;`; thigh.appendChild(knee);
+                    const shank = part('shank', wide * 1.16, knee), half = side ? -240 : 0;
+                    legs.moves.push(play(thigh, [{ transform: 'rotate(-48deg)' }, { transform: 'rotate(38deg)', offset: .5 }, { transform: 'rotate(-48deg)' }], { duration: 480, iterations: Infinity, delay: half, easing: 'linear' }), play(shank, [{ transform: 'rotate(18deg)' }, { transform: 'rotate(10deg)', offset: .5 }, { transform: 'rotate(84deg)', offset: .75 }, { transform: 'rotate(18deg)' }], { duration: 480, iterations: Infinity, delay: half }));
+                }
+                box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90 });
+            }
+            const pace = Math.abs(rect.x - legs.x); if (pace > 1.5) legs.face = rect.x > legs.x ? 1 : -1;
+            legs.speed = legs.speed * .8 + pace * .2; legs.x = rect.x;
+            for (const a of legs.moves) a.playbackRate = clamp(.5 + legs.speed * .16, .5, 2.6);
+            legs.box.style.transform = legs.face > 0 ? `translate3d(${px(rect.x)},${px(rect.y + rect.height)},0)` : `translate3d(${px(rect.x + rect.width)},${px(rect.y + rect.height)},0) scaleX(-1)`;
+        }
+        function halt() {                                               // the legs are pulled in
+            if (!legs) return;
+            const { box, moves } = legs, from = box.style.transform; legs = null;
+            play(box, [{ transform: from }, { transform: from + ' scale(1,.02)' }], { duration: 170, easing: 'ease-in' }).addEventListener('finish', () => { live -= box.querySelectorAll('.vd-fx-crazy-act').length; moves.forEach(a => { a.onfinish = a.oncancel = null; running.delete(a); a.cancel(); }); });
+        }
+
+        return {
+            close, open, tongue, settleDown, run, halt, burst, scraps,
+            pause() { paused = true; running.forEach(a => a.pause()); },
+            resume() { paused = false; running.forEach(a => a.play()); },
+            next(kind) { const i = EXITS.indexOf(kind); if (i >= 0) turn = i; },
+            inspect: () => ({ live: layer.querySelectorAll('.vd-fx-crazy-act').length, legs: !!legs, played: played.slice(-6), loaded: Object.values(ready).filter(Boolean).length, floor: floorAt() }),
+            dispose() { disposed = true; running.forEach(a => { a.onfinish = a.oncancel = null; a.cancel(); }); running.clear(); legs = null; layer.replaceChildren(); live = 0; }
+        };
+    }
+
+    window.AuraPaperTheatreActs = Object.freeze({ create, EXITS, CELLS });
+})();
+
+;
 /* ui/js/desktop/theme-fx/crazy.js */
 (function () {
     'use strict';
 
-    // Effects of the Crazy desktop theme: a confetti burst from the titlebar of every new window and a short
-    // sparkle trail behind the mouse. The host (fx-core.js) owns the layer, the AbortSignal and the hidden-tab
-    // pause; css/desktop-theme-crazy.css styles the layer and the particles.
-    //
-    // Budget: two fixed pools of <span>s, created once with createElement; every particle is one Web Animation
-    // on transform and opacity. There is no per-frame loop and no timer, so nothing runs between spawns, and
-    // a burst measures the page once (the titlebar rectangle).
-    const CONFETTI_POOL = 36;
-    const CONFETTI_PER_BURST = 28;
-    const SPARKLE_POOL = 14;
-    const SPARKLE_GAP_MS = 33;
-    const SPARKLE_LIFE_MS = 450;
-    const COLOR_COUNT = 6;
-    // The layer sits below the taskbar, menus and dialogs: sparkles over them would never be seen.
-    const SPARKLE_BLOCKERS = '.vd-window-content, .vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container';
+    // Crazy theme effects, "the paper theatre": the living stage behind the shell (paper-theatre-scene.js) and what happens to the
+    // windows (paper-theatre-acts.js). This file connects both with the window events, the pointer, the notices and the sounds,
+    // and turns the eye in the taskbar.
 
-    function between(min, max) {
-        return min + Math.random() * (max - min);
+    const BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
+    const TAP_MAX_MS = 500, TAP_SLOP_PX = 8, CLICK_INTERVAL_MS = 160, MAX_COLUMNS = 3, SETTLE_MS = 260, LIP = 13;   // LIP: the upper lip of the taskbar (css/desktop-theme-crazy.css) stands above its box
+    const SOUNDS = { professor: 'menu.open', sky: 'ui.toggle.on', foot: 'window.close', cow: 'notify.info', giraffe: 'notify.info', octopus: 'notify.message', moustache: 'ui.select', eye: 'ui.tick', walker: 'ui.select' };
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    function rectFor(record) {
+        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function' ? record.element.getBoundingClientRect() : record && record.rect;
+        if (!measured) return null;
+        const x = Number(measured.x ?? measured.left), y = Number(measured.y ?? measured.top), width = Number(measured.width), height = Number(measured.height);
+        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0 ? { x, y, width, height } : null;
     }
+    const usable = record => !!record && record.visible !== false && !record.minimized;
 
-    // The keyframe transform that puts a particle at a viewport position (the layer is fixed at 0,0).
-    function place(x, y, degrees, scale) {
-        return 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + degrees.toFixed(0) + 'deg) scale(' + scale + ')';
-    }
+    function start({ layer, signal, options }) {
+        const motion = !!(options && options.motion), withScene = !!(options && options.wallpaper === 'crazy');
+        let width = 1, height = 1, floor = 1, left = 0, stopped = false, paused = false, lastError = '', scene = null, acts = null, observer = null, watcher = null;
+        let records = new Map(), coverage = 0, software = false, tap = null, lastClickAt = 0, unread = 0, hoverRaf = 0, pointer = null, eye = null, socket = null;
 
-    // A fixed set of idle spans that each run one animation at a time. A span returns to the pool when its
-    // animation finishes or is cancelled.
-    function createPool(layer, size, classNameFor) {
-        const nodes = [];
-        const free = [];
-        const playing = new Map();
-        const fragment = document.createDocumentFragment();
-        for (let i = 0; i < size; i++) {
-            const node = document.createElement('span');
-            node.className = classNameFor(i);
-            fragment.appendChild(node);
-            nodes.push(node);
-            free.push(node);
+        function noteError(stage, error) {
+            lastError = String(stage) + ': ' + String(error && error.message ? error.message : error || 'unknown failure').slice(0, 240);
+            if (window.console && typeof window.console.warn === 'function') console.warn('[crazy FX] ' + lastError);
         }
-        layer.appendChild(fragment);
-
-        // Runs one animation on a free span; false when every span is busy.
-        function play(keyframes, options, onDone) {
-            const node = free.pop();
-            if (!node) return false;
-            const animation = node.animate(keyframes, options);
-            playing.set(node, animation);
-            const settle = () => {
-                if (playing.get(node) !== animation) return;
-                playing.delete(node);
-                free.push(node);
-                if (onDone) onDone();
-            };
-            animation.onfinish = settle;
-            animation.oncancel = settle;
-            return true;
+        function measure() {
+            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
+            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
+            const shelf = document.querySelector('.vd-taskbar, .vd-dock'), rect = shelf && shelf.getBoundingClientRect();
+            floor = rect && rect.height > 0 && rect.top > height * .5 ? rect.top - LIP : height;
+            left = 0;                                                   // the soloists stand to the right of the icon columns
+            for (const icon of document.querySelectorAll('#vd-icons .vd-icon, .vd-icons .vd-icon')) {
+                const r = icon.getBoundingClientRect();
+                if (r.width && r.left < r.width * MAX_COLUMNS && r.right < width * .3) left = Math.max(left, r.right);
+            }
+            eye = document.querySelector('.vd-taskbar .vd-start-button');
+            const at = eye && eye.getBoundingClientRect(); socket = at && at.width ? [at.x + at.width / 2, at.y + at.height / 2] : null;
+        }
+        function refresh() {
+            const api = window.AuraDesktopWindowEffects;
+            if (!api || typeof api.snapshot !== 'function') return;
+            try {
+                const source = api.snapshot(), next = new Map();
+                if (!Array.isArray(source)) return;
+                coverage = 0;
+                for (const record of source) {
+                    if (!usable(record) || record.id == null) continue;
+                    const rect = rectFor(record);
+                    if (!rect) continue;
+                    next.set(String(record.id), rect);
+                    const w = Math.min(rect.x + rect.width, width) - Math.max(rect.x, 0), h = Math.min(rect.y + rect.height, floor) - Math.max(rect.y, 0);
+                    if (w > 0 && h > 0) coverage = Math.max(coverage, w * h / Math.max(1, width * floor));
+                }
+                records = next;
+            } catch (_) { /* the shell can dispose while a snapshot is being read */ }
+        }
+        function sound(eventName, strength, x) {
+            if (!motion || document.hidden || !eventName || !window.DesktopSounds || typeof window.DesktopSounds.play !== 'function') return;
+            try { window.DesktopSounds.play(eventName, { strength, pan: clamp(x / Math.max(1, width) * 2 - 1, -1, 1) }); } catch (_) { /* sound support is optional */ }
+        }
+        function taskButton(id) {
+            const button = Array.from(document.querySelectorAll('.vd-taskbar [data-window-id], .vd-taskbar [data-id]')).find(b => (b.dataset.windowId || b.dataset.id) === id), r = button && button.getBoundingClientRect();
+            return r && r.width ? [r.x + r.width / 2, floor + 14] : [width / 2, floor + 14];
         }
 
-        // Stops everything at once and takes every span back; no callback fires.
-        function cancelAll() {
-            playing.forEach((animation, node) => {
-                animation.onfinish = null;
-                animation.oncancel = null;
-                animation.cancel();
-                free.push(node);
+        function onWindowEvent(event) {
+            const record = event && event.detail;
+            if (stopped || !record || record.id == null) return;
+            const id = String(record.id), known = records.get(id), rect = rectFor(record) || known, live = motion && acts && !paused && !record.silent && !!rect;
+            if (live) {
+                const { phase } = record;
+                if (phase === 'open' && usable(record)) acts.open(rect);
+                else if (phase === 'close') { if (known && acts.close(record.element, known) === 'stomp' && scene) scene.lendFoot(); }
+                else if (phase === 'minimize') acts.tongue(known || rect, taskButton(id), false);
+                else if (phase === 'restore') acts.tongue(rect, taskButton(id), true);
+                else if (phase === 'maximize' || phase === 'snap') window.setTimeout(() => { if (!stopped && acts) { const now = rectFor(record); if (now) acts.settleDown(now); } }, SETTLE_MS);
+                else if (phase === 'drag') acts.run(rect);
+                else if (phase === 'drag-end') acts.halt();
+            }
+            refresh();
+        }
+
+        const bare = target => !!(target && target.closest && target.closest('.vd-workspace') && !target.closest(BLOCKERS));
+        function press(x, y) {                                          // a figure answers, the bare paper goes off with a bang
+            const now = performance.now();
+            if (!motion || paused || now - lastClickAt < CLICK_INTERVAL_MS) return '';
+            lastClickAt = now;
+            const answer = scene ? scene.touch(x, y) : '';
+            if (answer) sound(SOUNDS[answer.replace(/\d+$/, '')], .7, x);
+            else if (acts) { acts.burst(x, y, 150); sound('ui.tick', .5, x); }
+            return answer;
+        }
+        function onPointerDown(event) {
+            if (event.button || !bare(event.target)) { tap = null; return; }
+            if (event.pointerType === 'touch') tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+            else press(event.clientX, event.clientY);
+        }
+        function onPointerEnd(event) {
+            if (tap && event.type === 'pointerup' && event.pointerId === tap.id && performance.now() - tap.at < TAP_MAX_MS && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_SLOP_PX) press(tap.x, tap.y);
+            tap = null;
+        }
+        function onPointerMove(event) {                                 // every eye follows, also the one in the taskbar
+            if (event.pointerType === 'touch') return;
+            pointer = [event.clientX, event.clientY];
+            if (!hoverRaf) hoverRaf = requestAnimationFrame(() => {
+                hoverRaf = 0;
+                if (stopped || !pointer) return;
+                if (scene) scene.look(pointer[0], pointer[1]);
+                if (eye && socket) {
+                    const dx = pointer[0] - socket[0], dy = pointer[1] - socket[1], d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 260);
+                    eye.style.setProperty('--vd-theme-crazy-eye-x', (dx / d * k).toFixed(2)); eye.style.setProperty('--vd-theme-crazy-eye-y', (dy / d * k).toFixed(2));
+                }
             });
-            playing.clear();
         }
+        function onPointerLeave() { pointer = null; if (scene) scene.leave(); }
+        function onResize() { if (stopped) return; measure(); refresh(); if (scene) scene.resize(); }
 
-        function dispose() {
-            cancelAll();
-            free.length = 0;
-            nodes.forEach(node => node.remove());
-            nodes.length = 0;
+        function status() {                                             // unread notices open the professor's head
+            const badge = document.getElementById('vd-notification-badge'), dot = document.getElementById('vd-ws-state');
+            unread = badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0;
+            if (scene) scene.setStatus({ unread, online: !dot || dot.dataset.state !== 'offline' });
         }
+        function pause() { if (paused) return; paused = true; if (scene) scene.pause(); if (acts) acts.pause(); }
+        function resume() { if (!paused || stopped) return; paused = false; if (scene) scene.resume(); if (acts) acts.resume(); }
 
-        return { play, cancelAll, dispose };
-    }
-
-    function start({ layer, signal }) {
-        const inert = { pause() {}, resume() {}, stop() {} };
-        // The shell does not start effects in these cases; stay safe when something else asks.
-        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const animationsOff = !!(document.body && document.body.dataset.animations === 'false');
-        if (reduced || animationsOff || typeof Element.prototype.animate !== 'function') return inert;
-
-        // Shape alternates strip and dot, colour steps every two spans, so both shapes meet every colour.
-        const confetti = createPool(layer, CONFETTI_POOL, index =>
-            'vd-fx-particle ' + (index % 2 ? 'vd-fx-dot' : 'vd-fx-strip') + ' vd-fx-c' + (Math.floor(index / 2) % COLOR_COUNT));
-        const sparkles = createPool(layer, SPARKLE_POOL, index =>
-            'vd-fx-particle vd-fx-star vd-fx-c' + (index % COLOR_COUNT));
-
-        let paused = false;
-        let stopped = false;
-        let burstRemaining = 0;
-        let lastSparkle = -Infinity;
-
-        function onConfettiDone() {
-            if (burstRemaining > 0) burstRemaining -= 1;
-        }
-
-        // One burst at a time: a window added while particles still fly does not start another.
-        function burst(windowElement) {
-            if (paused || stopped || burstRemaining > 0) return;
-            const titlebar = windowElement.querySelector('.vd-window-titlebar');
-            if (!titlebar) return;
-            const rect = titlebar.getBoundingClientRect();
-            if (rect.width < 1 || rect.height < 1) return;
-            const centreX = rect.left + rect.width / 2;
-            const centreY = rect.top + rect.height / 2;
-            // The window is still bouncing in: spread over the titlebar width it has at rest.
-            const half = (titlebar.offsetWidth || rect.width) / 2;
-            const viewHeight = window.innerHeight;
-            // Confetti shoots up where there is room and spills over the window where there is not.
-            const upShare = Math.min(0.75, Math.max(0.2, centreY / (centreY + (viewHeight - centreY) * 0.5 + 1)));
-            for (let i = 0; i < CONFETTI_PER_BURST; i++) {
-                const startX = centreX + between(-0.8, 0.8) * half;
-                const upward = Math.random() < upShare;
-                const angle = upward ? between(-Math.PI * 0.92, -Math.PI * 0.08) : between(Math.PI * 0.1, Math.PI * 0.9);
-                let reach = upward ? between(100, 280) : between(80, 220);
-                if (upward && centreY - Math.sin(-angle) * reach < 16) {
-                    reach = Math.max(40, (centreY - 16) / Math.max(0.25, Math.sin(-angle)));
-                }
-                const spin = between(-540, 540);
-                const size = between(0.9, 1.5);
-                const apexX = startX + Math.cos(angle) * reach;
-                const apexY = centreY + Math.sin(angle) * reach;
-                const endX = apexX + between(-40, 40);
-                const endY = Math.min(viewHeight - 8, apexY + (upward ? between(120, 220) : between(20, 90)));
-                // Rise fast, fall with gravity, and only fade out over the last fifth.
-                const started = confetti.play([
-                    { transform: place(startX, centreY, 0, size * 0.5), opacity: 1, easing: 'cubic-bezier(0.15, 0.75, 0.35, 1)' },
-                    { transform: place(apexX, apexY, spin * 0.4, size), opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.55)' },
-                    { transform: place(apexX + (endX - apexX) * 0.6, apexY + (endY - apexY) * 0.6, spin * 0.8, size), opacity: 1, offset: 0.8, easing: 'linear' },
-                    { transform: place(endX, endY, spin, size * 0.9), opacity: 0 }
-                ], { duration: Math.round(between(700, 900)), easing: 'linear' }, onConfettiDone);
-                if (!started) break;
-                burstRemaining += 1;
+        // Test and debug hooks (AuraDesktopThemeFx.command): hour of the day, frozen clock, opening, backdrop, incident, quality lock, a pressed figure.
+        function command(name, payload) {
+            const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
+            if (name === 'crazy.exit' && acts) acts.next(String(payload && payload.kind));
+            if (scene) {
+                if (name === 'crazy.time') scene.setHour(number('hour'));
+                else if (name === 'crazy.freeze') scene.setFreeze(number('t'));
+                else if (name === 'crazy.opening') scene.setOpening(number('k') || 0);
+                else if (name === 'crazy.backdrop') scene.setBackdrop(number('n') || 0);
+                else if (name === 'crazy.gag') scene.setGag(String(payload && payload.name));
+                else if (name === 'crazy.quality') scene.setQuality(number('level'));
+                else if (name === 'crazy.press') return press(number('x') || 0, number('y') || 0);
             }
+            return scene ? scene.inspect() : null;
         }
-
-        function onWindowLayerChange(records) {
-            for (const record of records) {
-                for (const node of record.addedNodes) {
-                    if (node.nodeType === 1 && node.classList.contains('vd-window')) {
-                        burst(node);
-                        return;
-                    }
-                }
-            }
+        function inspect() {
+            const stage = scene ? scene.inspect() : null, act = acts ? acts.inspect() : { live: 0, legs: false, played: [], loaded: 0 };
+            return {
+                activeId: 'crazy', motion, paused, wallpaper: withScene, renderer: scene ? 'webgl2' : withScene ? 'poster' : 'none', software, ready: !scene || !!(stage && stage.ready), rendererReady: !!(stage && stage.ready), frameCount: stage ? stage.frames : 0, scene: stage,
+                acts: act, rafPending: !!(stage && stage.running), windowCount: records.size, coverage: Math.round(coverage * 100) / 100, error: lastError
+            };
         }
-
-        // At most one sparkle per SPARKLE_GAP_MS, mouse only, never over app content or shell surfaces.
-        function onPointerMove(event) {
-            if (paused || event.pointerType !== 'mouse') return;
-            if (event.timeStamp - lastSparkle < SPARKLE_GAP_MS) return;
-            const target = event.target;
-            if (target && typeof target.closest === 'function' && target.closest(SPARKLE_BLOCKERS)) return;
-            lastSparkle = event.timeStamp;
-            const x = event.clientX - 7;
-            const y = event.clientY - 7;
-            const drift = between(-16, 16);
-            sparkles.play([
-                { transform: place(x, y, 0, 0.3), opacity: 1 },
-                { transform: place(x + drift * 0.5, y + 10, 90, 1.1), opacity: 1, offset: 0.35 },
-                { transform: place(x + drift, y + between(26, 40), 200, 0), opacity: 0 }
-            ], { duration: SPARKLE_LIFE_MS, easing: 'ease-out' });
-        }
-
-        const windowLayer = document.getElementById('vd-window-layer');
-        let observer = null;
-        if (windowLayer && typeof MutationObserver === 'function') {
-            observer = new MutationObserver(onWindowLayerChange);
-            observer.observe(windowLayer, { childList: true });
-        }
-        document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
-
-        function pause() {
-            paused = true;
-            burstRemaining = 0;
-            confetti.cancelAll();
-            sparkles.cancelAll();
-        }
-
-        function resume() {
-            if (!stopped) paused = false;
-        }
-
         function stop() {
             if (stopped) return;
             stopped = true;
             if (observer) observer.disconnect();
-            document.removeEventListener('pointermove', onPointerMove);
-            confetti.dispose();
-            sparkles.dispose();
+            if (watcher) watcher.disconnect();
+            if (scene) scene.dispose();
+            if (acts) acts.dispose();
+            if (hoverRaf) cancelAnimationFrame(hoverRaf);
+            if (eye) { eye.style.removeProperty('--vd-theme-crazy-eye-x'); eye.style.removeProperty('--vd-theme-crazy-eye-y'); }
+            scene = acts = eye = null; records.clear();
         }
 
-        // The host stops us before it aborts; this covers an abort without a stop.
+        measure(); refresh();
+        if (withScene) {
+            try {
+                scene = window.AuraPaperTheatre.create({ motion, noteError, readState: () => ({ width, height, floor, left, coverage, windows: records.size }), onThump: x => sound('window.close', .5, x) });
+                software = !scene;                                      // no graphics card: the poster is the wallpaper
+            } catch (error) { scene = null; noteError('paper theatre', error); }
+        }
+        if (motion && typeof Element.prototype.animate === 'function') acts = window.AuraPaperTheatreActs.create({ layer, size: () => ({ width, height }), floorAt: () => floor, thump: () => { if (scene) scene.thump(); } });
+        status();
+        if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(onResize); observer.observe(layer); const icons = document.getElementById('vd-icons'); if (icons) observer.observe(icons); }
+        if (typeof MutationObserver === 'function') {
+            watcher = new MutationObserver(status);
+            for (const id of ['vd-notification-badge', 'vd-ws-state']) { const node = document.getElementById(id); if (node) watcher.observe(node, { attributes: true, childList: true, characterData: true, subtree: true }); }
+        }
+        window.addEventListener('resize', onResize, { passive: true, signal });
+        window.addEventListener('aurago:desktop-window', onWindowEvent, { signal });
+        window.addEventListener('aurago:desktop-windows-refresh', refresh, { signal });
+        window.addEventListener('aurago:desktop-apps', onResize, { signal });
+        if (motion) {
+            document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+            document.documentElement.addEventListener('pointerleave', onPointerLeave, { passive: true, signal });
+            document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
+            document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
+            document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
+        }
         if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
-        return { pause, resume, stop };
+        return { pause, resume, stop, inspect, command };
     }
 
     window.AuraDesktopThemeFx.register('crazy', { start });
@@ -8410,7 +9345,7 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
         let disposed = false, paused = false, ready = false, lost = false, raf = 0, settle = 0, res = null, models = null, files = null;
         let started = 0, idle = 0, hiddenAt = 0, last = 0, frames = 0, cost = 0, freeze = null, quality = 0, qualityLock = null, covered = false;
         let v = null, W = 1, H = 1, ratio = 1, back = null, wave = null, calls = [], flashes = [], alert = -99;
-        let slow = 0, quick = 0, rest = 16.7, gaps = [], sprites = 0;
+        let slow = 0, quick = 0, rest = 16.7, gaps = [], spent = 0, sprites = 0;
         const light = new Float32Array(MAX_SPRITES * 10), twinkles = [];
 
         function program(vs, fs) {
@@ -8584,10 +9519,11 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
         // ---- Pace ----------------------------------------------------------------------------------
         // `rest` is the natural interval of the display, taken from the quickest quarter of the recent frames. The quality only
         // falls when frames take clearly longer than both that interval and the wanted pace, so a slow remote screen is no reason.
+        // A window is 90 frames, or five seconds where 90 frames would take longer: the slowest machines need relief soonest.
         function adjust(gap) {
             if (qualityLock !== null || document.hidden || gap > 900) return;
-            gaps.push(gap); if (gaps.length < 90) return;
-            const sorted = gaps.slice().sort((a, b) => a - b), want = 1000 / level().fps, typical = sorted[54]; gaps = [];
+            gaps.push(gap); spent += gap; if (gaps.length < 90 && (spent < 5000 || gaps.length < 8)) return;
+            const sorted = gaps.slice().sort((a, b) => a - b), want = 1000 / level().fps, typical = sorted[Math.floor(sorted.length * .6)]; gaps = []; spent = 0;
             const limit = Math.max(want, rest) * 1.45;
             if (typical > limit) { slow++; quick = 0; } else { slow = 0; quick++; }
             if (slow >= 2 && quality < QUALITY.length - 1) setLevel(quality + 1); else if (quick > 60 && quality > 0) setLevel(quality - 1);
@@ -8632,7 +9568,7 @@ precision highp float;in vec2 vT;uniform sampler2D uMap;out vec4 o;void main(){o
 
         function resize() { if (settle) clearTimeout(settle); settle = window.setTimeout(() => { settle = 0; if (disposed || !ready || lost) return; layout(); back.stamp = NaN; schedule(true); }, RESIZE_SETTLE_MS); }
         function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
-        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = 0; gaps = []; schedule(true); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = 0; gaps = []; spent = 0; schedule(true); }
         canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
         canvas.addEventListener('webglcontextrestored', () => { lost = false; back = null; build().catch(error => noteError('orbit restore', error)); });
         Promise.all([motion ? measureDisplay() : null]).then(() => build()).catch(error => { noteError('orbit scene', error); host.remove(); });

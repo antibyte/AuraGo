@@ -381,7 +381,8 @@ func TestDesktopRadarBrowser(t *testing.T) {
 	page.MustWait(`() => !!radarAction('mon-delete')`)
 	page.MustEval(`() => {radarAction('mon-delete').click();radarAction('mon-confirm').click()}`)
 	page.MustWait(`() => !!document.querySelector('.rdr-mon-body .rdr-mon-info') && !radarAction('mon-history')`)
-	page.MustEval(`() => radarAction('mon-close').click()`)
+	// The dialog ignores its buttons until the deletion is through.
+	page.MustWait(`() => {const d=document.querySelector('.rdr-mon');if(d.open)radarAction('mon-close').click();return !d.open}`)
 	// Cycle all 4 ARIA inspector tabs.
 	for i := 0; i < 4; i++ {
 		page.MustEval(fmt.Sprintf(`() => document.querySelectorAll('.rdr-tab')[%d].click()`, i))

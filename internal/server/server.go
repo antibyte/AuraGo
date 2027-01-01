@@ -121,6 +121,9 @@ func loadI18N(uiFS fs.FS, logger *slog.Logger) {
 	i18nMu.Unlock()
 }
 
+// loadRouteTranslations is the load registerUIRoutes performs. Server tests replace it with their one shared load.
+var loadRouteTranslations = loadI18N
+
 // getI18NJSON returns the JSON string for the given language, falling back to "en".
 // Deprecated: Use i18n.GetJSON instead. This wrapper exists for backward compatibility.
 func getI18NJSON(lang string) string {

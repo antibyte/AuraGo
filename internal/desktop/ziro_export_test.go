@@ -60,7 +60,7 @@ func TestZiroExportUsesSnapshotAndCleansIsolatedContainer(t *testing.T) {
 					name, result = "result.zip", "zip-fixture"
 				}
 				if operation == "probe" {
-					name, result = "probe.json", `{"version":"10.0.8","protocol":1}`
+					name, result = "probe.json", `{"version":"10.0.9","protocol":1}`
 				} else {
 					copied, err := os.ReadFile(filepath.Join(job, "source", "symbols", "local.kicad_sym"))
 					if err != nil || string(copied) != "saved-content" {
