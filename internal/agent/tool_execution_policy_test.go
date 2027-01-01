@@ -158,7 +158,7 @@ func TestFinalizeToolExecutionRecordsErrorAndResolution(t *testing.T) {
 	if len(patterns) != 1 {
 		t.Fatalf("frequent errors len = %d, want 1", len(patterns))
 	}
-	if patterns[0].Resolution != "Succeeded with adjusted parameters" {
+	if patterns[0].Resolution != "The same call later succeeded." {
 		t.Fatalf("resolution = %q, want recorded resolution", patterns[0].Resolution)
 	}
 }

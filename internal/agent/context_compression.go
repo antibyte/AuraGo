@@ -2,6 +2,7 @@ package agent
 
 import (
 	"aurago/internal/budget"
+	"aurago/internal/config"
 	"aurago/internal/llm"
 	"aurago/internal/prompts"
 	"context"
@@ -81,7 +82,7 @@ func CompressHistory(
 	logger *slog.Logger,
 ) ([]openai.ChatCompletionMessage, int, CompressHistoryResult) {
 	anchorIndex := protectedTaskMessageIndex(messages, "")
-	return compressHistoryForTaskAnchor(ctx, messages, maxHistoryTokens, model, client, lastCompressionMsg, logger, "", anchorIndex)
+	return compressHistoryForTaskAnchor(ctx, messages, maxHistoryTokens, model, client, lastCompressionMsg, logger, "", anchorIndex, nil)
 }
 
 // compressHistoryForRequest protects the original human request even when later
@@ -97,7 +98,23 @@ func compressHistoryForRequest(
 	currentUserText string,
 ) ([]openai.ChatCompletionMessage, int, CompressHistoryResult) {
 	anchorIndex := protectedTaskMessageIndex(messages, currentUserText)
-	return compressHistoryForTaskAnchor(ctx, messages, maxHistoryTokens, model, client, lastCompressionMsg, logger, currentUserText, anchorIndex)
+	return compressHistoryForTaskAnchor(ctx, messages, maxHistoryTokens, model, client, lastCompressionMsg, logger, currentUserText, anchorIndex, nil)
+}
+
+// The reply budget includes reasoning even for a small batch of messages.
+func fitSummaryRequest(cfg *config.Config, req *openai.ChatCompletionRequest, logger *slog.Logger) bool {
+	if cfg == nil {
+		return true
+	}
+	output, err := maintenanceCompletionBudget(cfg, *req)
+	if err != nil {
+		if logger != nil {
+			logger.Warn("[Compression] Summary request does not fit the helper route", "error", err)
+		}
+		return false
+	}
+	req.MaxTokens = output
+	return true
 }
 
 func compressHistoryForTaskAnchor(
@@ -110,6 +127,7 @@ func compressHistoryForTaskAnchor(
 	logger *slog.Logger,
 	currentUserText string,
 	anchorIndex int,
+	cfg *config.Config,
 ) ([]openai.ChatCompletionMessage, int, CompressHistoryResult) {
 	result := CompressHistoryResult{CurrentUserIndex: anchorIndex}
 	if !validTaskAnchor(messages, anchorIndex, currentUserText) {
@@ -201,7 +219,7 @@ func compressHistoryForTaskAnchor(
 	}
 
 	summaryPrompt := buildSafeConversationSummaryPrompt(
-		"Compress the conversation into a bounded factual recap with these headings when applicable: Decisions, Fixed requirements, Open work, Errors, Results, References. Preserve identifiers and output references. Omit greetings and repetition. Output only the recap.",
+		"Compress earlier requests into a bounded factual recap. Preserve decisions, requirements, identifiers and output references. Omit greetings and repetition. Output only the recap.",
 		buildCompressionTranscript(compressible),
 	)
 
@@ -212,6 +230,9 @@ func compressHistoryForTaskAnchor(
 		},
 		MaxTokens:   summaryMaxTokensForCount(len(compressible)),
 		Temperature: 0.2,
+	}
+	if !fitSummaryRequest(cfg, &summaryReq, logger) {
+		return messages, lastCompressionMsg, result
 	}
 
 	summaryCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -274,7 +295,7 @@ func buildCompressionTranscript(messages []openai.ChatCompletionMessage) string 
 	var transcript strings.Builder
 	for _, m := range messages {
 		role := m.Role
-		content := messageText(m)
+		content := shortRecapText(m)
 		maxMsgLen := 500
 		if role == openai.ChatMessageRoleTool || role == openai.ChatMessageRoleSystem || role == openai.ChatMessageRoleUser {
 			maxMsgLen = 2000
@@ -283,7 +304,7 @@ func buildCompressionTranscript(messages []openai.ChatCompletionMessage) string 
 		case isToolSummarySystem(m):
 			content = newestToolBlockEntries(content, compressionToolBlockMaxChars)
 		case len(content) > maxMsgLen:
-			content = truncateUTF8ToLimit(content, maxMsgLen+3, "...")
+			content = truncateUTF8HeadTail(content, maxMsgLen)
 		}
 		fmt.Fprintf(&transcript, "[%s]: %s\n", role, content)
 	}

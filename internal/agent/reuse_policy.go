@@ -159,10 +159,24 @@ func buildReuseLookup(query string, shortTermMem *memory.SQLiteMemory, cheatshee
 	}
 
 	result.Performed = true
-	result.CheatsheetHits = searchReusableCheatsheets(cheatsheetDB, result.Query, 3)
+	// Generated triggers quote the old user request. Keep them searchable, but never replay them as guidance.
+	for _, hit := range searchReusableCheatsheets(cheatsheetDB, result.Query, 0) {
+		if hit.Ownership == "agent" && strings.HasPrefix(strings.TrimSpace(hit.Cheatsheet.Content), "# Trigger\n") {
+			if !memory.HasTopicOverlap(result.Query, strings.TrimSuffix(hit.Name, " Workflow")) {
+				continue
+			}
+			hit.Excerpt = "Historical workflow. Verify applicability to this request."
+		}
+		result.CheatsheetHits = append(result.CheatsheetHits, hit)
+		if len(result.CheatsheetHits) == 3 {
+			break
+		}
+	}
 	result.SkillHits = searchReusableSkills(result.Query, 3)
 	result.JournalHits = searchReusableJournal(shortTermMem, result.Query, 2)
-	result.ErrorPatternHits = searchReusableErrorPatterns(shortTermMem, result.Query, 2)
+	if isErrorRecoveryQuery(result.Query) {
+		result.ErrorPatternHits = searchReusableErrorPatterns(shortTermMem, result.Query, 2)
+	}
 	result.BestMatch = pickBestReuseMatch(result)
 	result.WhyRelevant = collectReuseReasons(result)
 	result.Gap = deriveReuseGap(result)
@@ -246,6 +260,8 @@ func isErrorRecoveryCheatsheet(name, content string) bool {
 		strings.Contains(text, "completion signal")
 }
 
+const generatedSkillPrefix = "Agent-maintained reusable helper for recurring "
+
 func searchReusableSkills(query string, limit int) []reuseArtifactHit {
 	manager := tools.DefaultSkillManager()
 	if manager == nil || strings.TrimSpace(query) == "" {
@@ -261,11 +277,20 @@ func searchReusableSkills(query string, limit int) []reuseArtifactHit {
 		if !isReusableSkillCandidate(skills[i]) {
 			continue
 		}
-		score, matched := scoreReuseCandidate(query, skills[i].Name, skills[i].Description, skills[i].Category, strings.Join(skills[i].Tags, " "))
+		excerpt := skills[i].Description
+		tags := strings.Join(skills[i].Tags, " ")
+		if subject, generated := strings.CutPrefix(excerpt, generatedSkillPrefix); generated && normalizedArtifactOwnership(skills[i].CreatedBy) == "agent" {
+			// Earlier versions appended the entire user request to this template.
+			subject, _, _ = strings.Cut(subject, " tasks")
+			if !strings.Contains(strings.ToLower(query), strings.ToLower(skills[i].Name)) && !memory.HasTopicOverlap(query, subject+" "+tags) {
+				continue
+			}
+			excerpt = subject
+		}
+		score, matched := scoreReuseCandidate(query, skills[i].Name, excerpt, skills[i].Category, tags)
 		if score < 0.24 {
 			continue
 		}
-		excerpt := skills[i].Description
 		if skills[i].Category != "" {
 			excerpt = fmt.Sprintf("%s (category: %s)", excerpt, skills[i].Category)
 		}
@@ -407,6 +432,9 @@ func shouldInjectReuseLookupPrompt(userText string, result ReuseLookupResult) bo
 		return false
 	}
 	text := normalizeAdaptiveIntentText(userText)
+	if containsReuseCue(text, []string{"ohne werkzeug", "ohne tools", "keine werkzeuge", "without tools", "no tools", "do not use tools"}) {
+		return false
+	}
 	explicitCues := []string{
 		"reuse", "re-use", "wiederverwend", "cheatsheet", "skill", "skills",
 		"template", "vorlage", "bestehende methode", "existing workflow",
@@ -588,7 +616,7 @@ func evaluateReusabilityWithOutcome(query, finalAnswer string, toolNames, toolSu
 		eval.SkillCategory = category
 		eval.SkillTags = tags
 		eval.SkillName = deriveReusableSkillName(query, templateName)
-		eval.SkillDescription = deriveReusableSkillDescription(query, templateName)
+		eval.SkillDescription = generatedSkillPrefix + strings.ReplaceAll(templateName, "_", " ") + " tasks."
 		if !isAcceptableArtifactName(eval.SkillName) {
 			needsSkill = false
 			eval.SkillName = ""
@@ -1082,10 +1110,6 @@ func deriveReusableSkillName(query, templateName string) string {
 		name = strings.TrimRight(name[:60], "_-")
 	}
 	return name
-}
-
-func deriveReusableSkillDescription(query, templateName string) string {
-	return trimForPrompt(fmt.Sprintf("Agent-maintained reusable helper for recurring %s tasks related to: %s", strings.ReplaceAll(templateName, "_", " "), query), 240)
 }
 
 func topAgentCheatsheet(hits []reuseArtifactHit) *tools.CheatSheet {

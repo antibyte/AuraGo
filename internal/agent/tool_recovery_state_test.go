@@ -375,12 +375,12 @@ func TestToolRecoveryStateUpdateToolErrorStateResolvesOnSuccess(t *testing.T) {
 	tc := ToolCall{Action: "execute_shell"}
 
 	_ = state.updateToolErrorState(tc, `Tool Output: {"status":"error","message":"boom"}`, &req, nil, AgentTelemetryScope{}, "v1", 100)
-	if !state.shouldRecordResolution() {
+	if state.resolvedError(tc) == "" {
 		t.Fatal("expected pending resolution after an error")
 	}
 
 	_ = state.updateToolErrorState(tc, `Tool Output: {"status":"success","message":"ok"}`, &req, nil, AgentTelemetryScope{}, "v1", 100)
-	if state.shouldRecordResolution() {
+	if state.resolvedError(tc) != "" {
 		t.Fatal("expected success to clear pending resolution state")
 	}
 }

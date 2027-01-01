@@ -1,6 +1,6 @@
 # context_manager — Conversation Context Management
 
-Inspect or compact the current conversation context. Operations require an available history manager and budget tracker. This tool does not pin facts.
+Inspect or compact the default chat history. Other sessions use automatic request compression and cannot manage this history. Operations require an available history manager and budget tracker. This tool does not pin facts.
 
 ## Operations
 

@@ -34,13 +34,22 @@ func TestRecordPlanToolProgressAddsEventAndArtifact(t *testing.T) {
 	}
 
 	tc := ToolCall{
-		Action:      "filesystem",
-		Operation:   "write_file",
-		FilePath:    "reports/output.md",
-		Destination: "reports/output.md",
+		Action:         "filesystem",
+		Operation:      "write_file",
+		FilePath:       "reports/output.md",
+		Destination:    "reports/output.md",
+		DispatchStatus: ToolResultSuccess,
 	}
 	result := `Tool Output: {"status":"success","message":"Wrote 123 bytes to reports/output.md","path":"reports/output.md"}`
 
+	failed := tc
+	failed.DispatchStatus = ToolResultFailed
+	failed.FilePath = "reports/missing.md"
+	recordPlanToolProgress(stm, "default", failed, `{"status":"error","path":"reports/missing.md"}`, nil)
+	checked, err := stm.GetPlan(plan.ID)
+	if err != nil || len(checked.Tasks) == 0 || len(checked.Tasks[0].Artifacts) != 0 {
+		t.Fatalf("failure attached a file, err=%v", err)
+	}
 	recordPlanToolProgress(stm, "default", tc, result, nil)
 
 	plan, err = stm.GetPlan(plan.ID)

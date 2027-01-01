@@ -85,6 +85,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 
 	pResultContent := ""
 	actionBlocked := false
+	rulesLoaded := false
 	circuitBreakerOpen := false
 	recoveryMessageStart := len(s.req.Messages)
 	if ptc.PreparationError != "" {
@@ -92,6 +93,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 	} else if preload, blocked := ensureTaskRulesBeforeToolExecution(s, ptc, lastUserMsg); blocked {
 		pResultContent = preload
 		actionBlocked = true
+		rulesLoaded = true
 	} else if s.blockDuplicateToolCall(ptc) {
 		pResultContent = blockedToolOutputFromRequest(&s.req)
 		actionBlocked = true
@@ -109,6 +111,7 @@ func processPendingToolCalls(s *agentLoopState, ctx context.Context, lastUserMsg
 	}
 	pResultContent, deferredRecoveryMessages := s.applyToolOutcome(ctx, ptc, pResultContent, toolOutcomeOptions{
 		Blocked:              actionBlocked,
+		NotExecuted:          rulesLoaded,
 		NativeResult:         ptc.NativeCallID != "",
 		SupervisorRetry:      supervisorRouted && s.currentToolRoute.ExplicitRetry,
 		RecoveryMessageStart: recoveryMessageStart,
@@ -259,6 +262,9 @@ func executeAgentToolTurn(
 	}
 	if rulesBlocked {
 		resultContent := preloadedRules
+		if tc.PreparationError != "" {
+			s.trackActivityTool(tc, true)
+		}
 		toolAction = blockAgentToolAction(currentLogger, actionLedger, toolAction, resultContent)
 		if useNativePath && tc.NativeCallID != "" {
 			s.req.Messages = append(s.req.Messages, nativeAssistantMsg)
@@ -298,6 +304,7 @@ func executeAgentToolTurn(
 	recoveryMessageStart := len(s.req.Messages)
 	if s.blockDuplicateToolCall(tc) {
 		syntheticResult := blockedToolOutputFromRequest(&s.req)
+		s.trackActivityTool(tc, true)
 		deferredRecoveryMessages := detachNewSystemMessages(&s.req, recoveryMessageStart)
 		toolAction = blockAgentToolAction(currentLogger, actionLedger, toolAction, syntheticResult)
 		if useNativePath && tc.NativeCallID != "" {
@@ -437,6 +444,7 @@ func executeAgentToolTurn(
 			} else if preload, blocked := ensureTaskRulesBeforeToolExecution(s, btc, lastUserMsg); blocked {
 				bResult = preload
 				batchedBlocked = true
+				notExecuted = true
 			} else if s.blockDuplicateToolCall(btc) {
 				bResult = blockedToolOutputFromRequest(&s.req)
 				batchedBlocked = true

@@ -150,6 +150,48 @@ func TestBuildReuseLookupPrefersSpecificDesktopAppCheatsheetOverGenericQuickstar
 	}
 }
 
+func TestAutoReuseDoesNotReplayGeneratedSkillRequests(t *testing.T) {
+	mgr, _ := setupReuseSkillManager(t)
+	const old = "Agent-maintained reusable helper for recurring docker manager tasks related to: Read a spreadsheet and report the archive error."
+	skill, err := mgr.CreateSkillEntry("archive_report_docker_manager", old, "print('ok')\n", tools.SkillTypeAgent, "agent", "ops", []string{"docker"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.EnableSkill(skill.ID, true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if hits := searchReusableSkills("Read a spreadsheet and report the archive error.", 3); len(hits) != 0 {
+		t.Errorf("the original request matched an unrelated template: %v", hits)
+	}
+	if hits := searchReusableSkills("Check the docker manager", 3); len(hits) != 1 || hits[0].Excerpt != "docker manager (category: ops)" {
+		t.Errorf("expected a matching skill without the old request: %v", hits)
+	}
+}
+
+func TestAutoReuseRequiresGeneratedWorkflowTopic(t *testing.T) {
+	db := setupReuseCheatsheetDB(t).DB
+	const trigger = "Check inventory on Orion with api_request. Report the result and all errors."
+	content := composeReusableCheatsheetContent(trigger, "Inventory complete.", []string{"api_request"}, []string{"api_request: completed"})
+	if _, err := tools.CheatsheetCreate(db, "Orion Inventory Workflow", content, "agent"); err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []string{
+		"Check the backup on Vega. Report the result and all errors.",
+		"Without tools, report the result and all errors of the Orion inventory workflow.",
+		"Ohne Werkzeuge. Nenne alle Fehler im Orion Inventory Workflow.",
+	} {
+		result := buildReuseLookup(query, nil, db, newReuseTestLogger())
+		if shouldInjectReuseLookupPrompt(query, result) {
+			t.Errorf("unexpected workflow prompt for %q", query)
+		}
+	}
+	query := "Check the Orion inventory workflow and report errors."
+	result := buildReuseLookup(query, nil, db, newReuseTestLogger())
+	if !shouldInjectReuseLookupPrompt(query, result) || !strings.Contains(result.Prompt, "Orion Inventory Workflow") || strings.Contains(result.Prompt, "# Trigger") || strings.Contains(result.Prompt, "api_request") {
+		t.Error("expected a matching workflow without the old request")
+	}
+}
+
 func TestShouldInjectReuseLookupPromptSkipsJournalOnlyHits(t *testing.T) {
 	lookup := ReuseLookupResult{
 		Performed: true,

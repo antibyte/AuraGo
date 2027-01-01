@@ -275,6 +275,10 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 	} else {
 		sanitized = guardian.SanitizeToolOutput(origin.Tool, sanitized)
 	}
+	// The bridge owes a delivered answer. A held reply says nothing about nested side effects.
+	if tc.Action == "ask_aurago" && strings.HasPrefix(sanitized, "[QUARANTINE NOTICE]\n") {
+		status = ToolResultFailed
+	}
 	if tc.Action == "activate_agent_skill" || tc.Action == "get_skill_documentation" {
 		status = recordSkillDelivery(*tc, status, sanitized)
 	}

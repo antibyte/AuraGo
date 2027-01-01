@@ -223,7 +223,7 @@ func TestTransientCompressionPreservesCurrentTaskAndFollowingToolRound(t *testin
 	)
 	client := &mockChatClient{response: "Earlier history recap."}
 	anchorIndex := exactTaskMessageIndex(messages, anchor)
-	result, _, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor, anchorIndex)
+	result, _, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor, anchorIndex, nil)
 	if !compression.Compressed {
 		t.Fatal("expected old history compression")
 	}
@@ -250,7 +250,7 @@ func TestTransientCompressionRebasesTaskIndexAfterDroppingOldPrefix(t *testing.T
 	}
 	client := &mockChatClient{response: "Earlier history recap."}
 	anchorIndex := len(messages) - 5
-	result, _, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor.Content, anchorIndex)
+	result, _, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor.Content, anchorIndex, nil)
 	if !compression.Compressed {
 		t.Fatal("expected old history compression")
 	}
@@ -275,7 +275,7 @@ func TestTransientCompressionRejectsOversizedSummaryWithoutChangingHistory(t *te
 	messages = append(messages, openai.ChatCompletionMessage{Role: "assistant", Content: "recent follow-up"})
 	client := &mockChatClient{response: strings.Repeat("oversized ", historySummaryMaxTokens+1)}
 	anchorIndex := exactTaskMessageIndex(messages, anchor.Content)
-	result, lastCompression, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor.Content, anchorIndex)
+	result, lastCompression, compression := compressHistoryForTaskAnchor(context.Background(), messages, 120, "test", client, 0, testLogger, anchor.Content, anchorIndex, nil)
 	if compression.Compressed || lastCompression != 0 {
 		t.Fatalf("oversized summary changed compression state: result=%+v last=%d", compression, lastCompression)
 	}
@@ -285,6 +285,35 @@ func TestTransientCompressionRejectsOversizedSummaryWithoutChangingHistory(t *te
 	for i := range messages {
 		if result[i].Role != messages[i].Role || result[i].Content != messages[i].Content || result[i].Name != messages[i].Name {
 			t.Fatalf("oversized summary changed history at index %d: got %+v want %+v", i, result[i], messages[i])
+		}
+	}
+}
+
+func TestTransientCompressionReservesHelperBudget(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.LLM.Model = "gpt-4o-mini"
+	cfg.LLM.HelperEnabled = true
+	cfg.LLM.HelperProvider = "recap"
+	cfg.LLM.HelperProviderType = "openrouter"
+	cfg.LLM.HelperResolvedModel = "qwen/qwen3-32b"
+	const outputLimit = 4096
+	cfg.Providers = []config.ProviderEntry{{
+		ID: "recap", Type: "openrouter", Model: cfg.LLM.HelperResolvedModel,
+		ContextWindow: 32768, MaxOutputTokens: outputLimit,
+	}}
+	messages := []openai.ChatCompletionMessage{{Role: "system", Content: "fixed"}}
+	for range 15 {
+		messages = append(messages, openai.ChatCompletionMessage{Role: "user", Content: strings.Repeat("history ", 90)})
+	}
+	for _, fits := range []bool{true, false} {
+		if !fits {
+			cfg.Providers[0].ContextWindow = outputLimit
+		}
+		client := &mockChatClient{response: "verified"}
+		last := len(messages) - 1
+		out, _, result := compressHistoryForTaskAnchor(t.Context(), messages, 120, cfg.LLM.HelperResolvedModel, client, 0, testLogger, messages[last].Content, last, cfg)
+		if result.Compressed != fits || fits && client.lastReq.MaxTokens != outputLimit || !fits && (client.calls != 0 || len(out) != len(messages)) {
+			t.Errorf("fits=%t compressed=%t budget=%d calls=%d messages=%d", fits, result.Compressed, client.lastReq.MaxTokens, client.calls, len(out))
 		}
 	}
 }

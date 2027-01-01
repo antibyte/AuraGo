@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"aurago/internal/llm"
@@ -26,6 +27,7 @@ type turnPromptCache struct {
 type turnPromptInput struct {
 	runCfg           RunConfig
 	addenda          []prompts.PromptAddendum
+	attempts         []string
 	budget           *RequestBudget
 	budgetMessages   []openai.ChatCompletionMessage
 	tools            []openai.Tool
@@ -108,10 +110,24 @@ func buildTurnSystemPrompt(ctx context.Context, in *turnPromptInput, flags *prom
 	}
 
 	fitRequest := prompts.PromptFitRequest{
-		OptionalSections: cache.guides,
+		OptionalSections: slices.Clip(cache.guides),
 		Text:             base, Tokens: baseTokens, Model: in.model, TokenBudget: flags.TokenBudget,
 		Addenda:             append([]prompts.PromptAddendum(nil), in.addenda...),
 		SeparateTurnContext: flags.SeparateTurnContext,
+	}
+	if runCfg.PreparedPrompt == nil && !runCfg.StableSystemPrompt {
+		if evidence := currentAttemptContext(in.attempts); evidence != "" {
+			fitRequest.OptionalSections = append(fitRequest.OptionalSections, prompts.PromptSection{
+				ID: "current_attempts", Priority: 900, Text: evidence,
+			})
+		}
+		// In the tight-window fallback preserve the original history ahead of optional commentary.
+		if !in.rebuild && (runCfg.MessageSource == "web_chat" || runCfg.MessageSource == "mcp-vscode-bridge") && reportsOnlyHistory(in.budgetMessages) {
+			fitRequest.OptionalSections = append(fitRequest.OptionalSections, prompts.PromptSection{
+				ID: "history_source", Priority: 890,
+				Text: "\n\n# HISTORY SOURCE\nNo original tool outputs from previous requests are present. For a retrospective, explicitly cite the earlier chat replies as your source. Quoted logs are secondhand. Numbers on older ⚙ traces mark order within one reply. Only fresh evidence can establish exact times or the current state.\n",
+			})
+		}
 	}
 	fitRequest.Addenda = append(fitRequest.Addenda, meshCorePromptAddenda(cfg)...)
 	if in.managedSites == nil {
@@ -157,4 +173,28 @@ func buildTurnSystemPrompt(ctx context.Context, in *turnPromptInput, flags *prom
 		return out, fmt.Errorf("fit system prompt: %w", fitErr)
 	}
 	return out, nil
+}
+
+// A prior assistant reply can quote a result without carrying the original tool message.
+func reportsOnlyHistory(messages []openai.ChatCompletionMessage) bool {
+	replied := false
+	for i := latestGenuineUserIndex(messages) - 1; i >= 0; i-- {
+		m := messages[i]
+		switch m.Role {
+		case openai.ChatMessageRoleTool:
+			// Bridge history loses call IDs. SanitizeToolMessages drops these orphan results before delivery.
+			if m.ToolCallID != "" {
+				return false
+			}
+		case openai.ChatMessageRoleFunction:
+			return false
+		case openai.ChatMessageRoleUser:
+			if isTextModeToolResult(m) {
+				return false
+			}
+		case openai.ChatMessageRoleAssistant:
+			replied = replied || m.Content != ""
+		}
+	}
+	return replied
 }

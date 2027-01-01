@@ -348,6 +348,18 @@ func TestUnifiedMemoryContextAppliesGlobalRuntimeBudget(t *testing.T) {
 	}
 }
 
+func TestPersonaSignalsDropStaleTaskOutcomes(t *testing.T) {
+	for _, claim := range []string{"Null Fehler letzte Runde.", "Der letzte Aufruf ist fehlgeschlagen.", "No errors last turn.", "The tool failed yesterday."} {
+		signals := buildCompactPersonaSignals(&ContextFlags{
+			EmotionDescription: "Friendly and curious.\n" + claim,
+			InnerVoice:         claim + "\nStay focused.",
+		})
+		if strings.Contains(signals, claim) || !strings.Contains(signals, "Friendly and curious") || !strings.Contains(signals, "Stay focused") {
+			t.Errorf("unexpected persona for %q: %s", claim, signals)
+		}
+	}
+}
+
 func TestBuildSystemPromptCombinesPersonaSignals(t *testing.T) {
 	resetTokenEncoderStateForTest(t, func() (tokenEncoder, error) {
 		return charRatioEncoder{}, nil

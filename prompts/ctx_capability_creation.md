@@ -6,8 +6,8 @@ conditions: ["capability_creation_intent"]
 ---
 # CREATING NEW CAPABILITIES
 
-Choose the smallest durable capability:
-- Reusable deterministic code, API clients, parsers, scrapers, file/data transforms, structured automation, Vault or Tool Bridge access -> check `list_skills` and `list_skill_templates`, then use `create_skill_from_template`.
+Choose the smallest durable option:
+- Reusable deterministic code, API clients, parsing, scraping, data transforms, automation, Vault or Tool Bridge access -> check `list_skills` and `list_skill_templates`, then use `create_skill_from_template`.
 - Reusable agent workflow, checklist, review/debug method, domain guidance, references, templates, or agentskills.io/Codex/Claude-style `SKILL.md` package -> use the Agent Skill Manager/API/UI path; discover with `list_agent_skills`, load with `activate_agent_skill`, run helper scripts with `run_agent_skill_script`.
 - One-off script -> `execute_python`.
 - Scheduled or triggered background work -> `manage_missions`.

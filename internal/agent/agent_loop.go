@@ -511,7 +511,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		persistMemoryDedupeMapForScope(memoryDedupeScope, sessionID, usedMemoryDocIDs)
 	}()
 	turnToolNames := s.turnToolNames
-	turnToolSummaries := s.turnToolSummaries
 	lastCompressionMsg := s.lastCompressionMsg
 	coreMemCache := s.coreMemCache
 	coreMemUpdatedAt := s.coreMemUpdatedAt
@@ -669,7 +668,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				pendingTCs = s.pendingTCs
 				homepageUsedInChain = s.homepageUsedInChain
 				turnToolNames = s.turnToolNames
-				turnToolSummaries = s.turnToolSummaries
 				lastActivity = s.lastActivity
 				sessionTodoList = s.sessionTodoList
 				coreMemDirty = s.coreMemDirty
@@ -1012,6 +1010,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				followUpSections, pendingActions = buildFollowUpPromptSections(shortTermMem, lastUserMsg)
 				turnPendingActions = append(turnPendingActions, pendingActions...)
 			}
+			skipMemory := func(item rankedMemory) bool {
+				return !automaticMemoryRelevant(lastUserMsg, item.text)
+			}
 			if refreshRAG {
 				ragSettings := resolveMemoryAnalysisSettings(cfg, shortTermMem)
 				useHelperRAGBatch := helperManager != nil && ragSettings.Enabled && ragSettings.QueryExpansion && ragSettings.LLMReranking
@@ -1032,6 +1033,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				}
 				memories, docIDs, similarities, err := searchSimilarWithScores(ctx, longTermMem, ragQuery, searchLimit, "tool_guides", "documentation")
 				ranked, rankErr := rankMemoryCandidatesWithScoresContext(ctx, memories, docIDs, similarities, shortTermMem, usedMemoryDocIDs, time.Now())
+				ranked = slices.DeleteFunc(ranked, skipMemory)
 				err = errors.Join(err, rankErr)
 				failedMemorySearch = err != nil && len(ranked) == 0
 				RecordRetrievalEventForScope(telemetryScope, "rag_auto_latency:"+retrievalLatencyBucket(time.Since(autoRetrievalStart)))
@@ -1107,7 +1109,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 											existing[item.docID] = struct{}{}
 										}
 										for _, item := range extraRanked {
-											if _, ok := existing[item.docID]; ok {
+											if _, ok := existing[item.docID]; ok || skipMemory(item) {
 												continue
 											}
 											existing[item.docID] = struct{}{}
@@ -1146,7 +1148,11 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					}
 					wantsDeepDetails := wantsDetailedMemory(lastUserMsg)
 					ragEntries := buildAggressiveRAGPromptEntriesWithin(servedRanked, wantsDeepDetails, func(docID string) (string, error) {
-						return longTermMem.GetByID(docID)
+						full, err := longTermMem.GetByID(docID)
+						if !automaticMemoryRelevant(lastUserMsg, full) {
+							return "", err
+						}
+						return full, err
 					}, ragMemoryBudgetAfterSections(followUpSections))
 					// Only memories that made it into the prompt count as used.
 					recordPackedRAGMemories(shortTermMem, sessionID, usedMemoryDocIDs, servedRanked, ragEntries)
@@ -1246,7 +1252,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							if f.err != nil {
 								hadPredictiveError = true
 							}
-							if f.mem == "" {
+							if f.mem == "" || !automaticMemoryRelevant(lastUserMsg, f.mem) {
 								continue
 							}
 							if f.docID != "" && usedMemoryDocIDs[f.docID] > 0 {
@@ -1310,9 +1316,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 			if !runCfg.IsMission && !isAutonomousRun && shortTermMem != nil {
 				if overview, err := shortTermMem.BuildRecentActivityPromptOverview(3); err == nil {
-					if len(selectRelevantRecentMemoryLines(lastUserMsg, []string{overview}, 1)) > 0 {
-						flags.RecentActivityOverview = compactMemoryForPrompt(overview, aggressiveRecentOverviewChars)
-					}
+					lines := selectRelevantRecentMemoryLines(lastUserMsg, strings.Split(overview, "\n"), 3)
+					flags.RecentActivityOverview = compactMemoryForPrompt(strings.Join(lines, "\n"), aggressiveRecentOverviewChars)
 				}
 			}
 
@@ -1365,6 +1370,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				}
 				fusionStart := time.Now()
 				fusionResult := applyRetrievalFusionWithBudget(nextLookupStage(), topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				fusionResult.EnrichedMemories = slices.DeleteFunc(fusionResult.EnrichedMemories, skipMemory)
 				lookups.ran, lookups.fusion = true, time.Since(fusionStart)
 				if len(fusionResult.EnrichedMemories) > 0 {
 					if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
@@ -1401,16 +1407,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			s.currentLogger.Info("[TurnPrep] Lookups finished", lookups.logArgs()...)
 		}
 
-		// Error Pattern Context: inject known errors when in error recovery state.
-		// Phase A1/A2: Drop stale entries (>24h old without resolution), tag freshness
-		// per entry, and reframe as hypotheses to re-test rather than constraints.
+		// An unrelated or already recovered failure is not active in this request.
+		flags.ErrorPatternContext = ""
 		if flags.IsErrorState && shortTermMem != nil {
-			patterns := s.turnSnapshot.holdErrorPatterns(holdTurnValues, s.recoveryState.TotalErrorCount, func() string {
-				return recentErrorPatternContext(shortTermMem, time.Now().UTC())
+			flags.ErrorPatternContext = s.turnSnapshot.holdErrorPatterns(holdTurnValues, s.recoveryState.TotalErrorCount, func() string {
+				return recentErrorPatternContext(shortTermMem, s.recoveryState.LastToolErrorKey, time.Now().UTC())
 			})
-			if patterns != "" {
-				flags.ErrorPatternContext = patterns
-			}
 		} else {
 			s.turnSnapshot.dropErrorPatterns()
 		}
@@ -1513,7 +1515,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		// Inject high-priority open notes as reminders
 		flags.HighPriorityNotes = ""
-		if cfg.Tools.Notes.Enabled && shortTermMem != nil && s.turnSnapshot != nil {
+		if runCfg.MessageSource != "mcp-vscode-bridge" && cfg.Tools.Notes.Enabled && shortTermMem != nil && s.turnSnapshot != nil {
 			if s.turnSnapshot.NotesReady && !s.turnSnapshot.NotesDirty {
 				flags.HighPriorityNotes = s.turnSnapshot.HighPriorityNotes
 			} else if hpNotes, err := shortTermMem.GetHighPriorityOpenNotes(5); err == nil {
@@ -1617,7 +1619,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			runCfg: runCfg, addenda: s.runCfg.TrustedPromptAddenda, budget: requestBudget,
 			budgetMessages: budgetMessages, tools: req.Tools, model: req.Model,
 			configuredBudget: configuredPromptBudget, coreMemory: coreMemCache, budgetHint: budgetHint,
-			rebuild: wireLayout.released,
+			attempts: s.turnToolSummaries,
+			rebuild:  wireLayout.released,
 		}
 		buildCtx := prompts.WithModuleSnapshot(ctx, cfg.Directories.PromptsDir, s.currentLogger)
 		built, buildErr := buildTurnSystemPrompt(buildCtx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
@@ -1743,7 +1746,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							compressionEnvelope += tokenCache.Count(messageTextWithReasoningForAccounting(req.Messages[0]), compressionModel) + 4
 						}
 						req.Messages, lastCompressionMsg, compRes = compressHistoryForTaskAnchor(
-							ctx, req.Messages, compressionEnvelope, compressionModel, compressionClient, lastCompressionMsg, s.currentLogger, taskAnchorText, currentUserIndex,
+							ctx, req.Messages, compressionEnvelope, compressionModel, compressionClient, lastCompressionMsg, s.currentLogger, taskAnchorText, currentUserIndex, cfg,
 						)
 						currentUserIndex = compRes.CurrentUserIndex
 						taskAnchorIndex = currentUserIndex
@@ -2339,7 +2342,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			coreMemDirty = s.coreMemDirty
 			recentTools = s.recentTools
 			turnToolNames = s.turnToolNames
-			turnToolSummaries = s.turnToolSummaries
 			req = s.req
 			flags = s.flags
 			lastTool = s.lastTool
@@ -2355,6 +2357,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		}
 		if content == "" {
 			content = "[Empty Response]"
+		}
+		if !isAutonomousRun {
+			content = s.withAttemptReport(content)
 		}
 		content = prependOperationalIssueNotice(s.operationalIssueNotice, content)
 		if len(resp.Choices) > 0 {
@@ -2479,7 +2484,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		if useBatchedTurnHelper {
 			activityToolNames := append([]string(nil), turnToolNames...)
-			activityToolSummaries := append([]string(nil), turnToolSummaries...)
+			activityToolSummaries := append([]string(nil), s.turnToolSummaries...)
 			var turnPersonalityInput *helperTurnPersonalityInput
 			if useBatchedTurnPersonality {
 				contextHistory, userHistory := buildPersonalityHistories(req.Messages, "Assistant Response", content)
@@ -2712,7 +2717,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 			if !isEmpty && runTurnSideEffects && shortTermMem != nil {
 				activityToolNames := append([]string(nil), turnToolNames...)
-				activityToolSummaries := append([]string(nil), turnToolSummaries...)
+				activityToolSummaries := append([]string(nil), s.turnToolSummaries...)
 				userMsg := lastUserMsg
 				aResp := content
 				sid := sessionID
@@ -2749,8 +2754,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					"session_id", sessionID,
 					"cap", rf.MaxArtifactsPerSession)
 			} else {
-				outcome := DeriveRunOutcomeFromSummaries(turnToolSummaries)
-				evaluation := evaluateReusabilityWithOutcome(lastUserMsg, content, turnToolNames, turnToolSummaries, reuseLookup, outcome, rf.RequireSuccessSignal)
+				outcome := DeriveRunOutcomeFromSummaries(s.turnToolSummaries)
+				evaluation := evaluateReusabilityWithOutcome(lastUserMsg, content, turnToolNames, s.turnToolSummaries, reuseLookup, outcome, rf.RequireSuccessSignal)
 				if evaluation.Decision == ReusableArtifactNone {
 					s.currentLogger.Debug("[ReuseFirst] No materialisation",
 						"session_id", sessionID,

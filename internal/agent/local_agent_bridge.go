@@ -110,7 +110,7 @@ func SyncLocalAgentTurn(ctx context.Context, cfg *config.Config, logger *slog.Lo
 	assistantMessage := security.Scrub(strings.TrimSpace(turn.AssistantMessage))
 	toolNames := uniqueActivityStrings(turn.ToolNames, 12)
 	toolSummaries := uniqueActivityStrings(turn.ToolSummaries, 12)
-	digest := buildActivityDigest(userMessage, assistantMessage, toolNames, toolSummaries, shortTermMem)
+	digest := buildActivityDigest(userMessage, assistantMessage, toolNames, toolSummaries)
 	status := normalizeLocalAgentTurnStatus(turn.Status)
 	if provider := strings.TrimSpace(turn.Provider); provider != "" {
 		digest.ImportantPoints = append(digest.ImportantPoints, "Provider: "+truncateActivityDigestInput(provider, 120))

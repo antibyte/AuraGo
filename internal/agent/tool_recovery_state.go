@@ -24,6 +24,7 @@ type toolRecoveryState struct {
 	Policy                RecoveryPolicy
 	LastToolError         string
 	LastToolErrorKey      string
+	lastFailedCall        string
 	ConsecutiveErrorCount int
 	TotalErrorCount       int // cumulative errors this session; never resets (unlike ConsecutiveErrorCount)
 	LastToolCallSig       string
@@ -445,10 +446,18 @@ func (s *toolRecoveryState) shouldRecordFirstErrorInChain() bool {
 	return s.ConsecutiveErrorCount == 0
 }
 
-func (s *toolRecoveryState) shouldRecordResolution() bool {
+func recoveryCallKey(tc ToolCall) string {
+	// Native-only parameters are excluded from the action ledger's JSON.
+	return fmt.Sprintf("%s:%x", hashToolCallArgs(tc), sha256.Sum256([]byte(tc.NativeArgsRaw)))
+}
+
+func (s *toolRecoveryState) resolvedError(tc ToolCall) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.ConsecutiveErrorCount > 0 && s.LastToolError != ""
+	if s.ConsecutiveErrorCount > 0 && s.lastFailedCall == recoveryCallKey(tc) {
+		return s.LastToolError
+	}
+	return ""
 }
 
 func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent string, req *openai.ChatCompletionRequest, logger *slog.Logger, scope AgentTelemetryScope, promptVersion string, execTimeMs int64) bool {
@@ -536,6 +545,7 @@ func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent stri
 				s.ConsecutiveErrorCount = 0
 				s.LastToolError = ""
 				s.LastToolErrorKey = ""
+				s.lastFailedCall = ""
 				return true
 			}
 		} else {
@@ -543,6 +553,7 @@ func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent stri
 		}
 		s.LastToolError = resultContent
 		s.LastToolErrorKey = errorKey
+		s.lastFailedCall = recoveryCallKey(tc)
 		return false
 	}
 
@@ -570,6 +581,7 @@ func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent stri
 	s.ConsecutiveErrorCount = 0
 	s.LastToolError = ""
 	s.LastToolErrorKey = ""
+	s.lastFailedCall = ""
 	s.resetBlockedDuplicateSignaturesAfterSuccessLocked(buildToolSignature(tc))
 	return false
 }

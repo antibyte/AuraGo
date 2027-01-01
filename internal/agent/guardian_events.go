@@ -4,14 +4,22 @@ import (
 	"slices"
 
 	"aurago/internal/security"
+
+	"github.com/sashabaranov/go-openai"
 )
 
 func reportGuardianToolDecision(dc *DispatchContext, subject ToolCall, result security.GuardianResult) {
 	if !security.GuardianEventsObserved() {
 		return
 	}
+	toolName, operation := catalogToolIdentity(dispatchCatalogSchemas(dc), subject)
+	security.ReportGuardianDecision(dc.MessageSource, "tool_call", toolName, operation, result)
+}
+
+// Trust only names and operation values from the local schema.
+func catalogToolIdentity(schemas []openai.Tool, subject ToolCall) (string, string) {
 	toolName, operation := "", ""
-	for _, tool := range dispatchCatalogSchemas(dc) {
+	for _, tool := range schemas {
 		if tool.Function == nil || tool.Function.Name != subject.Action {
 			continue
 		}
@@ -36,5 +44,5 @@ func reportGuardianToolDecision(dc *DispatchContext, subject ToolCall, result se
 		}
 		break
 	}
-	security.ReportGuardianDecision(dc.MessageSource, "tool_call", toolName, operation, result)
+	return toolName, operation
 }
