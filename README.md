@@ -8,79 +8,107 @@
 
 <p align="center">
   <a href="https://github.com/antibyte/AuraGo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/antibyte/AuraGo?style=flat-square&labelColor=071522&color=2bb3a3"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f2b134?style=flat-square&labelColor=071522"></a>
+  <a href="LICENSE"><img alt="MIT license for the source" src="https://img.shields.io/badge/license-MIT-f2b134?style=flat-square&labelColor=071522"></a>
   <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-2bb3a3?style=flat-square&labelColor=071522">
   <img alt="Linux first" src="https://img.shields.io/badge/Linux-first-f2b134?style=flat-square&labelColor=071522">
   <img alt="16 UI languages" src="https://img.shields.io/badge/UI-16_languages-2bb3a3?style=flat-square&labelColor=071522">
 </p>
 
-Your self-hosted AI agent can SSH into your NAS, talk over mesh radio, build a browser game and remember what you were doing yesterday. It has a web desktop, a personality, helper agents and a growing pile of integrations. Written in Go: one binary, a matching locally served UI bundle and embedded SQLite databases next to it. Bring a local or hosted model. Pick the toys you want to connect.
+AuraGo is a **self-hosted AI agent with a desktop in your browser**. Connect your NAS and ask, “Check the free space every morning and let me know when it drops below 100 GB.” Follow the job in Mission Control. You choose the model, local or hosted, and the tools the agent can use.
 
 <p align="center">
-  <a href="#the-toy-box">Features</a> · <a href="#fresh-from-the-workbench">What's new</a> · <a href="#studios-make-things">Studios</a> · <a href="#yes-there-is-an-arcade-too">Arcade</a> · <a href="#under-the-hood">How it connects</a> · <a href="#what-do-i-need-to-run-it">Requirements</a> · <a href="#quick-start">Install</a> · <a href="documentation/manuals/en/README.md">English manual</a> · <a href="documentation/manuals/de/README.md">Deutsches Handbuch</a>
+  <a href="#quick-start"><strong>Install AuraGo</strong></a> · <a href="https://aurago.org/#gallery">Desktop tour</a> · <a href="https://aurago.org/#apps">App screenshots</a> · <a href="#fresh-from-the-workbench">What's new</a> · <a href="#the-toy-box">Features</a> · <a href="#what-do-i-need-to-run-it">Requirements</a> · <a href="documentation/manuals/en/README.md">English manual</a> · <a href="documentation/manuals/de/README.md">Deutsches Handbuch</a>
 </p>
 
-<p align="center">
-  <a href="https://antibyte.github.io/aurago-web/#anthem"><img src="https://antibyte.github.io/aurago-web/media/anthem-preview.webp" width="420" alt="Watch DJ Gopher spin up Brain in the Machine, the AuraGo anthem"></a><br>
-  <a href="https://antibyte.github.io/aurago-web/#anthem"><strong>Watch the AuraGo anthem</strong> · Brain in the Machine (3:38)</a>
-</p>
+[![Mission Control tracks a NAS storage check beside Agent Chat on the AuraGo desktop](https://antibyte.github.io/aurago-web/screens/control-en.webp)](https://antibyte.github.io/aurago-web/screens/control-en.webp)
 
-[![Illustrated AuraGo feature map: the original gopher connects home-lab tools, memory, creative studios, voice and radio, automation and virtual workspaces](assets/readme/gopher-feature-map.webp)](assets/readme/gopher-feature-map.webp)
+*Agent Chat and Mission Control with sample data. [Explore the desktop on aurago.org](https://aurago.org/) or [auragobot.de](https://auragobot.de/).*
 
 ## Fresh from the workbench
 
+**Six new apps on `main` since [v2026.12.14](https://github.com/antibyte/AuraGo/releases/tag/v2026.12.14)**
+
+- **[Radar](documentation/radar.md)** finds devices on your LAN. Pick one to monitor and trigger an [EasyDrag flow](documentation/manuals/en/24-easydrag.md) when it disappears or comes back.
+- **[AuraGo DynDNS](documentation/dyndns.md)** keeps a name under `dyn.aurago.org` pointed at your changing public IP. AuraGo or your router can update it. Opening ports is a separate choice.
+- **[Fritz Deluxe](documentation/fritz-deluxe.md)** brings FRITZ!Box traffic, voicemail and live TV into one window. Available features depend on your router and setup.
+- **[ESPSDR](documentation/espsdr.md)** draws a live spectrum and waterfall from a compatible ESP32 receiver connected to the device running your browser.
+- In **[Icons](documentation/desktop-icon-themes.md)**, install icon themes or replace individual app icons. In **[Fonts](documentation/desktop-icon-themes.md#install-and-use-icons-and-fonts)**, preview and install typefaces for the desktop.
+
+[Compare with v2026.12.14](https://github.com/antibyte/AuraGo/compare/v2026.12.14...main) · [Check the latest release](https://github.com/antibyte/AuraGo/releases/latest) · [Watch the videos](https://aurago.org/#videos)
+
+<details>
+<summary>Earlier highlights</summary>
+
 *November 2026*
 
-- **Storymaker.** An illustrated explainer-video studio: stage scenes with cartoon people, props and environments, write the narration, pick a voice and music, then export an MP4 with sound, captions and separate audio tracks. Its AI author writes the film from a topic — in the app or from chat. [Guide](documentation/storymaker.md) · [Chapter 34](documentation/manuals/en/34-storymaker.md)
-- **Aura Drift.** An offline 3D racer with a 2D fallback: deterministic tyre physics, eight tracks and cars, seven modes, a career, live weather, style scoring and 27 weapons. [Guide](documentation/aura-drift.md) · [Chapter 33](documentation/manuals/en/33-aura-drift.md)
-- **Synth Studio, rebuilt.** Five workspace modes with a library drawer, 3D knobs and faders, a master knob with a dB readout, live EQ and filter response curves, vertical ADSR faders, groove and song generators, stem export — plus a Strudel live-coding mode. [Guide](documentation/synth-studio.md) · [Chapter 36](documentation/manuals/en/36-synth-studio.md)
-- **WhatsApp as a first-class channel.** A linked device with owner-only sending, inbound voice notes, images and documents, read receipts, notifications and newspaper delivery. [Setup](documentation/whatsapp_setup.md)
-- **FindIt, ECalc and Kaggle.** An inventory app for parts, equipment and storage locations; an electronics formula collection with schematics, live results and pinouts; and a Kaggle workspace with a stateful notebook IDE. [FindIt](documentation/findit.md) · [ECalc](documentation/manuals/en/32-ecalc.md) · [Kaggle](documentation/kaggle.md)
-- **Homepage Studio templates.** 25 DESIGN.md templates with a preview and a per-site selection. [Chapter 4](documentation/manuals/en/04-webui.md#virtual-desktop)
-- **Persona booster.** The persona gets phases: a stronger base voice plus temporary, signal-driven moods. [Chapter 10](documentation/manuals/en/10-personality.md#persona-booster)
+- **Storymaker.** Turn a topic into an illustrated explainer, edit the scenes and export a narrated MP4. [Storymaker](documentation/manuals/en/34-storymaker.md)
+- **Aura Drift.** Eight cars, eight tracks and a career with 24 events. [Racing guide](documentation/aura-drift.md)
+- **FindIt, ECalc and Kaggle.** [Find a part](documentation/findit.md), [check a pinout](documentation/manuals/en/32-ecalc.md) or [run a notebook](documentation/kaggle.md).
+- **Synth Studio.** Compose with a piano roll, record MIDI or live-code a pattern in Strudel. [Studio tour](documentation/manuals/en/36-synth-studio.md)
+- **WhatsApp.** Link an owner-only channel for messages, voice notes, documents and newspaper delivery. [Setup](documentation/whatsapp_setup.md)
 
-*October 2026*
+[All release notes](https://github.com/antibyte/AuraGo/releases)
 
-- **Video Studio.** A multitrack editor with keyframes, speed ramps, `.cube` LUTs, masks, chroma key, a WebGL2 preview and a project manager with versions. FFmpeg export, with optional GPU encoding. Off by default. [Guide](documentation/video-studio.md)
-- **Dashboard redesign.** A sidebar with 14 sections, customizable overview tiles, a summary feed and attention badges. [Chapter 13](documentation/manuals/en/13-dashboard.md)
-- **Bookshelf and Mailer.** A reader for EPUB, MOBI/KF8, FB2, CBZ, TXT and PDF, plus a mail client with background sync. [Bookshelf](documentation/bookshelf.md) · [Mailer](documentation/mailer.md)
-- **Galaxa Deluxe and AuraGolf.** A synthwave arcade shooter with 50 animated motifs, and 18 low-poly 3D minigolf holes for up to four players on one device. [Galaxa](documentation/galaxa-expansion.md) · [AuraGolf](documentation/minigolf.md)
-- **Synth Studio.** Five banks of ten presets, a General MIDI bank of 128 synthesized sounds, a piano roll and Web MIDI input. [Guide](documentation/synth-studio.md)
-- **Infra atlas.** A homelab map with topology, inventory and live power, on by default. [Guide](documentation/infra.md)
-- **Retro-Net and Retro Games.** The Terminal dials Telnet and SSH BBSes, C64 boards and MUDs. Retro Games plays about 72,500 archive.org titles, with a 46-game Hall of Fame. [Retro-Net](documentation/retro-net.md) · [Retro Games](documentation/retro-games.md)
-- **Local Wikipedia.** Whole Wikipedia editions for offline search and reading, in pure Go. [Guide](documentation/local-wikipedia.md)
-- **Camera person detection.** Per-camera person detection for go2rtc cameras, with zones, photo alerts and flow or mission triggers. [Guide](documentation/go2rtc.md)
-- **EasyDrag flows.** A visual flow editor where flows run as missions, with version history and auto-layout. [Chapter 24](documentation/manuals/en/24-easydrag.md)
-- **Memory insights.** Insights keep their evidence and revisions, and memory corrections let you fix what the agent got wrong. [Insights](documentation/learnings.md) · [Corrections](documentation/memory-corrections.md)
-
-[Full release notes on GitHub](https://github.com/antibyte/AuraGo/releases)
+</details>
 
 ## The toy box
 
-- **Your home lab, on speaking terms.** Docker, Proxmox VMs and LXCs, TrueNAS, Home Assistant, MQTT, Fritz!Box, AdGuard, Tailscale, SSH and Wake-on-LAN. Inspect services, work with files, switch things on. The **Infra** atlas draws the map: topology, inventory and live power.
-- **A desktop with side quests.** Agent chat, files, terminal, gallery, calendar, radio and a Winamp-style music player. Code Studio for code, Homepage Studio for websites, Game Maker for single-player 2D, 3D and voxel browser games, CYD Creator for ESP32 touch-display apps. Storymaker turns a topic into an illustrated explainer video, Synth Studio is the synth and DAW, ECalc the electronics reference, FindIt the inventory.
-- **It remembers.** Conversation history, core facts, local embeddings, document RAG, a knowledge graph, notes and a journal. Insights keep their evidence, and memory corrections let you fix what it got wrong. Personality traits, moods, an inner voice and the persona booster shape how it talks.
-- **Put it on autopilot.** Missions, cron schedules and webhooks start recurring work. **EasyDrag** flows run as missions, and **Looper** runs goal loops with a cost budget. Co-agents tackle subtasks. **Invasion Control** hatches worker “Eggs” on remote “Nests” over SSH or Docker. Yes, those are the actual names.
-- **Give it a computer.** Agent Workspaces provide disposable Firecracker VMs with a shell, files and a visible Chromium browser. The main agent does the thinking; the VM is its workbench.
-- **Give it a voice.** Telegram, WhatsApp, Discord, Rocket.Chat, email, realtime speech and SIP telephony. Speech Lab adds local speech recognition and synthesis.
-- **MeshCore, over the air.** Trusted direct messages and restricted channel replies over mesh radio.
-- **Your own personal newspaper and radio station.** A daily Newspaper tailored to your interests, plus Personal Radio with imported or generated music, an AI host and optional news bulletins.
-- **Tune into RTL-SDR.** Live listening, scheduled recordings and optional speech transcription. Needs Linux with a local Docker Engine and an RTL2832/RTL2838 dongle.
-- **Wikipedia in your pocket.** Grab a whole Wikipedia edition in one of the UI languages, with or without pictures, and the agent searches and reads it offline. There's a little Wikipedia app on the desktop, too. Pure Go: no container, no extra server.
-- **Make things.** Documents, PDFs, images, music, video and websites through configured tools and providers. Connect GitHub, Google Workspace, S3, WebDAV and SQL; play media through Jellyfin or Chromecast.
-- **Read, write, keep.** Bookshelf reads EPUB, MOBI/KF8, FB2, CBZ, TXT and PDF from local folders, uploads, WebDAV, Koofr or SMB. Mailer handles IMAP, POP3 and SMTP, Google accounts via gog, and syncs in the background. Writer, Sheets and Notes do the paperwork. Tresor keeps notes and files encrypted in your browser (Argon2id and AES-GCM), with a recovery key.
-- **Eyes on the house.** go2rtc cameras with per-camera person detection, zones and alerts that come with photos. Detections can trigger flows and missions.
-- **Plug in the weird stuff.** Klipper/Moonraker and Elegoo 3D printers, an **ESP32 Cheap Yellow Display** for a tiny desk dashboard, **RuView** Wi-Fi sensing (experimental, ESP32 hardware), **Layerling** browser CAD, and Linux **Bluetooth** audio with an app to scan, pair and connect. Extend further with Python Skills, Agent Skills and MCP.
+[![Illustrated AuraGo feature map: the original gopher connects home-lab tools, memory, creative studios, voice and radio, automation and virtual workspaces](assets/readme/gopher-feature-map.webp)](assets/readme/gopher-feature-map.webp)
 
-[All integrations](documentation/manuals/en/08-integrations.md) · [Tool catalog](documentation/manuals/en/22-internal-tools.md) · [Game Maker](documentation/game-maker-studio.md) · [Video Studio](documentation/video-studio.md) · [Storymaker](documentation/storymaker.md) · [Synth Studio](documentation/synth-studio.md) · [Aura Drift](documentation/aura-drift.md) · [FindIt](documentation/findit.md) · [Kaggle](documentation/kaggle.md) · [ECalc](documentation/manuals/en/32-ecalc.md) · [Bookshelf](documentation/bookshelf.md) · [Mailer](documentation/mailer.md) · [Detective](documentation/detective.md) · [MeshCore](documentation/meshcore-en.md) · [Agent Workspaces](documentation/virtual_computers.md) · [Local Wikipedia](documentation/local-wikipedia.md) · [Infra](documentation/infra.md) · [Retro-Net](documentation/retro-net.md) · [Retro Games](documentation/retro-games.md) · [CYD Creator](documentation/cyd-creator.md)
+- **Your home lab, on speaking terms.** Connect Docker, Proxmox, TrueNAS, Home Assistant, MQTT, FRITZ!Box, AdGuard, Tailscale or SSH. [Infra](documentation/infra.md) maps the machines. [HomeDash](documentation/manuals/en/49-homedash.md) puts sensors and switches on a dashboard. [SystemGuard](documentation/systemguard.md) shows Guardian decisions and scan findings.
+- **Put it on autopilot.** Run [missions](documentation/manuals/en/11-missions.md) on a schedule or from a webhook. Build [EasyDrag flows](documentation/manuals/en/24-easydrag.md) from events and actions. Looper works toward a goal within a budget. Invasion Control hatches worker “Eggs” on remote “Nests” over SSH or Docker. Yes, those are the actual names.
+- **Give it a computer.** [Agent Workspaces](documentation/virtual_computers.md) provide disposable Firecracker VMs with a shell, files and a visible Chromium browser. For a Linux session in your own browser, open [Linux (unkernel)](documentation/manuals/en/46-unkernel.md).
+- **Give it a voice.** Telegram, WhatsApp, Discord, Rocket.Chat, email, realtime speech and SIP telephony. [Speech Lab](documentation/s2s_speech_lab.md) adds local speech recognition and synthesis. [MeshCore](documentation/meshcore-en.md) carries trusted direct messages and restricted channel replies over radio.
+- **Read the morning edition.** Get a personalized Newspaper, tune in to [Personal Radio](documentation/personal-radio.md) for your own music and news, or follow YouTube channels in [TubeWatch](documentation/manuals/en/45-tubewatch.md) with optional transcript summaries.
+- **Bring your own antenna.** [RTL-SDR](documentation/rtl-sdr.md) tunes analog and DAB+ radio, records on a schedule and can transcribe speech. It needs Linux, a local Docker Engine and a compatible USB receiver.
+- **Wikipedia in your pocket.** Download an edition with or without pictures. The agent can search and read it offline, and so can you in the desktop app. [Local Wikipedia](documentation/local-wikipedia.md)
+- **Read, write, keep.** [Bookshelf](documentation/bookshelf.md) reads ebooks, comics and PDFs. [Mailer](documentation/mailer.md) syncs mail in the background. Writer, Sheets and Notes handle the paperwork. [Vault](documentation/tresor.md) encrypts private notes and files in your browser.
+- **Eyes on the house.** [go2rtc cameras](documentation/go2rtc.md) support detection zones and photo alerts. A person entering a zone can trigger a flow or mission.
+- **Plug in the weird stuff.** Connect Klipper/Moonraker and Elegoo 3D printers, put a tiny dashboard on an ESP32 Cheap Yellow Display or experiment with [RuView Wi-Fi sensing](documentation/ruview.md). Extend AuraGo with Python Skills, Agent Skills and MCP.
+
+[All integrations](documentation/manuals/en/08-integrations.md) · [Tool catalog](documentation/manuals/en/22-internal-tools.md) · [Studios](#studios-make-things) · [Arcade](#yes-there-is-an-arcade-too) · [Under the hood](#under-the-hood)
 
 ### Yes, there is an actual desktop
 
-[![Real AuraGo Virtual Desktop: start menu with category rail, media gallery, Winamp-style music player, weather and system widgets and a desktop pet](documentation/screenshots/desktop.png)](documentation/screenshots/desktop.png)
+The [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) on `main` has **89 built-in Start menu entries** across eight categories, **three Spaces** for your windows and **[16 desktop themes](documentation/desktop-themes.md)**. Press **F3** to see your Spaces. Try the harbour in Voxel World, a space station in Orbit or the animated sketchbook in Electronic Dreams.
 
-*Real screenshot. The desktop is experimental. Click any image to inspect it at full size.*
+[Browse all 89 apps with screenshots](https://aurago.org/#apps) · [Compare themes](https://aurago.org/#themes) · [Open the desktop tour](https://aurago.org/#gallery)
 
-<p align="center"><strong>Around 70 desktop apps · 9 start-menu categories · 3 virtual Spaces · screensavers, animated wallpapers and desktop pets</strong></p>
+<details>
+<summary>All 89 apps by Start menu category</summary>
+
+- **Office (13)** — Bookshelf · Calculator · Calendar · Cheater · Editor · FindIt · Notes · People · Sheets · Todo · Vault · Wikipedia · Writer
+- **Media (10)** — Camera · Gallery · Music Player · Noisemaker · Personal Radio · Radio · RTL-SDR · TeeVee · TubeWatch · Winamp
+- **Creative (10)** — Forma Studio · Game Maker Studio · Homepage Studio · Layerling · NASSCAD · Pixel · Storymaker · SVG Magic · Synth Studio · Video Studio
+- **AI & agents (10)** — Agent Chat · Beyond · Chibi Sensei · Detective · EasyDrag · Kaggle · Live Speech · Looper · Mission Control · Newspaper
+- **Development (14)** — Code Studio · CYD Creator · Disk Management · ECalc · ESPSDR · Linux (unkernel) · Log Viewer · Quick Connect · SystemGuard · Terminal · TurboFlash · Virtual Computers · WasBas · WasBas Handbook
+- **System (11)** — Docker Manager · Files · Fonts · Icons · Infra · Launchpad · Radar · Settings · Software Store · System World · Zipper
+- **Communication (10)** — AuraGo DynDNS · Bluetooth · Fritz Deluxe · HA Switchboard · HomeDash · Mailer · MeshCore · Network Cameras · Phone · RuView
+- **Games (11)** — Aura Drift · AuraGolf · AuraPinball · AuraSaga · Chess · Galaxa Deluxe · Pet Picker · Retro Games · Runenpfad · StarTrader · Voxel Territory
+
+**Installed** is a separate group for extra apps from the Software Store. Your menu can vary with the release, hardware and permissions. The file viewer opens from Files, and OpenSCAD lives inside NASSCAD.
+
+</details>
+
+<details>
+<summary>Radar and EasyDrag screenshots</summary>
+
+**Radar** shows devices from a sample network. Choose a device to see the details or set up a monitor.
+
+[![Radar with a network map and device inventory](https://antibyte.github.io/aurago-web/screens/apps/radar-en.webp)](https://antibyte.github.io/aurago-web/screens/apps/radar-en.webp)
+
+**EasyDrag** can also run on a schedule. This weekday flow looks up news, summarizes it and sends a PDF to Telegram.
+
+[![EasyDrag flow from a weekday timer through a news search and PDF creation to Telegram](https://antibyte.github.io/aurago-web/screens/automation-en.webp)](https://antibyte.github.io/aurago-web/screens/automation-en.webp)
+
+</details>
+
+<details>
+<summary>Electronic Dreams desktop screenshot</summary>
+
+[![Start menu on the blue hand-drawn Electronic Dreams desktop](https://antibyte.github.io/aurago-web/screens/dreams-en.webp)](https://antibyte.github.io/aurago-web/screens/dreams-en.webp)
+
+</details>
 
 <details>
 <summary>Chat screenshot</summary>
@@ -98,57 +126,37 @@ Your self-hosted AI agent can SSH into your NAS, talk over mesh radio, build a b
 
 </details>
 
-<details>
-<summary>The whole desktop, app by app</summary>
-
-| Start-menu category | What it holds | Apps |
-| --- | --- | --- |
-| **Office** | Paperwork, reading and the everyday organizer | Writer · Sheets · Editor · Notes · Calendar · Todo · Calculator · People · Cheater · Tresor · Wikipedia · Bookshelf · FindIt · Viewer |
-| **Media** | Pictures, music, radio and TV | Gallery · Camera · Music Player · Radio · Personal Radio · RTL-SDR · TeeVee · Noisemaker |
-| **Creative** | Images, video, music, games, websites and CAD you build | Pixel · Video Studio · Synth Studio · Storymaker · Game Maker Studio · Homepage Studio · Layerling · OpenSCAD · NASSCAD |
-| **AI** | The agent at work: chat, voice, missions, flows, research and news | Agent Chat · Live Speech · Mission Control · Looper · EasyDrag · Detective · Newspaper · Kaggle |
-| **Dev** | Code, shells, remote machines and tiny hardware | Code Studio · Terminal · Quick Connect · Virtual Computers · CYD Creator · ECalc · Log Viewer |
-| **System** | The machine, the store and your home lab | Files · Settings · Zipper · Launchpad · Software Store · Docker Manager · Infra · System World |
-| **Comms** | People, mail, radios and cameras | Phone · Mailer · MeshCore · Network Cameras · Bluetooth · RuView · HA Switchboard |
-| **Games** | Short breaks, and the desktop pets | Galaxa Deluxe · Aura Drift · StarTrader · AuraGolf · Chess · Retro Games · Pet Picker |
-| **Installed** | Managed Docker apps from the Software Store | Homarr · n8n · Node-RED · Open WebUI · code-server · Dozzle · God's Eye View and more |
-
-</details>
-
 ### Studios: make things
 
-Tools for making things, from code to CAD.
+**Make a part.** Ask [Forma Studio](documentation/forma-studio.md) for a 120 mm planter, inspect the model, then ask for a drainage hole. [Layerling](documentation/layerling.md) lets you work on the geometry yourself. [NASSCAD](documentation/manuals/en/04-webui.md#virtual-desktop) handles parametric modelling, Boolean operations and STL, OBJ or 3MF export. OpenSCAD is built in for `.scad` files.
 
-| Studio | What it does | Docs |
-| --- | --- | --- |
-| **Code Studio** | A proper IDE in the browser: editor with language servers, Git with side-by-side diffs, terminals, a test runner, port previews and a debugger for Go, Python and Node. Aura suggests, fixes and reviews, and every change can be taken back. Runs in its own container or in a folder over SSH | [Chapter 50](documentation/manuals/en/50-code-studio.md) |
-| **Video Studio** | Multitrack editor with keyframes, LUTs, masks, chroma key, a WebGL2 preview and FFmpeg export. Off by default | [Guide](documentation/video-studio.md) |
-| **Synth Studio** | Five workspace modes with a library drawer, 3D knobs and faders, a master knob with a dB readout, live EQ curves, a piano roll, Web MIDI input and a Strudel live-coding mode | [Guide](documentation/synth-studio.md) |
-| **Storymaker** | Illustrated explainer videos: stage scenes, write the narration, pick a voice and music, export an MP4, then continue in Video Studio. The AI author writes the film from a topic | [Guide](documentation/storymaker.md) · [Chapter 34](documentation/manuals/en/34-storymaker.md) |
-| **Noisemaker** | AI music studio with a library and player. Choose ACE-Step or [ACE Music](https://acemusic.ai) V1 Flash for local songs | [Local music](documentation/ace-step-local.md) |
-| **Pixel** | Image editor with filters, crop, resize and optional AI generation | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |
-| **Game Maker** | Single-player 2D, 3D and voxel browser games with a sprite library | [2D/3D](documentation/game-maker-studio.md) · [Voxel](documentation/game-maker-voxel.md) |
-| **Homepage Studio** | Build, validate and deploy managed website projects, with 25 DESIGN.md templates | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |
-| **CYD Creator** | Touch-display apps for ESP32 boards: 60-motif icon library, LVGL animations, serial flasher and OTA | [Guide](documentation/cyd-creator.md) |
-| **Layerling** | Local browser CAD for STL, OBJ, 3MF, STEP and SVG files | [Guide](documentation/layerling.md) |
-| **OpenSCAD** | Parametric 3D modeling with a live preview and STL export | [Virtual Desktop](documentation/manuals/en/04-webui.md#virtual-desktop) |
-| **ECalc** | Electronics formula collection with schematics, live results, E-series values, pinouts and component codes | [Chapter 32](documentation/manuals/en/32-ecalc.md) |
-| **EasyDrag** | Visual flow editor. Flows run as missions | [Chapter 24](documentation/manuals/en/24-easydrag.md) |
-| **Writer** | Native DOCX word processor | [Guide](documentation/autor.md) |
+**Ship a project.** [Code Studio](documentation/manuals/en/50-code-studio.md) runs in a managed container or an SSH folder. Edit with language support, inspect Git diffs, run tests and debug with Aura. [Homepage Studio](documentation/manuals/en/04-webui.md#virtual-desktop) lets you choose a design per site, preview changes and publish. Feeling nostalgic? [WasBas](documentation/manuals/en/38-wasbas.md) compiles QBasic-style programs to WebAssembly in your browser.
+
+**Make a film.** Write and narrate scenes in [Storymaker](documentation/storymaker.md), then cut the result in [Video Studio](documentation/video-studio.md) with keyframes, masks and chroma key. FFmpeg handles export. [Pixel](documentation/manuals/en/31-pixel.md) edits the artwork and [SVG Magic](documentation/svg-generator.md) turns a bitmap into editable paths.
+
+**Write the soundtrack.** [Synth Studio](documentation/synth-studio.md) has a piano roll, Web MIDI, live EQ curves, stem export and Strudel live coding. [Noisemaker](documentation/ace-step-local.md) can generate songs locally. Open an audio file in Music Player for the playlist and spectrum display, or launch Winamp for the old-school skin.
+
+**Build a game.** [Game Maker Studio](documentation/game-maker-studio.md) helps you create 2D, 3D and [voxel games](documentation/game-maker-voxel.md). Try a build in the preview and publish when you choose Finish.
+
+**Wire up a gadget.** Check a circuit in [ECalc](documentation/manuals/en/32-ecalc.md), design an ESP32 touch display in [CYD Creator](documentation/cyd-creator.md) or flash and verify a supported microcontroller in the browser with [TurboFlash](documentation/manuals/en/48-turboflash.md).
+
+**Train a small model.** [Chibi Sensei](documentation/manuals/en/47-chibi-sensei.md) walks you through collecting examples, checking the dataset, training on Kaggle and testing the result locally.
 
 ### Yes, there is an arcade too
 
-Take a break. The desktop comes with a small arcade, a chess board and a few places to wander around in. None of it is required for the serious work.
+- **[Voxel Territory](documentation/voxel-territory.md)** — play a local match with bots or join a multiplayer game. [Watch the trailer](https://aurago.org/#videos)
+- **[AuraGolf](documentation/minigolf.md)** — play 36 holes across six worlds. **[AuraPinball](documentation/pinball.md)** has four tables and hotseat play for up to four.
+- **[Aura Drift](documentation/aura-drift.md)** — race a ghost, tackle a daily track or negotiate a hairpin while carrying a ticking bomb in Hot Potato.
+- **AuraSaga** — type an action or choose one in an illustrated text adventure. **[Runenpfad](documentation/manuals/en/42-runenpfad.md)** is a 2D action platformer.
+- **[StarTrader](documentation/startrader.md)** — haul freight across 64 galaxies. **[Galaxa Deluxe](documentation/galaxa-expansion.md)** is for the days when you'd rather shoot the aliens.
+- **[Retro Games](documentation/retro-games.md)** plays titles from the Internet Archive. The Terminal can also dial a BBS or MUD through [Retro-Net](documentation/retro-net.md).
 
-- **Galaxa Deluxe.** Arcade shooter with 50 animated motifs, weapon evolutions, alien attack patterns and a synthwave soundtrack. [Guide](documentation/galaxa-expansion.md)
-- **Aura Drift.** Offline 3D racer with a 2D fallback: eight tracks and cars, seven modes, a career, live weather, style scoring and 27 weapons. [Guide](documentation/aura-drift.md)
-- **StarTrader.** Offline space trading in 64 seeded galaxies: living markets, factions at war, missions and 3D flight with a 2D tactical view. [Guide](documentation/startrader.md) · [Chapter 37](documentation/manuals/en/37-startrader.md)
-- **AuraGolf.** 18 low-poly 3D minigolf holes for 1–4 players on one device. [Guide](documentation/minigolf.md)
-- **Chess.** Play against an agent opponent.
-- **Retro Games.** An archive.org player with about 72,500 titles, a 46-game Hall of Fame and favorites. [Guide](documentation/retro-games.md)
-- **Retro-Net.** The Terminal dials public Telnet and SSH BBSes, C64 boards and MUDs. On by default; every connection runs through the AuraGo server. [Guide](documentation/retro-net.md)
-- **System World.** An explorable 3D city with robots, a hover pack and a walking companion. [Guide](documentation/system-world-2.md)
-- **NASSCAD.** A docking game.
+Prefer to watch? In [Beyond](documentation/beyond.md), three AI raccoons try to pass for a single human. Or water [Leafy](documentation/leafy.md) and see how far a houseplant can get across your desktop.
+
+<p align="center">
+  <a href="https://antibyte.github.io/aurago-web/#anthem"><img src="https://antibyte.github.io/aurago-web/media/anthem-preview.webp" width="420" alt="Watch DJ Gopher spin up Brain in the Machine, the AuraGo anthem"></a><br>
+  <a href="https://antibyte.github.io/aurago-web/#anthem"><strong>Watch the AuraGo anthem</strong> · Brain in the Machine (3:38)</a>
+</p>
 
 ### AgoDesk — your agent, right on your desktop
 
@@ -162,13 +170,11 @@ Prefer a desktop app? **AgoDesk for Windows and Linux** brings AuraGo to your ma
 
 ## Choose your agent
 
-**Many personalities. One goal: get your stuff done.**
-
 [![Ten of AuraGo's twelve personas from the desktop group portrait, redrawn as an illustrated cast of friends, thinkers, punks and theatrical villains](assets/readme/persona-party.webp)](assets/readme/persona-party.webp)
 
-AuraGo comes with **twelve personalities**: a friendly sidekick, a thoughtful philosopher, a punk or a wonderfully overdramatic villain. Pick your company in **Config → Personality**. Same toolbox, different attitude. [Meet the personalities](documentation/manuals/en/10-personality.md).
+Pick one of **twelve personalities** in **Config → Personality**. A thoughtful philosopher, a punk and a wonderfully overdramatic villain all have to ask for the same permissions. [Meet the personalities](documentation/manuals/en/10-personality.md)
 
-**AuraGo is fully translated to many languages.**
+**The interface supports 16 languages.**
 
 [![Flags for all 16 UI languages: English, German, French, Spanish, Chinese, Japanese, Dutch, Portuguese, Polish, Czech, Italian, Swedish, Norwegian, Danish, Greek and Hindi](assets/readme/language-flags.webp)](assets/readme/language-flags.webp)
 
@@ -176,13 +182,15 @@ AuraGo comes with **twelve personalities**: a friendly sidekick, a thoughtful ph
 
 | I want to… | Start here |
 | --- | --- |
-| run it in ten minutes | [Quick start](#quick-start) |
+| install the signed release | [Quick start](#quick-start) |
 | connect my home lab | [Integrations](documentation/manuals/en/08-integrations.md) |
+| keep an eye on a device | [Radar](documentation/radar.md) and [HomeDash](documentation/manuals/en/49-homedash.md) |
+| build an app | [Code Studio](documentation/manuals/en/50-code-studio.md) or [WasBas](documentation/manuals/en/38-wasbas.md) |
 | cut a video | [Video Studio](documentation/video-studio.md) |
 | make an explainer video | [Storymaker](documentation/storymaker.md) |
 | race a car | [Aura Drift](documentation/aura-drift.md) |
 | put the agent on autopilot | [Missions](documentation/manuals/en/11-missions.md) and [EasyDrag flows](documentation/manuals/en/24-easydrag.md) |
-| keep it offline | [Local models](documentation/local_llm_aurago_qwen.md) and [Local Wikipedia](documentation/local-wikipedia.md) |
+| work with local models and reference material | [Local models](documentation/local_llm_aurago_qwen.md) and [Local Wikipedia](documentation/local-wikipedia.md) |
 | lock it down | [Security introduction](documentation/security_introduction.md) and [Security chapter](documentation/manuals/en/14-security.md) |
 | talk to it from my phone | [Telegram setup](documentation/telegram_setup.md) · [WhatsApp setup](documentation/whatsapp_setup.md) · [more channels](documentation/manuals/en/08-integrations.md) |
 | build a tiny desk gadget | [CYD Creator](documentation/cyd-creator.md) |
@@ -191,69 +199,69 @@ AuraGo comes with **twelve personalities**: a friendly sidekick, a thoughtful ph
 
 [![AuraGo architecture: Web UI and AgoDesk connect to the HTTP server; messages and jobs enter the agent runtime, which uses models, local memory and gated tools to reach optional runtimes and integrations](assets/readme/system-wiring.svg)](documentation/architecture.md)
 
-The **Go backend** serves the API and a verified, version-bound local web bundle. SQLite and the vector store persist locally; integrations and optional runtimes keep their own permissions. [Architecture guide](documentation/architecture.md).
+The **Go backend** serves the API and a verified local UI bundle matched to the executable. SQLite and the vector store keep data on your server. [Architecture guide](documentation/architecture.md)
 
-Messages and mission triggers reach the **agent loop**. It builds context, calls your chosen model, runs allowed tools and reads the results before the next round. **Co-agents** return subtask results. Service clients use the **vault** for credentials; optional sidecars provide things like local inference, speech and browser workspaces.
+Messages and mission triggers reach the **agent loop**. It builds context, calls your chosen model, runs allowed tools and reads the results before the next round. **Co-agents** return subtask results. The **vault** holds service credentials. Optional sidecars handle local inference, speech and browser workspaces.
 
-Optional layers sit on top. The **LLM router** sends tasks to different models per area (off by default). The **Decisions** service classifies ambiguous tasks (also off by default). **Looper** runs goal loops with a cost budget priced per model.
+The optional [LLM router](documentation/llm-router.md) can assign different models to different tasks. [Decisions](documentation/decisions.md) classifies ambiguous tasks. Both start disabled.
 
-**Personality changes the tone, not the permissions.** Integrations, channels and workers keep their own access rules. Shell, Python, writes, network access and remote execution have separate Danger Zone gates; Guardian adds checks. Enable what you need.
+Shell commands, Python, file writes, network access and remote execution have separate Danger Zone switches. Guardian adds checks. Integrations, channels and workers have their own permissions.
 
 ### The gopher has more than one memory drawer
 
 [![Memory retrieval: recent history, core facts, semantic memory and graph relationships feed context assembly; that context joins the current request for the model](assets/readme/gopher-memory-map.webp)](assets/readme/gopher-memory-map.webp)
 
-**History** keeps recent turns; **Core Memory** keeps important facts; **RAG** finds related documents and memories; the **knowledge graph** connects entities and relationships. **Insights** keep what the agent learned, with the evidence behind each one and its revisions, and **memory corrections** let you fix what it got wrong. Relevant pieces go into the next request. Recall tools can fetch more. The illustrations simplify the system; they are not UI screenshots.
+**History** keeps recent turns. **Core Memory** holds facts you want the agent to remember. **Retrieval** finds related documents and memories, and the **knowledge graph** connects people, places and things. [Insights](documentation/learnings.md) keep their evidence and revisions, so you can [correct a mistake](documentation/memory-corrections.md) when you spot one.
 
-[Memory deep dive](documentation/manuals/en/09-memory.md) · [Insights](documentation/learnings.md) · [Memory corrections](documentation/memory-corrections.md) · [Architecture](documentation/architecture.md) · [Co-agents](documentation/manuals/en/15-coagents.md) · [Eggs and Nests](documentation/manuals/en/12-invasion.md) · [Desktop themes](documentation/desktop-themes.md)
+[Memory deep dive](documentation/manuals/en/09-memory.md) · [Co-agents](documentation/manuals/en/15-coagents.md) · [Eggs and Nests](documentation/manuals/en/12-invasion.md)
 
 ## What do I need to run it?
 
-**A Linux box with room for a gopher.** A Debian-based distribution is ideal. A small **Ryzen 5 or Ryzen 7 mini PC**, or a **Proxmox LXC container**, makes a great home for AuraGo.
+**A Linux box with room for a gopher.** A small Debian server, a mini PC or a Proxmox LXC container will do for a native installation.
 
 [![The AuraGo gopher setting up a Linux mini PC beside a Proxmox LXC host, with RAM, an SSD and an optional GPU on the workbench](assets/readme/gopher-hardware.webp)](assets/readme/gopher-hardware.webp)
 
-| Minimum | Recommended |
-| --- | --- |
-| Dual-core CPU | Quad-core CPU |
-| 2 GB RAM | 8 GB RAM |
-| 6 GB free for installation | 20+ GB SSD |
+| Host | Minimum | Suggested |
+| --- | --- | --- |
+| CPU | 2 cores | 4 cores |
+| RAM | 2 GB | 8 GB |
+| Free disk | **4 GB** | 20+ GB SSD |
 
-**A GPU is not strictly required but recommended.** A Ryzen Zen 2/3 generation iGPU or an older 6+ GB card may work for most features that need a GPU.
+The installer temporarily keeps two copies of the desktop assets. If the temporary files and AuraGo share a disk, allow about 6 GB free during installation and leave space for updates.
 
-**Integrated and dedicated GPUs are supported for local LLMs and text-to-speech (TTS)** with compatible hardware and backends. The specs above cover AuraGo itself; local models and optional services need extra RAM, storage and, where applicable, GPU memory. Video Studio exports can use hardware encoding (VAAPI, QSV, NVENC, AMF) when present.
+The base system runs without a GPU. Local models, speech, media libraries and optional services need room of their own. Video Studio can use hardware encoding when available. For [Docker](documentation/docker_installation.md), plan for at least 4 GB of RAM and 10 GB of disk space.
 
 ## Quick start
 
 > [!WARNING]
-> **Still a work in progress.** One maintainer, uneven test coverage, occasional rough edges. Linux comes first; Windows and macOS builds are less tested. Features depend on permissions, providers, hardware and sometimes Docker or extra downloads.
+> **Still a work in progress.** One maintainer, occasional rough edges. Linux comes first. Windows and macOS builds get less testing. Some apps need extra hardware, permissions, providers or downloads.
 
 ### Linux
 
-> [!IMPORTANT]
-> **Start with at least 6 GB of free disk space.** AuraGo is a big project. With a full desktop, creative studios and an arcade, the base install takes **about 2.5 GB**. The installer temporarily keeps a second copy of the web assets. Leave extra room for updates, local models and your own data.
-
-**Install (no Go or Cosign setup).** Download the official installer over HTTPS. It automatically checks the release signature and all downloaded application files:
+Download the installer and choose **Binary install** for the signed release. The installer verifies the signature and checks the downloaded files. You don't need Go or Cosign for this path.
 
 ```bash
 curl -fsSLO https://github.com/antibyte/AuraGo/releases/latest/download/install.sh
 bash install.sh
 ```
 
-**Quick install (runs the script from the main branch):**
+1. Open the URL printed by the installer. On the same machine this is usually `http://localhost:8088`.
+2. Sign in with the generated password, change it and remove `firstpassword.txt` from the installation directory.
+3. Finish `/setup` with a local or hosted model. In Agent Chat, try **“Show me the system information for this server.”**
+
+For a feature you saw on `main`, check the [release notes](https://github.com/antibyte/AuraGo/releases) first. The installer offers a separate **Source build** option. Downloading the installer from `main` alone still lets you choose a release binary.
+
+<details>
+<summary>Run the installer from the main branch</summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/antibyte/AuraGo/main/install.sh | bash
 ```
 
-The installer starts AuraGo and prints your URL and first-login password. Open that address (usually **http://localhost:8088** on the host), change the password, and finish `/setup`. Pick a model, connect an integration, then try **“Show me system information.”**
-
-Updates from the app, agent or `update.sh` use the same automatic signature checks.
-No public-key files or environment variables are required. Operators migrating a
-blocked older updater can use the [verified repair procedure](documentation/release-signatures.md#existing-installations).
+</details>
 
 <details>
-<summary>Docker instead?</summary>
+<summary>Run the published image with Docker Compose on Linux</summary>
 
 ```bash
 git clone https://github.com/antibyte/AuraGo.git
@@ -261,16 +269,17 @@ cd AuraGo
 docker compose up -d
 ```
 
-Open **https://localhost:8443**. The stack uses persistent volumes and creates a vault key if none is supplied. Host Docker access is optional. Back up the data and key. [Docker guide](documentation/docker_installation.md).
+Open `https://localhost:8443` on the host or substitute your server's address. On first start, get the one-time setup token from `docker compose logs aurago`. Keep that token private. Back up the data volume and its vault key together. [Docker setup and recovery](documentation/docker_installation.md)
 
 </details>
 
 <details>
-<summary>Build it yourself — Go 1.27.5+</summary>
+<summary>Build from source with Go 1.27.5+, Node.js and npm</summary>
 
 ```bash
 git clone https://github.com/antibyte/AuraGo.git
 cd AuraGo
+npm ci
 node scripts/build-ui-bundles.js
 go run ./cmd/assetpack -out deploy -stage assets/web
 go build -trimpath -ldflags="-s -w $(cat deploy/web-assets.ldflags)" -o aurago ./cmd/aurago
@@ -283,16 +292,18 @@ Copy `config_template.yaml` to `config.yaml`. Set a persistent, random 64-charac
 
 </details>
 
+Native release updates verify signatures automatically. If an older updater is blocked, follow the [verified repair procedure](documentation/release-signatures.md#existing-installations).
+
 > [!IMPORTANT]
-> Your data is stored with your installation. **Hosted models and external services still receive their request inputs.** Self-hosted does not automatically mean offline. Use login, HTTPS and optional 2FA for internet-facing access; read the [security guide](documentation/security_introduction.md).
+> AuraGo stores its databases locally. **Hosted models and external services receive the data you send them.** Review [permissions and access controls](documentation/security_introduction.md) before exposing your server to the internet.
 
 ## More rabbit holes
 
-[English manual](documentation/manuals/en/README.md) · [Deutsches Handbuch](documentation/manuals/de/README.md) · [Local models](documentation/local_llm_aurago_qwen.md) · [Speech Lab](documentation/s2s_speech_lab.md) · [SIP](documentation/sip_telephony.md) · [Skills](documentation/manuals/en/19-skills.md) · [API](documentation/manuals/en/21-api-reference.md) · [Troubleshooting](documentation/manuals/en/16-troubleshooting.md) · [Release notes](documentation/release-notes-2026-10-runtime-fixes.md)
+[English manual](documentation/manuals/en/README.md) · [Deutsches Handbuch](documentation/manuals/de/README.md) · [API](documentation/manuals/en/21-api-reference.md) · [Skills](documentation/manuals/en/19-skills.md) · [Troubleshooting](documentation/manuals/en/16-troubleshooting.md) · [Releases](https://github.com/antibyte/AuraGo/releases)
 
-[Video Studio](documentation/video-studio.md) · [Synth Studio](documentation/synth-studio.md) · [Storymaker](documentation/storymaker.md) · [Aura Drift](documentation/aura-drift.md) · [Bookshelf](documentation/bookshelf.md) · [Mailer](documentation/mailer.md) · [Infra](documentation/infra.md) · [RuView](documentation/ruview.md) · [Decisions](documentation/decisions.md) · [LLM router](documentation/llm-router.md) · [Retro-Net](documentation/retro-net.md) · [Retro Games](documentation/retro-games.md) · [Layerling](documentation/layerling.md) · [Tresor](documentation/tresor.md) · [Detective](documentation/detective.md) · [FindIt](documentation/findit.md) · [Kaggle](documentation/kaggle.md) · [Punk 3D pet](documentation/desktop-punk-pet.md)
+[Dashboard](documentation/manuals/en/13-dashboard.md) · [Detective](documentation/detective.md) · [Writer](documentation/autor.md) · [SIP](documentation/sip_telephony.md) · [Disk Management](documentation/desktop-disk-management.md) · [System World](documentation/system-world-2.md) · [Punk 3D pet](documentation/desktop-punk-pet.md)
 
-[Releases](https://github.com/antibyte/AuraGo/releases) · [Website](https://antibyte.github.io/aurago-web/) · [AgoDesk for Windows and Linux](https://github.com/antibyte/agodesk)
+[aurago.org](https://aurago.org/) · [auragobot.de](https://auragobot.de/) · [GitHub Pages](https://antibyte.github.io/aurago-web/) · [AgoDesk for Windows and Linux](https://github.com/antibyte/agodesk)
 
 The executable contains a small recovery/login page. The full UI is a matching,
 locally served resource set included by the installer and Docker image.
