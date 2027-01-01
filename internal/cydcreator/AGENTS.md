@@ -368,6 +368,8 @@ OTA updates and the ZIP export and import.
   the installed platform/package set differs from the pinned one. A pin change touches the Dockerfile, `Libraries()`,
   `CURATED_LIBS` in `cyd-build` (and `DHT_LIB_DEPS` in `cyd-selftest` for the DHT/Unified Sensor pins), the
   reference `platformio.ini` files and the version tag `CYD_BUILDER_VERSION`.
+  LovyanGFX 1.2.30 is gone from the PlatformIO registry, so its own Dockerfile step (`ARG LOVYANGFX_VERSION`) installs
+  it from the upstream GitHub commit, pinned by a content hash equal to the former registry package, and writes `.piopm`.
 - `cyd-build` makes the env's libdeps folder (`/tmp/cyd-pio/libdeps/<env>`) anew for every build, with links into
   `/opt/cyd/libs` for exactly the env's `lib_deps` (read with PlatformIO's own parser, each checked against the
   library's `.piopm`): an entry outside `CURATED_LIBS` is exit 2, and app code that includes a library the project

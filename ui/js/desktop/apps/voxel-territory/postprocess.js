@@ -120,6 +120,7 @@ const grade =
     `
  vec3 pyramid(vec2 uv,float lod){ return textureLod(col,uv,lod).rgb;}
  uniform float wet,wind,quay,tide;
+ uniform vec4 shade,light;
  uniform sampler2D coverMap;
  float puddle(vec2 p){
     vec2 i=floor(p),f=fract(p);
@@ -228,21 +229,21 @@ const grade =
     float clarity=scene.a;
     float z=zAt(v);
     float s=0.,occ=0.,rays=0.,mist=0.;
-    vec4 light=vec4(0.);
+    vec4 around=vec4(0.);
     vec2 delta=texel*1.85;
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
         vec2 uv=v+delta*vec2(float(i),float(j));
         vec4 a=texture2D(mask,uv);
         float w=exp2(-abs(z-a.z)/(.036+.011*z))*(i==0&&j==0?2.:1.);
         occ+=w*a.x;rays+=w*a.y;s+=w;
-        light+=w*texture2D(indirect,uv);
+        around+=w*texture2D(indirect,uv);
         mist+=w*a.w;
     }
     occ/=max(.001,s);rays/=max(.001,s);
-    light/=max(.001,s);
+    around/=max(.001,s);
     float response=clarity*(1.-smoothstep(.38,1.42,max(c.r,max(c.g,c.b))));
-    c*=1.-response*light.a*mix(.32,.12,night);
-    c+=response*light.rgb*min(vec3(.74),sqrt(max(c,vec3(0.)))+.065);
+    c*=1.-response*around.a*mix(.32,.12,night);
+    c+=response*around.rgb*min(vec3(.74),sqrt(max(c,vec3(0.)))+.065);
     float ao=clamp(1.-2.32*occ*clarity,.31,1.);
     c*=mix(ao,1.,smoothstep(.38,1.2,dot(c,vec3(.25,.65,.1)))*.72);
     vec3 ray=normalize(toWorld*unproject(v,1.));
@@ -264,9 +265,14 @@ const grade =
     float rim=dot(v-.5,v-.5);
     c*=mix(.91,1.07,night)*max(.61,1.046-.61*rim);
     c=film(max(vec3(0.),c-.0022));
+    // The print of the WebGPU path: saturation, a soft S, tinted shades and lights.
+    c+=vec3(.004,.0065,.011)*max(0.,1.-3.*dot(c,vec3(.24,.68,.08)));
+    c=pow(c,vec3(.43));
     float lum=dot(c,vec3(.24,.68,.08));
-    c=mix(vec3(lum),c,1.065);
-    c+=vec3(.004,.0065,.011)*max(0.,1.-lum*3.);
+    c=max(vec3(0.),mix(vec3(lum),c,light.w));
+    c=mix(c,c*c*(3.-2.*c),shade.w);
+    c*=mix(shade.rgb,light.rgb,smoothstep(.08,.8,lum));
+    c=pow(c,vec3(2.2));
     c+=(hash(gl_FragCoord.xy)-.5)*.004;
     gl_FragColor=vec4(max(c,vec3(0.)),1.);
     #include <colorspace_fragment>
@@ -315,6 +321,8 @@ export function lens(renderer) {
         haze: { value: new T.Color() },
         humidity: { value: 0 },
         coverMap: { value: null },
+        shade: { value: new T.Vector4(1, 1, 1, 0) },
+        light: { value: new T.Vector4(1, 1, 1, 1.065) },
         wet: { value: 0 },
         quay: { value: 1000 },
         tide: { value: 0 },

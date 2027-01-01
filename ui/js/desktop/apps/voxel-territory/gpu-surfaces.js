@@ -215,6 +215,10 @@ fn surfaceOf(v: Varying, footprint: vec3f, grad: vec4f, classic: bool) -> Surfac
         if(grade){
             if(soil!=0u){
                 albedo=path.rgb;
+                // Mown, trodden and dry patches keep the grass from glowing.
+                let green=smoothstep(0.008,0.05,path.g-path.r);
+                let dry=noise(p.xz*0.43)*0.7+noise(p.xz*1.7)*0.3;
+                albedo*=mix(vec3f(1.),mix(vec3f(0.78,0.72,1.05),vec3f(1.34,0.89,1.06),dry),green);
             }else if(f.weather.w==6. && (p.x < ${west}. || (p.x > ${east}. && p.x < ${gateX - 1}.))){
                 albedo=mix(albedo,vec3f(0.69,0.78,0.85),0.66);
                 patina=0.99+0.085*(fine-0.5)+0.11*grain+0.1*large;
@@ -365,6 +369,11 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
     // face for shadow bias, and level the bevel as water fills the joint.
     let paved=f.counts.y>=3. && n.y>0.85 && kind==1;
     var stone=n;
+    let waves=water && n.y>0.85;
+    if(waves){
+        let slope=waveSlope(p.xz,dist/(f.size.y*f.size.w*0.5))*2.1;
+        stone=normalize(vec3f(-slope.x,1.,-slope.y));
+    }
     if(paved){
         let tilt=detailSurface.joint*(0.21-0.18*detailSurface.film);
         stone=normalize(n+vec3f(tilt.x,0,tilt.y));
@@ -386,6 +395,8 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
         light+=ndl*solar;
         if(finished){specular+=solar*glint(response,stone,eye,f.sun.xyz);}
+        // Broken sunlight on the crests, or a moonlit lane across the harbour.
+        if(waves){specular+=solar*min(3.,7.*pow(max(0.,dot(reflect(-eye,stone),f.sun.xyz)),260.));}
     }
     let span=lightSpan(p);
     for(var i=0u;i<span.y;i++){
@@ -396,12 +407,18 @@ fn rainNormal(n: vec3f,p: vec3f,wet: f32,dist: f32) -> vec3f {
         light+=lit*max(0.,dot(dir,stone));
         if(finished){specular+=lit*glint(response,stone,eye,dir);}
         if(reflectivity>0.01){
-            specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
+            specular+=lit*pow(max(0.,dot(reflect(normalize(view),select(n,stone,waves)),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
         }
     }
     var rgb=albedo*mix(light,vec3f(1),o.params.y)+specular+o.emission.rgb*select(vec3f(1),albedo,kind==2);
     if(kind==1 || kind==2){
         rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),scorch(p,n,grain,fine));
+    }
+    if(waves && f.counts.y<2.){
+        // Medium and Low trace no reflections.
+        let mirrored=reflect(-eye,stone);
+        rgb=mix(rgb,atmosphere(vec3f(mirrored.x,abs(mirrored.y),mirrored.z))*0.79,
+            0.16+0.66*pow(1.-clamp(dot(eye,stone),0.,1.),3.1));
     }
     var normal=n;
     if(paved){
@@ -444,25 +461,7 @@ struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
 
 // Entries of the ray-traced Ultra level. They live in their own module, after
 // `surfaces`, so that the classic pipelines never depend on them.
-const wavesWGSL = /* wgsl */ `
-// Small waves on open water, as slopes in x and z.
-fn waveSlope(p: vec2f, footprint: f32) -> vec2f {
-    let t=f.eye.w;
-    var slope=vec2f(0);
-    var k=vec2f(2.1,1.3);
-    var amount=0.017;
-    for(var i=0;i<5;i++){
-        let fade=1.-smoothstep(0.6,2.2,footprint*length(k));
-        let phase=dot(p,k)+t*(1.1+0.35*f32(i))+3.*noise(p*0.31*f32(i+1));
-        slope+=normalize(k)*cos(phase)*amount*fade;
-        k=mat2x2f(0.34,1.25,-1.25,0.34)*k;
-        amount*=0.82;
-    }
-    return slope;
-}
-`;
-
-export const gbufferEntry = wavesWGSL + /* wgsl */ `
+export const gbufferEntry = /* wgsl */ `
 struct Surfel {
     @location(0) albedo: vec4f, @location(1) normal: vec4f,
     @location(2) params: vec4f, @location(3) emission: vec4f,
@@ -607,7 +606,7 @@ fn leadedGlass(uv: vec2f, tint: vec3f, p: vec3f, face: vec3f) -> Glass {
 
 // Glass, water sheets and other transparent meshes into the linear light, with
 // one mirror ray per glass or water pixel. Needs `tracingView` in front of it.
-export const paneEntry = wavesWGSL + /* wgsl */ `
+export const paneEntry = /* wgsl */ `
 @group(3) @binding(0) var lastLit: texture_2d<f32>;
 @group(3) @binding(1) var lastDepth: texture_depth_2d;
 
