@@ -42,6 +42,7 @@ const API = '/api/desktop/storymaker';
 const PROJECT = '%s';
 const FRACTIONS = %s;
 let TARGETS = [];
+const media = new Map();
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
 function post(msg) { iframe.contentWindow.postMessage(Object.assign({ sm: 1 }, msg), '*'); }
 async function sha(bitmap) {
@@ -67,9 +68,15 @@ window.addEventListener('message', async (ev) => {
     if (m.type === 'ready') {
       const project = await getJSON(API + '/projects/' + PROJECT);
       const catalog = await getJSON('/img/storymaker/catalog.json');
+      for (const file of catalog.files) {
+        if (file.type === 'application/json') media.set('catalog:' + file.path, file);
+        if (file.type === 'model/gltf-binary') media.set('model:' + file.path, file);
+        if (['image/png', 'image/webp', 'image/jpeg'].includes(file.type)) media.set('texture:' + file.path, file);
+      }
       const files = {};
-      for (const p of [catalog.rig.file].concat(catalog.entries.filter(e => e.file && e.kind !== 'sfx').map(e => e.file))) files['catalog:' + p] = await getJSON('/img/storymaker/' + p);
+      files['catalog:' + catalog.rig.file] = await getJSON('/img/storymaker/' + catalog.rig.file);
       if (catalog.glyphs) catalog.glyph_data = await getJSON('/img/storymaker/' + catalog.glyphs.file);
+      if (catalog.icons) catalog.icon_data = await getJSON('/img/storymaker/' + catalog.icons.file);
       const fonts = [];
       for (const f of catalog.fonts) fonts.push({ name: f.name, family: f.family, weight: f.weight, data: await (await fetch(f.file)).arrayBuffer() });
       const bundles = {};
@@ -77,7 +84,19 @@ window.addEventListener('message', async (ev) => {
       const answer = await getJSON(API + '/projects/' + PROJECT + '/narration');
       par.narrated = Object.keys(answer.narration).length;
       par.missing = answer.missing.length;
-      post({ type: 'load', story: project.story, catalog, audio_info: { narration: answer.narration },assets: files, fonts, code_bundles: bundles, format: { aspect: '16:9', fps: 30, width: 1920 } });
+      post({ type: 'load', story: project.story, catalog, audio_info: { narration: answer.narration }, assets: files, fonts, code_bundles: bundles, format: { aspect: '16:9', fps: 30, width: 1920 } });
+    } else if (m.type === 'need_assets') {
+      const assets = {};
+      await Promise.all(m.keys.map(async key => {
+        const file = media.get(key);
+        if (!file) throw new Error('Unexpected asset ' + key);
+        const response = await fetch('/img/storymaker/' + file.path);
+        if (!response.ok) throw new Error('Asset request failed for ' + key);
+        const bytes = await response.arrayBuffer();
+        if (bytes.byteLength !== file.bytes) throw new Error('Asset size differs for ' + key);
+        assets[key] = file.type === 'application/json' ? JSON.parse(new TextDecoder().decode(bytes)) : bytes;
+      }));
+      post({ type: 'assets', req: m.req, assets, missing: [] });
     } else if (m.type === 'compiled') {
       par.report = { frame_count: m.report.frame_count, scenes: m.report.scenes };
       TARGETS = FRACTIONS.map((f) => {
@@ -217,6 +236,7 @@ func TestStorymakerParityAppPlayerAndRenderPage(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.Handle(storymakerAPIBase+"/", handleStorymaker(s))
 	mux.Handle("/js/storymaker/", http.FileServer(http.Dir(uiDir)))
+	mux.Handle("/js/vendor/storymaker/runtime.js", http.FileServer(http.Dir(uiDir)))
 	mux.Handle("/css/", http.FileServer(http.Dir(uiDir)))
 	mux.Handle("/img/storymaker/", http.FileServer(http.Dir(uiDir)))
 	mux.Handle("/fonts/", http.FileServer(http.Dir(uiDir)))
@@ -254,7 +274,7 @@ func TestStorymakerParityAppPlayerAndRenderPage(t *testing.T) {
 	if err := page.Navigate(srv.URL + "/parent"); err != nil {
 		t.Fatal(err)
 	}
-	if err := page.Timeout(3 * time.Minute).Wait(rod.Eval(`() => window.__par && window.__par.done`)); err != nil {
+	if err := page.Timeout(3 * time.Minute).Wait(rod.Eval(`() => window.__par && (window.__par.done || window.__par.errors.length > 0)`)); err != nil {
 		t.Fatalf("the player never finished: %v\n%s", err, page.MustEval(`() => JSON.stringify(window.__par)`).Str())
 	}
 	var res struct {
