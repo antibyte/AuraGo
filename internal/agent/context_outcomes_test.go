@@ -63,7 +63,7 @@ func TestRecapDistinguishesOldFailuresFromCurrentEvidence(t *testing.T) {
 		buildSafeConversationSummaryPrompt("recap", "old failure"),
 	} {
 		instructions, _, _ := strings.Cut(prompt, "<external_data>")
-		for _, want := range []string{"same target", "intermediate", "exact error codes", "unverified", "Omit task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
+		for _, want := range []string{"same target", "intermediate", "exact error codes", "brief reason", "reported process exit code, including 0", "refused start", "unverified", "Omit task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
 			if !strings.Contains(instructions, want) {
 				t.Errorf("missing %q in summary guidance", want)
 			}

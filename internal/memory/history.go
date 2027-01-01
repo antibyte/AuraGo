@@ -444,7 +444,7 @@ func HasToolDiagnostic(text string) bool {
 		strings.Contains(text, "Traceback (most recent call last):") || strings.Contains(text, "no such file or directory")
 }
 
-// MissingToolResultNotice only appears in model input, never in the stored transcript.
+// MissingToolResultNotice is added to model input only. A model may echo it in a reply.
 const MissingToolResultNotice = "[No tool result recorded for this turn. Treat diagnostics as unverified.]\n"
 
 // Only annotate a prompt copy. An internal user row may be a text-mode tool result.
@@ -461,7 +461,7 @@ func markUnverifiedDiagnostics(history []HistoryMessage) {
 			if m.IsInternal {
 				continue
 			}
-			if awaitingReply && HasToolDiagnostic(m.Content) {
+			if awaitingReply && !strings.HasPrefix(m.Content, MissingToolResultNotice) && HasToolDiagnostic(m.Content) {
 				m.Content = MissingToolResultNotice + m.Content
 			}
 			awaitingReply = false
