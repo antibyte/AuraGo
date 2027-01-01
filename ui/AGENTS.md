@@ -288,6 +288,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   allows 160 UTF-16 units so surrogate-pair characters can use the full limit. Durable and approval
   `runtime_unavailable` reasons explain that AuraGo must restart before saved work or decisions can
   continue. Keep both messages translated in all sixteen EasyDrag locales.
+- Chat handles typed and legacy `action_approval` events independently of tool
+  status visibility. Match the envelope and pending item to the active session.
+  Showing the dialog never makes a decision. Verify with `node scripts/test-action-policy-ui.mjs`.
 - Action-policy settings mount inside the Danger Zone's `.cfg-section` and use
   the Config topic heading/body, native checkbox switch and standard controls.
   The additional policy defaults off in Config, the loader and installation

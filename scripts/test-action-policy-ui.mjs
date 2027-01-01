@@ -40,7 +40,7 @@ const server = createServer(async (request, response) => {
             const bodyAttributes = configSurface ? `class="pw-page" data-workspace-page="config" data-density="${density}"` : `class="desktop-body" data-theme="${theme}" data-fruity-mode="${mode}"`;
             const surfaceStyles = configSurface ? '<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/config.css"><link rel="stylesheet" href="/css/precision-workspace.css"><link rel="stylesheet" href="/css/precision-pages.css"><link rel="stylesheet" href="/css/config-workspace.css">' : '<link rel="stylesheet" href="/css/desktop-shell.bundle.css">';
             response.setHeader('Content-Type', 'text/html; charset=utf-8');
-            response.end(`<!doctype html><html lang="${lang}" data-theme="${rootMode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/shared-components.css"><link rel="stylesheet" href="/css/action-policy.css">${surfaceStyles}<style>body{overflow:auto}.fixture{position:relative;max-width:960px;margin:0 auto;padding:20px;min-height:100vh;box-sizing:border-box;background:var(--card-bg,transparent);color:var(--text-primary,#eee)}.fixture h1{font-size:1.5rem}</style></head><body ${bodyAttributes}><main class="fixture"><h1>AuraGo · Danger Zone</h1><div id="settings" class="cfg-section active"></div></main><script>window.SYSTEM_LANG=${JSON.stringify(lang)};window.fixture={config:${JSON.stringify(initialConfig)},changes:[],atomic:[],dirty:false};window.setDirty=value=>fixture.dirty=value;window.AuraConfigState={markAtomic:key=>fixture.atomic.push(key),set:(key,value)=>fixture.changes.push({key,value:structuredClone(value)})};</script><script src="/js/shared/action-policy.js"></script><script>window.fixture.ready=AuraActionPolicy.mountSettings(document.getElementById('settings'),fixture.config);</script></body></html>`);
+            response.end(`<!doctype html><html lang="${lang}" data-theme="${rootMode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/shared-components.css"><link rel="stylesheet" href="/css/action-policy.css">${surfaceStyles}<style>body{overflow:auto}.fixture{position:relative;max-height:100vh;overflow:auto;max-width:960px;margin:0 auto;padding:20px;min-height:100vh;box-sizing:border-box;background:var(--card-bg,transparent);color:var(--text-primary,#eee)}.fixture h1{font-size:1.5rem}</style></head><body ${bodyAttributes}><main class="fixture"><h1>AuraGo · Danger Zone</h1><div id="settings" class="cfg-section active"></div></main><script>window.SYSTEM_LANG=${JSON.stringify(lang)};window.fixture={config:${JSON.stringify(initialConfig)},changes:[],atomic:[],dirty:false};window.setDirty=value=>fixture.dirty=value;window.AuraConfigState={markAtomic:key=>fixture.atomic.push(key),set:(key,value)=>fixture.changes.push({key,value:structuredClone(value)})};</script><script src="/js/shared/action-policy.js"></script><script>window.fixture.ready=AuraActionPolicy.mountSettings(document.getElementById('settings'),fixture.config);</script></body></html>`);
             return;
         }
         const relative = decodeURIComponent(url.pathname).slice(1);
@@ -141,6 +141,31 @@ try {
         for(const file of ['ui/js/chat/chat-streaming.js','ui/js/desktop/apps/agent-chat.js']) assert.match(await readFile(path.join(root,file),'utf8'),/action_approval[\s\S]*AuraActionPolicy\.show/);
     });
 
+    await test('chat receives legacy approval events even when tool status is hidden',async()=>{
+        const f=await fixture();
+        try {
+            const {page,state,text}=f;
+            const item=pending('chat-live',{arguments_preview:'active session'});
+            await page.evaluate(session=>{
+                window.getActiveSessionId=()=>session;
+                window.isCurrentSession=value=>!value?.session_id || value.session_id===session;
+                window.shouldShowAgentToolStatus=()=>false;
+                window.AuraSSE={isConnected:()=>true,on(){},onLegacy(handler){fixture.receive=handler;}};
+            },item.session_id);
+            await page.addScriptTag({url:'/js/chat/chat-streaming.js'});
+            await page.evaluate(item=>{
+                const send=(session_id,detail)=>fixture.receive({data:JSON.stringify({event:'action_approval',session_id,detail})});
+                send('other',JSON.stringify({...item,id:'wrong-envelope',arguments_preview:'wrong envelope'}));
+                send(item.session_id,JSON.stringify({...item,id:'wrong-item',session_id:'other',arguments_preview:'wrong item'}));
+                send(item.session_id,'invalid');
+                send(item.session_id,JSON.stringify(item));
+            },item);
+            assert.equal(await page.locator('dialog[open] pre').textContent(),item.arguments_preview);
+            await closeDialog(page,text);
+            assert.deepEqual(state.decisions,[]);
+        } finally { await f.close(); }
+    });
+
     for (const policy of ['missing','unset','off']) await test(`Config policy defaults off: ${policy}`,async()=>{
         const f=await fixture({surface:'config',policy});
         try {
@@ -191,6 +216,7 @@ try {
     await test('actual Danger Zone renderer contains the policy card',async()=>{
         const f=await fixture({surface:'config',policy:'off'});
         try {
+            for (const module of ['utils','icons','components']) await f.page.addScriptTag({url:`/js/config/${module}.js`});
             await f.page.addScriptTag({url:origin+'/cfg/danger.js'});
             await f.page.evaluate(()=>{
                 window.configData=fixture.config;
@@ -214,6 +240,7 @@ try {
                     const heading=panel.querySelector('.pw-panel-heading');
                     return {
                         radius:getComputedStyle(panel).borderRadius,
+                        cardRadius:getComputedStyle(panel).getPropertyValue('--pw-radius-lg').trim(),
                         padding:getComputedStyle(panel).paddingTop,
                         inset:getComputedStyle(body).paddingLeft,
                         heading:getComputedStyle(heading).fontSize,
@@ -222,7 +249,7 @@ try {
                         overflow:document.documentElement.scrollWidth>innerWidth+1
                     };
                 });
-                assert.equal(metrics.radius,'16px'); assert.equal(metrics.padding,'0px'); assert.equal(metrics.heading,'18px');
+                assert.ok(metrics.cardRadius); assert.equal(metrics.radius,metrics.cardRadius); assert.equal(metrics.padding,'0px'); assert.equal(metrics.heading,'18px');
                 assert.equal(metrics.inset,width<700 || density==='compact'?'16px':'24px');
                 assert.equal(metrics.dropdowns,true,'Config dropdown indicators are missing');
                 assert.ok(metrics.controls.every(control=>control.height>=44 && control.font>=16),JSON.stringify(metrics));
