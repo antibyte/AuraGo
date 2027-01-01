@@ -422,7 +422,7 @@ func (s *SQLiteMemory) GetRecentEpisodicMemories(hoursWindow int, limit int) ([]
 	}
 	out := make([]string, 0, len(cards))
 	for _, card := range cards {
-		out = append(out, formatEpisodicCard(card))
+		out = append(out, card.PromptLine())
 	}
 	return out, nil
 }
@@ -1107,7 +1107,7 @@ func (s *SQLiteMemory) GetEpisodicMemoryStats(hoursWindow int, recentLimit int) 
 			"participants":       card.Participants,
 			"related_doc_ids":    card.RelatedDocIDs,
 			"emotional_valence":  card.EmotionalValence,
-			"prompt_line":        formatEpisodicCard(card),
+			"prompt_line":        card.PromptLine(),
 			"has_related_memory": len(card.RelatedDocIDs) > 0,
 		})
 	}
@@ -1272,7 +1272,8 @@ func FormatJournalEntriesJSON(entries []JournalEntry) string {
 	return string(b)
 }
 
-func formatEpisodicCard(card EpisodicMemory) string {
+// PromptLine renders a selected episode without its internal metadata.
+func (card EpisodicMemory) PromptLine() string {
 	line := fmt.Sprintf("%s | %s — %s", card.EventDate, card.Title, card.Summary)
 	if card.ActionStatus == "pending" {
 		line += " | pending follow-up"

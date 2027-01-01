@@ -242,3 +242,51 @@ func TestBuildFollowUpPromptSectionsReadsPendingActions(t *testing.T) {
 		t.Fatalf("empty message must give nothing, got %q / %v", sections, pending)
 	}
 }
+
+func TestOperationalFileRecallNeedsTheCurrentTarget(t *testing.T) {
+	stm, err := memory.NewSQLiteMemory(":memory:", slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stm.Close() })
+	if err := stm.InitJournalTables(); err != nil {
+		t.Fatal(err)
+	}
+	const details = "Orion series 77 files: orion_77_pulse.csv, orion_77_wind.txt"
+	const failure = "Orion execute_python failed on orion_77_old.py"
+	for _, body := range []string{details, failure} {
+		if err := stm.InsertEpisodicMemory("2026-04-01", "Operational detail", body, map[string]string{"category": "recent_operational_details"}, 3, "memory_analysis"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		query string
+		want  bool
+	}{
+		{"[Orion/77] Check orion_77_other.pdf", false},
+		{"Orion orion_77_wind.txt.bak", false},
+		{"Orion backup_orion_77_pulse.csv", false},
+		{"Orion orion_77_old.py", false},
+		{"[Orion/77] Which calls failed?", false},
+		{"Status?", false},
+		{"Read the selected file from yesterday after checking these additional instructions carefully: /reports/orion_77_wind.txt.", true},
+		{`Öffne "C:\reports\orion_77_pulse.csv"`, true},
+	} {
+		sections, _ := buildFollowUpPromptSections(stm, tc.query)
+		got := strings.Join(sections, "\n")
+		if strings.Contains(got, "orion_77_pulse.csv") != tc.want || strings.Contains(got, "orion_77_old.py") {
+			t.Errorf("%q: recent episodes = %q, want current files only = %v", tc.query, got, tc.want)
+		}
+		const prefix = "[trust:agent-extracted] [recent_operational_details] "
+		if automaticMemoryRelevant(tc.query, prefix+details) != tc.want || automaticMemoryRelevant(tc.query, prefix+failure) {
+			t.Errorf("%q: unexpected automatic recall, want current files only = %v", tc.query, tc.want)
+		}
+	}
+	if err := stm.InsertEpisodicMemory("2026-04-01", "Orion", "Hardware inspection", nil, 1, "user"); err != nil {
+		t.Fatal(err)
+	}
+	sections, _ := buildFollowUpPromptSections(stm, "Orion project")
+	if got := strings.Join(sections, "\n"); !strings.Contains(got, "Hardware inspection") || strings.Contains(got, "orion_77") {
+		t.Errorf("unrelated file notes displaced a matching episode: %q", got)
+	}
+}

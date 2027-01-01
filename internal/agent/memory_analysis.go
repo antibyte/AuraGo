@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -474,7 +475,7 @@ func applyMemoryAnalysisResultWithContext(ctx context.Context, cfg *config.Confi
 					if stm != nil && strings.EqualFold(f.Category, "recent_operational_details") {
 						_ = stm.InsertEpisodicMemoryWithDetails(
 							time.Now().Format("2006-01-02"),
-							"Operational detail",
+							operationalDetailTitle,
 							Truncate(f.Content, 220),
 							map[string]string{"category": f.Category, "session_id": sessionID},
 							3,
@@ -1042,9 +1043,32 @@ func automaticMemoryRelevant(query, text string) bool {
 	case "tool_availability", "tool_error", "tool_failure", "tool_bug":
 		return false
 	case "recent_operational_details":
-		return memory.HasTopicOverlap(query, body) && shouldStoreExtractedMemory(body, category)
+		body, _, _ = strings.Cut(body, "\nsource:")
+		return operationalDetailRelevant(query, body)
 	}
 	return true
+}
+
+const operationalDetailTitle = "Operational detail"
+
+var operationalFileName = regexp.MustCompile(`[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.\p{L}[\p{L}\p{N}_-]*(?:\.[\p{L}\p{N}_-]+)*`)
+
+func operationalDetailRelevant(query, body string) bool {
+	if !shouldStoreExtractedMemory(body, "recent_operational_details") {
+		return false
+	}
+	// Topic matching splits file names, so a shared project prefix can recall a different task.
+	names := operationalFileName.FindAllString(strings.ToLower(body), -1)
+	if len(names) == 0 {
+		return memory.HasTopicOverlap(query, body)
+	}
+	targets := operationalFileName.FindAllString(strings.ToLower(query), -1)
+	for _, name := range names {
+		if slices.Contains(targets, name) {
+			return true
+		}
+	}
+	return false
 }
 
 func preparePredictiveMemoryForPrompt(text string) (string, bool) {
