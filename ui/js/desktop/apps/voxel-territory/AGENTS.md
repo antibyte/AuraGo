@@ -552,11 +552,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   spindrift, rain splashes and the lighthouse beam. Both read the snapshot of
   their window only and skip hidden actors, so they reveal nothing the picture
   does not show. They never write to the match and stop under reduced motion.
-  Spindrift starts from the snowy ledges in `world.summits` and blows across
+  Spindrift starts from the snowy ledges in `world.summits` and blows around
   the valley. Along the view a plume would shrink to a white ball in the sky.
+  Unlit sprites glare in ray-traced frames, so dim them there. Judge such
+  pictures only after about 70 frames: until then the classic path draws.
   `Batch` splits boxes along a 20 m grid. Build a small instanced model around
   10 in x and z, take its one mesh and translate the geometry back by 10.
   Around the origin it becomes four meshes, and the first is a loose quarter.
+  Let the steps of a wing touch in height too, or it falls apart from the side.
   `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight. A burned window has a dark recess.

@@ -234,9 +234,9 @@ function insects(w, scene, inView) {
     if (w.index === 1 || dusk) {
         const sample = new T.Group(), batch = new Batch();
         for (const s of [-1, 1]) {
-            batch.box(10 + s * 0.026, 0.014, 9.99, 0.042, 0.008, 0.07, 0xffffff);
-            batch.box(10 + s * 0.06, 0.036, 9.985, 0.032, 0.008, 0.055, 0xffffff, 0.72);
-            batch.box(10 + s * 0.03, 0.016, 10.045, 0.04, 0.008, 0.045, 0xffffff, 0.86);
+            batch.box(10 + s * 0.026, 0.01, 9.99, 0.042, 0.008, 0.07, 0xffffff);
+            batch.box(10 + s * 0.06, 0.025, 9.985, 0.032, 0.026, 0.055, 0xffffff, 0.72);
+            batch.box(10 + s * 0.03, 0.01, 10.045, 0.04, 0.008, 0.045, 0xffffff, 0.86);
         }
         batch.box(10, 0, 10, 0.012, 0.014, 0.1, 0x2c221c);
         batch.finish(sample, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), false);

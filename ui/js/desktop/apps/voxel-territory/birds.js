@@ -25,11 +25,13 @@ export function wingspan({ body, wing, tip }) {
     box(0, 0, 0, 0.13, 0.13, 0.5, body);
     box(0, 0.03, -0.31, 0.1, 0.1, 0.15, body, 1.1);
     box(0, 0.01, 0.33, 0.17, 0.035, 0.2, tip);
-    for (const s of [-1, 1]) for (const [x, y, z, width, chord, tint] of [
-        [0.15, 0.08, -0.05, 0.2, 0.25, wing], [0.32, 0.18, -0.06, 0.17, 0.23, wing],
-        [0.49, 0.27, -0.04, 0.2, 0.2, wing], [0.69, 0.31, 0, 0.22, 0.17, wing],
-        [0.89, 0.29, 0.06, 0.21, 0.12, tip],
-    ]) box(s * x, y, z, width, 0.055, chord, tint);
+    // Every step reaches down to the one before. Seen from the side a gap
+    // would turn the wing into loose slats.
+    for (const s of [-1, 1]) for (const [x, y, z, width, height, chord, tint] of [
+        [0.15, 0.08, -0.05, 0.2, 0.055, 0.25, wing], [0.32, 0.154, -0.06, 0.17, 0.108, 0.23, wing],
+        [0.49, 0.249, -0.04, 0.2, 0.098, 0.2, wing], [0.69, 0.31, 0, 0.22, 0.055, 0.17, wing],
+        [0.89, 0.29, 0.06, 0.21, 0.055, 0.12, tip],
+    ]) box(s * x, y, z, width, height, chord, tint);
     const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     batch.finish(sample, material, false);
     return { shape: sample.children[0].geometry.translate(-middle, 0, -middle), material };
