@@ -331,7 +331,7 @@ func TestCodeStudioResetApartFromAuraBrowser(t *testing.T) {
 		lab.change(func() { lab.busy, lab.resets = code, nil })
 		lab.reset("reset")
 		lab.until(code+": that nothing was reset, and why", `kc.one('.cs-notice')&&kc.one('.cs-notice').textContent.includes(kc.word('resetNothing','Nothing was reset'))&&kc.one('.cs-notice').textContent.length>50&&!/_/.test(kc.one('.cs-notice').textContent)`)
-		lab.is(code+": the card is as it was", `kc.state()==='changed'&&`+free)
+		lab.until(code+": the card is as it was", `kc.state()==='changed'&&`+free)
 		lab.wantDisk(code, map[string]string{"clock.go": "package orbit\n\nvar now = 1\n"})
 		lab.shot("3-" + code)
 	}

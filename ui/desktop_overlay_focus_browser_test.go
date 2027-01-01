@@ -56,6 +56,14 @@ func TestDesktopPetAndLeafyOcclusionTabOrderBrowser(t *testing.T) {
 	page.MustElement(`.vd-window[data-app-id="docker-manager"] [data-action="maximize"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('.vd-window[data-app-id="docker-manager"]')?.classList.contains('maximized') &&
 		[...document.querySelectorAll('.vd-pet-sprite,.vd-leafy-pot,.vd-leafy-move')].every(element=>element.tabIndex===-1 && element.getAttribute('aria-hidden')==='true')`)
+	if !page.MustEval(`()=>{
+		const workspace=document.querySelector('.vd-workspace');
+		const win=document.querySelector('.vd-window[data-app-id="docker-manager"]').getBoundingClientRect();
+		const taskbar=document.querySelector('.vd-taskbar').getBoundingClientRect();
+		return workspace.scrollWidth<=workspace.clientWidth && Math.abs(win.bottom-taskbar.top)<=1;
+	}`).Bool() {
+		t.Fatal("a maximized window must reach the taskbar without the workspace scrolling sideways")
+	}
 	page.MustElement(`[data-dm-app] [data-refresh]`).MustFocus()
 	for index := 0; index < 12; index++ {
 		page.Keyboard.MustType(input.Tab)

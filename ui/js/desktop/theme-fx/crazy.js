@@ -1,206 +1,193 @@
 (function () {
     'use strict';
 
-    // Effects of the Crazy desktop theme: a confetti burst from the titlebar of every new window and a short
-    // sparkle trail behind the mouse. The host (fx-core.js) owns the layer, the AbortSignal and the hidden-tab
-    // pause; css/desktop-theme-crazy.css styles the layer and the particles.
-    //
-    // Budget: two fixed pools of <span>s, created once with createElement; every particle is one Web Animation
-    // on transform and opacity. There is no per-frame loop and no timer, so nothing runs between spawns, and
-    // a burst measures the page once (the titlebar rectangle).
-    const CONFETTI_POOL = 36;
-    const CONFETTI_PER_BURST = 28;
-    const SPARKLE_POOL = 14;
-    const SPARKLE_GAP_MS = 33;
-    const SPARKLE_LIFE_MS = 450;
-    const COLOR_COUNT = 6;
-    // The layer sits below the taskbar, menus and dialogs: sparkles over them would never be seen.
-    const SPARKLE_BLOCKERS = '.vd-window-content, .vd-taskbar, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container';
+    // Crazy theme effects, "the paper theatre": the living stage behind the shell (paper-theatre-scene.js) and what happens to the
+    // windows (paper-theatre-acts.js). This file connects both with the window events, the pointer, the notices and the sounds,
+    // and turns the eye in the taskbar.
 
-    function between(min, max) {
-        return min + Math.random() * (max - min);
+    const BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
+    const TAP_MAX_MS = 500, TAP_SLOP_PX = 8, CLICK_INTERVAL_MS = 160, MAX_COLUMNS = 3, SETTLE_MS = 260, LIP = 13;   // LIP: the upper lip of the taskbar (css/desktop-theme-crazy.css) stands above its box
+    const SOUNDS = { professor: 'menu.open', sky: 'ui.toggle.on', foot: 'window.close', cow: 'notify.info', giraffe: 'notify.info', octopus: 'notify.message', moustache: 'ui.select', eye: 'ui.tick', walker: 'ui.select' };
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    function rectFor(record) {
+        const measured = record && record.element && typeof record.element.getBoundingClientRect === 'function' ? record.element.getBoundingClientRect() : record && record.rect;
+        if (!measured) return null;
+        const x = Number(measured.x ?? measured.left), y = Number(measured.y ?? measured.top), width = Number(measured.width), height = Number(measured.height);
+        return Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0 ? { x, y, width, height } : null;
     }
+    const usable = record => !!record && record.visible !== false && !record.minimized;
 
-    // The keyframe transform that puts a particle at a viewport position (the layer is fixed at 0,0).
-    function place(x, y, degrees, scale) {
-        return 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + degrees.toFixed(0) + 'deg) scale(' + scale + ')';
-    }
+    function start({ layer, signal, options }) {
+        const motion = !!(options && options.motion), withScene = !!(options && options.wallpaper === 'crazy');
+        let width = 1, height = 1, floor = 1, left = 0, stopped = false, paused = false, lastError = '', scene = null, acts = null, observer = null, watcher = null;
+        let records = new Map(), coverage = 0, software = false, tap = null, lastClickAt = 0, unread = 0, hoverRaf = 0, pointer = null, eye = null, socket = null;
 
-    // A fixed set of idle spans that each run one animation at a time. A span returns to the pool when its
-    // animation finishes or is cancelled.
-    function createPool(layer, size, classNameFor) {
-        const nodes = [];
-        const free = [];
-        const playing = new Map();
-        const fragment = document.createDocumentFragment();
-        for (let i = 0; i < size; i++) {
-            const node = document.createElement('span');
-            node.className = classNameFor(i);
-            fragment.appendChild(node);
-            nodes.push(node);
-            free.push(node);
+        function noteError(stage, error) {
+            lastError = String(stage) + ': ' + String(error && error.message ? error.message : error || 'unknown failure').slice(0, 240);
+            if (window.console && typeof window.console.warn === 'function') console.warn('[crazy FX] ' + lastError);
         }
-        layer.appendChild(fragment);
-
-        // Runs one animation on a free span; false when every span is busy.
-        function play(keyframes, options, onDone) {
-            const node = free.pop();
-            if (!node) return false;
-            const animation = node.animate(keyframes, options);
-            playing.set(node, animation);
-            const settle = () => {
-                if (playing.get(node) !== animation) return;
-                playing.delete(node);
-                free.push(node);
-                if (onDone) onDone();
-            };
-            animation.onfinish = settle;
-            animation.oncancel = settle;
-            return true;
+        function measure() {
+            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
+            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
+            const shelf = document.querySelector('.vd-taskbar, .vd-dock'), rect = shelf && shelf.getBoundingClientRect();
+            floor = rect && rect.height > 0 && rect.top > height * .5 ? rect.top - LIP : height;
+            left = 0;                                                   // the soloists stand to the right of the icon columns
+            for (const icon of document.querySelectorAll('#vd-icons .vd-icon, .vd-icons .vd-icon')) {
+                const r = icon.getBoundingClientRect();
+                if (r.width && r.left < r.width * MAX_COLUMNS && r.right < width * .3) left = Math.max(left, r.right);
+            }
+            eye = document.querySelector('.vd-taskbar .vd-start-button');
+            const at = eye && eye.getBoundingClientRect(); socket = at && at.width ? [at.x + at.width / 2, at.y + at.height / 2] : null;
+        }
+        function refresh() {
+            const api = window.AuraDesktopWindowEffects;
+            if (!api || typeof api.snapshot !== 'function') return;
+            try {
+                const source = api.snapshot(), next = new Map();
+                if (!Array.isArray(source)) return;
+                coverage = 0;
+                for (const record of source) {
+                    if (!usable(record) || record.id == null) continue;
+                    const rect = rectFor(record);
+                    if (!rect) continue;
+                    next.set(String(record.id), rect);
+                    const w = Math.min(rect.x + rect.width, width) - Math.max(rect.x, 0), h = Math.min(rect.y + rect.height, floor) - Math.max(rect.y, 0);
+                    if (w > 0 && h > 0) coverage = Math.max(coverage, w * h / Math.max(1, width * floor));
+                }
+                records = next;
+            } catch (_) { /* the shell can dispose while a snapshot is being read */ }
+        }
+        function sound(eventName, strength, x) {
+            if (!motion || document.hidden || !eventName || !window.DesktopSounds || typeof window.DesktopSounds.play !== 'function') return;
+            try { window.DesktopSounds.play(eventName, { strength, pan: clamp(x / Math.max(1, width) * 2 - 1, -1, 1) }); } catch (_) { /* sound support is optional */ }
+        }
+        function taskButton(id) {
+            const button = Array.from(document.querySelectorAll('.vd-taskbar [data-window-id], .vd-taskbar [data-id]')).find(b => (b.dataset.windowId || b.dataset.id) === id), r = button && button.getBoundingClientRect();
+            return r && r.width ? [r.x + r.width / 2, floor + 14] : [width / 2, floor + 14];
         }
 
-        // Stops everything at once and takes every span back; no callback fires.
-        function cancelAll() {
-            playing.forEach((animation, node) => {
-                animation.onfinish = null;
-                animation.oncancel = null;
-                animation.cancel();
-                free.push(node);
+        function onWindowEvent(event) {
+            const record = event && event.detail;
+            if (stopped || !record || record.id == null) return;
+            const id = String(record.id), known = records.get(id), rect = rectFor(record) || known, live = motion && acts && !paused && !record.silent && !!rect;
+            if (live) {
+                const { phase } = record;
+                if (phase === 'open' && usable(record)) acts.open(rect);
+                else if (phase === 'close') { if (known && acts.close(record.element, known) === 'stomp' && scene) scene.lendFoot(); }
+                else if (phase === 'minimize') acts.tongue(known || rect, taskButton(id), false);
+                else if (phase === 'restore') acts.tongue(rect, taskButton(id), true);
+                else if (phase === 'maximize' || phase === 'snap') window.setTimeout(() => { if (!stopped && acts) { const now = rectFor(record); if (now) acts.settleDown(now); } }, SETTLE_MS);
+                else if (phase === 'drag') acts.run(rect);
+                else if (phase === 'drag-end') acts.halt();
+            }
+            refresh();
+        }
+
+        const bare = target => !!(target && target.closest && target.closest('.vd-workspace') && !target.closest(BLOCKERS));
+        function press(x, y) {                                          // a figure answers, the bare paper goes off with a bang
+            const now = performance.now();
+            if (!motion || paused || now - lastClickAt < CLICK_INTERVAL_MS) return '';
+            lastClickAt = now;
+            const answer = scene ? scene.touch(x, y) : '';
+            if (answer) sound(SOUNDS[answer.replace(/\d+$/, '')], .7, x);
+            else if (acts) { acts.burst(x, y, 150); sound('ui.tick', .5, x); }
+            return answer;
+        }
+        function onPointerDown(event) {
+            if (event.button || !bare(event.target)) { tap = null; return; }
+            if (event.pointerType === 'touch') tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+            else press(event.clientX, event.clientY);
+        }
+        function onPointerEnd(event) {
+            if (tap && event.type === 'pointerup' && event.pointerId === tap.id && performance.now() - tap.at < TAP_MAX_MS && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_SLOP_PX) press(tap.x, tap.y);
+            tap = null;
+        }
+        function onPointerMove(event) {                                 // every eye follows, also the one in the taskbar
+            if (event.pointerType === 'touch') return;
+            pointer = [event.clientX, event.clientY];
+            if (!hoverRaf) hoverRaf = requestAnimationFrame(() => {
+                hoverRaf = 0;
+                if (stopped || !pointer) return;
+                if (scene) scene.look(pointer[0], pointer[1]);
+                if (eye && socket) {
+                    const dx = pointer[0] - socket[0], dy = pointer[1] - socket[1], d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 260);
+                    eye.style.setProperty('--vd-theme-crazy-eye-x', (dx / d * k).toFixed(2)); eye.style.setProperty('--vd-theme-crazy-eye-y', (dy / d * k).toFixed(2));
+                }
             });
-            playing.clear();
         }
+        function onPointerLeave() { pointer = null; if (scene) scene.leave(); }
+        function onResize() { if (stopped) return; measure(); refresh(); if (scene) scene.resize(); }
 
-        function dispose() {
-            cancelAll();
-            free.length = 0;
-            nodes.forEach(node => node.remove());
-            nodes.length = 0;
+        function status() {                                             // unread notices open the professor's head
+            const badge = document.getElementById('vd-notification-badge'), dot = document.getElementById('vd-ws-state');
+            unread = badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0;
+            if (scene) scene.setStatus({ unread, online: !dot || dot.dataset.state !== 'offline' });
         }
+        function pause() { if (paused) return; paused = true; if (scene) scene.pause(); if (acts) acts.pause(); }
+        function resume() { if (!paused || stopped) return; paused = false; if (scene) scene.resume(); if (acts) acts.resume(); }
 
-        return { play, cancelAll, dispose };
-    }
-
-    function start({ layer, signal }) {
-        const inert = { pause() {}, resume() {}, stop() {} };
-        // The shell does not start effects in these cases; stay safe when something else asks.
-        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const animationsOff = !!(document.body && document.body.dataset.animations === 'false');
-        if (reduced || animationsOff || typeof Element.prototype.animate !== 'function') return inert;
-
-        // Shape alternates strip and dot, colour steps every two spans, so both shapes meet every colour.
-        const confetti = createPool(layer, CONFETTI_POOL, index =>
-            'vd-fx-particle ' + (index % 2 ? 'vd-fx-dot' : 'vd-fx-strip') + ' vd-fx-c' + (Math.floor(index / 2) % COLOR_COUNT));
-        const sparkles = createPool(layer, SPARKLE_POOL, index =>
-            'vd-fx-particle vd-fx-star vd-fx-c' + (index % COLOR_COUNT));
-
-        let paused = false;
-        let stopped = false;
-        let burstRemaining = 0;
-        let lastSparkle = -Infinity;
-
-        function onConfettiDone() {
-            if (burstRemaining > 0) burstRemaining -= 1;
-        }
-
-        // One burst at a time: a window added while particles still fly does not start another.
-        function burst(windowElement) {
-            if (paused || stopped || burstRemaining > 0) return;
-            const titlebar = windowElement.querySelector('.vd-window-titlebar');
-            if (!titlebar) return;
-            const rect = titlebar.getBoundingClientRect();
-            if (rect.width < 1 || rect.height < 1) return;
-            const centreX = rect.left + rect.width / 2;
-            const centreY = rect.top + rect.height / 2;
-            // The window is still bouncing in: spread over the titlebar width it has at rest.
-            const half = (titlebar.offsetWidth || rect.width) / 2;
-            const viewHeight = window.innerHeight;
-            // Confetti shoots up where there is room and spills over the window where there is not.
-            const upShare = Math.min(0.75, Math.max(0.2, centreY / (centreY + (viewHeight - centreY) * 0.5 + 1)));
-            for (let i = 0; i < CONFETTI_PER_BURST; i++) {
-                const startX = centreX + between(-0.8, 0.8) * half;
-                const upward = Math.random() < upShare;
-                const angle = upward ? between(-Math.PI * 0.92, -Math.PI * 0.08) : between(Math.PI * 0.1, Math.PI * 0.9);
-                let reach = upward ? between(100, 280) : between(80, 220);
-                if (upward && centreY - Math.sin(-angle) * reach < 16) {
-                    reach = Math.max(40, (centreY - 16) / Math.max(0.25, Math.sin(-angle)));
-                }
-                const spin = between(-540, 540);
-                const size = between(0.9, 1.5);
-                const apexX = startX + Math.cos(angle) * reach;
-                const apexY = centreY + Math.sin(angle) * reach;
-                const endX = apexX + between(-40, 40);
-                const endY = Math.min(viewHeight - 8, apexY + (upward ? between(120, 220) : between(20, 90)));
-                // Rise fast, fall with gravity, and only fade out over the last fifth.
-                const started = confetti.play([
-                    { transform: place(startX, centreY, 0, size * 0.5), opacity: 1, easing: 'cubic-bezier(0.15, 0.75, 0.35, 1)' },
-                    { transform: place(apexX, apexY, spin * 0.4, size), opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.55)' },
-                    { transform: place(apexX + (endX - apexX) * 0.6, apexY + (endY - apexY) * 0.6, spin * 0.8, size), opacity: 1, offset: 0.8, easing: 'linear' },
-                    { transform: place(endX, endY, spin, size * 0.9), opacity: 0 }
-                ], { duration: Math.round(between(700, 900)), easing: 'linear' }, onConfettiDone);
-                if (!started) break;
-                burstRemaining += 1;
+        // Test and debug hooks (AuraDesktopThemeFx.command): hour of the day, frozen clock, opening, backdrop, incident, quality lock, a pressed figure.
+        function command(name, payload) {
+            const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
+            if (name === 'crazy.exit' && acts) acts.next(String(payload && payload.kind));
+            if (scene) {
+                if (name === 'crazy.time') scene.setHour(number('hour'));
+                else if (name === 'crazy.freeze') scene.setFreeze(number('t'));
+                else if (name === 'crazy.opening') scene.setOpening(number('k') || 0);
+                else if (name === 'crazy.backdrop') scene.setBackdrop(number('n') || 0);
+                else if (name === 'crazy.gag') scene.setGag(String(payload && payload.name));
+                else if (name === 'crazy.quality') scene.setQuality(number('level'));
+                else if (name === 'crazy.press') return press(number('x') || 0, number('y') || 0);
             }
+            return scene ? scene.inspect() : null;
         }
-
-        function onWindowLayerChange(records) {
-            for (const record of records) {
-                for (const node of record.addedNodes) {
-                    if (node.nodeType === 1 && node.classList.contains('vd-window')) {
-                        burst(node);
-                        return;
-                    }
-                }
-            }
+        function inspect() {
+            const stage = scene ? scene.inspect() : null, act = acts ? acts.inspect() : { live: 0, legs: false, played: [], loaded: 0 };
+            return {
+                activeId: 'crazy', motion, paused, wallpaper: withScene, renderer: scene ? 'webgl2' : withScene ? 'poster' : 'none', software, ready: !scene || !!(stage && stage.ready), rendererReady: !!(stage && stage.ready), frameCount: stage ? stage.frames : 0, scene: stage,
+                acts: act, rafPending: !!(stage && stage.running), windowCount: records.size, coverage: Math.round(coverage * 100) / 100, error: lastError
+            };
         }
-
-        // At most one sparkle per SPARKLE_GAP_MS, mouse only, never over app content or shell surfaces.
-        function onPointerMove(event) {
-            if (paused || event.pointerType !== 'mouse') return;
-            if (event.timeStamp - lastSparkle < SPARKLE_GAP_MS) return;
-            const target = event.target;
-            if (target && typeof target.closest === 'function' && target.closest(SPARKLE_BLOCKERS)) return;
-            lastSparkle = event.timeStamp;
-            const x = event.clientX - 7;
-            const y = event.clientY - 7;
-            const drift = between(-16, 16);
-            sparkles.play([
-                { transform: place(x, y, 0, 0.3), opacity: 1 },
-                { transform: place(x + drift * 0.5, y + 10, 90, 1.1), opacity: 1, offset: 0.35 },
-                { transform: place(x + drift, y + between(26, 40), 200, 0), opacity: 0 }
-            ], { duration: SPARKLE_LIFE_MS, easing: 'ease-out' });
-        }
-
-        const windowLayer = document.getElementById('vd-window-layer');
-        let observer = null;
-        if (windowLayer && typeof MutationObserver === 'function') {
-            observer = new MutationObserver(onWindowLayerChange);
-            observer.observe(windowLayer, { childList: true });
-        }
-        document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
-
-        function pause() {
-            paused = true;
-            burstRemaining = 0;
-            confetti.cancelAll();
-            sparkles.cancelAll();
-        }
-
-        function resume() {
-            if (!stopped) paused = false;
-        }
-
         function stop() {
             if (stopped) return;
             stopped = true;
             if (observer) observer.disconnect();
-            document.removeEventListener('pointermove', onPointerMove);
-            confetti.dispose();
-            sparkles.dispose();
+            if (watcher) watcher.disconnect();
+            if (scene) scene.dispose();
+            if (acts) acts.dispose();
+            if (hoverRaf) cancelAnimationFrame(hoverRaf);
+            if (eye) { eye.style.removeProperty('--vd-theme-crazy-eye-x'); eye.style.removeProperty('--vd-theme-crazy-eye-y'); }
+            scene = acts = eye = null; records.clear();
         }
 
-        // The host stops us before it aborts; this covers an abort without a stop.
+        measure(); refresh();
+        if (withScene) {
+            try {
+                scene = window.AuraPaperTheatre.create({ motion, noteError, readState: () => ({ width, height, floor, left, coverage, windows: records.size }), onThump: x => sound('window.close', .5, x) });
+                software = !scene;                                      // no graphics card: the poster is the wallpaper
+            } catch (error) { scene = null; noteError('paper theatre', error); }
+        }
+        if (motion && typeof Element.prototype.animate === 'function') acts = window.AuraPaperTheatreActs.create({ layer, size: () => ({ width, height }), floorAt: () => floor, thump: () => { if (scene) scene.thump(); } });
+        status();
+        if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(onResize); observer.observe(layer); const icons = document.getElementById('vd-icons'); if (icons) observer.observe(icons); }
+        if (typeof MutationObserver === 'function') {
+            watcher = new MutationObserver(status);
+            for (const id of ['vd-notification-badge', 'vd-ws-state']) { const node = document.getElementById(id); if (node) watcher.observe(node, { attributes: true, childList: true, characterData: true, subtree: true }); }
+        }
+        window.addEventListener('resize', onResize, { passive: true, signal });
+        window.addEventListener('aurago:desktop-window', onWindowEvent, { signal });
+        window.addEventListener('aurago:desktop-windows-refresh', refresh, { signal });
+        window.addEventListener('aurago:desktop-apps', onResize, { signal });
+        if (motion) {
+            document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+            document.documentElement.addEventListener('pointerleave', onPointerLeave, { passive: true, signal });
+            document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
+            document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
+            document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
+        }
         if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
-        return { pause, resume, stop };
+        return { pause, resume, stop, inspect, command };
     }
 
     window.AuraDesktopThemeFx.register('crazy', { start });

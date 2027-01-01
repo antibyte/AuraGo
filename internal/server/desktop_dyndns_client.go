@@ -68,7 +68,8 @@ func (d *desktopDynDNS) api(ctx context.Context, in dyndns.Request, id string) d
 		return failure
 	}
 	req.Header.Set("Content-Type", "application/json")
-	security.RegisterSensitive(in.Code)
+	// The mail code works once. Registered for good, every code would stay hidden in all later output of the process.
+	defer security.RegisterScopedSensitiveExact(in.Code)()
 	if id != "" {
 		security.RegisterSensitive(id)
 		req.Header.Set("Authorization", "Bearer "+id)

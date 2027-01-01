@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"log/slog"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +13,6 @@ import (
 
 	"aurago/internal/homedash/sources/hass/hasstest"
 	"aurago/internal/homedash/sourcetest"
-	"aurago/internal/i18n"
 	"aurago/ui"
 
 	"github.com/go-rod/rod/lib/input"
@@ -47,7 +45,7 @@ func TestDesktopHomeDashLiveHABrowser(t *testing.T) {
 	}
 	const keys = 2
 
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	read := func(p string) string {
 		b, err := ui.Content.ReadFile(p)
 		if err != nil {

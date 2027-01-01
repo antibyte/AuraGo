@@ -1,7 +1,7 @@
 # Desktop icons and fonts
 
 Papirus remains the default. Settings → Appearance also offers WhiteSur,
-Windows XP, Tela, Candy, Fluent, Buuf, Voxel Harbour and Night Sketchbook. Tela and Fluent each
+Windows XP, Tela, Candy, Fluent, Buuf, Voxel Harbour, Night Sketchbook and Paper Theatre. Tela and Fluent each
 remember their own folder color (`standard` initially). Selecting a complete Desktop design
 applies that design's icon preset atomically. Individual app overrides persist.
 Registry version 6 adds installed resources with a pre-migration backup.
@@ -149,6 +149,13 @@ generated from `assets/night-sketchbook/icons/prompts.json`.
 `py -3 scripts/build-night-sketchbook-icons.py` builds
 `ui/img/night-sketchbook/`, and `--check` verifies the committed output. Workflow:
 `assets/night-sketchbook/AGENTS.md`.
+
+Paper Theatre, the set of the Crazy design, is original AuraGo artwork (MIT)
+too: engraved objects cut out of paper and coloured with flat ink. Its sheets were
+generated from `assets/paper-theatre/icons/prompts.json`.
+`py -3 scripts/build-paper-theatre-icons.py` builds `ui/img/paper-theatre/`, and
+`--check` verifies the committed output. File types and actions are drawn by the
+script with the bundled Special Elite. Workflow: `assets/paper-theatre/AGENTS.md`.
 
 ## License evidence
 

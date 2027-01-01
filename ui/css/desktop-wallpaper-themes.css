@@ -20,6 +20,16 @@
     background: rgba(16, 25, 19, .66);
     text-shadow: 0 1px 2px #142018;
 }
+/* Crazy: the poster (a still of the paper theatre) shows while the live stage loads and wherever WebGL is unavailable. The
+   labels are strips of cream paper with a black outline. */
+.desktop-body[data-wallpaper="crazy"] {
+    background: #ff1a8a url('/img/wallpapers/themes/crazy.webp') center / cover no-repeat fixed;
+}
+.desktop-body[data-wallpaper="crazy"] .vd-icon-label {
+    color: #17110d;
+    background: #fdf6e6;
+    text-shadow: none;
+}
 /* Electronic Dreams: labels written on the blue paper of the sketchbook. */
 .desktop-body[data-wallpaper="electronic_dreams"] .vd-icon-label {
     color: #fff6e0;
@@ -67,6 +77,7 @@
 }
 @media (max-aspect-ratio: 1/1) {
     .desktop-body[data-wallpaper="orbit"] { background-image: url('/img/wallpapers/themes/orbit-portrait.webp'); }
+    .desktop-body[data-wallpaper="crazy"] { background-image: url('/img/wallpapers/themes/crazy-portrait.webp'); }
     .desktop-body[data-wallpaper="electronic_dreams"] { background-image: url('/img/wallpapers/themes/electronic_dreams-portrait.webp'); }
     .desktop-body[data-wallpaper="dimension"] {
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');

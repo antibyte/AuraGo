@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"aurago/internal/desktop"
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 )
 
@@ -106,7 +107,7 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 		const action = drawer.querySelector('button[data-widget-id="drawer-test-1"]');
 		return action?.dataset.widgetAction === 'hide' && document.activeElement === action;
 	}`)
-	page.MustElement("#vd-widget-drawer-close").MustClick()
+	clickWidgetDrawerClose(t, page)
 	waitForJSBool(t, page, `() => {
 		const drawer = document.getElementById('vd-widget-drawer');
 		return !drawer.classList.contains('open') && drawer.getAttribute('aria-hidden') === 'true'
@@ -144,7 +145,7 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	page.MustSetViewport(768, 1024, 1, false)
 	waitForJSBool(t, page, `() => document.getElementById('vd-widget-drawer-btn').getClientRects().length === 0
 		&& document.getElementById('vd-start-button').getClientRects().length > 0`)
-	page.MustElement("#vd-widget-drawer-close").MustClick()
+	clickWidgetDrawerClose(t, page)
 	waitForJSBool(t, page, `() => !document.getElementById('vd-widget-drawer').classList.contains('open')
 		&& document.getElementById('vd-widget-drawer').inert
 		&& document.activeElement === document.getElementById('vd-start-button')`)
@@ -167,4 +168,17 @@ func TestDesktopWidgetDrawerFocusBrowser(t *testing.T) {
 	if errors := page.MustEval(`() => fixtureErrors.join('\n')`).Str(); errors != "" {
 		t.Fatalf("page errors: %s", errors)
 	}
+}
+
+// clickWidgetDrawerClose closes the drawer with the real pointer once it has slid in: until then its close button lies
+// outside the viewport, and a click there fails.
+func clickWidgetDrawerClose(t *testing.T, page *rod.Page) {
+	t.Helper()
+	waitForJSBool(t, page, `() => {
+		const drawer = document.getElementById('vd-widget-drawer');
+		const rect = document.getElementById('vd-widget-drawer-close').getBoundingClientRect();
+		return drawer.classList.contains('open') && drawer.getAnimations().length === 0
+			&& rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
+	}`)
+	page.MustElement("#vd-widget-drawer-close").MustClick()
 }

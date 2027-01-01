@@ -1,0 +1,148 @@
+{
+  "head": "A sheet of exactly nine separate app icons in a strictly regular grid of three columns by three rows, square picture. Style: the engraved paper collage of the attached reference picture (use it for line, engraving, cut paper edges and mood only, do not copy its layout). Every icon is a finely engraved black and white illustration in the manner of nineteenth century steel engravings with bold dark outlines, printed over ONE or TWO flat, unshaded poster colours out of this palette: hot pink (#ff2e93), acid yellow (#ffe100), turquoise (#12c9c4), vermilion red (#ff4b2b); large parts of every object carry this flat colour, with coarse black halftone dots or hatching in the shade, the rest stays warm white (#fbf5e6) and black. Every object is cut out with scissors: a clean white paper margin of constant width (about 3 percent of the object size) runs around the silhouette. The icons are absurd and funny, but the named everyday object stays instantly recognisable and dominant, with a simple strong silhouette that still reads at 24 pixels; the crazy detail is small. STRICTLY FLAT, seen straight on: no drop shadow, no glow. All nine objects have the same visual weight and fill about 80 percent of their cell, centred, nothing touches a neighbour, nothing is cut off. Genuinely transparent alpha background (a real alpha channel, not a painted checkerboard); the objects themselves are completely opaque. No lettering, no numbers, no logos, no captions, no grid lines. The nine objects, row by row:",
+  "sheets": {
+    "i01": [
+      "a closed document folder of acid yellow card with a tab at the upper left and a completely plain empty front",
+      "the same yellow folder opened, two white sheets standing inside",
+      "the same yellow folder with a round hot pink badge at the lower right carrying a white plus sign",
+      "one upright white document page, seen straight on, with a folded upper right corner and a completely EMPTY face, no lines",
+      "a small stack of white sheets with black lines instead of text, held by a vermilion paper clip",
+      "a closed turquoise wooden crate with nailed boards, a small tail sticking out at the side",
+      "a hot pink paper packet with a big black zipper across it, the zipper grins like a mouth",
+      "a wrapped yellow parcel tied with a vermilion string and bow",
+      "a round turquoise safe door in a black frame with a circular arrow around its handle"
+    ],
+    "i02": [
+      "an empty turquoise wire waste paper basket",
+      "the same turquoise wire waste paper basket filled with crumpled white paper",
+      "a small hot pink house with a yellow door standing on two chicken legs",
+      "an old desktop monitor in yellow with a black screen, one big open eye on the screen",
+      "a round measuring instrument in vermilion with a white dial and a black heartbeat line",
+      "a tall turquoise server cabinet with three drawers, one drawer sticks its tongue out",
+      "three stacked round hot pink drums with black rings",
+      "three small round yellow lamps linked by black wires to a triangle",
+      "one fluffy white engraved cloud with a turquoise belly, wearing a small bowler hat"
+    ],
+    "i03": [
+      "a black slate with a yellow frame showing a white prompt arrow and a cursor block",
+      "an old computer terminal in hot pink with a black screen, a white prompt arrow and a small keyboard",
+      "two overlapping black slates with turquoise frames, a small vermilion plug between them",
+      "two big yellow angle brackets with a hot pink slash between them, thick and solid",
+      "an open vermilion tool case with two yellow angle brackets sticking out",
+      "a yellow speaking trumpet in front of a black slate with a white prompt arrow",
+      "a turquoise compass with a vermilion needle and a tiny moustache on its dial",
+      "a globe on a stand with yellow continents on turquoise seas, wearing a small black top hat",
+      "one big ornate yellow key whose handle is a hot pink heart"
+    ],
+    "i04": [
+      "two interlocking gear wheels, a large yellow one with a small eye in its hub and a small hot pink one",
+      "a crossed hammer and wrench, vermilion and turquoise",
+      "a magnifying glass with a hot pink handle, a huge curious eye behind the glass",
+      "a vermilion and white life ring with a small duck head",
+      "a lit yellow light bulb with a turquoise socket and tiny wings",
+      "one yellow five-pointed star with black engraving and one winking eye",
+      "one hot pink anatomical heart, simplified, with a small wind-up key",
+      "nine small squares in a three by three pattern in pink, yellow, turquoise and vermilion on a white card",
+      "a small vermilion rocket with a round window and a yellow flame, wearing a moustache"
+    ],
+    "i05": [
+      "a tiny market stall with a hot pink and white striped awning and three yellow parcels",
+      "a yellow pocket calculator with a black display and white, pink and turquoise keys, two small feet in shoes below it",
+      "a white wall calendar with a vermilion head, two rings and one day circled in black, no digits",
+      "two overlapping speech bubbles, one turquoise and one hot pink, each with a pair of white teeth",
+      "a friendly tin robot head in turquoise with an antenna, a big moustache and yellow eyes",
+      "a white envelope with a vermilion wax seal and two small wings",
+      "an antique hot pink telephone with its handset on the cradle",
+      "two people busts side by side in bowler hats, one in a yellow and one in a turquoise coat",
+      "a yellow card index box with white cards, one showing a small portrait of a fish"
+    ],
+    "i06": [
+      "an open sketchbook with a yellow pencil lying on it, a single eye drawn on the page",
+      "a closed hot pink treasure chest with yellow bands and a keyhole, white teeth along its lid",
+      "one thick closed vermilion book with yellow corners and a black ribbon",
+      "a small shelf with leaning turquoise, pink, yellow and white books",
+      "a folded newspaper with a small engraved moon picture and black lines instead of letters",
+      "a turquoise typewriter with a white sheet",
+      "a sheet of white paper with a big hot pink pencil lying across it",
+      "a yellow clipboard with a black clip and a white sheet with three ticks",
+      "a white sheet with a turquoise table grid and one hot pink cell"
+    ],
+    "i07": [
+      "a small framed picture in an ornate yellow frame showing turquoise mountains and a pink sun",
+      "three overlapping instant photos showing a flower, an eye and a fish, with pink, yellow and turquoise backgrounds",
+      "a vintage vermilion camera whose big round lens is a human eye",
+      "a yellow painter palette with colourful paint blobs and a brush, its thumb hole is a small open mouth",
+      "a turquoise film reel with a strip of film running out like a tongue",
+      "a film clapperboard in black and white with a yellow body",
+      "a small retro television with a hot pink case, two antennas and a white screen with two eyes",
+      "one big yellow double musical note walking on two small legs in shoes",
+      "a gramophone with a big hot pink horn and a black record"
+    ],
+    "i08": [
+      "an old yellow table radio with a round dial and two knobs that form a surprised face",
+      "a studio microphone in turquoise with a small bow tie",
+      "a pair of hot pink headphones with a black sound wave between the cups",
+      "a small vermilion radio mast with white rings around its tip and a yellow lamp",
+      "a turquoise shield with an empty plain face",
+      "a yellow tape loop in the shape of a lying eight with a pink bead",
+      "a hexagon of black wires with yellow lamps at its corners",
+      "a yellow sun half behind a white cloud with three turquoise rain drops",
+      "a folded white map with a vermilion route line and a hot pink pin"
+    ],
+    "i09": [
+      "a white card with four rising bars in pink, yellow, turquoise and vermilion",
+      "three tiles in turquoise, vermilion and yellow linked by black arrows",
+      "two jigsaw pieces, a turquoise one being placed on a yellow one, with a pink plug on it",
+      "a vermilion junction box with three plugs and curved black wires",
+      "a row of five hot pink beads on a branching black wire",
+      "a small yellow cargo ship stacked with pink and turquoise containers",
+      "a white log book roll with black lines and a small vermilion lamp on it",
+      "a shelf with four game cartridges in pink, yellow, turquoise and vermilion",
+      "a black walking figure with a bowler hat inside turquoise radio wave rings"
+    ],
+    "i10": [
+      "three stacked floating paper layers in turquoise, yellow and hot pink, seen as flat rhombuses",
+      "a yellow switchboard with three big black levers and three pink lamps",
+      "a turquoise router box with three lamps and two antennas ending in small waving hands",
+      "a small olive tree in a vermilion pot",
+      "a small yellow circuit board with a black display showing a tiny smile",
+      "a hot pink telescope on a tripod pointing at a small satellite",
+      "a black drawing compass and a yellow set square crossed",
+      "a turquoise gear wheel measured by a yellow caliper",
+      "a yellow cube drawn as flat rhombuses with a round hole and a pink cylinder beside it"
+    ],
+    "i11": [
+      "one paper cube with a yellow, a hot pink and a turquoise side",
+      "a turquoise printer with a white page coming out at the front like a tongue",
+      "an iron gauntlet holding a glowing vermilion stone",
+      "a small yellow space fighter seen from above with vermilion flames",
+      "a white chess knight with a monocle beside a small hot pink pawn",
+      "a hot pink game controller with yellow sticks and turquoise buttons",
+      "an open tin with green-yellow olives and a blank white label",
+      "a round yellow porthole window with a white speech bubble inside",
+      "a drum recorder with a vermilion zigzag line on white paper"
+    ],
+    "i12": [
+      "a thick turquoise arrow pointing down into an open black tray",
+      "a thick hot pink arrow pointing up out of an open black tray",
+      "a turquoise floppy disk with a black shutter and a blank white label",
+      "a pair of black scissors with hot pink handles and an eye on the hinge",
+      "a white panel with three yellow sliders at different heights",
+      "an open almond-shaped human eye with a turquoise iris and long black lashes",
+      "a vermilion octagonal sign with an empty plain face",
+      "two thick yellow arrows forming a circle",
+      "a perfectly round ornate yellow gold medallion with a hot pink enamel plate, on it a white engraved open mouth with a moustache above it, laughing"
+    ],
+    "i13": [
+      "a small yellow bell with a clapper shaped like a tongue",
+      "a closed hot pink padlock with a keyhole",
+      "a turquoise paper plane with a tiny pilot scarf",
+      "a black alarm clock with yellow bells, a white dial with two hands and no digits",
+      "a closed sleeping human eye with long lashes wearing a hot pink night cap",
+      "a fat black exclamation mark on a yellow triangle",
+      "a white question mark on a turquoise round plate",
+      "a stack of three yellow coins with a small crown",
+      "a black bowler hat with a hot pink ribbon"
+    ]
+  }
+}

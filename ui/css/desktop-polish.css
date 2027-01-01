@@ -29,6 +29,7 @@
 .desktop-body[data-wallpaper="firefly_dusk"] { --vd-ambient-top: 10, 14, 36; --vd-ambient-bottom: 8, 10, 16; --vd-ambient-glow: 226, 240, 110; }
 .desktop-body[data-wallpaper="neon_overdrive"] { --vd-ambient-top: 30, 8, 60; --vd-ambient-bottom: 20, 4, 40; --vd-ambient-glow: 255, 70, 200; }
 .desktop-body[data-wallpaper="fractal_trip"] { --vd-ambient-top: 40, 14, 60; --vd-ambient-bottom: 24, 10, 48; --vd-ambient-glow: 190, 110, 255; }
+.desktop-body[data-wallpaper="crazy"] { --vd-ambient-top: 236, 74, 132; --vd-ambient-bottom: 250, 240, 214; --vd-ambient-glow: 255, 226, 0; }
 .desktop-body[data-wallpaper="electronic_dreams"] { --vd-ambient-top: 20, 46, 108; --vd-ambient-bottom: 10, 28, 80; --vd-ambient-glow: 255, 208, 116; }
 .desktop-body[data-wallpaper="windows_xp"] { --vd-ambient-top: 64, 133, 225; --vd-ambient-bottom: 69, 131, 38; --vd-ambient-glow: 184, 217, 252; }
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
@@ -935,7 +936,7 @@
         background: var(--vd-theme-dreams-seam, var(--vd-mat-rule));
         opacity: .9;
     }
-    .desktop-body:is([data-theme="crazy"], [data-theme="lollipop"]) .vd-start-section-label::after {
+    .desktop-body[data-theme="lollipop"] .vd-start-section-label::after {
         height: 3px;
         border-radius: 2px;
         mask-image: linear-gradient(90deg, black, transparent 85%);
@@ -981,10 +982,10 @@
     --vd-emblem-shadow: 2px 0 #f4e437, -2px 0 #45f2fa;
 }
 .desktop-body[data-theme="crazy"] {
-    --vd-emblem-radius: 50% 32%;
-    --vd-emblem-shade: linear-gradient(130deg, #ffdb3a88, #fd37a450, #38eeff77);
+    --vd-emblem-shade: none;
+    --vd-emblem-shadow: none;
     --vd-emblem-motion: vd-emblem-twist;
-    --vd-emblem-duration: 460ms;
+    --vd-emblem-duration: 420ms;
 }
 .desktop-body[data-theme="lollipop"] {
     --vd-emblem-radius: 50%;

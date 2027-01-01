@@ -388,6 +388,8 @@ func TestCodeStudioShortcutsBrowser(t *testing.T) {
 
 	check("a German keyboard", `async()=>{
 		const editor=csState().openTabs[1].view.contentDOM,text=()=>csState().openTabs[1].view.state.doc.toString();
+		// The keyboard of this computer may be another one. A key typed by itself tells the page which one it has.
+		csKey(editor,{key:'ß',code:'Minus'});
 		csKey(editor,{key:'#',code:'Backslash',ctrlKey:true});if(!text().startsWith('// '))return 'Ctrl+# does not comment: '+text().slice(0,30);
 		csKey(editor,{key:'#',code:'Backslash',ctrlKey:true});if(text().startsWith('// '))return 'the comment stays';
 		csKey(editor,{key:'ö',code:'Semicolon',ctrlKey:true});await csWait(()=>csView('terminal').contains(document.activeElement),3000);

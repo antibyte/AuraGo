@@ -129,7 +129,7 @@ if ($LASTEXITCODE -ne 0) { throw 'A module linked into cmd/aurago, cmd/remote or
 
 if (Test-Path "deploy") {
     Get-ChildItem -LiteralPath 'deploy' -Force |
-        Where-Object { $_.Name -notin @('docker', 'phonon') } |
+        Where-Object { $_.Name -notin @('docker', 'dyndns', 'phonon') } |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
 }
 New-Item -ItemType Directory -Force -Path "deploy" | Out-Null

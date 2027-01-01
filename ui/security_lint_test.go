@@ -193,13 +193,18 @@ func TestHomepageStudioSanitizesPreviewURLBeforeDisplay(t *testing.T) {
 		}
 	}
 
+	loading := securitySectionBetween(t, content, "function setPreviewLoading", "function showPreview")
+	if !strings.Contains(loading, "previewLoading.classList.toggle('active', !!active);") {
+		t.Fatal("homepage preview loading helper must drive the loading overlay")
+	}
+
 	refresh := securitySectionBetween(t, content, "function refreshPreview", "function switchPanel")
 	safeIndex := strings.Index(refresh, "const safeURL = safeExternalURL(state.previewUrl);")
-	loadingIndex := strings.Index(refresh, "previewLoading.classList.add('active');")
+	loadingIndex := strings.Index(refresh, "setPreviewLoading(true);")
 	if safeIndex < 0 || loadingIndex < 0 || safeIndex > loadingIndex {
 		t.Fatal("homepage refresh must validate the preview URL before activating the loading overlay")
 	}
-	if !strings.Contains(refresh, "previewLoading.classList.remove('active');") {
+	if !strings.Contains(refresh, "setPreviewLoading(false);") {
 		t.Fatal("homepage refresh must clear the loading overlay when the sanitized URL is invalid")
 	}
 }

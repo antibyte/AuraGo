@@ -72,7 +72,7 @@ func TestRuViewConfigBrowser(t *testing.T) {
 	clickToggle("enabled")
 	page.MustElement("#ruview-mode").MustSelect("Externe Instanz")
 	page.MustElement("#ruview-url").MustInput("http://192.168.1.20:3000")
-	page.MustElement("#ruview-api_token").MustInput("fixture-only-token")
+	typeConfigSecret(page, "#ruview-api_token", "fixture-only-token")
 	clickToggle("allow_private")
 	waitForJSBool(t, page, `() => !document.getElementById('ruview-receiver-suggestion').hidden`)
 	page.MustElement("#ruview-use-receiver").MustClick()

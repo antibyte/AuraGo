@@ -108,7 +108,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 				![...app.querySelectorAll('[role=status]')].some(e => e.getClientRects().length && e.textContent.includes(t('synthStudio.%[2]s_audio_blocked')));
 		}`, panel.mode, panel.prefix))
 	}
-	page.MustElement("[data-sd-docstate]").MustClick()
+	clickSynth(t, page, "[data-sd-docstate]")
 	waitForJSBool(t, page, `()=>!!document.querySelector('.ss-sd[data-sd-ready]') && synthInstance().sid().live().output.context.state === 'running'`)
 	check("first click starts restored SID Studio", `()=>document.querySelector('[data-sd-banner]').hidden && !fixtureErrors.length`)
 	// Refuse a resume on the real context, then let the next panel click retry it.
@@ -117,20 +117,20 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		await ctx.suspend();
 		ctx.resume = () => Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
 	}`)
-	page.MustElement("[data-sd-docstate]").MustClick()
+	clickSynth(t, page, "[data-sd-docstate]")
 	waitForJSBool(t, page, `()=>document.querySelector('[data-sd-banner-text]').textContent === t('synthStudio.sd_audio_blocked')`)
 	page.MustEval(`()=>delete synthInstance().sid().live().output.context.resume`)
-	page.MustElement("[data-sd-banner]").MustClick()
+	clickSynth(t, page, "[data-sd-banner]")
 	waitForJSBool(t, page, `()=>document.querySelector('[data-sd-banner]').hidden && synthInstance().sid().live().output.context.state === 'running'`)
 	reopen("")
 	check("stored mode restored for later checks", `()=>fixtureErrors.length===0&&document.querySelector('[data-master-panel]').hidden`)
 	// An empty arrangement has no track lane to make the off-screen loop end scrollable.
-	page.MustElement("[data-action=new]").MustClick()
+	clickSynth(t, page, "[data-action=new]")
 	waitForJSBool(t, page, `()=>{const i=synthInstance(),s=i.storage.state;return i.project().tracks.length===0&&s.dirty&&!s.loading}`)
-	page.MustElement("[data-work-tab=performance]").MustClick()
+	clickSynth(t, page, "[data-work-tab=performance]")
 	page.MustEval(`()=>{const set=(q,v)=>{const e=document.querySelector(q);if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-loop]',true);set('[data-loop-start]',1);set('[data-loop-end]',5);}`)
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project();return p.loop.enabled&&p.loop.start===0&&p.loop.end===4*1920}`)
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	for _, sizeCase := range []struct {
 		width int
 		size  string
@@ -154,7 +154,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.style.width='1380px';w.style.height='800px';}`)
 	waitForJSBool(t, page, `()=>document.querySelector('.ss-app')?.dataset.size==='wide'`)
-	page.MustElement("[data-template=electronic]").MustClick()
+	clickSynth(t, page, "[data-template=electronic]")
 	waitForJSBool(t, page, `()=>synthInstance().project().tracks.length===5`)
 	check("template is sixteen bars and paused", `()=>{const p=synthInstance().project();return p.loop.end===30720&&!document.querySelector('[data-action=play]').classList.contains('is-active')}`)
 	check("clip repeat bounds allocation before expansion", `()=>{
@@ -166,32 +166,32 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
         document.dispatchEvent(new PointerEvent('pointermove',{clientX:500}));document.dispatchEvent(new PointerEvent('pointerup',{clientX:500}));
         editor.dispose();host.remove();return code==='E_PROJECT_LIMIT'&&c.notes.length===10;
     }`)
-	page.MustElement("[data-menu=project]").MustClick()
-	page.MustElement("[data-menu-panel=project] [data-action=demo]").MustClick()
+	clickSynth(t, page, "[data-menu=project]")
+	clickSynth(t, page, "[data-menu-panel=project] [data-action=demo]")
 	// The demo replaces the document asynchronously: the project is loaded and
 	// then written to disk, and every storage state re-renders the arrangement.
 	// Wait for the settled demo so the clip handle stays valid.
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project(),s=synthInstance().storage.state;return p.name==='Neon Sketch'&&p.loop.end===61440&&!s.loading}`)
 	check("demo has audible notes", `()=>synthInstance().project().tracks.every(t=>t.clips.some(c=>c.notes.length))`)
-	page.MustElement(".ss-clip").MustClick()
+	clickSynth(t, page, ".ss-clip")
 	check("clip opens notes and FX rack", `()=>document.querySelectorAll('.ss-note').length>0 && document.querySelectorAll('.ss-inspector [data-param]').length===8`)
 	check("range sliders are drawn as knobs", `()=>{const i=[...document.querySelectorAll('.ss-inspector [data-param]')];return i.length===8&&i.every(e=>e.classList.contains('ss-ctl-native')&&e.nextElementSibling?.classList.contains('ss-ctl-knob'))}`)
-	page.MustElement("[data-work-tab=sound]").MustClick()
+	clickSynth(t, page, "[data-work-tab=sound]")
 	// Regression: the free slot is a valueless data-fx-add marker. A truthy
 	// dataset check used to swallow every click, leaving the effect rack
 	// unchanged. Use real pointer clicks on the visible rack and its menu.
 	page.MustEval(`()=>{const i=synthInstance(),id=i.editor.selection().trackId;window.fxTrackId=id;window.fxBefore=i.project().tracks.find(t=>t.id===id).fx.inserts.length;}`)
-	page.MustElement(".ss-inspector [data-fx-add]").MustClick()
-	page.MustElement(".ss-popup [data-mix-fx=chorus]").MustClick()
+	clickSynth(t, page, ".ss-inspector [data-fx-add]")
+	clickSynth(t, page, ".ss-popup [data-mix-fx=chorus]")
 	check("add effect appends a chorus insert to the rack", `()=>{const t=synthInstance().project().tracks.find(x=>x.id===fxTrackId),insert=t.fx.inserts.at(-1);return t.fx.inserts.length===fxBefore+1&&insert.type==='chorus'&&insert.mix===.3&&document.querySelectorAll('.ss-inspector .ss-fx-slot').length===fxBefore+1}`)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	check("add effect is one undo step", `()=>synthInstance().project().tracks.find(x=>x.id===fxTrackId).fx.inserts.length===fxBefore`)
 	page.MustEval(`()=>{const s=document.querySelector('.ss-inspector [data-fx-preset]');s.value='ethereal';s.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	check("FX chain preset loads shimmer and pingpong inserts", `()=>{const types=synthInstance().project().tracks.find(x=>x.id===fxTrackId).fx.inserts.map(i=>i.type);return types.join(',')==='chorus,shimmer,pingpong'}`)
-	page.MustElement(".ss-inspector [data-fx-move='1:-1']").MustClick()
+	clickSynth(t, page, ".ss-inspector [data-fx-move='1:-1']")
 	check("FX slot move reorders inserts cleanly", `()=>{const types=synthInstance().project().tracks.find(x=>x.id===fxTrackId).fx.inserts.map(i=>i.type);return types.join(',')==='shimmer,chorus,pingpong'}`)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	check("undo restores FX chain before preset", `()=>synthInstance().project().tracks.find(x=>x.id===fxTrackId).fx.inserts.length===fxBefore`)
 	check("scope mode cycles spectrum -> scope -> mirror -> spectrum", `()=>{const c=document.querySelector('[data-analyser]');const seq=[c.dataset.scopeMode];for(let i=0;i<3;i++){c.click();seq.push(c.dataset.scopeMode);}return seq.join(',')==='spectrum,scope,mirror,spectrum'}`)
 	knob := page.MustElement(".ss-inspector [data-param=tone] + .ss-ctl-knob")
@@ -208,34 +208,34 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.Mouse.MustUp(proto.InputMouseButtonLeft)
 	check("dragging a knob changes the model", `()=>Math.abs(synthInstance().project().tracks[0].params.tone-`+fmt.Sprint(toneBefore)+`)>.05`)
 	check("the knob shows the new value", `()=>{const i=document.querySelector('.ss-inspector [data-param=tone]');return Math.abs(parseFloat(i.nextElementSibling.style.getPropertyValue('--ss-f'))-Number(i.value))<.02}`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("a knob drag is one undo step", `()=>Math.abs(synthInstance().project().tracks[0].params.tone-`+fmt.Sprint(toneBefore)+`)<.001`)
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	page.MustEval(`()=>{window.originalTone=synthInstance().project().tracks[0].params.tone;const e=document.querySelector('[data-param=tone]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));for(const v of [.2,.4,.65]){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}window.dispatchEvent(new PointerEvent('pointerup'));}`)
 	check("parameter gesture commits", `()=>synthInstance().project().tracks[0].params.tone===.65`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("one undo restores whole gesture", `()=>synthInstance().project().tracks[0].params.tone===originalTone`)
 	page.MustEval(`()=>{const e=document.querySelector('[data-param=tone]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.value=.12;e.dispatchEvent(new Event('input',{bubbles:true}));window.dispatchEvent(new PointerEvent('pointercancel'));}`)
 	check("cancelled gesture leaves model untouched", `()=>synthInstance().project().tracks[0].params.tone===originalTone`)
 	// The master strip belongs to the project, not to a track, and it lives in
 	// the transport area so the mix can be judged without opening a panel.
-	page.MustElement("[data-action=master]").MustClick()
+	clickSynth(t, page, "[data-action=master]")
 	waitForJSBool(t, page, `()=>{const p=document.querySelector('[data-master-panel]');return !!p&&!p.hidden}`)
 	check("master panel opens with every control", `()=>{const p=document.querySelector('[data-master-panel]');return p.querySelectorAll('[data-master-param]').length===14&&!!p.querySelector('[data-master-select=echoSync]')&&!!p.querySelector('[data-master-param=threshold]')&&!!p.querySelector('[data-master-param=knee]')}`)
 	page.MustEval(`()=>{const e=document.querySelector('[data-master-param=threshold]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.value=-20;e.dispatchEvent(new Event('input',{bubbles:true}));window.dispatchEvent(new PointerEvent('pointerup'));}`)
 	check("master gesture commits into the project", `()=>synthInstance().project().master.threshold===-20`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("master gesture is one undo step", `()=>synthInstance().project().master.threshold!==-20`)
 	check("master volume is a hero knob with a dB readout and an LED meter", `()=>{const h=document.querySelector('.ss-master-hero'),e=h.querySelector('[data-master-param=volume]');return h.querySelector('.ss-ctl-knob').getBoundingClientRect().width>=100&&h.querySelector('output').textContent===SynthStudioCurves.format('gain',Number(e.value))&&/dB$/.test(h.querySelector('output').textContent)&&document.querySelectorAll('[data-led-meter] .ss-meter').length===2}`)
 	page.MustEval(`()=>{const e=document.querySelector('[data-master-param=volume]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.value=.4;e.dispatchEvent(new Event('input',{bubbles:true}));window.dispatchEvent(new PointerEvent('pointerup'));}`)
 	check("master volume readout and project follow the knob", `()=>synthInstance().project().master.volume===.4&&document.querySelector('.ss-master-hero output').textContent===SynthStudioCurves.format('gain',.4)`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("master volume change is one undo step", `()=>synthInstance().project().master.volume!==.4&&document.querySelector('.ss-master-hero output').textContent===SynthStudioCurves.format('gain',synthInstance().project().master.volume)`)
 	check("master EQ curve is drawn in the EQ group", `()=>{const c=document.querySelector('[data-master-panel] [data-curve=eq] .ss-curve-line');return !!c&&c.getAttribute('d').length>100&&!/NaN/.test(c.getAttribute('d'))&&!!c.closest('.ss-master-group').querySelector('[data-master-param=low]')}`)
 	page.MustEval(`()=>{window.eqBefore=document.querySelector('[data-curve=eq] .ss-curve-line').getAttribute('d');const e=document.querySelector('[data-master-param=low]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.value=e.value==='12'?'-12':'12';e.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-curve=eq] .ss-curve-line').getAttribute('d')!==eqBefore`)
 	page.MustEval(`()=>window.dispatchEvent(new PointerEvent('pointerup'))`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("master EQ curve follows the gains and the undo", `()=>document.querySelector('[data-curve=eq] .ss-curve-line').getAttribute('d')===eqBefore`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		if err := os.MkdirAll(dir, 0755); err != nil {
@@ -248,12 +248,12 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>{const e=document.querySelector('[data-master-select=echoSync]');e.value='1/16';e.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	check("master sync selection commits", `()=>synthInstance().project().master.echoSync==='1/16'`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("master sync is one undo step", `()=>synthInstance().project().master.echoSync!=='1/16'`)
-	page.MustElement("[data-action=master]").MustClick()
+	clickSynth(t, page, "[data-action=master]")
 	waitForJSBool(t, page, `()=>{const p=document.querySelector('[data-master-panel]');return !!p&&p.hidden}`)
 	page.MustEval(`()=>{const p=synthInstance().project(),t=p.tracks[2],clip=t.clips.find(clip=>clip.length===p.ppq*4);synthInstance().editor.select(t.id,clip.id);window.generatorOriginal=JSON.stringify(synthInstance().project());window.generatorClip=()=>synthInstance().project().tracks[2].clips.find(clip=>clip.length===synthInstance().project().ppq*4);}`)
-	page.MustElement("[data-work-tab=performance]").MustClick()
+	clickSynth(t, page, "[data-work-tab=performance]")
 	check("performance stage fits cleanly and keeps scroll inside panel", `()=>{
         const p=document.querySelector('.ss-performance-workbench'),sp=document.querySelector('[data-perform-panel=stage]');
         const r=sp.getBoundingClientRect(),b=document.querySelector('.ss-perform-bar').getBoundingClientRect(),f=document.querySelector('.ss-footer').getBoundingClientRect();
@@ -265,33 +265,33 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	check("live performance effects are enabled", `()=>['fxFilter','fxRiser','fxStutter','fxTapeStop','fxDub','fxRoll'].every(k=>!document.querySelector('[data-stage='+k+']').disabled)`)
 	page.MustEval(`()=>{document.querySelector('[data-stage=fxStutter]').click();document.querySelector('[data-stage=fxRiser]').click();document.querySelector('[data-stage=fxTapeStop]').click();document.querySelector('[data-stage=fxDub]').click();document.querySelector('[data-stage=fxRoll]').click();}`)
 	check("stem export is offered", `()=>!!document.querySelector('[data-export] [value=stems]')`)
-	page.MustElement("[data-perform-tab=compose]").MustClick()
+	clickSynth(t, page, "[data-perform-tab=compose]")
 	page.MustEval(`()=>{const e=document.querySelector('[data-music=generator]');e.value='arp';e.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	check("compose master-detail switches panel cleanly", `()=>document.querySelector('.ss-compose').dataset.activeGenerator==='arp' && getComputedStyle(document.querySelector('[data-gen-panel=arp]')).display!=='none'`)
-	page.MustElement("[data-compose=generate]").MustClick()
+	clickSynth(t, page, "[data-compose=generate]")
 	check("preview keeps original unchanged", `()=>JSON.stringify(synthInstance().project())===generatorOriginal&&!document.querySelector('.ss-preview').hidden`)
-	page.MustElement("[data-compose=variant]").MustClick()
-	page.MustElement("[data-compose=cancel]").MustClick()
+	clickSynth(t, page, "[data-compose=variant]")
+	clickSynth(t, page, "[data-compose=cancel]")
 	check("cancel preserves complete original", `()=>JSON.stringify(synthInstance().project())===generatorOriginal`)
-	page.MustElement("[data-compose=generate]").MustClick()
-	page.MustElement("[data-compose=apply]").MustClick()
+	clickSynth(t, page, "[data-compose=generate]")
+	clickSynth(t, page, "[data-compose=apply]")
 	check("generator produces editable notes", `()=>generatorClip().notes.length===8`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("generator is one undo step", `()=>JSON.stringify(synthInstance().project())===generatorOriginal`)
 	page.MustEval(`()=>{const set=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-music=generator]','progression');set('[data-music=progression]','pop');set('[data-music=progression_rate]',1);}`)
 	page.MustEval(`()=>document.querySelector('[data-compose=generate]').click()`)
 	page.MustEval(`()=>document.querySelector('[data-compose=apply]').click()`)
 	check("progression generator writes diatonic chords", `()=>{const n=generatorClip().notes;return n.length>=3&&n.length%3===0&&n.every(x=>[0,2,4,5,7,9,11].includes(((x.pitch%12)+12)%12));}`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("progression is one undo step", `()=>JSON.stringify(synthInstance().project())===generatorOriginal`)
 	page.MustEval(`()=>{const set=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-music=generator]','groove');set('[data-music=groove_transpose]',1);}`)
 	page.MustEval(`()=>document.querySelector('[data-compose=generate]').click()`)
 	page.MustEval(`()=>document.querySelector('[data-compose=apply]').click()`)
 	check("groove lab transposes the clip", `()=>{const p=synthInstance().project(),before=JSON.parse(generatorOriginal).tracks[2].clips.find(c=>c.length===p.ppq*4).notes,after=generatorClip().notes,a=after.map(n=>n.pitch).sort((x,y)=>x-y),b=before.map(n=>n.pitch+1).sort((x,y)=>x-y);return a.length===b.length&&a.every((x,i)=>x===b[i]);}`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("groove lab is one undo step", `()=>JSON.stringify(synthInstance().project())===generatorOriginal`)
-	page.MustElement("[data-work-tab=performance]").MustClick()
-	page.MustElement("[data-perform-tab=stage]").MustClick()
+	clickSynth(t, page, "[data-work-tab=performance]")
+	clickSynth(t, page, "[data-perform-tab=stage]")
 	check("rapid chord changes cancel pending audition", `async()=>{
         const audio=synthInstance().audio,unlock=audio.unlock,noteOn=audio.noteOn,resolvers=[];let sounding=0;
         audio.unlock=()=>new Promise(r=>resolvers.push(r));audio.noteOn=()=>{sounding++;return()=>sounding--;};
@@ -306,19 +306,19 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustEval(`()=>{const p=synthInstance().project(),t=p.tracks[0];synthInstance().editor.select(t.id,t.clips[0].id);}`)
 	before := page.MustEval(`()=>synthInstance().project().tracks.length`).Int()
 	openLibrary()
-	page.MustElement("[data-category=leads]").MustClick()
-	page.MustElement("[data-library-id=lead-saw] [data-insert]").MustClick()
+	clickSynth(t, page, "[data-category=leads]")
+	clickSynth(t, page, "[data-library-id=lead-saw] [data-insert]")
 	check("instrument creates track", fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, before+1))
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	check("undo restores track count", fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, before))
-	page.MustElement(".ss-app [data-action=redo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=redo]")
 	check("redo restores instrument", fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, before+1))
 	closeLibrary()
 	// The programmable synthesizer: design the selected track's sound, save it
 	// as a browser-local synth and see it applied as the track instrument. The
 	// prompt seam of the fixture answers the name dialog with "Browser song".
 	page.MustEval(`()=>{const p=synthInstance().project(),t=p.tracks.find(track=>track.instrument!=='drums-kit'&&track.instrument!=='gm-drums'&&!track.instrument.startsWith('drum-')&&track.clips.length);if(document.querySelector('.ss-sound-workbench').hidden)document.querySelector('[data-work-tab=sound]').click();synthInstance().editor.select(t.id,t.clips[0].id);window.designTrackId=t.id;window.designInstrument=t.instrument;window.designWave=(SynthStudioPresets.get(t.instrument).patch||{}).wave||'sawtooth';}`)
-	page.MustElement(".ss-inspector [data-action=design]").MustClick()
+	clickSynth(t, page, ".ss-inspector [data-action=design]")
 	check("designer opens the full parameter surface", `()=>document.querySelectorAll('.ss-designer [data-designer-param]').length>=30&&document.querySelectorAll('.ss-designer-group').length===7&&!SynthStudioPresets.presets.some(p=>p.id==='user-preview')`)
 	check("designer filter curve is drawn and follows type and cutoff", `()=>new Promise(r=>{const g=()=>document.querySelector('[data-designer] [data-curve=filter] .ss-curve-line').getAttribute('d'),before=g(),t=document.querySelector('[data-designer-param=filterType]');t.value='highpass';t.dispatchEvent(new Event('input',{bubbles:true}));requestAnimationFrame(()=>requestAnimationFrame(()=>{const after=g();const m=document.querySelector('[data-curve=filter] .ss-curve-marker'),x1=m.getAttribute('x1');const c=document.querySelector('[data-designer-param=cutoff]');c.value=.2;c.dispatchEvent(new Event('input',{bubbles:true}));requestAnimationFrame(()=>requestAnimationFrame(()=>r(before.length>100&&after!==before&&m.getAttribute('x1')!==x1&&!/NaN/.test(g()))));}));})`)
 	check("designer envelope is four vertical faders with a shape preview", `()=>['attack','decay','sustain','release'].every(k=>{const e=document.querySelector('[data-designer-param='+k+']');return e.dataset.ssCtl==='vfader'&&e.nextElementSibling?.classList.contains('ss-ctl-vfader')&&e.nextElementSibling.getBoundingClientRect().height>=100})&&document.querySelector('[data-designer] [data-curve=adsr] .ss-curve-line').getAttribute('d').length>20`)
@@ -357,27 +357,27 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	}
 	check("arrow keys move a vertical fader", `()=>Number(document.querySelector("[data-designer-param=release]").value)>relBefore`)
 	check("the mouse wheel moves the focused vertical fader", `()=>{const e=document.querySelector('[data-designer-param=release]'),before=Number(e.value);e.focus();e.nextElementSibling.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,bubbles:true,cancelable:true}));return Number(e.value)>before}`)
-	page.MustElement("[data-designer-action=mutate]").MustClick()
+	clickSynth(t, page, "[data-designer-action=mutate]")
 	check("designer mutate updates draft without creating project undo", `()=>!!SynthStudioPresets.get('user-preview')&&JSON.stringify(synthInstance().project())===vfLog.project`)
-	page.MustElement("[data-designer-action=randomize]").MustClick()
+	clickSynth(t, page, "[data-designer-action=randomize]")
 	check("designer randomize generates a fresh valid patch draft", `()=>!!SynthStudioPresets.get('user-preview')&&Number.isFinite(SynthStudioPresets.get('user-preview').patch.cutoff)`)
-	page.MustElement("[data-designer-action=reset]").MustClick()
+	clickSynth(t, page, "[data-designer-action=reset]")
 	page.MustEval(`()=>{const e=document.querySelector('[data-designer-param=level]');e.value=1.5;e.dispatchEvent(new Event('input',{bubbles:true}));}`)
 	check("parameter change drives the preview instrument", `()=>SynthStudioPresets.get('user-preview')&&SynthStudioPresets.get('user-preview').patch.level===1.5`)
-	page.MustElement("[data-designer-action=saveAs]").MustClick()
+	clickSynth(t, page, "[data-designer-action=saveAs]")
 	waitForJSBool(t, page, `()=>synthInstance().project().tracks.find(t=>t.id===designTrackId).instrument.startsWith('user-')`)
 	check("saved synth becomes the track instrument", `()=>{const t=synthInstance().project().tracks.find(t=>t.id===designTrackId);return SynthStudioPresets.get(t.instrument).patch.level===1.5}`)
 	check("saved synth is browser-local and listed", `()=>localStorage.getItem('aurago:synth-studio:patches:1').includes('Browser song')&&document.querySelector('[data-footer-count]').textContent.startsWith('121 Synths')&&!!document.querySelector('[data-category=user]')`)
 	check("designer switches to update mode", `()=>{const name=document.querySelector('[data-designer-name]');return !!name&&name.value==='Browser song'&&!!document.querySelector('[data-designer-action=save]')}`)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	check("applying the synth is one undo step", `()=>synthInstance().project().tracks.find(t=>t.id===designTrackId).instrument===designInstrument`)
-	page.MustElement(".ss-app [data-action=redo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=redo]")
 	waitForJSBool(t, page, `()=>synthInstance().project().tracks.find(t=>t.id===designTrackId)?.instrument.startsWith('user-')`)
 	check("the sound panel keeps its channel strip beside the synth", `()=>!!document.querySelector('[data-designer]')&&document.querySelectorAll('.ss-inspector [data-param]').length===8`)
 	// A user synth is a first-class instrument: it can be inserted from the
 	// library like a factory patch, and the pencil opens its saved draft again.
 	openLibrary()
-	page.MustElement("[data-category=user]").MustClick()
+	clickSynth(t, page, "[data-category=user]")
 	userID := page.MustEval(`()=>SynthStudioPresets.presets.find(p=>p.category==='user').id`).Str()
 	tracksBeforeUser := page.MustEval(`()=>synthInstance().project().tracks.length`).Int()
 	// The category click re-renders the library list; wait for the user row before clicking its insert button.
@@ -385,7 +385,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustEval(fmt.Sprintf(`()=>{document.querySelector('[data-library-id=%q] [data-insert]').click();}`, userID))
 	waitForJSBool(t, page, fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, tracksBeforeUser+1))
 	check("user synth inserts as an instrument", fmt.Sprintf(`()=>synthInstance().project().tracks.at(-1).instrument===%q`, userID))
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	waitForJSBool(t, page, fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, tracksBeforeUser))
 	check("insert undo removes only the user-synth track", fmt.Sprintf(`()=>synthInstance().project().tracks.filter(t=>t.instrument===%q).length===1`, userID))
 	openLibrary()
@@ -393,17 +393,17 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	check("library pencil reopens the saved synth", `()=>!!document.querySelector('[data-designer]')&&document.querySelector('[data-designer-name]').value==='Browser song'&&document.querySelector('[data-designer-param=wave]').value===designWave`)
 	check("every synth section is in view without folding", `()=>[...document.querySelectorAll('[data-designer] .ss-designer-group')].filter(g=>g.getBoundingClientRect().height>60).length===7`)
 	closeLibrary()
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	// The track menu removes a track from the timeline. Reaching the delete
 	// button at the bottom of the sound panel is not a way to delete a track.
 	page.MustEval(`()=>{document.querySelectorAll('[data-track-menu]')[1].click();}`)
 	check("track menu offers the track actions", `()=>{const m=document.querySelector('.ss-track-menu');return !!m&&!!m.querySelector('[data-track-menu-action=delete]')&&!!m.querySelector('[data-track-menu-action=duplicate]');}`)
 	menuTracks := page.MustEval(`()=>synthInstance().project().tracks.length`).Int()
-	page.MustElement(".ss-track-menu [data-track-menu-action=delete]").MustClick()
+	clickSynth(t, page, ".ss-track-menu [data-track-menu-action=delete]")
 	waitForJSBool(t, page, fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, menuTracks-1))
 	check("track menu deletes the track", fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, menuTracks-1))
 	check("deleted track leaves a valid selection", `()=>{const p=synthInstance().project(),id=synthInstance().editor.selection().trackId;return !id||p.tracks.some(t=>t.id===id);}`)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	check("undo restores the deleted track", fmt.Sprintf(`()=>synthInstance().project().tracks.length===%d`, menuTracks))
 	// Exercise the actual custom drag/drop payload through the arrangement listener.
 	page.MustEval(`()=>{const d=new DataTransfer();d.setData('application/x-aurago-synth',JSON.stringify({type:'pattern',id:SynthStudioModel.patterns.find(p=>p.category==='leads').id}));document.querySelector('[data-empty-drop]').dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}));}`)
@@ -414,45 +414,45 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustEval(`async()=>{try{await synthInstance().storage.save()}catch{}}`)
 	check("failed save preserves project", `()=>synthInstance().storage.state.dirty && synthInstance().project().tempo===135`)
 	page.MustEval(`async()=>{synthFailWrite=false;await synthInstance().storage.save();}`)
-	page.MustElement(".ss-app [data-action=play]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=play]")
 	waitForJSBool(t, page, `()=>document.querySelector('[data-position]').textContent!=='001.1.1'`)
-	page.MustElement(".ss-app [data-action=stop]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=stop]")
 	check("stop resets transport", `()=>document.querySelector('[data-position]').textContent==='001.1.1'`)
 	// Record through the real window keyboard listeners and shared audio clock.
 	page.MustEval(`()=>{const c=document.querySelector('[data-count-in]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));}`)
-	page.MustElement(".ss-app [data-action=record]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=record]")
 	waitForJSBool(t, page, `()=>document.querySelector('[data-action=record]').getAttribute('aria-pressed')==='true'`)
 	page.MustEval(`()=>document.querySelector('.ss-app').dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}))`)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-position]').textContent!=='001.1.1'`)
 	page.MustEval(`()=>window.dispatchEvent(new KeyboardEvent('keyup',{key:'a'}))`)
-	page.MustElement(".ss-app [data-action=stop]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=stop]")
 	check("keyboard recording commits timed notes", `()=>{const n=synthInstance().project().tracks.at(-1).clips.at(-1).notes;return n.length===1&&n[0].pitch===60&&n[0].duration>=120&&n[0].duration<1920;}`)
 	page.MustEval(`async()=>{await synthInstance().storage.save();}`)
 
-	page.MustElement("[data-work-tab=performance]").MustClick()
+	clickSynth(t, page, "[data-work-tab=performance]")
 	page.MustEval(`()=>{const set=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-tempo]',240);set('[data-loop-start]',1);set('[data-loop-end]',2);}`)
-	page.MustElement("[data-stage=sceneCreate]").MustClick()
+	clickSynth(t, page, "[data-stage=sceneCreate]")
 	// The demo ships two scenes, the two new ones follow them.
 	waitForJSBool(t, page, `()=>synthInstance().project().scenes.length===3`)
 	page.MustEval(`()=>{const set=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};set('[data-loop-end]',3);set('[data-loop-start]',2);}`)
-	page.MustElement("[data-stage=sceneCreate]").MustClick()
+	clickSynth(t, page, "[data-stage=sceneCreate]")
 	waitForJSBool(t, page, `()=>synthInstance().project().scenes.length===4`)
-	page.MustElement("[data-scene]").MustClick()
+	clickSynth(t, page, "[data-scene]")
 	waitForJSBool(t, page, `()=>document.querySelectorAll('.ss-scene-pads .active').length===1`)
 	waitForJSBool(t, page, `()=>synthInstance().audio.elapsed()>.1`)
 	page.MustEval(`()=>{document.querySelectorAll('[data-scene]')[1].click();document.querySelectorAll('[data-scene]')[0].click();}`)
 	check("latest scene is visibly queued", `()=>document.querySelector('[data-scene]').classList.contains('queued')`)
 	waitForJSBool(t, page, `()=>!synthInstance().audio.pendingChange()`)
 	check("latest scene becomes active", `()=>document.querySelector('[data-scene]').classList.contains('active')`)
-	page.MustElement("[data-action=stop]").MustClick()
+	clickSynth(t, page, "[data-action=stop]")
 	check("stop clears queued scenes", `()=>!document.querySelector('.ss-scene-pads .queued')&&!document.querySelector('.ss-scene-pads .active')`)
 	page.MustEval(`()=>{const t=synthInstance().project().tracks[1];synthInstance().editor.select(t.id,t.clips[0].id);window.beforeTake=JSON.stringify(synthInstance().project());window.sourcePath=synthInstance().storage.state.path;}`)
-	page.MustElement("[data-stage=takeRecord]").MustClick()
+	clickSynth(t, page, "[data-stage=takeRecord]")
 	waitForJSBool(t, page, `()=>synthInstance().stage.active()&&synthInstance().audio.running()`)
 	page.MustEval(`async()=>{const e=document.querySelector('[data-macro=tone]');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));e.value=.2;e.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,100));e.value=.8;e.dispatchEvent(new Event('input',{bubbles:true}));window.dispatchEvent(new PointerEvent('pointerup'));}`)
 	page.MustEval(`()=>document.querySelectorAll('[data-scene]')[0].click()`)
 	waitForJSBool(t, page, `()=>!synthInstance().audio.pendingChange()`)
-	page.MustElement("[data-stage=takeStop]").MustClick()
+	clickSynth(t, page, "[data-stage=takeStop]")
 	page.MustEval(`async()=>await synthInstance().stage.guard()`)
 	check("stopping a take restores editing", `()=>!document.querySelector('[data-tempo]').disabled&&!document.querySelector('[data-compose=generate]').disabled`)
 	check("take preserves original and records automation", `()=>{const p=synthInstance().stage.readyTake();return JSON.stringify(synthInstance().project())===beforeTake&&p&&!p.loop.enabled&&p.tracks[1].automation.some(v=>v.parameter==='tone'&&v.value===.8);}`)
@@ -467,12 +467,12 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>!!recoveredStage.readyTake()`)
 	check("take recovery waits for project loading", `()=>recoveredStage.readyTake().tracks.length===synthInstance().stage.readyTake().tracks.length`)
 	page.MustEval(`()=>{recoveryLife.abort();recoveryHost.remove();}`)
-	page.MustElement("[data-stage=takeAdopt]").MustClick()
+	clickSynth(t, page, "[data-stage=takeAdopt]")
 	waitForJSBool(t, page, `()=>!synthInstance().stage.readyTake()`)
 	check("take becomes a distinct unsaved project", `()=>synthInstance().storage.state.path===''&&synthInstance().storage.state.dirty&&synthInstance().project().scenes.length===0&&JSON.stringify(JSON.parse(synthFiles.get(sourcePath).content))===beforeTake`)
 	page.MustEval(`()=>{const t=synthInstance().project().tracks[1];synthInstance().editor.select(t.id,t.clips[0].id);window.beforePointEdit=JSON.stringify(synthInstance().project());document.querySelector('.ss-automation-editor').open=true;const e=document.querySelector('[data-automation-value]');e.value='.33';document.querySelector('[data-stage=automationApply]').click();}`)
 	check("take automation remains editable", `()=>synthInstance().project().tracks[1].automation.find(p=>p.parameter==='tone').value===.33`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("automation edit is one undo step", `()=>JSON.stringify(synthInstance().project())===beforePointEdit`)
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
 		t.Fatal(err)
@@ -481,30 +481,30 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		for _, mode := range []string{"dark", "light"} {
 			for _, width := range []int{1280, 760, 420} {
 				page.MustEval(`(theme,mode,width)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode=mode;document.body.dataset.mode=mode;document.body.dataset.scheme=mode;for(const [k,v] of [['--vd-text','#202731'],['--vd-theme-muted','#505c69']]){if(mode==='light')document.body.style.setProperty(k,v);else document.body.style.removeProperty(k);}const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width=width+'px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`, theme, mode, width)
-				page.MustElement("[data-work-tab=notes]").MustClick()
+				clickSynth(t, page, "[data-work-tab=notes]")
 				page.MustEval(`()=>document.querySelector('.ss-clip').scrollIntoView({block:'nearest',inline:'nearest'})`)
 				clickSynthClip(t, page)
-				page.MustElement("[data-tool=select]").MustClick()
+				clickSynth(t, page, "[data-tool=select]")
 				page.MustEval(`()=>{const p=synthInstance().project();const t=p.tracks.find(track=>track.clips.some(c=>c.notes.length));if(t){const c=t.clips.find(c=>c.notes.length);synthInstance().editor.select(t.id,c.id);}synthInstance().editor.setPlayhead(0);const editor=document.querySelector('[data-note-editor]');window.beforeNoteEdit=JSON.stringify(synthInstance().project());editor.dispatchEvent(new KeyboardEvent('keydown',{key:'a',ctrlKey:true,bubbles:true}));document.querySelector('[data-copy-notes]').click();}`)
-				page.MustElement("[data-paste-notes]").MustClick()
+				clickSynth(t, page, "[data-paste-notes]")
 				check("copy/paste remains usable at this width", `()=>JSON.stringify(synthInstance().project())!==beforeNoteEdit`)
-				page.MustElement("[data-action=undo]").MustClick()
+				clickSynth(t, page, "[data-action=undo]")
 				check("note edit restores the whole project", `()=>JSON.stringify(synthInstance().project())===beforeNoteEdit`)
-				page.MustElement("[data-work-tab=performance]").MustClick()
-				page.MustElement("[data-perform-tab=stage]").MustClick()
+				clickSynth(t, page, "[data-work-tab=performance]")
+				clickSynth(t, page, "[data-perform-tab=stage]")
 				check("performance stage stays inside workbench", `()=>{
                     const p=document.querySelector('.ss-performance-workbench'),sp=document.querySelector('[data-perform-panel=stage]'),r=sp.getBoundingClientRect(),footer=document.querySelector('.ss-footer').getBoundingClientRect();
                     const cards=[...sp.children];
                     return !sp.hidden&&r.top>=document.querySelector('.ss-perform-bar').getBoundingClientRect().bottom-1&&r.bottom<=footer.top+1&&cards.some(e=>{const c=e.getBoundingClientRect();return c.bottom>r.top&&c.top<r.bottom})&&[p,p.parentElement,p.closest('.ss-main'),p.closest('.ss-workspace')].every(e=>e.scrollTop===0);
                 }`)
 				check("performance pads have touch targets", `()=>[...document.querySelectorAll('.ss-scene-pads button,.ss-chord-pads button')].every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})`)
-				page.MustElement("[data-perform-tab=compose]").MustClick()
+				clickSynth(t, page, "[data-perform-tab=compose]")
 				page.MustEval(`()=>{document.querySelector('.ss-compose [data-compose=generate]').focus()}`)
 				check("compose workbench stays inside container", `()=>{
                     const p=document.querySelector('.ss-performance-workbench'),cp=document.querySelector('[data-perform-panel=compose]'),r=cp.getBoundingClientRect(),footer=document.querySelector('.ss-footer').getBoundingClientRect();
                     return !cp.hidden&&r.top>=document.querySelector('.ss-perform-bar').getBoundingClientRect().bottom-1&&r.bottom<=footer.top+1&&[p,p.parentElement,p.closest('.ss-main'),p.closest('.ss-workspace')].every(e=>e.scrollTop===0);
                 }`)
-				page.MustElement("[data-perform-tab=stage]").MustClick()
+				clickSynth(t, page, "[data-perform-tab=stage]")
 				t.Log(theme, mode, width, page.MustEval(`()=>{const a=document.querySelector('.ss-app'),r=a.getBoundingClientRect(),f=document.querySelector('.ss-footer').getBoundingClientRect();return JSON.stringify({width:a.clientWidth,scrollWidth:a.scrollWidth,bottom:r.bottom,footerBottom:f.bottom,arrange:document.querySelector('.ss-arrangement').clientHeight})}`).Str())
 				if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 					if err := os.MkdirAll(dir, 0755); err != nil {
@@ -514,11 +514,11 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 						t.Fatal(err)
 					}
 					if width == 1280 {
-						page.MustElement("[data-perform-tab=compose]").MustClick()
+						clickSynth(t, page, "[data-perform-tab=compose]")
 						if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("synth-perform-compose-%s-%s-%d.png", theme, mode, width)), page.MustScreenshot(), 0644); err != nil {
 							t.Fatal(err)
 						}
-						page.MustElement("[data-perform-tab=stage]").MustClick()
+						clickSynth(t, page, "[data-perform-tab=stage]")
 						page.MustEval(`()=>{const sp=document.querySelector('[data-perform-panel=stage]');sp.scrollTop=0;const pads=document.querySelector('.ss-scene-pads');window.padsMarkup=pads.innerHTML;const states=['active','queued','stopped is-selected','stopped'];pads.innerHTML=Array.from({length:8},(_,i)=>i<4?'<button type="button" data-scene="x'+i+'" class="'+states[i]+'" style="--ss-scene-color:var(--ss-color-'+i+')" aria-pressed="'+(i===0)+'"><strong>Scene '+(i+1)+'</strong><span>'+states[i].split(' ')[0]+'</span></button>':'<button type="button" disabled class="stopped" style="--ss-scene-color:var(--ss-color-'+(i%6)+')"><strong>—</strong><span>stopped</span></button>').join('')}`)
 						if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("synth-perform-pads-%s-%s-%d.png", theme, mode, width)), page.MustScreenshot(), 0644); err != nil {
 							t.Fatal(err)
@@ -527,25 +527,25 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 					}
 				}
 				check("responsive bounds", `()=>{const a=document.querySelector('.ss-app'),r=a.getBoundingClientRect(),f=document.querySelector('.ss-footer').getBoundingClientRect();return a.scrollWidth<=a.clientWidth+1 && f.bottom<=r.bottom+1 && document.querySelector('.ss-performance-workbench').clientHeight>=100;}`)
-				page.MustElement("[data-work-tab=strudel]").MustClick()
+				clickSynth(t, page, "[data-work-tab=strudel]")
 				check("Strudel editor stays inside the workbench", `()=>{const el=document.querySelector('[data-strudel-code]'),p=el.closest('section'),r=p.getBoundingClientRect();return !p.hidden&&el.clientWidth>120&&r.right<=document.querySelector('.ss-app').getBoundingClientRect().right+1&&p.scrollWidth<=p.clientWidth+1;}`)
 				if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 					if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("synth-strudel-%s-%s-%d.png", theme, mode, width)), page.MustScreenshot(), 0644); err != nil {
 						t.Fatal(err)
 					}
 				}
-				page.MustElement("[data-work-tab=performance]").MustClick()
+				clickSynth(t, page, "[data-work-tab=performance]")
 			}
 		}
 	}
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='1380px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
 	// Modes & cockpit UX checks
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	check("compact 2-bar top chrome leaves vertical room", `()=>{const h=document.querySelector('.ss-header').getBoundingClientRect().height,tr=document.querySelector('.ss-transport').getBoundingClientRect().height;return h+tr<=115;}`)
 	check("arrange shows the arrangement", `()=>document.querySelector('.ss-app').dataset.mode==='arrange'&&getComputedStyle(document.querySelector('.ss-arrangement')).display!=='none'`)
-	page.MustElement("[data-action=quickStrip]").MustClick()
+	clickSynth(t, page, "[data-action=quickStrip]")
 	check("quick sound opens in the dock without duplicating inspector params", `()=>document.querySelector('[data-dock-tab=sound]').getAttribute('aria-selected')==='true'&&document.querySelector('[data-quick-strip]').getBoundingClientRect().height>40&&document.querySelectorAll('.ss-inspector [data-param]').length===8`)
-	page.MustElement("[data-action=quickStrip]").MustClick()
+	clickSynth(t, page, "[data-action=quickStrip]")
 	page.MustEval(`()=>synthInstance().editor.select('','')`)
 	check("note editor hides without a clip", `()=>document.querySelector('.ss-note-editor').hidden`)
 	page.MustEval(`()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument!=='drums-kit'&&x.instrument!=='gm-drums'&&!String(x.instrument||'').startsWith('drum-')&&x.clips.some(c=>!c.audio))||p.tracks[0];synthInstance().editor.select(t.id,t.clips[0].id)}`)
@@ -555,39 +555,39 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	page.MustElement("[data-scale-fold]").MustClick()
+	clickSynth(t, page, "[data-scale-fold]")
 	check("scale fold filters piano roll keys", `()=>document.querySelectorAll('.ss-keys button').length < 128`)
-	page.MustElement("[data-scale-fold]").MustClick()
-	page.MustElement("[data-editor-expand]").MustClick()
+	clickSynth(t, page, "[data-scale-fold]")
+	clickSynth(t, page, "[data-editor-expand]")
 	check("expand editor enlarges piano roll", `()=>document.querySelector('.ss-app').classList.contains('ss-note-expanded')`)
-	page.MustElement("[data-editor-expand]").MustClick()
-	page.MustElement("[data-work-tab=sound]").MustClick()
+	clickSynth(t, page, "[data-editor-expand]")
+	clickSynth(t, page, "[data-work-tab=sound]")
 	check("sound mode hides the arrangement and shows track rail and audition dock", `()=>{const a=document.querySelector('.ss-arrangement');const p=document.querySelector('.ss-sound-workbench');const d=document.querySelector('.ss-audition-dock');return getComputedStyle(a).display==='none'&&!p.hidden&&p.getBoundingClientRect().width>600&&document.querySelectorAll('.ss-rail-item').length===synthInstance().project().tracks.length&&!!d&&d.getBoundingClientRect().bottom<=document.querySelector('.ss-footer').getBoundingClientRect().top+1}`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		if err := os.WriteFile(filepath.Join(dir, "synth-sound.png"), page.MustScreenshot(), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	page.MustElement(".ss-inspector [data-action=design]").MustClick()
+	clickSynth(t, page, ".ss-inspector [data-action=design]")
 	check("the synth shows three FM operators and the pinned piano", `()=>!!document.querySelector('.ss-designer') && document.querySelectorAll('.ss-designer [data-fm-op]').length===3 && getComputedStyle(document.querySelector('.ss-audition-dock')).display!=='none'`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		if err := os.WriteFile(filepath.Join(dir, "synth-designer.png"), page.MustScreenshot(), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	page.MustElement("[data-work-tab=strudel]").MustClick()
+	clickSynth(t, page, "[data-work-tab=strudel]")
 	check("strudel hides global transport and toggles snippet reference", `()=>{const tr=document.querySelector('.ss-transport');return getComputedStyle(tr).display==='none'&&document.querySelectorAll('.ss-strudel-workbench output').length===1}`)
-	page.MustElement("[data-strudel-ref-toggle]").MustClick()
+	clickSynth(t, page, "[data-strudel-ref-toggle]")
 	check("strudel reference opens with snippets", `()=>!document.querySelector('.ss-strudel-ref').hidden && document.querySelectorAll('[data-strudel-snippet]').length>6`)
-	page.MustElement("[data-strudel-ref-toggle]").MustClick()
-	page.MustElement("[data-work-tab=mix]").MustClick()
+	clickSynth(t, page, "[data-strudel-ref-toggle]")
+	clickSynth(t, page, "[data-work-tab=mix]")
 	check("mixer opens track strips alongside docked master panel", `()=>!document.querySelector('[data-master-panel]').hidden&&document.querySelector('[data-master-panel]').classList.contains('is-docked')&&document.querySelectorAll('[data-master-panel] [data-master-param]').length===14&&document.querySelectorAll('.ss-mix-strip').length===synthInstance().project().tracks.length`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		if err := os.WriteFile(filepath.Join(dir, "synth-mix.png"), page.MustScreenshot(), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	check("leaving the mixer closes what it opened", `()=>document.querySelector('[data-master-panel]').hidden`)
 	check("mode is remembered", `()=>JSON.parse(localStorage.getItem('aurago:synth-studio:view:2')).panel==='notes'`)
 	// RB-338: the real wasm engine runs in a Worker; Focus View default + Full Rack toggle, a step edit and Send to Arrange.
@@ -611,7 +611,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			return engine;
 		};
 	}`)
-	page.MustElement("[data-work-tab=rb338]").MustClick()
+	clickSynth(t, page, "[data-work-tab=rb338]")
 	waitForJSBool(t, page, `()=>!!document.querySelector('.ss-rb338-workbench[data-rb-ready]')||document.querySelector('.ss-rb338-workbench')?.dataset.rbState==='error'`)
 	check("RB-338 engine is ready", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-rb338-workbench[data-rb-ready]')`)
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='1380px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
@@ -621,36 +621,36 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	if got := rbCounts.JSON("", ""); got != `{"d303":[7,7],"d303inputs":[7,7],"d808":27,"d909":28,"faders":4,"flam":1,"masterFader":1,"pcf":4}` {
 		t.Fatalf("RB-338 rack controls: %s", got)
 	}
-	page.MustElement(".ss-rb338-workbench [data-rb-fxtab='delay']").MustClick()
+	clickSynth(t, page, ".ss-rb338-workbench [data-rb-fxtab='delay']")
 	check("RB-338 FX tabs switch active effect panel", `()=>document.querySelector('.ss-rb338-workbench').dataset.rbFxtab==='delay' && getComputedStyle(document.querySelector('.ss-rb338-workbench [data-fx-panel=delay]')).display!=='none' && getComputedStyle(document.querySelector('.ss-rb338-workbench [data-fx-panel=pcf]')).display==='none'`)
-	page.MustElement(".ss-rb338-workbench .ss-rb-focus-tab[data-rb-focus='3']").MustClick()
+	clickSynth(t, page, ".ss-rb338-workbench .ss-rb-focus-tab[data-rb-focus='3']")
 	waitForJSBool(t, page, `()=>document.querySelector('.ss-rb338-workbench .ss-rb-row[data-row="3"]').classList.contains('is-focus')`)
 	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 		if err := os.WriteFile(filepath.Join(dir, "synth-rb338-focus.png"), page.MustScreenshot(), 0644); err != nil {
 			t.Fatal(err)
 		}
-		page.MustElement(".ss-rb338-workbench [data-rb-layout='rack']").MustClick()
+		clickSynth(t, page, ".ss-rb338-workbench [data-rb-layout='rack']")
 		waitForJSBool(t, page, `()=>document.querySelector('.ss-rb338-workbench').dataset.rbLayout==='rack'`)
 		if err := os.WriteFile(filepath.Join(dir, "synth-rb338-rack.png"), page.MustScreenshot(), 0644); err != nil {
 			t.Fatal(err)
 		}
-		page.MustElement(".ss-rb338-workbench [data-rb-layout='focus']").MustClick()
+		clickSynth(t, page, ".ss-rb338-workbench [data-rb-layout='focus']")
 		waitForJSBool(t, page, `()=>document.querySelector('.ss-rb338-workbench').dataset.rbLayout==='focus'`)
 	}
 	page.MustEval(`()=>document.querySelector('.ss-rb338-workbench [data-rb-act=step][data-row="3"][data-step="0"]')?.scrollIntoView({block:'center'})`)
 	stepBefore := page.MustEval(`()=>{const b=document.querySelector('.ss-rb338-workbench [data-rb-act=step][data-row="3"][data-step="0"]');return b?b.getAttribute('aria-pressed'):'missing'}`).Str()
-	page.MustElement(".ss-rb338-workbench [data-rb-act=step][data-row=\"3\"][data-step=\"0\"]").MustClick()
+	clickSynth(t, page, ".ss-rb338-workbench [data-rb-act=step][data-row=\"3\"][data-step=\"0\"]")
 	waitForJSBool(t, page, `()=>document.querySelector('.ss-rb338-workbench [data-rb-act=step][data-row="3"][data-step="0"]').getAttribute('aria-pressed')!==`+fmt.Sprintf("%q", stepBefore))
-	page.MustElement(".ss-rb338-workbench [data-action=rb-send-arrange]").MustClick()
+	clickSynth(t, page, ".ss-rb338-workbench [data-action=rb-send-arrange]")
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.clips[0]?.audio?.kind==='rb338');return !!t||fixtureErrors.length>0}`)
 	waitForJSBool(t, page, `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.clips[0]?.audio?.kind==='rb338');const b=t&&SynthStudioRB338Host.clips.buffer(t.clips[0]);if(!b)return false;let m=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}window.rbPeak=m;return m>0}`)
 	check("Send to Arrange adds a rendered RB-338 audio clip in a v4 project", `()=>fixtureErrors.length===0&&synthInstance().project().version===4&&window.rbPeak>0`)
 	waitForJSBool(t, page, `()=>rbContext.state === 'suspended'`)
 	check("pausing the hidden rack preserves the Arrange confirmation", `()=>document.querySelector('[data-notice]').textContent === t('synthStudio.rb_sent')`)
 	rbDemos := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/rb338-demos/demos.json')).json();return l[0].title}`).Str()
-	page.MustElement("[data-work-tab=rb338]").MustClick()
-	page.MustElement(".ss-rb338-workbench [data-action=rb-demos]").MustClick()
-	page.MustElement(".ss-rb338-workbench .ss-rb-demomenu [role=menuitem]").MustClick()
+	clickSynth(t, page, "[data-work-tab=rb338]")
+	clickSynth(t, page, ".ss-rb338-workbench [data-action=rb-demos]")
+	clickSynth(t, page, ".ss-rb338-workbench .ss-rb-demomenu [role=menuitem]")
 	waitForJSBool(t, page, `()=>(document.querySelector('.ss-rb338-workbench [data-rb-docstate]')?.textContent||'').startsWith(`+fmt.Sprintf("%q", rbDemos)+`)`)
 	check("RB-338 demo menu loads the first demo", `()=>fixtureErrors.length===0&&document.querySelector('.ss-rb338-workbench .ss-rb-demomenu').hidden`)
 	// ---- Tracker ----
@@ -684,12 +684,12 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		}
 	}
 	check("Tracker tab is offered", `()=>!!document.querySelector('[data-work-tab=tracker]')`)
-	page.MustElement("[data-work-tab=tracker]").MustClick()
+	clickSynth(t, page, "[data-work-tab=tracker]")
 	tkWait("engine boot", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')||document.querySelector('.ss-tk')?.dataset.tkState==='error'`)
 	check("Tracker engine is ready and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-tk[data-tk-ready]')&&document.querySelector('.ss-tk').dataset.tkView==='editor'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
 	page.MustEval(`async()=>{const M=SynthStudioTrackerModel,s=M.emptySong({channels:4}),pcm=new Int8Array(64);for(let i=0;i<64;i++)pcm[i]=i<32?100:-100;Object.assign(s.samples[0],{name:'square',pcm,volume:64,finetune:0,loopStart:0,loopLength:64});return await synthInstance().tracker().openBytes(M.serialize(s),'tk-browser.mod',{view:'editor'})}`)
 	tkWait("editor reload", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')&&synthInstance().tracker().song().samples[0].name==='square'`)
-	page.MustElement(`.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]`).MustClick()
+	clickSynth(t, page, `.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]`)
 	tkKey("Escape", "Escape", 27)
 	check("Esc switches the Tracker to edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='true'`)
 	tkKey("z", "KeyZ", 90)
@@ -697,11 +697,11 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	tkWait("note in the engine", `async()=>{const l=synthInstance().tracker().live();if(!l)return false;const t=await l.patternText(0);return String(t[0][0]).startsWith('C-5')}`)
 	check("the typed note shows in the grid", `()=>document.querySelector('.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]').textContent==='C-2'`)
 	tkWait("note preview fades", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='0'`)
-	page.MustElement(".ss-tk [data-tk-action=play-pattern]").MustClick()
+	clickSynth(t, page, ".ss-tk [data-tk-action=play-pattern]")
 	tkWait("pattern playback starts", `()=>synthInstance().tracker().isPlaying()`)
 	tkWait("audible pattern playback", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
 	check("Tracker plays without errors", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
-	page.MustElement(".ss-tk [data-tk-action=stop]").MustClick()
+	clickSynth(t, page, ".ss-tk [data-tk-action=stop]")
 	tkKey("Escape", "Escape", 27)
 	check("Esc leaves edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='false'`)
 	// Plan 4: the Player opens a self-built AHX (THX v0) module, HivelyTracker plays it, and the player's
@@ -712,7 +712,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+20000;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,50))}return ok()}`)
 		}
 		check("the player module is in the tracker bundle", `()=>typeof SynthStudioTrackerPlayer==='object'&&typeof SynthStudioTrackerPlayer.create==='function'`)
-		page.MustElement("[data-work-tab=tracker]").MustClick()
+		clickSynth(t, page, "[data-work-tab=tracker]")
 		plWait("the tracker panel is shown", `!document.querySelector('[data-tracker-panel]').hidden&&!!document.querySelector('.ss-tk')`)
 		page.MustEval(`async()=>{
 			const head=[84,72,88,0,0,60,128,1,0,0,4,1,1,0],pos=[1,0,0,0,0,0,0,0],trk=[100,16,0,100,16,0,100,16,0,100,16,0];
@@ -723,12 +723,12 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		}`)
 		plWait("the player opens the AHX module with the hvl engine", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'&&document.querySelector('.ss-tk-player').dataset.tkPlEngine==='hvl'`)
 		check("the info panel shows the AHX module", `()=>{const p=document.querySelector('.ss-tk-player'),q=k=>p.querySelector('[data-tk-pl-info='+k+']').textContent;return document.querySelector('.ss-tk').dataset.tkView==='player'&&q('engine')==='hvl'&&q('title')==='TK test'&&q('channels')==='4'&&q('duration')==='--:--'&&[...p.querySelectorAll('[data-tk-pl-info=names] li')].map(e=>e.textContent).join()==='saw'&&p.querySelector('[data-tk-pl=seek]').hidden&&p.querySelector('[data-tk-pl=filter]').disabled&&p.querySelector('[data-tk-action=pl-open-editor]').disabled}`)
-		page.MustElement(".ss-tk-player [data-tk-pl=loop]").MustClick()
-		page.MustElement(".ss-tk-player [data-tk-action=pl-play]").MustClick()
+		clickSynth(t, page, ".ss-tk-player [data-tk-pl=loop]")
+		clickSynth(t, page, ".ss-tk-player [data-tk-action=pl-play]")
 		plWait("the AHX module is audible in the player", `document.querySelector('.ss-tk-player').dataset.tkPeak==='1'&&document.querySelector('.ss-tk-player').dataset.tkPlState==='playing'`)
-		page.MustElement(".ss-tk-player [data-tk-action=pl-stop]").MustClick()
+		clickSynth(t, page, ".ss-tk-player [data-tk-action=pl-stop]")
 		plWait("stop ends player playback", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'`)
-		page.MustElement("[data-tk-action=view-editor]").MustClick()
+		clickSynth(t, page, "[data-tk-action=view-editor]")
 		plWait("the editor view is back", `document.querySelector('.ss-tk').dataset.tkView==='editor'`)
 		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
@@ -770,18 +770,18 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	if tkFirst == "" {
 		t.Fatal("tracker-demos/demos.json must list seven demos")
 	}
-	page.MustElement("[data-work-tab=tracker]").MustClick()
+	clickSynth(t, page, "[data-work-tab=tracker]")
 	tkWait("Tracker ready for the demo", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')`)
 	page.MustEval(`()=>{const r=document.querySelector('.ss-tk');if(r.dataset.tkView!=='editor')r.querySelector('[data-tk-action="view-editor"]').click()}`)
-	page.MustElement(`.ss-tk [data-tk-action="demos"]`).MustClick()
-	page.MustElement(`.ss-tk [data-tk-demomenu] [role=menuitem]`).MustClick()
+	clickSynth(t, page, `.ss-tk [data-tk-action="demos"]`)
+	clickSynth(t, page, `.ss-tk [data-tk-demomenu] [role=menuitem]`)
 	tkWait("demo loaded", `()=>synthInstance().tracker()?.song?.()?.name===`+fmt.Sprintf("%q", tkFirst))
-	page.MustElement(`.ss-tk [data-tk-action="play-song"]`).MustClick()
+	clickSynth(t, page, `.ss-tk [data-tk-action="play-song"]`)
 	tkWait("demo audible", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
 	check("Tracker demo from the Demos menu plays with signal", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
-	page.MustElement(`.ss-tk [data-tk-action="stop"]`).MustClick()
-	page.MustElement(`.ss-tk [data-tk-action="send-arrange"]`).MustClick()
-	page.MustElement(`.ss-tk [data-tk-arrmenu] [data-tk-arr="song"]`).MustClick()
+	clickSynth(t, page, `.ss-tk [data-tk-action="stop"]`)
+	clickSynth(t, page, `.ss-tk [data-tk-action="send-arrange"]`)
+	clickSynth(t, page, `.ss-tk [data-tk-arrmenu] [data-tk-arr="song"]`)
 	tkWait("Tracker clip rendered", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker');const c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='tracker');const b=c&&SynthStudioTrackerHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.tkClipPeak=m;return true}`)
 	check("Send to Arrange adds an audio track 'Tracker' with a rendered tracker clip", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker'),c=t&&t.clips[t.clips.length-1];return fixtureErrors.length===0&&p.version===4&&!!c&&c.audio.kind==='tracker'&&c.audio.mode==='song'&&c.audio.start===0&&c.audio.end===synthInstance().tracker().song().length&&window.tkClipPeak>0}`)
 	// ---- Tracker end ----
@@ -823,7 +823,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	check("SID engine is ready and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-sd[data-sd-ready]')&&document.querySelector('.ss-sd').dataset.sdView==='editor'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
 	page.MustEval(`async()=>{const M=SynthStudioSidModel,s=M.emptySong();Object.assign(s.instruments[1],{ad:0x00,sr:0xF0,wave:1,name:'saw'});s.tables[0].left[0]=0x21;s.tables[0].right[0]=0x00;s.tables[0].left[1]=0xFF;s.tables[0].right[1]=0x00;return await synthInstance().sid().openBytes(M.serialize(s),'sd-browser.sng',{view:'editor'})}`)
 	sdWait("editor reload", `()=>!!document.querySelector('.ss-sd[data-sd-ready]')&&synthInstance().sid().song().instruments[1].name==='saw'`)
-	page.MustElement(`.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]`).MustClick()
+	clickSynth(t, page, `.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]`)
 	sdKey("Escape", "Escape", 27, 0)
 	check("Esc switches SID Studio to edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='true'`)
 	peaksBefore := page.MustEval(`()=>Number(document.querySelector('.ss-sd').dataset.sdPeakCount)||0`).Int()
@@ -834,11 +834,11 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	// The key press and release are back to back, so the note is shorter than a poll: the panel's onset counter proves it sounded.
 	sdWait("note preview sounds", fmt.Sprintf(`()=>(Number(document.querySelector('.ss-sd').dataset.sdPeakCount)||0)>%d`, peaksBefore))
 	sdWait("note preview fades", `()=>document.querySelector('.ss-sd').dataset.sdPeak==='0'`)
-	page.MustElement(".ss-sd [data-sd-action=play-pattern]").MustClick()
+	clickSynth(t, page, ".ss-sd [data-sd-action=play-pattern]")
 	sdWait("pattern playback starts", `()=>synthInstance().sid().isPlaying()`)
 	sdWait("audible pattern playback", `()=>document.querySelector('.ss-sd').dataset.sdPeak==='1'`)
 	check("SID Studio plays without errors", `()=>fixtureErrors.length===0&&synthInstance().sid().isPlaying()`)
-	page.MustElement(".ss-sd [data-sd-action=stop]").MustClick()
+	clickSynth(t, page, ".ss-sd [data-sd-action=stop]")
 	sdWait("playback stops", `()=>!synthInstance().sid().isPlaying()`)
 	sdKey("Escape", "Escape", 27, 0)
 	check("Esc leaves edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='false'`)
@@ -860,7 +860,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+30000;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,50))}return ok()}`)
 		}
 		check("the player and its library are in the SID bundle", `()=>typeof SynthStudioSidPlayer==='object'&&typeof SynthStudioSidPlayer.create==='function'&&SynthStudioSidPlayer.MAX_SECONDS===900&&typeof SynthStudioSidLibrary==='object'`)
-		page.MustElement("[data-work-tab=sid]").MustClick()
+		clickSynth(t, page, "[data-work-tab=sid]")
 		sdPlWait("the SID panel is ready", `!!document.querySelector('.ss-sd[data-sd-ready]')`)
 		page.MustEval(`async()=>{
 			const M=SynthStudioSidModel,s=M.emptySong();
@@ -875,12 +875,12 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		sdPlWait("the player opens the exported tune", `document.querySelector('.ss-sd-player').dataset.sdPlState==='paused'`)
 		check("the info panel shows the exported PSID", `()=>{const p=document.querySelector('.ss-sd-player'),q=k=>p.querySelector('[data-sd-pl-info='+k+']').textContent;return document.querySelector('.ss-sd').dataset.sdView==='player'&&q('title')==='P4 export'&&q('format').includes('PSID')&&q('subtunes')==='1'&&q('sids')==='1'&&p.querySelector('[data-sd-action=pl-open-editor]').hidden}`)
 		page.MustEval(`()=>{const b=document.querySelector('.ss-sd-player [data-sd-action=pl-loop]');if(b.getAttribute('aria-pressed')!=='true')b.click()}`)
-		page.MustElement(".ss-sd-player [data-sd-action=pl-play]").MustClick()
+		clickSynth(t, page, ".ss-sd-player [data-sd-action=pl-play]")
 		sdPlWait("the exported tune is audible in the player", `document.querySelector('.ss-sd-player').dataset.sdPeak==='1'&&document.querySelector('.ss-sd-player').dataset.sdPlState==='playing'`)
-		page.MustElement(".ss-sd-player [data-sd-action=pl-stop]").MustClick()
+		clickSynth(t, page, ".ss-sd-player [data-sd-action=pl-stop]")
 		sdPlWait("stop ends player playback", `document.querySelector('.ss-sd-player').dataset.sdPlState==='paused'`)
 		check("the Classics list shows tunes or its empty note", `()=>{const l=document.querySelector('.ss-sd-player [data-sd-pl-list=classics]');return !!l&&(l.querySelectorAll('[data-sd-hvsc-item]').length>0||!!l.querySelector('.ss-sd-pl-empty'))}`)
-		page.MustElement(".ss-sd [data-sd-action=view-editor]").MustClick()
+		clickSynth(t, page, ".ss-sd [data-sd-action=view-editor]")
 		sdPlWait("the editor view is back", `document.querySelector('.ss-sd').dataset.sdView==='editor'`)
 		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
@@ -910,31 +910,31 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		if sdDemo == "" {
 			t.Fatal("SID: sid-demos/demos.json must list seven demos and hvsc/index.json two single-SID PSID tunes")
 		}
-		page.MustElement("[data-work-tab=sid]").MustClick()
+		clickSynth(t, page, "[data-work-tab=sid]")
 		p6Wait("SID: the panel is ready", `!!document.querySelector('.ss-sd[data-sd-ready]')`, 30)
 		page.MustEval(`()=>{const r=document.querySelector('.ss-sd');if(r.dataset.sdView!=='editor')r.querySelector('[data-sd-action="view-editor"]').click()}`)
 		p6Wait("SID: the editor view is shown", `document.querySelector('.ss-sd').dataset.sdView==='editor'`, 10)
-		page.MustElement(`.ss-sd [data-sd-action="demos"]`).MustClick()
+		clickSynth(t, page, `.ss-sd [data-sd-action="demos"]`)
 		page.MustElement(`.ss-sd [data-sd-demomenu] [data-sd-demo="` + sdDemo + `"]`).MustClick()
 		p6Wait("SID: the demo from the Demos menu is loaded", `(()=>{const s=synthInstance().sid().song(),r=window.__p6.sng;if(!s)return false;const b=SynthStudioSidModel.serialize(s);return b.length===r.length&&b.every((v,i)=>v===r[i])})()`, 30)
-		page.MustElement(`.ss-sd [data-sd-action="play-song"]`).MustClick()
+		clickSynth(t, page, `.ss-sd [data-sd-action="play-song"]`)
 		p6Wait("SID: the demo is audible", `document.querySelector('.ss-sd').dataset.sdPeak==='1'`, 30)
 		check("SID: the demo plays without browser errors", `()=>fixtureErrors.length===0&&synthInstance().sid().isPlaying()`)
-		page.MustElement(`.ss-sd [data-sd-action="stop"]`).MustClick()
-		page.MustElement(`.ss-sd [data-sd-action="send-arrange"]`).MustClick()
+		clickSynth(t, page, `.ss-sd [data-sd-action="stop"]`)
+		clickSynth(t, page, `.ss-sd [data-sd-action="send-arrange"]`)
 		p6Wait("SID: the editor clip is rendered", `(()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='sid');const b=c&&SynthStudioSidHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.__p6.editorPeak=m;return true})()`, 60)
 		check("SID: Send to Arrange adds a rendered sid clip from the editor", `()=>{const t=synthInstance().project().tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips[t.clips.length-1],a=c&&c.audio;return fixtureErrors.length===0&&!!a&&a.kind==='sid'&&a.subtune===0&&a.start===0&&a.end>0&&a.end<=900000&&a.frames>0&&!('mode' in a)&&window.__p6.editorPeak>0}`)
-		page.MustElement("[data-work-tab=sid]").MustClick()
+		clickSynth(t, page, "[data-work-tab=sid]")
 		p6Wait("SID: the panel is shown again", `!document.querySelector('[data-sid-panel]').hidden`, 10)
 		page.MustEval(`async()=>{await synthInstance().sid().openBytes(window.__p6.tuneBytes,'p6-tune.sid',{view:'player'})}`)
 		p6Wait("SID: the Player shows the HVSC tune", `document.querySelector('.ss-sd').dataset.sdView==='player'&&document.querySelector('.ss-sd-player [data-sd-pl-info=title]').textContent.trim()===window.__p6.tuneTitle&&!['loading','error'].includes(document.querySelector('.ss-sd-player').dataset.sdPlState)`, 30)
-		page.MustElement(`.ss-sd [data-sd-action="pl-play"]`).MustClick()
+		clickSynth(t, page, `.ss-sd [data-sd-action="pl-play"]`)
 		p6Wait("SID: the HVSC tune is audible in the Player", `document.querySelector('.ss-sd-player').dataset.sdPeak==='1'&&document.querySelector('.ss-sd-player').dataset.sdPlState==='playing'`, 30)
-		page.MustElement(`.ss-sd [data-sd-action="pl-stop"]`).MustClick()
-		page.MustElement(`.ss-sd [data-sd-action="pl-send-arrange"]`).MustClick()
+		clickSynth(t, page, `.ss-sd [data-sd-action="pl-stop"]`)
+		clickSynth(t, page, `.ss-sd [data-sd-action="pl-send-arrange"]`)
 		p6Wait("SID: the Player clip is rendered", `(()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='sid'&&x.audio.song===window.__p6.tuneB64);const b=c&&SynthStudioSidHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.__p6.playerPeak=m;return true})()`, 90)
 		check("SID: Send to Arrange adds a rendered sid clip from the Player", `()=>{const t=synthInstance().project().tracks.find(x=>x.instrument==='audio'&&x.name==='SID');return fixtureErrors.length===0&&!!t&&t.clips.filter(x=>x.audio&&x.audio.kind==='sid').length===2&&window.__p6.playerPeak>0}`)
-		page.MustElement("[data-work-tab=tracker]").MustClick()
+		clickSynth(t, page, "[data-work-tab=tracker]")
 		p6Wait("SID: the Tracker panel is shown for the hand-off", `!document.querySelector('[data-tracker-panel]').hidden`, 10)
 		page.MustEval(`async()=>{const pl=document.querySelector('.ss-tk-player');window.__p6tk={state:pl.dataset.tkPlState,status:pl.querySelector('[data-tk-pl=status]').textContent};await synthInstance().tracker().openBytes(window.__p6.otherBytes,'p6-handoff.sid',{view:'player'})}`)
 		p6Wait("SID: the Tracker Player hands the .sid file to the SID Player", `!document.querySelector('[data-sid-panel]').hidden&&document.querySelector('.ss-sd').dataset.sdView==='player'&&document.querySelector('.ss-sd-player [data-sd-pl-info=title]').textContent.trim()===window.__p6.otherTitle`, 30)
@@ -961,7 +961,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+`+fmt.Sprint(seconds*1000)+`;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,100))}return ok()}`)
 	}
 	rsState := `(()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.id===window.__rs.trackId),c=t&&t.clips.find(x=>x.id===window.__rs.clipId);return t&&c?SynthStudioSpeechHost.clips.state(t,c,{tempo:p.tempo,ppq:p.ppq}):'none'})()`
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	check("speech: the host and model v5 are loaded", `()=>!!window.SynthStudioSpeechHost&&!!SynthStudioSpeechHost.clips&&Array.isArray(SynthStudioModel.SPEECH_CHIPS)`)
 	page.MustEval(`async()=>{
 		const M=SynthStudioModel,p=synthInstance().project();
@@ -988,26 +988,26 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	// Typed clip text is committed before the click that blurs the field arrives (review of plan 4, L2): real mouse and keyboard.
 	rsText := "(()=>{const t=synthInstance().project().tracks.find(x=>x.id===window.__rs.trackId),c=t&&t.clips.find(x=>x.id===window.__rs.clipId);return c&&c.speech?c.speech.text+'|'+c.speech.lang:''})()"
 	rsType := func(ch input.Key) {
-		page.MustElement("[data-rs-clipbar] [data-rs-cliptext]").MustClick()
+		clickSynth(t, page, "[data-rs-clipbar] [data-rs-cliptext]")
 		page.Keyboard.MustType(input.End, ch)
 	}
 	rsWait("speech: the clip bar waits for typing", "(()=>{const i=document.querySelector('[data-rs-clipbar] [data-rs-cliptext]');return !!i&&!i.disabled})()", 10)
 	page.MustEval("()=>{window.__rs.other=synthInstance().project().tracks.find(x=>x.id!==window.__rs.trackId).id;window.__rs.undo=0;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')setTimeout(()=>{window.__rs.prevented=e.defaultPrevented},0)})}")
 	rsType(input.Digit1)
-	page.MustElement("[data-rs-clipbar] [data-rs-cliplang=de]").MustClick()
+	clickSynth(t, page, "[data-rs-clipbar] [data-rs-cliplang=de]")
 	rsWait("speech: typed text and the language button click are both committed", rsText+"==='good-bye1|de'&&document.querySelector('[data-rs-cliplang=de]').getAttribute('aria-pressed')==='true'", 10)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	rsWait("speech: text and language were one history step", rsText+"==='good-bye|en'", 10)
 	rsType(input.Digit2)
 	page.MustElement(".ss-app [data-track-action=mute][data-id='" + page.MustEval("()=>window.__rs.other").Str() + "']").MustClick()
 	rsWait("speech: typed text is committed and the other track is muted by one click", rsText+"==='good-bye2|en'&&synthInstance().project().tracks.find(x=>x.id===window.__rs.other).mute===true", 10)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	rsWait("speech: two undos remove the mute and the text", rsText+"==='good-bye|en'&&synthInstance().project().tracks.find(x=>x.id===window.__rs.other).mute===false", 10)
 	rsType(input.Digit3)
 	page.KeyActions().Press(input.ControlLeft).Type(input.KeyS).Release(input.ControlLeft).MustDo()
 	rsWait("speech: Ctrl+S saves the typed text and keeps the field", "[...synthFiles.values()].some(f=>f.content.includes('good-bye3'))&&document.activeElement===document.querySelector('[data-rs-clipbar] [data-rs-cliptext]')&&document.querySelector('[data-rs-clipbar] [data-rs-cliptext]').value==='good-bye3'&&window.__rs.prevented===true", 10)
-	page.MustElement(".ss-app [data-action=undo]").MustClick()
+	clickSynth(t, page, ".ss-app [data-action=undo]")
 	rsWait("speech: the typed text is one history step", rsText+"==='good-bye|en'&&fixtureErrors.length===0", 10)
 	{
 		// Plan 5: Alt+9 opens the Speech tab. Speak renders audibly; a chip card and the test keyboard work;
@@ -1039,55 +1039,55 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		rsWait("speech engine boot", `()=>!!document.querySelector('.ss-rs[data-rs-ready]')||document.querySelector('.ss-rs')?.dataset.rsState==='error'`)
 		check("Speech engine is ready, the target is free text and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-rs[data-rs-ready]')&&document.querySelector('.ss-rs').dataset.rsTarget==='free'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
 		page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='greeting';s.dispatchEvent(new Event('change',{bubbles:true}));return true}`)
-		page.MustElement(`.ss-rs [data-rs-speak]`).MustClick()
+		clickSynth(t, page, `.ss-rs [data-rs-speak]`)
 		rsWait("Speak renders the greeting", `()=>Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01||fixtureErrors.length>0`)
 		check("Speak renders audible speech without errors", `()=>fixtureErrors.length===0&&Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`)
-		page.MustElement(`.ss-rs [data-rs-stop]`).MustClick()
-		page.MustElement(`.ss-rs [data-rs-chip-card=sc01]`).MustClick()
+		clickSynth(t, page, `.ss-rs [data-rs-stop]`)
+		clickSynth(t, page, `.ss-rs [data-rs-chip-card=sc01]`)
 		check("the SC-01A chip card selects the free voice chip", `()=>{const r=document.querySelector('.ss-rs');const saved=JSON.parse(localStorage.getItem('aurago:synth-studio:speech:free')||'null');return r.dataset.rsChip==='sc01'&&r.querySelector('[data-rs-chip-card=sc01]').getAttribute('aria-pressed')==='true'&&!!saved&&saved.voice.chip==='sc01'}`)
 		page.MustEval(`()=>document.querySelector('.ss-rs [data-rs-key="60"]').focus()`)
 		rsKey("z", "KeyZ", 90, 0)
 		rsWait("a test-keyboard key sings through the live cursor", `()=>{const c=SynthStudioSpeechHost.live().cursor();return (c.index===1&&c.count>1)||fixtureErrors.length>0}`)
 		check("the live note leaves no browser errors", `()=>fixtureErrors.length===0`)
-		page.MustElement(`.ss-rs [data-rs-new-track]`).MustClick()
+		clickSynth(t, page, `.ss-rs [data-rs-new-track]`)
 		rsWait("New speech track adds a speech clip with the text", `()=>{const p=synthInstance().project(),tk=p.tracks.find(x=>x.instrument==='speech'),c=tk&&tk.clips[0];return (!!c&&!!c.speech&&c.speech.text===document.querySelector('.ss-rs [data-rs-text]').value&&c.notes.length>1&&tk.speech.chip==='sc01'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip')||fixtureErrors.length>0}`)
 		check("the new speech track is in a version 5 project without errors", `()=>fixtureErrors.length===0&&synthInstance().project().version===5`)
-		page.MustElement(`[data-work-tab=notes]`).MustClick()
+		clickSynth(t, page, `[data-work-tab=notes]`)
 		// The clip renders now and its end redraw replaces the clip bar: click only after the state has settled.
 		rsWait("the speech clip bar offers Open in Speech tab once the clip is rendered", `()=>{const bar=document.querySelector('.ss-rs-clipbar'),st=bar&&bar.querySelector('[data-rs-clipstate]');return !!bar&&!!bar.querySelector('[data-rs-clip-open]')&&!!st&&st.dataset.rsClipstate!=='pending'}`)
-		page.MustElement(`.ss-rs-clipbar [data-rs-clip-open]`).MustClick()
+		clickSynth(t, page, `.ss-rs-clipbar [data-rs-clip-open]`)
 		rsWait("Open in Speech tab returns to the clip", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='clip'`)
 		check("the Speech tab round trip leaves no browser errors", `()=>fixtureErrors.length===0`)
 		// Demo songs: the menu lists the songs, the first one loads, Arrange is shown and playback runs.
-		page.MustElement(`[data-work-tab=speech]`).MustClick()
+		clickSynth(t, page, `[data-work-tab=speech]`)
 		rsWait("the Speech tab is back before the demo menu", `()=>document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&!document.querySelector('.ss-rs [data-rs-demos]').disabled`)
-		page.MustElement(`.ss-rs [data-rs-demos]`).MustClick()
+		clickSynth(t, page, `.ss-rs [data-rs-demos]`)
 		rsWait("the demo menu lists the songs", `()=>document.querySelector('.ss-rs [data-rs-demos]').getAttribute('aria-expanded')==='true'&&document.querySelectorAll('.ss-rs [data-rs-demo-menu] [role=menuitem]').length>=4`)
 		page.MustEval(`()=>{window.__rsDemo=document.querySelector('.ss-rs [data-rs-demo-menu] [role=menuitem] b').textContent;return true}`)
-		page.MustElement(`.ss-rs [data-rs-demo-menu] [role=menuitem]`).MustClick()
+		clickSynth(t, page, `.ss-rs [data-rs-demo-menu] [role=menuitem]`)
 		rsWait("the first demo song is loaded, Arrange is shown and playback runs", `()=>(synthInstance().project().name===window.__rsDemo&&document.querySelector('[data-work-tab=notes]').getAttribute('aria-selected')==='true'&&synthInstance().audio.running())||fixtureErrors.length>0`)
 		check("the demo song is a speech project and plays without browser errors", `()=>fixtureErrors.length===0&&synthInstance().project().tracks.some(t=>t.instrument==='speech')&&document.querySelector('[data-action=play]').classList.contains('is-active')`)
-		page.MustElement("[data-action=stop]").MustClick()
+		clickSynth(t, page, "[data-action=stop]")
 	}
 	// Presets: the menu lists all eight in order and a German one speaks. The demo song above may leave a clip selected,
 	// so the block clears the selection first: the tab then edits the free text.
 	page.MustEval(`()=>{synthInstance().editor.select('','')}`)
-	page.MustElement("[data-work-tab=speech]").MustClick()
+	clickSynth(t, page, "[data-work-tab=speech]")
 	rsWait("speech presets: the tab edits free text", `document.querySelector('[data-work-tab=speech]').getAttribute('aria-selected')==='true'&&document.querySelector('.ss-rs').dataset.rsTarget==='free'`, 10)
 	check("speech presets: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
 	page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
 	rsWait("speech presets: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
 	rsWait("speech presets: the engine is ready and Speak is enabled", `!!document.querySelector('.ss-rs[data-rs-ready]')&&!document.querySelector('.ss-rs [data-rs-speak]').disabled`, 30)
-	page.MustElement(".ss-rs [data-rs-speak]").MustClick()
+	clickSynth(t, page, ".ss-rs [data-rs-speak]")
 	rsWait("speech presets: the German preset renders audible speech", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
 	rsWait("speech presets: speaking ends", `document.querySelector('.ss-rs').dataset.rsState==='idle'`, 30)
 	check("speech presets: no browser errors", `()=>fixtureErrors.length===0`)
 	// ---- SPEECH end ----
-	page.MustElement("[data-work-tab=notes]").MustClick()
+	clickSynth(t, page, "[data-work-tab=notes]")
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
-	page.MustElement("[data-work-tab=performance]").MustClick()
+	clickSynth(t, page, "[data-work-tab=performance]")
 	// On a phone the stage shows one block at a time; the XY pad has its own tab.
-	page.MustElement(".ss-stage-tabs [data-stage-tab=xy]").MustClick()
+	clickSynth(t, page, ".ss-stage-tabs [data-stage-tab=xy]")
 	page.MustEval(`()=>{const t=synthInstance().project().tracks[1];synthInstance().editor.select(t.id,t.clips[0].id);window.beforeTouch=JSON.stringify(synthInstance().project());document.querySelector('[data-xy]').scrollIntoView({block:'center'});}`)
 	if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: true}).Call(page); err != nil {
 		t.Fatal(err)
@@ -1107,7 +1107,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	touch(proto.InputDispatchTouchEventTypeTouchMove, xy.Get("x").Num()+xy.Get("w").Num()*.75, xy.Get("y").Num()+xy.Get("h").Num()*.25)
 	touch(proto.InputDispatchTouchEventTypeTouchEnd, 0, 0)
 	check("touch XY commits both parameters", `()=>{const p=synthInstance().project().tracks[1].params;return Math.abs(p.tone-.75)<.02&&Math.abs(p.reverb-.75)<.02}`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("one undo restores XY gesture", `()=>JSON.stringify(synthInstance().project())===beforeTouch`)
 	check("XY marker follows restored sound", `()=>Math.abs(parseFloat(document.querySelector('.ss-xy-dot').style.left)/100-synthInstance().project().tracks[1].params.tone)<.001`)
 	page.MustEval(`()=>{document.querySelector('[data-xy]').scrollIntoView({block:'center'});}`)
@@ -1122,7 +1122,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		}
 	}
 	check("keyboard slider changes sound", `()=>JSON.stringify(synthInstance().project())!==beforeTouch`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("one undo restores held keyboard gesture", `()=>JSON.stringify(synthInstance().project())===beforeTouch`)
 	check("performance macros are drawn as knobs", `()=>[...document.querySelectorAll('[data-macro]')].length===2&&[...document.querySelectorAll('[data-macro]')].every(e=>e.classList.contains('ss-ctl-native')&&e.nextElementSibling?.classList.contains('ss-ctl-knob'))`)
 	page.MustEval(`()=>document.querySelector('[data-macro=tone] + .ss-ctl-knob').scrollIntoView({block:'center'})`)
@@ -1138,7 +1138,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.Mouse.MustMoveTo(macroX, macroY+macroDY)
 	page.Mouse.MustUp(proto.InputMouseButtonLeft)
 	check("dragging a macro knob changes the sound and the readout", `()=>{const e=document.querySelector('[data-macro=tone]');return Math.abs(synthInstance().project().tracks[1].params.tone-`+fmt.Sprint(macroBefore)+`)>.05&&Number(e.parentElement.querySelector('output').textContent)===Number(Number(e.value).toFixed(2))}`)
-	page.MustElement("[data-action=undo]").MustClick()
+	clickSynth(t, page, "[data-action=undo]")
 	check("a macro knob drag is one undo step", `()=>JSON.stringify(synthInstance().project())===beforeTouch&&Math.abs(parseFloat(document.querySelector('[data-macro=tone] + .ss-ctl-knob').style.getPropertyValue('--ss-f'))-Number(document.querySelector('[data-macro=tone]').value))<.02`)
 	page.MustEval(`()=>{const root=document.querySelector('.ss-app');root.classList.remove('ss-library-open');document.querySelector('[data-action=library]').click();}`)
 	waitForJSBool(t, page, `()=>getComputedStyle(document.querySelector('.ss-library')).visibility==='visible'`)
@@ -1149,6 +1149,24 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustEval(`()=>document.dispatchEvent(new CustomEvent('aurago:auth-ended'))`)
 	check("logout disposes editor", `()=>SynthStudioApp.instances.size===0`)
 	check("no unhandled browser errors", `()=>fixtureErrors.length===0`)
+}
+
+// clickSynth clicks selector with the real pointer. The studio paints its panels anew after a selection, a layout
+// change or a loaded sound, so an element that was just found can be gone before the pointer reaches it. Nothing is
+// pressed before the pointer has reached the element, so another try never clicks twice.
+func clickSynth(t *testing.T, page *rod.Page, selector string) {
+	t.Helper()
+	var err error
+	for attempt := 0; attempt < 20; attempt++ {
+		var el *rod.Element
+		if el, err = page.Element(selector); err == nil {
+			if err = el.Timeout(5*time.Second).Click(proto.InputMouseButtonLeft, 1); err == nil {
+				return
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("click %s: %v", selector, err)
 }
 
 // clickSynthClip clicks the first clip. A new window width draws the clips again, so the one just found may already be

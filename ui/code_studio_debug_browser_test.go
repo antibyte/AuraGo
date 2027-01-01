@@ -139,9 +139,11 @@ func TestCodeStudioDebugKeysBrowser(t *testing.T) {
 	d.debugs(t, "F5 behind the start starts nothing else, and it stops at the breakpoint", "store.go:44")
 	d.count(t, "sockets", fake.starts(), 1)
 	d.started(t, "beside the debugger")
-	d.step("the status bar says where it stands, the button that it is on", `()=>({
-		ok:lab.item()===lab.tr('codeStudio.debugPausedAt','Paused in {{place}}',{place:'store.go:44'})&&lab.bug().classList.contains('is-active')&&lab.reload(),item:lab.item(),active:lab.bug().className
-	})`)
+	d.step("the status bar says where it stands, the button that it is on", `async()=>{
+		const place=lab.tr('codeStudio.debugPausedAt','Paused in {{place}}',{place:'store.go:44'});
+		await lab.wait('the place in the status bar',()=>lab.item()===place);
+		return {ok:lab.bug().classList.contains('is-active')&&!!lab.reload(),item:lab.item(),active:lab.bug().className};
+	}`)
 	d.key(input.F10)
 	d.debugs(t, "F10 goes over the line", "store.go:45")
 	d.key(input.ShiftLeft, input.F11)

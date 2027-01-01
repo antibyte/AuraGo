@@ -185,6 +185,9 @@
     // and measuring from the button made popovers overlap the taskbar or hang loose under the menubar.
     function placeTrayPopover(panel, anchor) {
         if (!panel || !anchor || !anchor.getBoundingClientRect) return;
+        // A compact taskbar keeps tray buttons behind "More": a panel that is moved while its button is
+        // not rendered (rotation, resize) opens from "More" instead of the empty box at the top left.
+        if (!anchor.getClientRects().length) anchor = document.getElementById('vd-taskbar-more') || anchor;
         const rect = anchor.getBoundingClientRect();
         const bar = anchor.closest?.('.vd-taskbar, .vd-global-bar');
         const edge = bar ? bar.getBoundingClientRect() : rect;

@@ -479,6 +479,11 @@ Designs Elektronische Träume (`ui/img/themes/night-sketchbook/`) sind ebenfalls
 AuraGo-Grafiken unter MIT. Die Zeichnungen stammen aus einem Bildmodell, Papier und
 Lineal werden berechnet. Quellen: `assets/night-sketchbook/`.
 
+Das Symbolset Papiertheater (`ui/img/paper-theatre/`) und die Figuren des Designs
+Crazy (`ui/img/themes/paper-theatre/`) sind eigene AuraGo-Grafiken unter MIT. Die
+Stiche stammen aus einem Bildmodell nach eigenen Vorgaben, Rahmen und Papier werden
+berechnet. Quellen: `assets/paper-theatre/`.
+
 ## Native Anwendungen in Agent Workspaces
 
 `vercel-labs/agent-desktop` v1.3.1: Apache-2.0. Die unveränderte CLI und der

@@ -210,6 +210,9 @@ func TestDesktopDynDNSIdentityAndRotation(t *testing.T) {
 			if auth != "Bearer "+pending || in.Code != "12345678" {
 				t.Fatal("wrong challenge")
 			}
+			if security.Scrub(in.Code) == in.Code {
+				t.Fatal("the mail code is readable in logs while it is in use")
+			}
 			out.Token = session
 		case "configure":
 			if auth != "Bearer "+session {
@@ -234,6 +237,9 @@ func TestDesktopDynDNSIdentityAndRotation(t *testing.T) {
 			t.Fatal("invalid challenge cookie")
 		}
 		c = cookies[0]
+	}
+	if got := security.Scrub("Order 12345678"); got != "Order 12345678" {
+		t.Fatalf("a used mail code still hides the same digits elsewhere: %q", got)
 	}
 	w := dynCall(t, d, `{"action":"configure","mode":"auto","name":"house","family":"both"}`, c, 200)
 	if strings.Contains(w.Body.String(), auto) {

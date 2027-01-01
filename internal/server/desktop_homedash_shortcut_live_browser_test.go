@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"aurago/internal/desktop"
-	"aurago/internal/i18n"
 	"aurago/ui"
 
 	"github.com/go-rod/rod"
@@ -94,7 +92,7 @@ func TestDesktopHomeDashShortcutLiveBrowser(t *testing.T) {
 	id := createDashboard("Wohnzimmer")
 
 	// The page: the desktop shell with its own startup; only a test hook is added in front of the startup call.
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	read := func(p string) string {
 		b, err := ui.Content.ReadFile(p)
 		if err != nil {

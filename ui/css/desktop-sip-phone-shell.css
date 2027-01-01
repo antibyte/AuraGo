@@ -142,7 +142,7 @@
     --sip-scrim: rgba(0, 0, 0, 0.36);
 }
 
-.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"]) :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
+.desktop-body:is([data-theme="voxel_world"], [data-theme="electronic_dreams"], [data-theme="crazy"]) :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
     --sip-text2: color-mix(in srgb, var(--sip-text) 82%, var(--sip-ground));
     --sip-track: color-mix(in srgb, var(--sip-text) 72%, var(--sip-ground));
     --sip-danger-text: #a11d24;
@@ -154,7 +154,7 @@
 }
 
 /* themes with a sharp design keep their own corners; round controls stay round */
-.desktop-body:is([data-theme="amiga"], [data-theme="cyberpunk"], [data-theme="voxel_world"], [data-theme="windows_xp"], [data-theme="orbit"], [data-theme="minimal"], [data-theme="electronic_dreams"]) :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
+.desktop-body:is([data-theme="amiga"], [data-theme="cyberpunk"], [data-theme="voxel_world"], [data-theme="windows_xp"], [data-theme="orbit"], [data-theme="minimal"], [data-theme="electronic_dreams"], [data-theme="crazy"]) :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
     --sip-r-key: var(--vd-mat-card-radius, 4px);
     --sip-r-card: var(--vd-mat-card-radius, 4px);
 }

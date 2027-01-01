@@ -480,7 +480,8 @@ func (lab *codeStudioTextLab) do(js string) {
 // click presses the mouse on the middle of what the expression finds, where a user would hit it.
 func (lab *codeStudioTextLab) click(element string) {
 	lab.t.Helper()
-	result, err := lab.page.Eval(`async()=>{const e=await csWait(()=>{const e=(` + element + `);return e&&e.getClientRects().length?e:null;},8000);const r=e.getBoundingClientRect();return [r.left+Math.min(r.width/2,60),r.top+Math.min(r.height/2,12)];}`)
+	// A hand waits until the target stands still: a list that follows its end moves it a frame or two after it appeared.
+	result, err := lab.page.Eval(`async()=>{const find=()=>{const e=(` + element + `);return e&&e.getClientRects().length?e:null;};let before='';for(let i=0;i<80;i++){const e=await csWait(find,8000),r=e.getBoundingClientRect(),now=[r.left,r.top,r.width,r.height].join();if(now===before)return [r.left+Math.min(r.width/2,60),r.top+Math.min(r.height/2,12)];before=now;await csFrame();await new Promise(done=>setTimeout(done,50));}throw new Error('it does not stand still');}`)
 	if err != nil {
 		lab.fatal("nothing to click at %s: %v", element, err)
 	}

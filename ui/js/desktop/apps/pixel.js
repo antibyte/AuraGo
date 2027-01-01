@@ -322,7 +322,7 @@
         const saveBeforeLeave = async () => {
             if (ctx.readonly || state.saveBusy) return false;
             if (hasUnsupportedProjectContent()) {
-                notify({ type: 'error', message: t('pixel.ora_close_unsupported', 'This image contains grouped layers or metadata that OpenRaster cannot preserve. Keep Pixel open and export or flatten it explicitly.') });
+                notify({ type: 'error', message: t('pixel.ora_close_unsupported') });
                 return false;
             }
             const revision = documentRevision();
@@ -339,11 +339,11 @@
             state.closePrompt = (async () => {
                 try { ctx.focusWindow?.(windowId); } catch (_) {}
                 const choice = await ctx.modalDialog({
-                    title: t('pixel.close_unsaved_title', 'Unsaved Pixel changes'),
-                    message: t('pixel.close_unsaved_message', 'Save the changes before closing this window or opening another image?'),
+                    title: t('pixel.close_unsaved_title'),
+                    message: t('pixel.close_unsaved_message'),
                     choices: [
-                        { value: 'save', label: t('pixel.save', 'Save') },
-                        { value: 'discard', label: t('pixel.discard', 'Discard') }
+                        { value: 'save', label: t('pixel.save') },
+                        { value: 'discard', label: t('pixel.discard') }
                     ]
                 });
                 if (choice === 'discard') return true;
@@ -368,9 +368,9 @@
         state.beforeClose = confirmBeforeLeave;
         if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, confirmBeforeLeave);
         if (typeof ctx.registerSessionAction === 'function') ctx.registerSessionAction(windowId, {
-            inspect: () => ({ dirty: isDirty, revision: documentRevision(), label: fileName || t('pixel.title', 'Pixel') }),
+            inspect: () => ({ dirty: isDirty, revision: documentRevision(), label: fileName || t('pixel.title') }),
             decide: async () => {
-                if (typeof ctx.decideSessionAction === 'function') return ctx.decideSessionAction({ title: t('pixel.title', 'Pixel'), label: fileName || t('pixel.no_image', 'No image') });
+                if (typeof ctx.decideSessionAction === 'function') return ctx.decideSessionAction({ title: t('pixel.title'), label: fileName || t('pixel.no_image') });
                 return 'cancel';
             },
             save: async revision => {
@@ -417,8 +417,8 @@
                 <button class="pixel-btn-icon" type="button" data-action="open" title="${esc(t('pixel.open'))} (Ctrl+O)" aria-label="${esc(t('pixel.open'))}">${toolbarIcon('folder-open', 'O')}</button>
                 <button class="pixel-btn-icon" type="button" data-action="save" title="${esc(t('pixel.save'))} (Ctrl+S)" aria-label="${esc(t('pixel.save'))}">${toolbarIcon('save', 'S')}</button>
                 <button class="pixel-btn-icon" type="button" data-action="export" title="${esc(t('pixel.export'))}" aria-label="${esc(t('pixel.export'))}">${toolbarIcon('download', 'E')}</button>
-                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-tools" aria-controls="pixel-tool-rail-${esc(windowId)}" aria-expanded="true">${esc(t('pixel.mobile_tools', 'Tools'))}</button>
-                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-panels" aria-controls="pixel-panel-${esc(windowId)}" aria-expanded="false">${esc(t('pixel.mobile_panels', 'Panels'))}</button>
+                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-tools" aria-controls="pixel-tool-rail-${esc(windowId)}" aria-expanded="true">${esc(t('pixel.mobile_tools'))}</button>
+                <button class="pixel-btn pixel-mobile-toggle" type="button" data-action="toggle-panels" aria-controls="pixel-panel-${esc(windowId)}" aria-expanded="false">${esc(t('pixel.mobile_panels'))}</button>
                 <span class="pixel-toolbar-sep"></span>
                 <button class="pixel-btn-icon" type="button" data-action="undo" title="${esc(t('pixel.undo'))} (Ctrl+Z)" aria-label="${esc(t('pixel.undo'))}">${toolbarIcon('undo', 'U')}</button>
                 <button class="pixel-btn-icon" type="button" data-action="redo" title="${esc(t('pixel.redo'))} (Ctrl+Shift+Z)" aria-label="${esc(t('pixel.redo'))}">${toolbarIcon('redo', 'R')}</button>

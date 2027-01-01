@@ -185,6 +185,9 @@ func TestDesktopEverydayMonthCalendarBrowser(t *testing.T) {
 	if !page.MustEval(`()=>{const r=document.querySelector('#vd-clock-popup').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}`).Bool() {
 		t.Fatal("month calendar must fit a narrow viewport")
 	}
+	// The compact taskbar keeps the clock behind "More" (5192c37cd): use the launcher again on the wide bar.
+	page.MustSetViewport(1280, 900, 1, false)
+	page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`)
 	page.MustElement("#vd-clock").MustClick()
 	if !page.MustEval(`()=>document.querySelector('#vd-clock-popup').hidden`).Bool() {
 		t.Fatal("clock launcher should toggle the calendar closed")

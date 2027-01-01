@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,7 +12,6 @@ import (
 
 	"aurago/internal/agent"
 	"aurago/internal/i18n"
-	"aurago/ui"
 
 	"github.com/sashabaranov/go-openai"
 )
@@ -39,7 +37,7 @@ func (b *streamedErrorCaptureBroker) SendTyped(event string, payload interface{}
 }
 
 func TestChatCompletionErrorMessageCancellation(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	for _, lang := range []string{"de", "en"} {
 		for _, cause := range []error{context.Canceled, errors.New("generation: context canceled")} {
 			got := chatCompletionErrorMessage(lang, fmt.Errorf("run: %w", cause))
@@ -54,7 +52,7 @@ func TestChatCompletionErrorMessageCancellation(t *testing.T) {
 }
 
 func TestChatCompletionErrorMessageOutputLimit(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	const key = "backend.handler_output_limit"
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		err := fmt.Errorf("completion: %w", &agent.IncompleteCompletionError{FinishReason: openai.FinishReasonLength, HasToolCalls: true})
@@ -69,7 +67,7 @@ func TestChatCompletionErrorMessageOutputLimit(t *testing.T) {
 }
 
 func TestChatCompletionErrorMessageQuotaExceeded(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 
 	err := &openai.APIError{
 		HTTPStatusCode: http.StatusTooManyRequests,
@@ -86,7 +84,7 @@ func TestChatCompletionErrorMessageQuotaExceeded(t *testing.T) {
 }
 
 func TestChatCompletionErrorMessageProviderConfig(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 
 	err := &openai.APIError{
 		HTTPStatusCode: http.StatusBadRequest,
@@ -116,7 +114,7 @@ func TestWriteChatCompletionErrorResponseMarksAgentError(t *testing.T) {
 }
 
 func TestToolLimitFinalResponseErrorUsesLocalizedTypedTransport(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	err := fmt.Errorf("wrapped: %w", agent.ErrToolLimitFinalResponseInvalid)
 
 	message := chatCompletionErrorMessage("de", err)
@@ -142,7 +140,7 @@ func TestToolLimitFinalResponseErrorUsesLocalizedTypedTransport(t *testing.T) {
 }
 
 func TestEmitStreamedContextBudgetErrorUsesErrorFrameAndTypedEvent(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	rec := httptest.NewRecorder()
 	broker := &streamedErrorCaptureBroker{}
 	err := &agent.ContextBudgetExceededError{
@@ -177,7 +175,7 @@ func TestEmitStreamedContextBudgetErrorUsesErrorFrameAndTypedEvent(t *testing.T)
 }
 
 func TestProviderContextLimitUsesContextErrorInsteadOfConfigWarning(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	err := &openai.APIError{HTTPStatusCode: http.StatusBadRequest, Message: "Requested token count exceeds the model's maximum context length"}
 	message := chatCompletionErrorMessage("en", err)
 	if !strings.Contains(strings.ToLower(message), "context") || strings.Contains(strings.ToLower(message), "provider configuration") {
@@ -192,7 +190,7 @@ func TestProviderContextLimitUsesContextErrorInsteadOfConfigWarning(t *testing.T
 }
 
 func TestEmitStreamedServerErrorUsesServerErrorFrameAndTypedEvent(t *testing.T) {
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	rec := httptest.NewRecorder()
 	broker := &streamedErrorCaptureBroker{}
 

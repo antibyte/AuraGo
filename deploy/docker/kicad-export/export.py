@@ -8,7 +8,7 @@ import resource
 import subprocess
 import zipfile
 
-VERSION = "10.0.8"
+VERSION = "10.0.9"
 JOB = Path("/job")
 
 

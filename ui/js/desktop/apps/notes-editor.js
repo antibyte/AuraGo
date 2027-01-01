@@ -288,7 +288,8 @@
         const baseNodeViews = {...(view.nodeViews || {})};
         function refreshDecorations() {
             if(disposed||sourceMode)return;
-            const views={};
+            // setProps replaces the whole map: keep the other views (images, code blocks, list items).
+            const views={...baseNodeViews};
             for(const name of ['wiki_link','hashtag','callout_marker'])if(baseNodeViews[name])views[name]=(...args)=>baseNodeViews[name](...args);
             view.setProps({nodeViews:views});
             view.dispatch(view.state.tr.setMeta('notesRefresh',true));

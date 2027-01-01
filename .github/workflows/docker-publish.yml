@@ -424,7 +424,7 @@ jobs:
           context: deploy/docker/kicad-export
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ env.KICAD_IMAGE }}:kicad-10.0.8-1
+          tags: ${{ env.KICAD_IMAGE }}:kicad-10.0.9-1
           provenance: true
           sbom: true
       - name: Sign and verify kicad digest

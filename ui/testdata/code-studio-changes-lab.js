@@ -20,7 +20,12 @@
             await csFrame();
         },
         card: () => kc.host && kc.host.querySelector('.cs-changes'),
-        state: () => kc.card() && kc.card().dataset.changes,
+        // The card is marked 'reset' from the press on; while the request is on its way, its sign still turns.
+        state: () => {
+            const card = kc.card();
+            if (!card) return card;
+            return card.dataset.changes === 'reset' && card.querySelector('.cs-changes-sign.cs-loader') ? 'resetting' : card.dataset.changes;
+        },
         title: () => kc.card().querySelector('.cs-changes-head .cs-row-label').textContent,
         button: id => kc.card() && kc.card().querySelector('.cs-changes-actions [data-changes="' + id + '"]'),
         rows: () => (kc.card() ? [...kc.card().querySelectorAll('.cs-changes-file')].filter(shown) : []),

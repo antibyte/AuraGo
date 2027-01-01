@@ -16,7 +16,7 @@ import (
 )
 
 // ZiroExportImage is published only after both export contract smokes succeed.
-const ZiroExportImage = "ghcr.io/antibyte/aurago-kicad-export:kicad-10.0.8-1"
+const ZiroExportImage = "ghcr.io/antibyte/aurago-kicad-export:kicad-10.0.9-1@sha256:cb5cc3bd515ed8573a0db14c2f9fcd3f7f5b5d68574441203df4454ff9b6234e"
 
 var ziroExportSlot = make(chan struct{}, 1)
 
@@ -111,7 +111,7 @@ func (s *Service) RunZiroExport(ctx context.Context, docker CodeContainerDocker,
 			Version  string `json:"version"`
 			Protocol int    `json:"protocol"`
 		}
-		if err != nil || json.Unmarshal(data, &probe) != nil || probe.Version != "10.0.8" || probe.Protocol != 1 {
+		if err != nil || json.Unmarshal(data, &probe) != nil || probe.Version != "10.0.9" || probe.Protocol != 1 {
 			return nil, "", errors.New("Store update required: incompatible KiCad export worker")
 		}
 		return data, ".json", nil

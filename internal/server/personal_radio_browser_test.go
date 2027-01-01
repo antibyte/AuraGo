@@ -2,7 +2,6 @@ package server
 
 import (
 	"aurago/internal/config"
-	"aurago/internal/i18n"
 	"aurago/internal/personalradio"
 	"aurago/internal/tools"
 	"aurago/ui"
@@ -10,7 +9,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -150,7 +148,7 @@ func TestPersonalRadioBrowser(t *testing.T) {
 		}
 	}
 	server.PersonalRadio = svc
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(read("desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	html = strings.Replace(html, "</head>", `<style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)

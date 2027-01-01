@@ -32,7 +32,7 @@ var easyDragS0GroupWindows = map[string][2]float64{
 var easyDragS0GroupWidened = map[string][2]float64{
 	// the dark --ds-color-warning-fg these themes got in 8857b55c6 sits on the amber window (50-90); the smallest step below it
 	"fruity-light/amber": {45, 90}, "windows_xp/amber": {49, 90}, "voxel_world/amber": {45, 90},
-	"electronic_dreams/amber": {45, 90},
+	"electronic_dreams/amber": {45, 90}, "crazy/amber": {45, 90},
 }
 
 // easyDragS0MarkSoft are the marks that may stay below 3:1 on a surface (but not below 2:1): they are grey on purpose.
@@ -658,10 +658,10 @@ func TestEasyDragStateMarksUseChange(t *testing.T) {
 		}
 	}
 	for selector, props := range map[string]map[string]string{
-		".ed-minimap-nodes rect": {"fill": "var(--ed-mark)"},
+		".ed-minimap-nodes rect":        {"fill": "var(--ed-mark)"},
 		".ed-flow-preview .ed-mini-box": {"stroke": "var(--ed-mark)"},
-		".ed-cat-dot":            {"background": "var(--ed-mark)"},
-		".ed-palette-cat-dot":    {"background": "var(--ed-mark)"},
+		".ed-cat-dot":                   {"background": "var(--ed-mark)"},
+		".ed-palette-cat-dot":           {"background": "var(--ed-mark)"},
 	} {
 		decls := easyDragS0RuleDecls(sheet, selector)
 		for prop, value := range props {

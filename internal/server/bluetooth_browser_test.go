@@ -1,10 +1,8 @@
 package server
 
 import (
-	"aurago/internal/i18n"
 	"aurago/ui"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -44,7 +42,7 @@ func TestDesktopBluetoothBrowser(t *testing.T) {
 		}
 		return string(b)
 	}
-	i18n.Load(ui.Content, slog.Default())
+	loadUITranslations()
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(read("desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	scripts := `<script type="application/json" id="aurago-template-data">__DATA__</script><script src="/js/shared/template-data.js"></script><script>window._auragoSharedInitialized=true;</script><script src="/js/shared/shared-core.js"></script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/bt-shell.js"></script><script src="/bt-fixture.js"></script>`

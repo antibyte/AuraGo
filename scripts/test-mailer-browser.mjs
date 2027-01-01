@@ -182,6 +182,13 @@ const parts = {
             return [node.dataset.threadId, Math.round(node.getBoundingClientRect().top - top)];
         });
         await until(async () => (await place())[0] !== 't0', 'the list scrolled');
+        // Rows that were never on screen only have an estimated height; the place counts once the real ones are drawn.
+        await until(() => page.evaluate(async () => {
+            const rows = () => [...document.querySelectorAll('[data-list-rows] [data-thread-id]')].slice(0, 8).map(node => node.offsetHeight).join();
+            const before = rows();
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+            return rows() === before;
+        }), 'the rows keep their height');
         const held = await place();
         await find(row(held[0])).evaluate(node => { node.__kept = true; });
         box.arrive('fresh');
@@ -329,6 +336,8 @@ const parts = {
             await ui.seen(row('t4'));
             await onRow('undo in the toast');
             await page.mouse.move(0, 0);
+            // The returned row is still opening; hovering it now would let the browser scroll it into view itself.
+            await until(() => find(row('t4')).evaluate(node => !node.getAnimations().length), 'the returned row never finished opening');
             await find(row('t4')).hover();
             // The list lets the pointer alone while it moves; let that pause end.
             await advance(400);
@@ -597,8 +606,14 @@ const parts = {
         await until(async () => !(await runs.innerText()).includes(word('rule_run_executing')), 'the finished run is shown');
 
         // The older message of a conversation is answered with its own addresses and text.
+        // A list refresh that arrives while the thread still loads replaces that load; the mail is read all the same.
+        let release;
+        const held = box.holdThread = {id: 't4', wait: new Promise(resolve => { release = resolve; })};
         await find(row('t4')).click();
+        await until(() => held.started, 'the thread load to start');
+        await ui.query(() => change(page, {type: 'account_sync', account_id: 'email:work', status: 'ok'}));
         await until(() => box.sent('mark_read').some(write => write.thread === 't4'), 'the selected thread is marked read');
+        release();
         const older = find('[data-message-card="m44"]');
         await older.waitFor();
         const answerOlder = async action => {
