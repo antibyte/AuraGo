@@ -269,7 +269,7 @@
             ['aurora_glass', 'desktop.settings_wallpaper_aurora_glass'],
             ['nebula_flow', 'desktop.settings_wallpaper_nebula_flow'],
             ['paper_waves', 'desktop.settings_wallpaper_paper_waves'],
-            ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
+            ['crazy', 'desktop.settings_wallpaper_crazy'], ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
             ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
         ];
         const animated = [

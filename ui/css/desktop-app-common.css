@@ -345,6 +345,12 @@
     outline-offset: var(--ds-focus-ring-offset);
 }
 
+/* The page style paints a hovered, focused or opened select with its own dark colours: in the shell it uses the field of the theme. */
+.vd-shell select {
+    --bg-secondary: var(--vd-mat-field-color, var(--vd-theme-panel-bg));
+    --text-primary: var(--vd-text);
+}
+
 /* === App interior polish: toolbars, sidebars, lists, and settings surfaces === */
 /* The app roots, regions, cards and rows paint themselves from the app materials (desktop-materials*.css) in their own stylesheets. */
 

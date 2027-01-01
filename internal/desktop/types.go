@@ -253,7 +253,7 @@ type SettingDefinition struct {
 
 // BuiltinWallpaperIDs returns the shipped presets accepted by global and per-workspace settings.
 func BuiltinWallpaperIDs() []string {
-	return []string{"groupshoot", "aurora", "midnight", "slate", "ember", "forest", "alpine_dawn", "city_rain", "ocean_cliff", "aurora_glass", "nebula_flow", "paper_waves", "silk_flow", "firefly_dusk", "neon_overdrive", "fractal_trip", "electronic_dreams", "windows_xp", "green_slime", "voxel_world", "orbit", "dimension", "giger", "minimal"}
+	return []string{"groupshoot", "aurora", "midnight", "slate", "ember", "forest", "alpine_dawn", "city_rain", "ocean_cliff", "aurora_glass", "nebula_flow", "paper_waves", "silk_flow", "firefly_dusk", "neon_overdrive", "fractal_trip", "crazy", "electronic_dreams", "windows_xp", "green_slime", "voxel_world", "orbit", "dimension", "giger", "minimal"}
 }
 
 func desktopWallpaperValueSet() map[string]struct{} {
@@ -279,7 +279,7 @@ func DesktopSettingDefinitions() []SettingDefinition {
 		{Key: "appearance.density", Default: "comfortable", Values: []string{"comfortable", "compact"}},
 		{Key: "accessibility.text_size", Default: "100", Values: []string{"100", "125", "150"}},
 		{Key: "accessibility.high_contrast", Default: "false", Values: []string{"true", "false"}},
-		{Key: "appearance.icon_theme", Default: "papirus", Values: []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"}},
+		{Key: "appearance.icon_theme", Default: "papirus", Values: []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre"}},
 		{Key: "appearance.font", Default: "theme", Values: []string{"theme", "geist", "geist_mono", "system", "serif"}},
 		{Key: "appearance.tela_folder_color", Default: "standard", Values: []string{"standard", "black", "blue", "brown", "green", "grey", "orange", "pink", "purple", "red", "yellow", "manjaro", "ubuntu", "dracula", "nord"}},
 		{Key: "appearance.fluent_folder_color", Default: "standard", Values: []string{"standard", "green", "grey", "orange", "pink", "purple", "red", "yellow", "teal"}},
@@ -710,7 +710,7 @@ func NormalizeDesktopIconName(raw, label string) (string, error) {
 		return "", fmt.Errorf("%s icon is required", label)
 	}
 	icon = strings.ReplaceAll(icon, " ", "_")
-	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook"} {
+	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre"} {
 		if strings.HasPrefix(icon, theme+":") {
 			icon = strings.TrimPrefix(icon, theme+":")
 			break

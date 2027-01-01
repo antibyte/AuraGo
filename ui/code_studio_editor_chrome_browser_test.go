@@ -88,7 +88,7 @@ func TestCodeStudioEditorSelectionKeepsTextColorsBrowser(t *testing.T) {
 		await open('README.md');
 		tab('README.md').view.dispatch({selection:{anchor:0,head:5}});
 		const settings=codeStudioTest.state.bootstrap.settings, wrong=[];
-		for(const theme of ['standard','fruity','amiga','windows_xp','electronic_dreams','green_slime','voxel_world','orbit','minimal']){
+		for(const theme of ['standard','fruity','amiga','windows_xp','electronic_dreams','green_slime','voxel_world','orbit','minimal','crazy']){
 			settings['appearance.theme']=theme;codeStudioTest.applyDesktopSettings();
 			await csFrame();
 			if(document.body.dataset.theme!==theme)wrong.push(theme+' was not set');

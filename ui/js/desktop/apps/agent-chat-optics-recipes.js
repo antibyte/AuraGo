@@ -49,10 +49,10 @@
         },
         crazy: {
             optics: 'plasma',
-            palette: { primary: '#1b0033', secondary: '#ff00a8', accent: '#00ffb3' },
-            intensity: 0.72,
+            palette: { primary: '#fff3d6', secondary: '#ffb3d6', accent: '#7fdcd8' },
+            intensity: 0.5,
             speed: 1.25,
-            blend: 'screen'
+            blend: 'multiply'
         },
         lollipop: {
             optics: 'motes',

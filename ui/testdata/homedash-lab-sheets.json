@@ -24,11 +24,11 @@
     "themes": {
       "standard": [{"theme": "standard", "scheme": "dark"}],
       "themes16": [{"theme": "standard", "scheme": "dark"}, {"theme": "fruity", "scheme": "light"}, {"theme": "fruity", "scheme": "dark"}, {"theme": "amiga", "scheme": "light"},
-        {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "black_gloss", "scheme": "dark"}, {"theme": "crazy", "scheme": "dark"}, {"theme": "lollipop", "scheme": "light"},
-        {"theme": "organic", "scheme": "dark"}, {"theme": "electronic_dreams", "scheme": "dark"}, {"theme": "windows_xp", "scheme": "light"}, {"theme": "green_slime", "scheme": "dark"},
+        {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "black_gloss", "scheme": "dark"}, {"theme": "crazy", "scheme": "light"}, {"theme": "lollipop", "scheme": "light"},
+        {"theme": "organic", "scheme": "dark"}, {"theme": "electronic_dreams", "scheme": "light"}, {"theme": "windows_xp", "scheme": "light"}, {"theme": "green_slime", "scheme": "dark"},
         {"theme": "voxel_world", "scheme": "light"}, {"theme": "orbit", "scheme": "dark"}, {"theme": "minimal", "scheme": "light"}, {"theme": "minimal", "scheme": "dark"}],
-      "risk6": [{"theme": "fruity", "scheme": "light"}, {"theme": "lollipop", "scheme": "light"}, {"theme": "amiga", "scheme": "light"}, {"theme": "crazy", "scheme": "dark"}, {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "green_slime", "scheme": "dark"}],
-      "risk8": [{"theme": "fruity", "scheme": "light"}, {"theme": "lollipop", "scheme": "light"}, {"theme": "amiga", "scheme": "light"}, {"theme": "crazy", "scheme": "dark"}, {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "green_slime", "scheme": "dark"}, {"theme": "standard", "scheme": "dark"}, {"theme": "organic", "scheme": "dark"}],
+      "risk6": [{"theme": "fruity", "scheme": "light"}, {"theme": "lollipop", "scheme": "light"}, {"theme": "amiga", "scheme": "light"}, {"theme": "crazy", "scheme": "light"}, {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "green_slime", "scheme": "dark"}],
+      "risk8": [{"theme": "fruity", "scheme": "light"}, {"theme": "lollipop", "scheme": "light"}, {"theme": "amiga", "scheme": "light"}, {"theme": "crazy", "scheme": "light"}, {"theme": "cyberpunk", "scheme": "dark"}, {"theme": "green_slime", "scheme": "dark"}, {"theme": "standard", "scheme": "dark"}, {"theme": "organic", "scheme": "dark"}],
       "minimal2": [{"theme": "minimal", "scheme": "light"}, {"theme": "minimal", "scheme": "dark"}]
     },
     "custom": {

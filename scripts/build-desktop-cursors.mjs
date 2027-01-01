@@ -9,7 +9,7 @@ const palettes = {
   amiga: { ink: '#101823', edge: '#ffffff', top: '#ffffff', bottom: '#b9c4d2', accent: '#f06428', bg: '#2769b0', pixel: true },
   cyberpunk: { ink: '#061723', edge: '#b9ffff', top: '#fff778', bottom: '#d5be12', accent: '#29e6ff', bg: '#070b18' },
   black_gloss: { ink: '#07090f', edge: '#e0e8ff', top: '#c8d3e7', bottom: '#171e2e', accent: '#ffffff', bg: '#101116' },
-  crazy: { ink: '#2c104d', edge: '#fff5a9', top: '#ff9bfb', bottom: '#b24bff', accent: '#83ffcb', bg: '#26113b' },
+  crazy: { ink: '#17110d', edge: '#fffdf7', top: '#fffdf7', bottom: '#e0d2ae', accent: '#ffd21f', bg: '#c60065' },
   lollipop: { ink: '#842e62', edge: '#ffffff', top: '#fff9fd', bottom: '#ffb8d9', accent: '#c2186b', bg: '#fff4f9' },
   organic: { ink: '#29180f', edge: '#f6e8cc', top: '#d5ad67', bottom: '#70472c', accent: '#ffe8ac', bg: '#22160f' },
   electronic_dreams: { ink: '#14264f', edge: '#fff6e0', top: '#fff6e0', bottom: '#f3dfb2', accent: '#ffcf66', bg: '#17428f' },
@@ -24,7 +24,7 @@ const arrows = {
   amiga: 'M4 3H7V6H10V9H13V12H16V15H19V18H13V21H16V27H12V23H9V19H7V23H4Z',
   cyberpunk: 'M4 3L25 20L16 21L12 29L4 3Z',
   black_gloss: 'M4 3L25 20L16 21L21 29L16 32L11 23L5 28Z',
-  crazy: 'M4 3Q13 8 28 18L18 21L21 31L15 33L11 23L4 29Z',
+  crazy: '',
   lollipop: 'M4 3Q7 2 10 6L25 19Q27 22 23 22L17 22L21 29Q22 33 18 33Q16 33 15 30L11 24L6 28Q3 30 4 25Z',
   organic: 'M4 3C17 4 29 12 25 22C22 28 15 25 12 22L8 29C7 20 3 13 4 3Z',
   electronic_dreams: '',
@@ -69,6 +69,29 @@ const sketchDetails = {
 };
 sketchDetails.grab = sketchDetails.grabbing = '<path d="M14.500 28.800L29.500 28" stroke="#e8675a" stroke-width="3"/><path d="M24.500 25L29.500 19M22 25L29 17" stroke-width=".9"/>';
 sketchDetails['nesw-resize'] = sketchDetails['nwse-resize'] = sketchDetails['ns-resize'] = sketchDetails['ew-resize'];
+// The paper theatre points with a pair of scissors, stretches a moustache and waits with an alarm clock.
+const ringAt = x => `<path fill-rule="evenodd" d="M${x} 25.4A5.4 5.4 0 1 0 ${x} 36.2A5.4 5.4 0 1 0 ${x} 25.4ZM${x} 28.300A2.500 2.500 0 1 1 ${x} 33.300A2.500 2.500 0 1 1 ${x} 28.300Z"/>`;
+const cutout = {
+  default: penAt(`${ringAt(-6.4)}${ringAt(6.4)}<path d="M0 0C2.800 6 3.900 12 3.300 19L7 26.200L3.200 27.600L0 22L-3.200 27.600L-7 26.200L-3.300 19C-3.900 12-2.800 6 0 0Z"/>`),
+  'ew-resize': '<path d="M1.500 20L8.500 13.500V26.500ZM38.500 20L31.500 13.500V26.500Z"/><path d="M20 17.500C21.500 13.500 26 13 29 16.800C30.500 18.700 32 19 33.500 18.300V22.500C29.500 27.600 24 26.200 20 22.800C16 26.200 10.500 27.600 6.500 22.500V18.300C8 19 9.500 18.700 11 16.800C14 13 18.500 13.500 20 17.500Z"/>',
+  wait: '<path d="M11.500 31L8.500 36M28.500 31L31.500 36" stroke-width="3.400"/><path d="M6.500 12.500A6 6 0 0 1 16.500 7.500ZM33.500 12.500A6 6 0 0 0 23.500 7.500Z"/><path d="M18.500 5.500H21.500V9.500H18.500Z"/><circle cx="20" cy="21.500" r="12"/>'
+};
+cutout['ns-resize'] = `<g transform="rotate(90 20 20)">${cutout['ew-resize']}</g>`;
+cutout['nesw-resize'] = cutout['nwse-resize'] = cutout['ew-resize'];
+const cutoutDetails = {
+  default: penAt('<path d="M0 3.500V18M-1.700 9V17M1.700 9V17" stroke-width=".8"/><circle cx="0" cy="21" r="1.900" fill="#ffd21f" stroke-width="1"/><g stroke="#ff2f92" stroke-width="1.900"><circle cx="-6.400" cy="30.800" r="3.900"/><circle cx="6.400" cy="30.800" r="3.900"/></g>'),
+  pointer: '<path d="M15.600 28.500L32.800 28L31 35Q24 36.500 17 34.800Z" fill="#ff2f92"/><path d="M19.500 29V34.500M23.500 29V35M27.500 29V34.800" stroke-width=".9"/><path d="M18.500 5.500V14M21 24.500V20M25 24.500V19.500M29 24.500V20.500" stroke-width=".9"/>',
+  'not-allowed': '<path d="M11 11L29 29" stroke="#ff2f92" stroke-width="3.200"/>',
+  wait: '<circle cx="20" cy="21.500" r="8.800" fill="#fffdf7"/><path d="M20 14.300V15.800M20 27.200V28.700M12.800 21.500H14.300M25.700 21.500H27.200" stroke-width="1"/><path d="M20 21.500V16.500M20 21.500L24 24" stroke="#ff2f92" stroke-width="1.900"/>',
+  text: '<path d="M18.700 12H21.300M18.700 15H21.300M18.700 18H21.300M18.700 22H21.300M18.700 25H21.300M18.700 28H21.300" stroke-width=".8"/>',
+  move: '<path d="M12.500 20Q20 13.500 27.500 20Q20 26.500 12.500 20Z" fill="#fffdf7"/><circle cx="20" cy="20" r="2.900" fill="#ff2f92" stroke-width="1"/><circle cx="20" cy="20" r="1.100" fill="#17110d" stroke="none"/>',
+  'ew-resize': '<path d="M3.800 20L7.300 16.800V23.200ZM36.200 20L32.700 16.800V23.200Z" fill="#ff2f92" stroke="none"/><path d="M20 17.500C21.500 13.500 26 13 29 16.800C30.500 18.700 32 19 33.500 18.300V22.500C29.500 27.600 24 26.200 20 22.800C16 26.200 10.500 27.600 6.500 22.500V18.300C8 19 9.500 18.700 11 16.800C14 13 18.500 13.500 20 17.500Z" fill="#17110d" stroke="none"/><path d="M21.500 19.500Q25 15.500 29.500 21M22 21.500Q26 18.800 30 22.800M18.500 19.500Q15 15.500 10.500 21M18 21.500Q14 18.800 10 22.800" stroke="#fffdf7" stroke-width=".8"/>'
+};
+cutoutDetails.grab = '<path d="M11.500 27.500L31.700 27L29 34Q21 36.500 14.500 33.500Z" fill="#ff2f92"/><path d="M16 28V33.500M20 28V34.800M24 28V34.800M28 27.500V34" stroke-width=".9"/><path d="M17 23V17M22 23V16.500M27 23V18" stroke-width=".9"/>';
+cutoutDetails.grabbing = '<path d="M11 27.500L30.200 27L28.500 33.500Q21 36 13.500 33Z" fill="#ff2f92"/><path d="M15.500 28V33.500M19.500 28V34.500M23.500 28V34.500M27.500 27.500V33.800" stroke-width=".9"/><path d="M15.500 23V14M21 23V13M27 23V15" stroke-width=".9"/>';
+cutoutDetails['nesw-resize'] = cutoutDetails['nwse-resize'] = cutoutDetails['ew-resize'];
+cutoutDetails['ns-resize'] = `<g transform="rotate(90 20 20)">${cutoutDetails['ew-resize']}</g>`;
+const drawings = { electronic_dreams: [sketch, sketchDetails], crazy: [cutout, cutoutDetails] };
 const roles = ['default', 'pointer', 'text', 'grab', 'grabbing', 'move', 'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'not-allowed', 'wait'];
 const outputs = new Map();
 
@@ -76,9 +99,9 @@ function artwork(id, role, suffix = '') {
   const p = palettes[id], g = 'material' + suffix;
   const defs = `<defs><linearGradient id="${g}" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="${p.top}"/><stop offset=".43" stop-color="${p.top}"/><stop offset=".48" stop-color="${p.bottom}"/><stop offset="1" stop-color="${p.bottom}"/></linearGradient></defs>`;
   const fill = p.pixel ? p.top : `url(#${g})`;
-  const drawn = id === 'electronic_dreams';
+  const [drawn, drawnDetails] = drawings[id] || [];
   let geometry;
-  if (drawn && sketch[role]) geometry = sketch[role];
+  if (drawn && drawn[role]) geometry = drawn[role];
   else if (role === 'not-allowed') geometry = '<circle cx="20" cy="20" r="12"/><path d="M11 11L29 29" fill="none"/>';
   else if (role === 'wait' && id === 'voxel_world') geometry = shipWheel;
   else if (role === 'wait') geometry = '<path d="M20 5A15 15 0 1 1 5 20H11A9 9 0 1 0 20 11Z"/>';
@@ -86,14 +109,13 @@ function artwork(id, role, suffix = '') {
   const rotate = role === 'nesw-resize' ? ' transform="rotate(-45 20 20)"' : role === 'nwse-resize' ? ' transform="rotate(45 20 20)"' : '';
   // A light outer contour and dark inner edge keep the silhouette readable on any wallpaper.
   const silhouette = `<g${rotate} stroke-linejoin="${p.pixel ? 'miter' : 'round'}" stroke-linecap="round"><g fill="${fill}" stroke="${p.edge}" stroke-width="4">${geometry}</g><g fill="${fill}" stroke="${p.ink}" stroke-width="1.7">${geometry}</g></g>`;
-  if (drawn) return defs + silhouette + `<g${rotate} fill="none" stroke="${p.ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${sketchDetails[role]}</g>`;
+  if (drawn) return defs + silhouette + `<g${rotate} fill="none" stroke="${p.ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${drawnDetails[role]}</g>`;
   let detail = '';
   if (role === 'default') {
     const details = {
       amiga: '<path d="M6 7V19H8V12L13 17H16Z"/>',
       cyberpunk: '<path d="M8 9L20 18H14L12 23Z" fill="none"/><path d="M7 20L9 26M19 11L25 16" fill="none"/>',
       black_gloss: '<path d="M7 8L19 18H13L9 22Z" fill="#ffffff" opacity=".55" stroke="none"/>',
-      crazy: '<path d="M9 10L22 17L15 19L17 28" fill="none"/><circle cx="26" cy="28" r="2" stroke="none"/>',
       lollipop: '<path d="M8 10L18 20M8 17L14 23M16 25L20 30" fill="none" stroke-width="2.5"/>',
       organic: '<path d="M7 7Q15 13 20 21M12 12L19 11M15 16L14 21" fill="none"/>',
       windows_xp: '<path d="M7 8L18 16L13 17L11 23Z" fill="none"/><path d="M19 25H27M23 21V29" stroke-width="1.7"/>',
@@ -121,7 +143,8 @@ function soundArtwork(id) {
     amiga: '<rect x="22" y="24" width="36" height="36" rx="1"/><path d="M28 18V24M38 18V24M48 18V24M28 60V66M38 60V66M48 60V66M16 30H22M16 42H22M16 54H22M58 30H64M58 42H64M58 54H64M29 46V35H35V46H41V35H48"/>',
     cyberpunk: '<path d="M40 13L68 42L40 71L12 42ZM28 34L40 22L52 34M27 52L40 63L53 52M24 42H34L40 32L46 53L52 42H70"/><circle cx="70" cy="42" r="3"/>',
     black_gloss: '<path d="M22 59Q29 51 29 36C29 18 51 18 51 36Q51 51 58 59Z"/><path d="M35 65Q40 72 45 65M35 29Q40 24 45 29"/><path d="M19 24Q12 42 19 53M61 24Q68 42 61 53" opacity=".35"/>',
-    crazy: '<circle cx="32" cy="39" r="19"/><circle cx="57" cy="58" r="12"/><circle cx="59" cy="22" r="7"/><path d="M23 34Q27 26 35 29M51 55L57 50M56 20L60 18"/>',
+    // The flying eye.
+    crazy: '<path d="M22 47Q40 29 58 47Q40 65 22 47Z"/><circle cx="40" cy="47" r="7.500"/><circle cx="40" cy="47" r="2.500"/><path d="M20 41Q8 36 10 20Q16 30 25 33M10 20Q17 22 21 27M60 41Q72 36 70 20Q64 30 55 33M70 20Q63 22 59 27"/><path d="M32 32L30 27M40 30V24M48 32L50 27" opacity=".6"/>',
     lollipop: '<circle cx="37" cy="34" r="22"/><path d="M47 54L60 72M37 15C59 22 41 52 24 38C11 24 48 15 47 35C44 46 26 37 34 29C39 25 43 33 37 34"/>',
     organic: '<path d="M19 58C12 28 40 17 62 18C64 43 44 64 19 58ZM19 58L49 30M33 44L32 30M42 35L54 35M17 65L12 71"/><path d="M49 62Q59 57 66 48M54 70Q67 64 73 53" opacity=".4"/>',
     // The light bulb flower.

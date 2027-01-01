@@ -54,6 +54,9 @@ assets/voxel-harbour/** text=auto eol=lf
 ui/img/night-sketchbook/** text=auto eol=lf
 ui/img/themes/night-sketchbook/** text=auto eol=lf
 assets/night-sketchbook/** text=auto eol=lf
+ui/img/paper-theatre/** text=auto eol=lf
+ui/img/themes/paper-theatre/** text=auto eol=lf
+assets/paper-theatre/** text=auto eol=lf
 licences/texts/CC-BY-NC-SA-2.5.txt text eol=lf -whitespace
 licences/texts/WebView2-LICENSE.txt text eol=lf -whitespace
 licences/texts/WebView2-NOTICE.txt text eol=lf

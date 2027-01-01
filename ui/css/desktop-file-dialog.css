@@ -867,6 +867,7 @@ dialog.vd-file-dialog-backdrop[open] {
 .desktop-body[data-theme="cyberpunk"] .vd-file-dialog { --vd-fd-r: 0; --vd-fd-r-sm: 0; --vd-fd-r-box: 0; }
 .desktop-body[data-theme="minimal"] .vd-file-dialog { --vd-fd-r: 6px; --vd-fd-r-sm: 5px; --vd-fd-r-box: 8px; }
 .desktop-body[data-theme="orbit"] .vd-file-dialog { --vd-fd-r: 10px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 12px; }
+.desktop-body[data-theme="crazy"] .vd-file-dialog { --vd-fd-r: 4px; --vd-fd-r-sm: 3px; --vd-fd-r-box: 5px; }
 .desktop-body[data-theme="electronic_dreams"] .vd-file-dialog { --vd-fd-r: 9px; --vd-fd-r-sm: 7px; --vd-fd-r-box: 10px; }
 .desktop-body[data-theme="green_slime"] .vd-file-dialog { --vd-fd-r: 12px; --vd-fd-r-sm: 8px; --vd-fd-r-box: 14px; }
 .desktop-body[data-theme="amiga"] .vd-file-dialog { --vd-fd-head: #000; }
