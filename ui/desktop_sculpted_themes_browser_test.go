@@ -24,13 +24,10 @@ func newSculptureSession(t *testing.T) *themeSweepSession {
 
 func TestDesktopSculptedThemesBrowser(t *testing.T) {
 	s := newSculptureSession(t)
-	for _, id := range []string{"dimension", "giger"} {
+	for _, id := range []string{"dimension"} {
 		t.Run(id, func(t *testing.T) {
 			s.closeAllWindows(t)
 			icon, sound := "whitesur", "black_gloss"
-			if id == "giger" {
-				icon, sound = "papirus", "workshop"
-			}
 			s.store.set(map[string]string{"appearance.theme": id, "appearance.wallpaper": id, "appearance.wallpaper_by_space": "{}", "windows.animations": "true", "appearance.theme_cursors": "true", "appearance.icon_theme": icon, "sound.theme": "desktop"})
 			s.pushSettings(t)
 			s.waitFor(t, "sculpture loaded", 45*time.Second, `()=>window.AuraDesktopThemeFx && (AuraDesktopThemeFx.inspect().rendererReady || !!AuraDesktopThemeFx.inspect().fallback)`)
@@ -146,7 +143,7 @@ func TestDesktopSculptedPostersBrowser(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"dimension", "giger"} {
+	for _, id := range []string{"dimension"} {
 		var images map[string]string
 		s.evalInto(t, &images, `async id=>{
           await AuraDesktopModules.loadBundle('desktop-theme-fx');

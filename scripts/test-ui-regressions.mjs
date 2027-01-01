@@ -5663,6 +5663,53 @@ function testPaperTheatre() {
   for (const source of [shaders.FULL, shaders.BACKDROP, shaders.SPRITE_VS, shaders.SPRITE]) assert.match(source, /^#version 300 es/, 'WebGL2 shader');
 }
 
+function testGigerDock() {
+  const context = { window: {} };
+  vm.createContext(context);
+  for (const part of ['shaders', 'scene']) vm.runInContext(read('ui/js/desktop/theme-fx/giger-dock-' + part + '.js'), context);
+  const { AuraGigerDock: dock, AuraGigerDockShaders: shaders } = context.window, folder = 'ui/img/themes/giger-dock/';
+  for (const [name, source] of Object.entries(shaders)) assert.match(source, /^#version 300 es/, name + ': WebGL2 shader');
+
+  // The light of the day flows through midnight and never jumps.
+  const flat = mood => Object.values(mood).flat();
+  assert.deepEqual(flat(dock.moodAt(0)), flat(dock.moodAt(24)), 'midnight joins');
+  for (let hour = .05, before = flat(dock.moodAt(0)); hour <= 24.0001; hour += .05) {
+    const now = flat(dock.moodAt(Math.min(24, hour)));
+    now.forEach((v, i) => assert.ok(Number.isFinite(v) && v >= 0 && Math.abs(v - before[i]) < .12, 'the light jumps at ' + hour.toFixed(2)));
+    before = now;
+  }
+  const sun = mood => [mood.l, mood.r].map(c => c[0] + c[1] + c[2]);
+  assert.ok(sun(dock.moodAt(9))[0] > 2 && sun(dock.moodAt(9))[1] === 0 && sun(dock.moodAt(16))[1] > 2 && sun(dock.moodAt(16))[0] === 0, 'the sun wanders from the left to the right windows');
+  assert.ok(dock.moodAt(23).amber > dock.moodAt(13).amber, 'the lamps burn brighter at night');
+
+  // The hoses hang on the glider in every pose: whole curves, upright frames, no break between two points.
+  const info = JSON.parse(read(folder + 'scene.json'));
+  for (const [lift, spin] of [[[0, 0, 0], [0, 0, 0]], [[.3, .1, -.5], [.12, -.08, .15]], [[-.3, -.1, .5], [-.12, .08, -.15]]]) {
+    const model = dock.pose(info.craft.rest, lift, spin), out = new Float32Array(dock.points * 12 * 4);
+    dock.hoses.forEach((hose, row) => {
+      const length = dock.hoseCurve(model, hose, [.4, -.4, .3], out, row), at = (k, i) => out.subarray(((row * 3 + k) * dock.points + i) * 4, ((row * 3 + k) * dock.points + i) * 4 + 3);
+      const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      assert.ok(length > 4 && length < 20, 'hose ' + row + ' is ' + length + ' m long');
+      assert.ok(apart(at(0, dock.points - 1), hose.base) < .01, 'hose ' + row + ' leaves its base');
+      for (let i = 0; i < dock.points; i++) {
+        const up = at(1, i), along = at(2, i);
+        assert.ok(Math.abs(dot(up, up) - 1) < 1e-3 && Math.abs(dot(along, along) - 1) < 1e-3 && Math.abs(dot(up, along)) < 1e-3, 'hose ' + row + ' is twisted at ' + i);
+        if (i) assert.ok(Math.abs(apart(at(0, i), at(0, i - 1)) - length / (dock.points - 1)) < length * .01, 'hose ' + row + ' breaks at ' + i);
+      }
+    });
+  }
+
+  // Mesh and pictures belong to one build.
+  const mesh = readFileSync(path.join(root, folder, 'craft.bin')), c = info.craft, points = c.parts.reduce((n, p) => n + p.points, 0), corners = c.parts.reduce((n, p) => n + p.count, 0);
+  assert.equal(c.vertexBytes, points * c.stride);
+  assert.equal(mesh.length, c.vertexBytes + corners * 2);
+  const index = new Uint16Array(mesh.buffer.slice(mesh.byteOffset + c.vertexBytes, mesh.byteOffset + mesh.length));
+  for (const p of c.parts) assert.ok(index.subarray(p.first, p.first + p.count).every(i => i < p.points), p.name + ': a corner without a point');
+  const have = new Set(readdirSync(path.join(root, folder)));
+  for (const light of ['sunL', 'sunR', 'key', 'fill', 'amber']) for (const name of ['env-' + light, ...['wide', 'tall'].flatMap(k => [k + '-hall-' + light, k + '-mirror-' + light, k + '-data', k + '-normal'])]) assert.ok(have.has(name + '.webp'), 'missing picture ' + name);
+  assert.ok(info.views.wide && info.views.tall && Object.keys(info.top).length === 5 && Object.keys(c.peak).length === 5);
+}
+
 function testNightSketchbook() {
   const context = { window: {} };
   vm.createContext(context);
@@ -6169,6 +6216,7 @@ const tests = [
   ['Green Slime simulation: geometry, bubbles, strands, pools and splats', testGreenSlimeSimulation],
   ['Voxel World: light of the day, boat lanes and blocks of the harbour', testVoxelHarbour],
   ['Crazy: stage, figures, incidents and night of the paper theatre', testPaperTheatre],
+  ['Giger: light of the day, hoses and mesh of the dock', testGigerDock],
   ['Electronic Dreams: circuit, machine and light of the night sketchbook', testNightSketchbook],
   ['Orbit: camera, rings, ring ice and courier flight', testOrbitStage],
   ['Chat defers the optional PromptSec advisory until the conversation is under way', testChatOptionalAdvisoryWaitsForConversation],

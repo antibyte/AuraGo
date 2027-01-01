@@ -484,6 +484,12 @@ Crazy (`ui/img/themes/paper-theatre/`) sind eigene AuraGo-Grafiken unter MIT. Di
 Stiche stammen aus einem Bildmodell nach eigenen Vorgaben, Rahmen und Papier werden
 berechnet. Quellen: `assets/paper-theatre/`.
 
+Das Symbolset Perlmutt (`ui/img/giger-dock/`) und die Bilder und das Modell des Designs
+Giger (`ui/img/themes/giger-dock/`) sind eigene AuraGo-Grafiken unter MIT. Halle, Gleiter
+und Fensterteile sind mit eigenen Skripten modelliert und in Blender gerendert, die
+Symbolbögen und die Höhenkarten der Wände stammen aus einem Bildmodell nach eigenen
+Vorgaben. Quellen: `assets/giger-dock/`.
+
 ## Native Anwendungen in Agent Workspaces
 
 `vercel-labs/agent-desktop` v1.3.1: Apache-2.0. Die unveränderte CLI und der

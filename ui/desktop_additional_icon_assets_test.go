@@ -13,7 +13,7 @@ import (
 
 func TestDesktopAdditionalIconAssets(t *testing.T) {
 	catalog := desktop.DesktopIconCatalog(nil)
-	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre"} {
+	for _, theme := range []string{"tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre", "giger_dock"} {
 		t.Run(theme, func(t *testing.T) {
 			base := "img/" + strings.ReplaceAll(theme, "_", "-") + "/"
 			var manifest struct {
@@ -106,7 +106,7 @@ func TestDesktopAdditionalIconTranslations(t *testing.T) {
 		if err := json.Unmarshal([]byte(rawDesktopAssetText(t, "lang/desktop/"+lang+".json")), &words); err != nil {
 			t.Fatal(err)
 		}
-		keys := []string{"settings_icon_theme_tela", "settings_icon_theme_candy", "settings_icon_theme_fluent", "settings_icon_theme_buuf_nestort", "settings_icon_theme_voxel_harbour", "settings_icon_theme_night_sketchbook", "settings_icon_theme_paper_theatre", "settings_folder_color", "settings_folder_color_desc"}
+		keys := []string{"settings_icon_theme_tela", "settings_icon_theme_candy", "settings_icon_theme_fluent", "settings_icon_theme_buuf_nestort", "settings_icon_theme_voxel_harbour", "settings_icon_theme_night_sketchbook", "settings_icon_theme_paper_theatre", "settings_icon_theme_giger_dock", "settings_folder_color", "settings_folder_color_desc"}
 		for _, def := range desktop.DesktopSettingDefinitions() {
 			if strings.HasSuffix(def.Key, "_folder_color") {
 				for _, value := range def.Values {

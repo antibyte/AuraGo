@@ -1,6 +1,6 @@
-/* Layer geometry shared by the two sculpted skins. Slots live inside the native
+/* Layer geometry of the sculpted skin (Dimension). Slots live inside the native
    chrome. Their inert poster is replaced only once the local mesh is ready. */
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-sculpt-scene {
+.desktop-body[data-theme="dimension"] .vd-sculpt-scene {
     position: fixed;
     inset: 0;
     width: 100%;
@@ -9,16 +9,16 @@
     z-index: -1;
 }
 
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button {
+.desktop-body[data-theme="dimension"] .vd-start-button {
     position: relative;
     isolation: isolate;
     overflow: visible;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button > :not(.vd-sculpt-badge) {
+.desktop-body[data-theme="dimension"] .vd-start-button > :not(.vd-sculpt-badge) {
     opacity: 0;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button:not(:has(.vd-sculpt-badge))::before,
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-sculpt-badge {
+.desktop-body[data-theme="dimension"] .vd-start-button:not(:has(.vd-sculpt-badge))::before,
+.desktop-body[data-theme="dimension"] .vd-sculpt-badge {
     content: "";
     position: absolute;
     inset: -2%;
@@ -29,11 +29,11 @@
     pointer-events: none;
     filter: drop-shadow(0 3px 4px #000b);
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button:not(:has(.vd-sculpt-badge))::before {
+.desktop-body[data-theme="dimension"] .vd-start-button:not(:has(.vd-sculpt-badge))::before {
     background: var(--vd-sculpt-lens) center / contain no-repeat;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after,
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-sculpt-frieze {
+.desktop-body[data-theme="dimension"] .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after,
+.desktop-body[data-theme="dimension"] .vd-sculpt-frieze {
     content: "";
     flex: 0 2 auto;
     align-self: center;
@@ -48,17 +48,17 @@
     pointer-events: none;
     filter: drop-shadow(0 3px 3px #000a);
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after {
+.desktop-body[data-theme="dimension"] .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after {
     background: var(--vd-sculpt-still) center / contain no-repeat;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window:not(.active) .vd-window-title-group::after {
+.desktop-body[data-theme="dimension"] .vd-window:not(.active) .vd-window-title-group::after {
     opacity: .46;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-button[data-action] {
+.desktop-body[data-theme="dimension"] .vd-window-button[data-action] {
     position: relative;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-sculpt-rim,
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]):not(:has(.vd-sculpt-rim))::after {
+.desktop-body[data-theme="dimension"] .vd-sculpt-rim,
+.desktop-body[data-theme="dimension"] .vd-window-button:is([data-action="minimize"], [data-action="maximize"], [data-action="close"]):not(:has(.vd-sculpt-rim))::after {
     content: "";
     position: absolute;
     display: block;
@@ -68,39 +68,39 @@
     object-fit: contain;
     pointer-events: none;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-button[data-action]:not(:has(.vd-sculpt-rim))::after {
+.desktop-body[data-theme="dimension"] .vd-window-button[data-action]:not(:has(.vd-sculpt-rim))::after {
     background: var(--vd-sculpt-bezel) center / contain no-repeat;
 }
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window.maximized,
-.desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window.maximized .vd-window-titlebar {
+.desktop-body[data-theme="dimension"] .vd-window.maximized,
+.desktop-body[data-theme="dimension"] .vd-window.maximized .vd-window-titlebar {
     border-radius: 0;
 }
 
 @media (max-width: 520px) {
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar {
+    .desktop-body[data-theme="dimension"] .vd-taskbar {
         --vd-start-button-size: 42px;
         gap: 4px;
     }
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system {
+    .desktop-body[data-theme="dimension"] .vd-taskbar-system {
         gap: 3px;
         padding-inline: 2px;
         min-width: 0;
     }
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system .vd-clock {
+    .desktop-body[data-theme="dimension"] .vd-taskbar-system .vd-clock {
         padding-inline: 4px;
         white-space: nowrap;
     }
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system .vd-radial-anchor:empty:not(.vd-radial-anchor-placeholder) {
+    .desktop-body[data-theme="dimension"] .vd-taskbar-system .vd-radial-anchor:empty:not(.vd-radial-anchor-placeholder) {
         display: none;
     }
 }
 
 @media (max-width: 520px) and (hover: none), (max-width: 520px) and (pointer: coarse) {
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]):not([data-shell="dock"]) .vd-taskbar {
+    .desktop-body[data-theme="dimension"]:not([data-shell="dock"]) .vd-taskbar {
         max-width: calc(100vw - 12px);
         padding-inline: 5px;
     }
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]):not([data-shell="dock"]) .vd-taskbar-system {
+    .desktop-body[data-theme="dimension"]:not([data-shell="dock"]) .vd-taskbar-system {
         max-width: none;
         padding-inline: 2px;
         gap: 2px;
@@ -108,9 +108,9 @@
 }
 
 @media (forced-colors: active) {
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button > :not(.vd-sculpt-badge) { opacity: 1; }
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button:not(:has(.vd-sculpt-badge))::before,
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after,
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-window-button[data-action]:not(:has(.vd-sculpt-rim))::after,
-    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) :is(.vd-sculpt-scene, .vd-sculpt-badge, .vd-sculpt-frieze, .vd-sculpt-rim) { display: none; }
+    .desktop-body[data-theme="dimension"] .vd-start-button > :not(.vd-sculpt-badge) { opacity: 1; }
+    .desktop-body[data-theme="dimension"] .vd-start-button:not(:has(.vd-sculpt-badge))::before,
+    .desktop-body[data-theme="dimension"] .vd-window-title-group:not(:has(.vd-sculpt-frieze))::after,
+    .desktop-body[data-theme="dimension"] .vd-window-button[data-action]:not(:has(.vd-sculpt-rim))::after,
+    .desktop-body[data-theme="dimension"] :is(.vd-sculpt-scene, .vd-sculpt-badge, .vd-sculpt-frieze, .vd-sculpt-rim) { display: none; }
 }

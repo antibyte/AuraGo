@@ -566,8 +566,10 @@ and the Voxel World pictures (`ui/img/themes/voxel-world/`) are original AuraGo
 artwork (MIT) with their sources in `assets/voxel-harbour/`. So are Night Sketchbook
 (`ui/img/night-sketchbook/`) and the Electronic Dreams pictures
 (`ui/img/themes/night-sketchbook/`) with their sources in `assets/night-sketchbook/`,
-and Paper Theatre (`ui/img/paper-theatre/`) and the Crazy pictures
-(`ui/img/themes/paper-theatre/`) with their sources in `assets/paper-theatre/`.
+Paper Theatre (`ui/img/paper-theatre/`) and the Crazy pictures
+(`ui/img/themes/paper-theatre/`) with their sources in `assets/paper-theatre/`,
+and Mother of Pearl (`ui/img/giger-dock/`) and the Giger pictures and model
+(`ui/img/themes/giger-dock/`) with their sources in `assets/giger-dock/`.
 
 ## Optional native application automation
 

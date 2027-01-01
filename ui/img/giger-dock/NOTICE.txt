@@ -1,0 +1,7 @@
+Giger Dock icon theme
+
+Original AuraGo artwork, MIT license.
+The objects were generated with an image model from the prompts in
+assets/giger-dock/icons/prompts.json, then cut, scaled and combined by
+scripts/build-giger-dock-icons.py. No third-party icon set was used. The labels of the file types
+are set in Exo 2 (SIL Open Font License 1.1).

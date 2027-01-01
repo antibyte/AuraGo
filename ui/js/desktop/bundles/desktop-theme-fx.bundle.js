@@ -286,15 +286,14 @@
     const models = new Map();
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-    function backdrop(T, ivory) {
+    function backdrop(T) {
         const shader = new T.ShaderMaterial({
-            uniforms: { aspect: { value: 1 }, shift: { value: 0 }, ivory: { value: ivory } },
+            uniforms: { aspect: { value: 1 }, shift: { value: 0 } },
             vertexShader: `varying vec2 coord;
                 void main() { coord=position.xy;gl_Position=vec4(coord,.999,1.); }`,
             fragmentShader: `
                 varying vec2 coord;
                 uniform float aspect, shift;
-                uniform bool ivory;
                 float noise(vec2 p) {
                     vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);
                     return fract((q.x+q.y)*q.z);
@@ -303,22 +302,15 @@
                     vec2 p=vec2(coord.x*aspect-shift,coord.y);
                     float radius=length(p);
                     float halo=exp(-2.2*radius*radius);
-                    vec3 c;
-                    if(ivory) {
-                        c=vec3(.014,.019,.019)+vec3(.39,.425,.353)*halo;
-                        c+=vec3(.09,.108,.096)*smoothstep(-.4,.95,p.y)*exp(-abs(p.x)*1.3);
-                        c+=.015*cos(atan(p.y-.2,p.x)*102.)*halo;
-                    } else {
-                        c=mix(vec3(.015,.031,.083),vec3(.13,.21,.38),(1.-smoothstep(-.88,.76,p.y))*halo);
-                        c+=vec3(.103,.49,.79)*exp(-2.46*dot(p+vec2(.52,-.26),p+vec2(.52,-.26)));
-                        c+=vec3(.43,.23,.7)*exp(-2.6*dot(p-vec2(.5,.19),p-vec2(.5,.19)));
-                        float h=p.y+.74;
-                        c+=vec3(.37,.54,.79)*exp(-abs(32.*h)-p.x*p.x*1.6);
-                        c+=vec3(.163,.19,.47)*exp(-abs(8.*h)-p.x*p.x*.32);
-                        c*=1.-.96*exp(-h*h*180.-p.x*p.x*3.3);
-                        c+=vec3(.31,.77,.94)*exp(-abs(h+.09)*56.-p.x*p.x*1.24);
-                        c+=.085*exp(-900.*abs(radius-1.11));
-                    }
+                    vec3 c=mix(vec3(.015,.031,.083),vec3(.13,.21,.38),(1.-smoothstep(-.88,.76,p.y))*halo);
+                    c+=vec3(.103,.49,.79)*exp(-2.46*dot(p+vec2(.52,-.26),p+vec2(.52,-.26)));
+                    c+=vec3(.43,.23,.7)*exp(-2.6*dot(p-vec2(.5,.19),p-vec2(.5,.19)));
+                    float h=p.y+.74;
+                    c+=vec3(.37,.54,.79)*exp(-abs(32.*h)-p.x*p.x*1.6);
+                    c+=vec3(.163,.19,.47)*exp(-abs(8.*h)-p.x*p.x*.32);
+                    c*=1.-.96*exp(-h*h*180.-p.x*p.x*3.3);
+                    c+=vec3(.31,.77,.94)*exp(-abs(h+.09)*56.-p.x*p.x*1.24);
+                    c+=.085*exp(-900.*abs(radius-1.11));
                     c+=(noise(gl_FragCoord.xy)-.5)*.021;
                     gl_FragColor=vec4(c,1.);
                 }`,
@@ -341,19 +333,14 @@
         const camera = new T.OrthographicCamera(-1,1,1,-1,.1,80);
         camera.position.z = 16;
         const views = {};
-        const ivory = id === 'giger';
-        const background = wallpaper ? backdrop(T, ivory) : null;
+        const background = wallpaper ? backdrop(T) : null;
         let model;
         try {
             model = build(kit, wallpaper);
             // The same turned bezel surrounds each native window control.
-            model.rim = kit.part(({hoop,oval}) => {
-                hoop(ivory ? 4 : 0,[0,0,0],.918,.116,[0,0,0],.91,60);
-                hoop(ivory ? 3 : 1,[0,0,.095],.814,.046,[0,0,0],1,60);
-                if (ivory) for(let i=0;i<24;i++) {
-                    const a = Math.PI*i/12;
-                    oval(3,[.94*Math.cos(a),.94*Math.sin(a),.08],[.10,.047,.045],a,.92,9);
-                }
+            model.rim = kit.part(({hoop}) => {
+                hoop(0,[0,0,0],.918,.116,[0,0,0],.91,60);
+                hoop(1,[0,0,.095],.814,.046,[0,0,0],1,60);
             });
             for (const key of ['world','badge','frieze','rim']) {
                 views[key] = new T.Scene();
@@ -367,10 +354,8 @@
         let triangles = 0;
         function draw(key, w, h) {
             const aspect = w / h;
-            // Frame the mask between its shoulder pipes. Keep their open ends
-            // beyond the top and bottom even on extra-tall portrait displays.
             const limit = key === 'frieze' ? Math.max(1.05, 5 / aspect) : key !== 'world' ? 1.09 :
-                ivory ? clamp(1.66/aspect, 3.12, 3.58) : Math.max(3.52, 3.25/aspect);
+                Math.max(3.52, 3.25/aspect);
             const shift = key === 'world' ? Math.min(.25 * aspect, Math.max(0, aspect - 1.06)) : 0;
             camera.left = -limit*(aspect+shift);
             camera.right = limit*(aspect-shift);
@@ -657,168 +642,1033 @@
 })();
 
 ;
+/* ui/js/desktop/theme-fx/giger-dock-shaders.js */
+(function () {
+    'use strict';
+
+    // Shaders of the Giger dock (giger-dock-scene.js). World in metres: x right, y into the hall, z up, floor at z = 0.
+    // "Plate" coordinates run over the rendered picture of the hall, origin at the top left.
+    // The hall is a picture with one exposure per light, distance and direction of every surface. Craft and hoses are real geometry.
+
+    const HEAD = `#version 300 es
+    precision highp float; precision highp int; precision highp sampler2D;
+    `;
+    const VIEW_BLOCK = `
+    uniform vec4 uCrop;                                                  // part of the plate on the screen: x, y, width, height
+    uniform vec4 uLens;                                                  // half extents of the picture at distance 1, horizon, log(far / near)
+    uniform vec3 uEye; uniform vec2 uShift;                              // place of the camera and its small sideways movement
+    uniform float uNear; uniform sampler2D uData;
+    vec3 ray(vec2 p) { return vec3((p.x * 2. - 1.) * uLens.x, 1., (uLens.z - p.y) * 2. * uLens.y); }
+    float span(vec2 p) { return uNear * exp(textureLod(uData, p, 0.).r * uLens.w); }
+    vec2 warp(vec2 q) {                                                  // which plate pixel the shifted camera sees at q; the mean depth stretches edges instead of tearing them
+        vec2 p = q;
+        for (int i = 0; i < 3; i++) p = q + vec2(uShift.x, -uShift.y) / (2. * uLens.xy) * length(ray(p)) / (uNear * exp(textureLod(uData, p, 4.2).r * uLens.w));
+        return clamp(p, .0005, .9995);
+    }
+    float hash(vec2 p) { vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+    float hash3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float noise3(vec3 p) {
+        vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1)), f.x), f.y), f.z);
+    }
+    `;
+    const FULL = `#version 300 es
+    precision highp float; out vec2 vUv;
+    void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); vUv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+
+    // The day: one picture out of four exposures; the amber lamps stay apart in alpha.
+    const LIGHT = HEAD + `
+    in vec2 vUv; out vec4 o;
+    uniform sampler2D uSunL, uSunR, uKey, uFill, uAmber; uniform vec3 cSunL, cSunR, cKey, cFill; uniform float uTop[5], uGamma;
+    vec3 get(sampler2D s, float top) { return pow(texture(s, vUv).rgb, vec3(uGamma)) * top; }
+    void main() {
+        vec3 c = get(uSunL, uTop[0]) * cSunL + get(uSunR, uTop[1]) * cSunR + get(uKey, uTop[2]) * cKey + get(uFill, uTop[3]) * cFill;
+        o = vec4(c, get(uAmber, uTop[4]).r);
+    }`;
+
+    const PROJECT = `
+    vec4 project(vec3 P) {                                               // level camera with a shifted picture, then the crop
+        vec3 q = P - uEye - vec3(uShift.x, 0., uShift.y);
+        vec2 p = vec2(q.x / uLens.x, (1. - 2. * uLens.z) * q.y + q.z / uLens.y) * .5 + vec2(.5 * q.y);
+        p = vec2(p.x - uCrop.x * q.y, p.y - (1. - uCrop.y - uCrop.w) * q.y) / uCrop.zw;
+        return vec4(p * 2. - q.y, q.y * 1.1 - 6.6, q.y);
+    }`;
+    const SHINE = `
+    uniform sampler2D uEnv; uniform vec3 uHome; uniform vec3 cAmber, cKeyLight; uniform float uGlow, uMirror, uTime;
+    vec3 room(vec3 P, vec3 R, float lod) {                               // the hall as the lacquer sees it, corrected for the place in the room
+        vec3 Q = P - vec3(0., uHome.y, 0.);
+        vec3 a = (vec3(12., 34., 27.) * sign(R) - vec3(Q.x, P.y - uHome.y, 0.)) / (R + sign(R) * 1e-4);
+        float down = R.z < 0. ? P.z / max(-R.z, 1e-3) : (27. - P.z) / max(R.z, 1e-3);
+        vec3 d = normalize(P + R * min(min(a.x, a.y), down) - uHome);
+        vec2 uv = vec2(.5 + atan(d.x, d.y) / 6.2831853, .5 - asin(clamp(d.z, -1., 1.)) / 3.1415927);
+        vec2 gx = dFdx(uv), gy = dFdy(uv); gx.x = fract(gx.x + .5) - .5; gy.x = fract(gy.x + .5) - .5;
+        float own = .5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * 786432., 1.));
+        vec4 c = textureLod(uEnv, uv, max(lod, own));
+        return c.rgb + c.a * cAmber;
+    }
+    float oval(vec3 P, vec3 R, vec3 c, vec3 n, vec3 u, vec2 half_, float soft) {   // reflection of an elliptic lamp
+        float t = dot(c - P, n) / dot(R, n); if (t < 0.) return 0.;
+        vec3 h = P + R * t - c; vec2 q = vec2(dot(h, u), dot(h, cross(n, u))) / half_;
+        return 1. - smoothstep(1. - soft, 1. + soft, length(q));
+    }
+    vec3 lamps(vec3 P, vec3 R, float soft) {
+        return cKeyLight * (9. * oval(P, R, vec3(1.5, -3., 24.), normalize(vec3(2.5, 5., -20.)), normalize(vec3(20., 0., 2.5)), vec2(3., 5.5), soft)
+                          + 5. * oval(P, R, vec3(-8.5, -13., 12.), normalize(vec3(12.5, 15., -7.)), normalize(vec3(15., -12.5, 0.)), vec2(1.1, 4.), soft));
+    }`;
+
+    const CRAFT_VS = HEAD + VIEW_BLOCK + PROJECT + `
+    layout(location = 0) in vec4 aPos; layout(location = 1) in vec2 aOct; layout(location = 2) in vec4 aLight; layout(location = 3) in vec4 aMore;
+    uniform mat4 uModel; uniform vec3 uLo, uSize; uniform float uMirror;
+    centroid out vec3 vP, vN; out vec3 vL; centroid out vec4 vLight; centroid out vec2 vMore;
+    void main() {
+        vec3 p = uLo + aPos.xyz * uSize, n = vec3(aOct, 1. - abs(aOct.x) - abs(aOct.y)); float t = max(-n.z, 0.);
+        n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t);
+        vL = p; vP = (uModel * vec4(p, 1.)).xyz; vN = mat3(uModel) * n; vLight = aLight * aLight; vMore = vec2(aMore.x * aMore.x, aPos.w);
+        vec3 q = vP; if (uMirror > .5) q.z = -q.z;
+        gl_Position = project(q);
+    }`;
+    const CRAFT = HEAD + VIEW_BLOCK + SHINE + `
+    centroid in vec3 vP, vN; in vec3 vL; centroid in vec4 vLight; centroid in vec2 vMore; out vec4 o;
+    uniform int uPart; uniform vec3 cSunL, cSunR, cKey, cFill; uniform float uPeak[5], uFlare; uniform vec2 uScreen;
+    // The same formulas as in assets/giger-dock/craft.py, per pixel: edge of the glass, joints and the orange line stay sharp.
+    float lens(vec3 p) { float y = p.y + 1.1; vec3 a = vec3(p.x, y, p.z - .60 + .05 * y), r = vec3(1.10 * (1. - .15 * y / 2.2), 2.2, .80); float k = length(a / r); return k * (k - 1.) / max(length(a / (r * r)), 1e-5); }
+    // d is signed: taken from abs(d), the derivative would vanish on the line itself and break it into dots.
+    float line(float d, float w) { float a = fwidth(d) + 1e-5; return (1. - smoothstep(w - a * .5, w + a, abs(d))) * min(1., w * 1.6 / a); }
+    void main() {
+        vec2 s = gl_FragCoord.xy / uScreen, q = vec2(uCrop.x + s.x * uCrop.z, uCrop.y + (1. - s.y) * uCrop.w);
+        vec3 eye = uEye + vec3(uShift.x, 0., uShift.y); if (uMirror > .5) eye.z = -eye.z;
+        vec3 V = vP - eye; float far = length(V); V /= far; float glass = lens(vL);
+        if (uMirror < .5) { vec2 w = warp(q); if (span(w) * 1.012 < far) discard; }
+        vec3 N = normalize(vN); if (dot(N, V) > 0.) N = normalize(N - V * dot(N, V) * 1.02);
+        float NV = clamp(-dot(N, V), 0., 1.), ao = vMore.y;
+        vec3 R = reflect(V, N);
+        vec3 E = vLight.x * uPeak[0] * cSunL + vLight.y * uPeak[1] * cSunR + vLight.z * uPeak[2] * cKey + vLight.w * uPeak[3] * cFill;
+        float am = vMore.x * uPeak[4] * uGlow;
+        vec3 c;
+        if (uPart == 0) {
+            if (glass < .006) discard;
+            float x = abs(vL.x), u = min(x / 6., 1.), front = -3.35 + 4.75 * pow(u, 1.5) + 1.05 * pow(u, 6.) + .46 * pow(u, 22.), back = 3.25 - 5.3 * u * (1. - u) - .25 * u;
+            float chord = back - front, k = (vL.y - front) / chord, flap = .66 + .05 * sin(3. * u), camber = -.22 * (1. - cos(3.1415927 * u)) + 1.35 * u * u * u, upper = step(camber, vL.z);
+            float cut = abs(vL.x) - 3.05 - .26 * (vL.y - .2) + .07 * (vL.y - .2) * (vL.y - .2);
+            float joint = max(line(glass, .030), line(glass - .15, .0085));
+            joint = max(joint, line((k - flap) * chord, .0085) * upper * smoothstep(.27, .30, u) * (1. - smoothstep(.95, .975, u)));
+            joint = max(joint, line(cut, .0085) * upper * step(k, flap) * smoothstep(.30, .34, k));
+            float rim = vL.z - camber + .30 * pow(1. - u, 1.3) + .02 + .11 * smoothstep(.72, 1., u) - .22 * (1. - smoothstep(-4.4, -2.4, vL.y));
+            float seam = 1. - joint, stripe = line(rim - .105, .016);
+            float grime = smoothstep(.45, .95, noise3(vL * vec3(1.1, 2.2, 1.1)) * .6 + noise3(vL * 5.) * .4);
+            E /= 1. + dot(E, vec3(.33)) * .42;                           // the lacquer keeps its drawing in full light
+            vec3 base = mix(vec3(.56, .545, .515), vec3(.38, .35, .30), grime * .26);
+            base = mix(base * mix(.34, 1., ao), vec3(.60, .62, .64), pow(1. - NV, 3.) * .20);
+            base = mix(base, vec3(.72, .085, .012), stripe); base = mix(vec3(.035, .030, .026), base, seam);
+            float F = (.072 + .928 * pow(1. - NV, 5.)) * mix(.25, 1., seam) * smoothstep(-.1, .55, ao);
+            c = base * (E + am * vec3(1., .30, .055) * 1.15) * (1. - F);
+            c += F * (room(vP, R, .4) + lamps(vP, R, .30)) + .035 * (1. - F) * base * room(vP, normalize(R + N * .5), 4.5);
+        } else if (uPart == 2) {
+            vec3 base = mix(vec3(.030, .029, .026), vec3(.11, .095, .072), smoothstep(.3, .8, noise3(vL * 3.)));
+            float F = .30 + .55 * pow(1. - NV, 4.);
+            c = base * (E + am * vec3(1., .32, .06)) + F * ao * vec3(.62, .58, .50) * (room(vP, R, 3.2) + lamps(vP, R, .35) * .35 * smoothstep(.0, .25, vLight.z));
+        } else if (uPart == 3) {
+            float beat = .80 + .20 * sin(uTime * 1.15 - vL.y * 1.3);
+            float deep = smoothstep(.05, .95, NV);
+            c = mix(vec3(.75, .10, .006), vec3(1.5, .52, .10), deep * beat) * (.62 + .30 * uGlow) * (1. + uFlare * 2.4) * beat;
+        } else if (uPart == 4) {
+            c = vec3(.42, .065, .012) * (E + vec3(.10, .045, .018) * uGlow) + .05 * room(vP, R, 3.);
+        } else {                                                         // the inside of the glass closes every gap behind it
+            c = vec3(.006, .004, .003) + vec3(.030, .010, .002) * uGlow;
+        }
+        o = vec4(c, 1.);
+    }`;
+    // Smoked glass over the cabin: reflection plus a warm brown view through.
+    const GLASS = CRAFT.replace(/vec3 c;[\s\S]*\}$/, `
+        if (glass > .02) discard;
+        float F = .05 + .95 * pow(1. - NV, 5.);
+        vec3 c = F * (room(vP, R, .2) + lamps(vP, R, .62) * .55) + .006 * E;
+        float edge = smoothstep(.30, .0, NV);
+        o = vec4(c, mix(.34, .03, edge));
+    }`);
+
+    // Corrugated supply hoses: a grid (ring, angle) laid along the curve in uCurve, one row of points with frames per hose.
+    const HOSE_VS = HEAD + VIEW_BLOCK + PROJECT + `
+    layout(location = 0) in vec2 aGrid;
+    uniform sampler2D uCurve; uniform int uHose; uniform float uLength, uMirror;
+    out vec3 vP, vN; out vec2 vAt;
+    vec3 get(int i, int k) { return texelFetch(uCurve, ivec2(i, uHose * 3 + k), 0).xyz; }
+    void main() {
+        float f = aGrid.x * 63.; int i = min(int(f), 62); float w = f - float(i), a = aGrid.y * 6.2831853;
+        vec3 c = mix(get(i, 0), get(i + 1, 0), w), u = normalize(mix(get(i, 1), get(i + 1, 1), w)), t = normalize(mix(get(i, 2), get(i + 1, 2), w)), v = cross(t, u);
+        float ring = aGrid.x * uLength * 9. * 6.2831853, s = sin(ring), wave = sign(s) * pow(abs(s), .6);
+        vec3 n = u * cos(a) + v * sin(a);
+        vP = c + n * .20 * (1. + .13 * wave + .75 * smoothstep(1.6, .1, (1. - aGrid.x) * uLength)); vN = normalize(n - t * cos(ring) * .95); vAt = vec2(aGrid.x, wave);
+        vec3 q = vP; if (uMirror > .5) q.z = -q.z;
+        gl_Position = project(q);
+    }`;
+    const HOSE = HEAD + VIEW_BLOCK + SHINE + `
+    in vec3 vP, vN; in vec2 vAt; out vec4 o;
+    uniform vec3 cSunL, cSunR, cKey, cFill; uniform float uFlare; uniform vec4 uPulse; uniform vec2 uScreen; uniform int uHose;
+    void main() {
+        vec2 s = gl_FragCoord.xy / uScreen, q = vec2(uCrop.x + s.x * uCrop.z, uCrop.y + (1. - s.y) * uCrop.w);
+        vec3 eye = uEye + vec3(uShift.x, 0., uShift.y); if (uMirror > .5) eye.z = -eye.z;
+        vec3 V = vP - eye; float far = length(V); V /= far;
+        float gap = 9.;                                                  // distance to the bank or floor the hose sinks into
+        if (uMirror < .5) { vec2 w = warp(q); gap = span(w) * 1.02 - far; if (gap < 0.) discard; } else if (vP.z < 0.) discard;
+        vec3 N = normalize(vN); float NV = clamp(-dot(N, V), 0., 1.);
+        float groove = smoothstep(-.9, .5, vAt.y), up = N.z * .5 + .5, under = mix(.30, 1., smoothstep(.0, .45, vAt.x));
+        vec3 E = cKey * (.10 + 1.0 * pow(up, 1.5)) * under + cFill * .25 * (N.y * .5 + .5) + (cSunL + cSunR) * .06 * up;
+        vec3 c = vec3(.036, .034, .031) * (E + cAmber * uGlow * .10 * (1. - up)) * mix(.25, 1., groove);
+        float F = (.045 + .6 * pow(1. - NV, 4.)) * groove * under;
+        vec3 R = reflect(V, N);
+        c += F * (room(vP, R, 4.) + lamps(vP, R, .5) * .22);
+        float root = smoothstep(.0, .9, gap + .25 * smoothstep(.9, .7, vAt.x)); c *= mix(.22, 1., root);
+        float beat = exp(-pow((fract(vAt.x - uPulse[uHose]) - .5) * 15., 2.)) * (1. - groove * .72) * root;
+        c += vec3(1.25, .36, .05) * beat * (.34 * uGlow + uFlare * 1.6);
+        o = vec4(c, 1.);
+    }`;
+
+    // Sunlight through the lancet windows, dust in it, mist over the floor; the craft throws its shadow into the shafts.
+    const AIR = HEAD + VIEW_BLOCK + `
+    in vec2 vUv; out vec4 o;
+    uniform vec3 cSunL, cSunR, cFill, cAmber; uniform float uTime, uGlow, uSteps; uniform mat4 uInverse;
+    float window_(float y, float z) {
+        float m = mod(y, 14.); if (m > 7.) return 0.;
+        float e = abs(z - 12.6) / 6.4; if (e >= 1.) return 0.;
+        float w = .385 * sqrt(1. - pow(e, 2.6)), k = clamp((w - abs(m / 7. - .5)) / .09, 0., 1.), b = (m / 7. - .5) / .045;
+        return k * (1. - .8 * exp(-b * b));
+    }
+    float shade(vec3 P, vec3 L) {                                        // shadow of the craft: a flat ellipsoid
+        vec3 a = (uInverse * vec4(P, 1.)).xyz / vec3(5.4, 3.5, .62), d = mat3(uInverse) * L / vec3(5.4, 3.5, .62);
+        float t = max(-dot(a, d) / dot(d, d), 0.); return smoothstep(.75, 1.25, length(a + d * t));
+    }
+    void main() {
+        vec2 q = vec2(uCrop.x + vUv.x * uCrop.z, uCrop.y + (1. - vUv.y) * uCrop.w), p = warp(q);
+        vec3 r = ray(q); float len = length(r), far = min(span(p), 72.), dt = far / uSteps;
+        ivec2 g = ivec2(gl_FragCoord.xy) & 3; float j = (float((((g.x ^ g.y) & 1) << 3) | ((g.y & 1) << 2) | (((g.x ^ g.y) >> 1) << 1) | (g.y >> 1)) + .5) / 16.;
+        vec3 D = r / len, E = uEye + vec3(uShift.x, 0., uShift.y), sum = vec3(0.);
+        for (float i = 0.; i < uSteps; i++) {
+            float t = (i + j) * dt; vec3 P = E + D * t; if (P.z < 0.) break;
+            float T = exp(-.0072 * t) * dt;
+            float dust = .35 + 1.3 * noise3(P * vec3(.42, .42, .36) + vec3(uTime * .05, -uTime * .035, uTime * .03)); dust *= .55 + .9 * noise3(P * 1.7 - uTime * vec3(.05, .02, -.09));
+            if (abs(P.x) < 13.) {
+                float a = (13. - P.x) / .92, b = (P.x + 13.) / .90;
+                float l = window_(P.y + .36 * b, P.z + .60 * b), m = window_(P.y + .40 * a, P.z + .66 * a);
+                if (l > .004) sum += cSunR * l * dust * T * shade(P, vec3(.92, .36, .60)) * .0034;
+                if (m > .004) sum += cSunL * m * dust * T * shade(P, vec3(-.90, .40, .66)) * .0034;
+            }
+            float low = exp(-P.z * 1.05) * smoothstep(-24., 10., P.y);
+            if (low > .02) { float f = smoothstep(.42, .95, noise3(vec3(P.xy * .34 + vec2(uTime * .10, uTime * .04), P.z * .8 - uTime * .05))); sum += (cFill * .20 + cAmber * uGlow * .012) * f * low * T * .060; }
+        }
+        o = vec4(sqrt(sum * .25), 1.);
+    }`;
+
+    // The steps of the march repeat every 4 x 4 pixels: their exact mean is smooth.
+    const CALM = HEAD + `
+    in vec2 vUv; out vec4 o; uniform sampler2D uAir;
+    void main() { ivec2 a = ivec2(gl_FragCoord.xy) - 2, n = textureSize(uAir, 0) - 1; vec3 s = vec3(0.); for (int i = 0; i < 16; i++) s += texelFetch(uAir, clamp(a + ivec2(i & 3, i >> 2), ivec2(0), n), 0).rgb; o = vec4(s / 16., 1.); }`;
+
+    // Everything together: warped hall, wet floor with its mirror, craft, air, glow and film response.
+    const VIEW = HEAD + VIEW_BLOCK + `
+    in vec2 vUv; out vec4 o;
+    uniform sampler2D uLit, uNormal, uMirrorHall, uMirrorCraft, uCraft, uAir;
+    uniform vec3 cAmber, cPulse; uniform float uTime, uGlow, uExposure, uBurst; uniform vec2 uCanvas;
+    uniform vec4 uRing[6]; uniform vec4 uLamp; uniform vec3 uLampColor; uniform vec4 uDrop[3];
+    vec3 hall(vec2 p, float lod) { vec4 c = lod > 0. ? textureLod(uLit, p, lod) : texture(uLit, p); return c.rgb + c.a * cAmber * uGlow; }
+    vec3 tone(vec3 x) { x *= .9; return pow(clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.), vec3(1. / 2.2)); }
+    void main() {
+        vec2 q = vec2(uCrop.x + vUv.x * uCrop.z, uCrop.y + (1. - vUv.y) * uCrop.w), p = warp(q);
+        vec3 r = ray(p), d = textureLod(uData, p, 0.).rgb; float len = length(r), dist = span(p);
+        vec3 D = r / len, P = uEye + D * dist, N = normalize(textureLod(uNormal, p, 0.).rgb * 2. - 1.);
+        vec3 c = hall(p, 0.);
+        float flicker = .93 + .07 * sin(uTime * 1.9 + floor((P.y + 5.5) / 7. + .5) * 2.4 + step(0., P.x) * 1.7);
+        c += texture(uLit, p).a * cAmber * uGlow * (flicker - 1.);
+
+        if (d.g > .8) {                                                  // black wet plates
+            vec2 F = uEye.xy + r.xy * (uEye.z / max(-r.z, .002));
+            float away = uEye.z / max(-r.z, .002), puddle = smoothstep(.30, .66, noise3(vec3(F * .33, 1.)) * .65 + noise3(vec3(F * 1.1, 4.)) * .35);
+            vec2 bump = N.xy * mix(.66, .035, puddle) + (vec2(noise3(vec3(F * 2.3, uTime * .35)), noise3(vec3(F * 2.3 + 9., uTime * .35))) - .5) * .030;
+            for (int i = 0; i < 6; i++) {
+                vec4 g = uRing[i]; if (g.w <= 0.) continue;
+                vec2 v = F - g.xy; float R = length(v) + 1e-4, k = R - g.z * 1.5;
+                bump += v / R * sin(k * 11.) * exp(-k * k * 7.) * g.w * .34;
+            }
+            float cosine = -D.z, fres = .10 + .90 * pow(1. - cosine, 3.4), rough = mix(.018, .0035, puddle);
+            vec2 m = bump * vec2(.55, .9) / max(away, 6.) * 3.2, mir = vec2(0.);
+            vec3 s = vec3(0.);
+            for (int i = -2; i <= 2; i++) {
+                vec2 a = p + m + vec2(float(i) * .0008, float(i) * rough);
+                vec4 h = texture(uMirrorHall, a), b = texture(uMirrorCraft, (vec2(a.x, 1. - a.y) - vec2(uCrop.x, 1. - uCrop.y - uCrop.w)) / uCrop.zw);
+                s += (i == 0 ? .30 : i * i == 1 ? .22 : .13) * mix(h.rgb + h.a * cAmber * uGlow, b.rgb, b.a);
+            }
+            c = c * mix(.62, .34, puddle) + s * fres * mix(.50, 1.0, puddle);
+        }
+
+        float vein = smoothstep(.25, .6, d.g) * step(d.g, .8) * step(.4, P.z);           // light runs up the thin hoses of the arches
+        if (vein > 0.) {                                                 // the filter blends floor and rib into the value of a hose: no light next to the floor
+            vec2 e1 = 1.6 / vec2(textureSize(uData, 0));
+            float wetEdge = max(max(textureLod(uData, p + vec2(e1.x, 0.), 0.).g, textureLod(uData, p - vec2(e1.x, 0.), 0.).g), max(textureLod(uData, p + vec2(0., e1.y), 0.).g, textureLod(uData, p - vec2(0., e1.y), 0.).g));
+            vein *= 1. - smoothstep(.66, .80, wetEdge);
+            float w = fract(P.z * .055 + floor(P.y / 14.) * .31 + step(0., P.x) * .47 - uTime * .085), beat = exp(-pow((w - .5) * 17., 2.));
+            c += cPulse * vein * (beat * .85 + uBurst * .8 * exp(-pow(P.z * .05 - (1. - uBurst) * 1.5, 2.) * 60.)) * exp(-dist * .012);
+        }
+
+        if (uLamp.w > .001) {                                            // the small lamp that follows the pointer
+            vec3 L = uLamp.xyz - P; float l = length(L); L /= l; vec3 H = normalize(L - D);
+            float wet = d.b > .3 ? 26. : 46., nl = max(dot(N, L), 0.), fall = uLamp.w / (1.1 + l * l * .55);
+            vec3 body = mix(vec3(.085, .076, .060), vec3(.50, .44, .34), d.b);
+            c += uLampColor * fall * (body * nl + pow(max(dot(N, H), 0.), wet) * mix(.85, .35, d.b) * step(0., nl)) * exp(-dist * .007) * (d.r > .985 ? 0. : 1.);
+        }
+
+        vec4 craft = texture(uCraft, vUv); c = c * (1. - craft.a) + craft.rgb;
+        vec3 a = texture(uAir, vUv).rgb; c += a * a * 4.;
+        for (int i = 0; i < 3; i++) {
+            vec4 g = uDrop[i]; if (g.w <= 0.) continue;
+            vec2 v = (q - g.xy) * uCanvas / uCrop.zw; c += vec3(.55, .62, .66) * g.w * exp(-v.x * v.x * 1.4) * smoothstep(g.z, 0., -v.y) * step(v.y, 0.) * .5;
+        }
+        vec3 halo = max(hall(p, 4.5) * .45 + hall(p, 6.) * .40 - .05, 0.) + max(textureLod(uCraft, vUv, 4.).rgb - .25, 0.) * .5 + max(textureLod(uCraft, vUv, 6.).rgb - .10, 0.) * .7;
+        c += halo * .22;
+        vec2 e = (vUv - .5) * vec2(1.05, .95); c *= 1. - dot(e, e) * .85;
+        c *= uExposure; c = mix(vec3(dot(c, vec3(.3, .5, .2))), c, 1.06); c = pow(c * 1.22, vec3(1.20)); vec3 t = tone(c); t += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * .014;
+        o = vec4(t, 1.);
+    }`;
+
+    // Dust in the light and the lamp itself.
+    const MOTE_VS = HEAD + VIEW_BLOCK + PROJECT + `
+    uniform float uTime, uPixel; uniform vec4 uLamp; out float vA; flat out int vKind;
+    void main() {
+        float i = float(gl_VertexID); vec3 P; float size;
+        vKind = gl_VertexID == 0 ? 1 : 0;
+        if (gl_VertexID == 0) { P = uLamp.xyz; vA = min(uLamp.w * .4, 1.); size = 1.1; }
+        else {
+            vec3 h = fract(sin(vec3(i * 12.9898, i * 78.233, i * 37.719)) * 43758.5453);
+            P = vec3(mix(-9., 11., h.x), mix(-13., 14., h.y * h.y), mix(.4, 11., h.z));
+            P += vec3(sin(uTime * .13 + i) * 1.1, cos(uTime * .09 + i * 1.7) * .8, mod(uTime * (.05 + h.x * .05) + h.z * 11., 11.) - h.z * 11.);
+            vA = (.5 + .5 * sin(uTime * (.5 + h.y) + i * 4.)) * smoothstep(.2, 1.4, P.z) * smoothstep(11.4, 9., P.z); size = .018 + .030 * h.x;
+        }
+        gl_Position = project(P); gl_Position.z = 0.;
+        gl_PointSize = clamp(size / gl_Position.w / uLens.x * uPixel, 1.6, 180.);
+    }`;
+    const MOTE = HEAD + `
+    in float vA; flat in int vKind; out vec4 o; uniform vec3 uMote, uLampColor;
+    void main() {
+        vec2 v = gl_PointCoord * 2. - 1.; float r = dot(v, v); if (r > 1.) discard;
+        vec3 c = vKind == 1 ? uLampColor * (exp(-r * 60.) * 1.4 + exp(-r * 7.) * .17) : uMote * (1. - r) * .30;
+        o = vec4(c * vA * (1. - r), 0.);
+    }`;
+
+    window.AuraGigerDockShaders = { FULL, LIGHT, CRAFT_VS, CRAFT, GLASS, HOSE_VS, HOSE, AIR, CALM, VIEW, MOTE_VS, MOTE };
+})();
+
+;
+/* ui/js/desktop/theme-fx/giger-dock-scene.js */
+(function () {
+    'use strict';
+
+    // Live dock behind the desktop shell (z-index -1): one WebGL2 canvas over the poster of the wallpaper.
+    // The hall comes as pictures with one exposure per light (ui/img/themes/giger-dock), the craft as a mesh, the hoses as
+    // curves. Everything that moves is a function of the clock plus two springs, so a frozen frame is reproducible.
+
+    const S = window.AuraGigerDockShaders;
+    const BASE = '/img/themes/giger-dock/';
+    const LIGHTS = ['sunL', 'sunR', 'key', 'fill', 'amber'];
+    // Share of the screen's pixels, steps through the air, frames per second at rest and while the pointer plays.
+    const QUALITY = [{ scale: 1, steps: 22, fps: 30, live: 60, samples: 4 }, { scale: .8, steps: 16, fps: 30, live: 45, samples: 4 }, { scale: .62, steps: 11, fps: 24, live: 30, samples: 2 }];
+    const MAX_SIDE = 2880, RINGS = 6, POINTS = 64;
+    const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
+
+    // Linear light of the day: sun through the left windows, through the right ones, the skylight over the craft, the far end of
+    // the hall, amber lamps, exposure.
+    const NIGHT = { l: [.20, .30, .42], r: [0, 0, 0], key: [.15, .20, .27], fill: [.07, .12, .17], amber: 1.35, exposure: 1.18 };
+    const KEYS = [
+        [0, NIGHT], [5, NIGHT],
+        [7, { l: [1.35, .92, .66], r: [0, 0, 0], key: [.36, .39, .45], fill: [.42, .42, .46], amber: .95, exposure: 1.02 }],
+        [9.5, { l: [1.9, 1.72, 1.42], r: [0, 0, 0], key: [.62, .68, .72], fill: [.42, .54, .60], amber: .72, exposure: 1 }],
+        [13, { l: [.30, .33, .36], r: [.75, .80, .84], key: [1, 1.05, 1.06], fill: [.55, .66, .70], amber: .66, exposure: 1 }],
+        [16, { l: [0, 0, 0], r: [1.9, 1.62, 1.22], key: [.72, .74, .74], fill: [.50, .54, .54], amber: .74, exposure: 1 }],
+        [18.5, { l: [0, 0, 0], r: [2.3, 1.15, .48], key: [.36, .38, .42], fill: [.42, .33, .28], amber: 1, exposure: 1 }],
+        [20.3, { l: [0, 0, 0], r: [.55, .24, .16], key: [.22, .26, .33], fill: [.20, .20, .25], amber: 1.25, exposure: 1.1 }],
+        [22, NIGHT], [24, NIGHT]
+    ];
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mix = (a, b, k) => a + (b - a) * k;
+    const frac = v => v - Math.floor(v);
+    const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+    const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+    function moodAt(hour) {
+        let i = 1;
+        while (i < KEYS.length - 1 && KEYS[i][0] < hour) i++;
+        const [h0, a] = KEYS[i - 1], [h1, b] = KEYS[i];
+        let k = clamp((hour - h0) / Math.max(h1 - h0, .001), 0, 1);
+        k = k * k * (3 - 2 * k);
+        const out = {};
+        for (const key of Object.keys(a)) out[key] = Array.isArray(a[key]) ? a[key].map((v, j) => mix(v, b[key][j], k)) : mix(a[key], b[key], k);
+        return out;
+    }
+
+    // 4x4 matrices in column order, only what the craft needs: turn about the three world axes, then place.
+    function turn(x, y, z) {
+        const [a, b, c, d, e, f] = [Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)];
+        return [e * c, f * c, -d, e * d * b - f * a, f * d * b + e * a, c * b, e * d * a + f * b, f * d * a - e * b, c * a];
+    }
+    function pose(rest, lift, spin) {
+        const r = turn(...spin), m = new Float32Array(16);
+        for (let c = 0; c < 3; c++) for (let i = 0; i < 3; i++) m[c * 4 + i] = r[i] * rest[c * 4] + r[3 + i] * rest[c * 4 + 1] + r[6 + i] * rest[c * 4 + 2];
+        for (let i = 0; i < 3; i++) m[12 + i] = rest[12 + i] + lift[i];
+        m[15] = 1;
+        return m;
+    }
+    function inverse(m) {
+        const o = new Float32Array(16);
+        for (let c = 0; c < 3; c++) for (let i = 0; i < 3; i++) o[c * 4 + i] = m[i * 4 + c];
+        for (let i = 0; i < 3; i++) o[12 + i] = -(o[i] * m[12] + o[4 + i] * m[13] + o[8 + i] * m[14]);
+        o[15] = 1;
+        return o;
+    }
+    const apply = (m, p) => [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
+
+    // Sockets under the belly, the places where the hoses leave bank and floor, and how far they hang through.
+    const HOSES = [
+        { socket: [1.05, 1.3], base: [8.9, 3.4, .9] }, { socket: [1.5, -1.1], base: [6.9, -3.3, -1.7], sag: .12 },
+        { socket: [-1.05, 1.3], base: [-.6, 9.5, .2] }, { socket: [-1.5, -1.1], base: [-3.3, 5.4, 1] }
+    ];
+    function hoseCurve(model, hose, sway, out, row) {
+        const a = apply(model, [...hose.socket, -.62]), b = apply(model, [...hose.socket, -1.35]), e = hose.base;
+        const sag = hose.sag || 1, along = k => [0, 1, 2].map(i => mix(b[i], e[i], k));
+        const P = [a, b, add(along(.35), [sway[0], sway[1], -1.5 * sag + sway[2]]), add(along(.72), [sway[0] * .6, sway[1] * .6, -1.25 * sag + sway[2] * .5]), e];
+        const Q = [add([0, 0, 0], a, 2).map((v, i) => v - b[i]), ...P, add([0, 0, 0], e, 2).map((v, i) => v - P[3][i])], dense = [], at = [0];
+        for (let s = 1; s < Q.length - 2; s++) for (let j = 0; j < 20 + (s === Q.length - 3 ? 1 : 0); j++) {
+            const t = j / 20, [p0, p1, p2, p3] = Q.slice(s - 1, s + 3);
+            dense.push([0, 1, 2].map(i => .5 * (2 * p1[i] + (p2[i] - p0[i]) * t + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t * t + (3 * p1[i] - p0[i] - 3 * p2[i] + p3[i]) * t ** 3)));
+            const n = dense.length; if (n > 1) at.push(at[n - 2] + Math.hypot(...[0, 1, 2].map(i => dense[n - 1][i] - dense[n - 2][i])));
+        }
+        const total = at[at.length - 1], C = [];
+        for (let i = 0, j = 0; i < POINTS; i++) {
+            const want = total * i / (POINTS - 1);
+            while (j < at.length - 2 && at[j + 1] < want) j++;
+            const k = clamp((want - at[j]) / Math.max(at[j + 1] - at[j], 1e-6), 0, 1); C.push([0, 1, 2].map(c => mix(dense[j][c], dense[j + 1][c], k)));
+        }
+        let u = [0, 1, 0];
+        for (let i = 0; i < POINTS; i++) {
+            const t = unit(add(C[Math.min(i + 1, POINTS - 1)], C[Math.max(i - 1, 0)], -1)), d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2];
+            u = unit(add(u, t, -d));
+            [C[i], u, t].forEach((v, k) => out.set(v, ((row * 3 + k) * POINTS + i) * 4));
+        }
+        return total;
+    }
+
+    function create({ motion, noteError, readState, onReady }) {
+        const host = document.createElement('div');
+        host.className = 'vd-fx-giger-scene';
+        host.setAttribute('aria-hidden', 'true');
+        host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 900ms ease;';
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'width:100%;height:100%;display:block;';
+        host.appendChild(canvas);
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+        if (!gl) throw new Error('WebGL2 is not available');
+        // Software WebGL cannot carry the dock: the poster stays. The hook lets a test or a developer draw it anyway.
+        const names = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+        const release = () => { const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); };
+        if (SOFTWARE_GPU.test(gpu) && window.__auraGigerSoftwareGL !== true) { release(); return null; }
+        document.body.insertBefore(host, document.body.firstChild);
+
+        let disposed = false, paused = false, ready = false, lost = false, raf = 0, timer = 0;
+        let last = 0, started = performance.now(), idle = 0, frames = 0, cost = 0, before = 0, airAt = -1;
+        let hourOverride = null, freeze = null, quality = 0, qualityLock = null, slow = 0, quick = 0, pace = 0, paces = [];
+        let width = 1, height = 1, kind = '', loading = '', litHour = -1, info = null, res = null;
+        const pointer = { x: 0, y: 0, at: -1e9, seen: false }, tilt = { x: 0, y: 0, vx: 0, vy: 0 }, eye = [0, 0], lamp = { p: [0, -8, 4], power: 0 };
+        const wobble = HOSES.map(() => ({ p: [0, 0, 0], v: [0, 0, 0], last: null }));
+        const kick = { dip: 0, v: 0, flare: 0, burst: 0 }, rings = [], curves = new Float32Array(POINTS * 12 * 4);
+
+        // ---- small WebGL helpers
+        function shader(type, source) { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; }
+        function begin(vs, fs) {
+            const p = gl.createProgram(), a = shader(gl.VERTEX_SHADER, vs), b = shader(gl.FRAGMENT_SHADER, fs);
+            gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+            return { p, a, b };
+        }
+        function finish({ p, a, b }) {                                  // asked only after every program was handed to the driver
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+                throw new Error('shader: ' + String(gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p)).slice(0, 400));
+            }
+            gl.deleteShader(a); gl.deleteShader(b);
+            const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, name); }
+            return { p, u };
+        }
+        const version = () => '?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev');
+        async function load(name) {
+            const response = await fetch(BASE + name + version(), { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(name + ' ' + response.status);
+            return response;
+        }
+        const picture = async name => createImageBitmap(await (await load(name)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        function setup(target, { mips = false, nearest = false, repeat = false } = {}) {
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+            return target;
+        }
+        function texture(bitmap, mips = false) {
+            const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+            bitmap.close(); if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+            return setup(t, { mips });
+        }
+        function target(w, h, { mips = false, deep = false, repeat = false, depth = false } = {}) {
+            const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texStorage2D(gl.TEXTURE_2D, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, deep && res.deep ? gl.RGBA16F : gl.RGBA8, w, h);
+            setup(t, { mips, repeat });
+            gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+            const out = { t, f, w, h, mips };
+            if (depth) { out.z = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, out.z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, out.z); }
+            return out;
+        }
+        function smoothTarget(w, h, samples) {                           // multisampled, resolved into a texture with mips
+            const out = target(w, h, { mips: true, deep: true }), n = Math.min(samples, gl.getParameter(gl.MAX_SAMPLES)); out.ms = gl.createFramebuffer(); out.c = gl.createRenderbuffer(); out.z = gl.createRenderbuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, out.ms);
+            gl.bindRenderbuffer(gl.RENDERBUFFER, out.c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, res.deep ? gl.RGBA16F : gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, out.c);
+            gl.bindRenderbuffer(gl.RENDERBUFFER, out.z); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, out.z);
+            return out;
+        }
+        function drop(t) { if (!t) return; gl.deleteTexture(t.t); [t.f, t.ms].forEach(f => f && gl.deleteFramebuffer(f)); [t.c, t.z].forEach(r => r && gl.deleteRenderbuffer(r)); }
+        function use(prog) { gl.useProgram(prog.p); res.unit = 0; res.now = prog; }
+        function bind(name, tex) {
+            const at = res.now.u[name]; if (!at) return;
+            gl.activeTexture(gl.TEXTURE0 + res.unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(at, res.unit++);
+        }
+        const SET = { 1: 'uniform1f', 2: 'uniform2fv', 3: 'uniform3fv', 4: 'uniform4fv' };
+        function set(values) {
+            for (const [name, v] of Object.entries(values)) { const at = res.now.u[name]; if (at) { if (typeof v === 'number') gl.uniform1f(at, v); else gl[SET[v.length]](at, v); } }
+        }
+
+        // ---- loading
+        function wantedKind() { return width / height < .8 ? 'tall' : 'wide'; }
+        async function loadPlates(want) {
+            if (loading === want) return;
+            loading = want;
+            const list = [...LIGHTS.map(l => 'hall-' + l), ...LIGHTS.map(l => 'mirror-' + l), 'data', 'normal'], bitmaps = await Promise.all(list.map(n => picture(want + '-' + n + '.webp')));
+            if (disposed || lost || loading !== want) { bitmaps.forEach(b => b.close()); return; }
+            const old = res.plate, plate = { tex: {} }, size = i => [bitmaps[i].width, bitmaps[i].height], [hw, hh] = size(0), [mw, mh] = size(5);
+            list.forEach((n, i) => { plate.tex[n] = texture(bitmaps[i], n === 'data'); });
+            plate.lit = target(hw, hh, { mips: true, deep: true }); plate.mirror = target(mw, mh, { mips: true, deep: true });
+            res.plate = plate; kind = want; loading = ''; litHour = -1;
+            if (old) { Object.values(old.tex).forEach(t => gl.deleteTexture(t)); drop(old.lit); drop(old.mirror); }
+        }
+        function buildCraft(buffer) {
+            const c = info.craft, vertices = gl.createBuffer(), index = gl.createBuffer(), data = new Uint8Array(buffer);
+            gl.bindVertexArray(null);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertices); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, c.vertexBytes), gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.subarray(c.vertexBytes), gl.STATIC_DRAW);
+            res.parts = {};
+            for (const part of c.parts) {
+                const vao = gl.createVertexArray(), at = part.base * c.stride; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vertices); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+                [[0, 4, gl.UNSIGNED_SHORT, 0], [1, 2, gl.SHORT, 8], [2, 4, gl.UNSIGNED_BYTE, 12], [3, 4, gl.UNSIGNED_BYTE, 16]].forEach(([slot, n, type, offset]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, n, type, true, c.stride, at + offset); });
+                res.parts[part.name] = { vao, count: part.count, offset: part.first * 2 };
+            }
+            const rows = 900, around = 18, grid = new Float32Array((rows + 1) * (around + 1) * 2), strip = new Uint16Array(rows * around * 6);
+            for (let i = 0, k = 0; i <= rows; i++) for (let j = 0; j <= around; j++) { grid[k++] = i / rows; grid[k++] = j / around; }
+            for (let i = 0, k = 0; i < rows; i++) for (let j = 0; j < around; j++) { const a = i * (around + 1) + j, b = a + around + 1; strip.set([a, b, a + 1, a + 1, b, b + 1], k); k += 6; }
+            const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, strip, gl.STATIC_DRAW);
+            res.hose = { vao, count: strip.length };
+            gl.bindVertexArray(null);
+            const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, POINTS, 12); res.curve = setup(t, { nearest: true });
+        }
+        async function build() {
+            const deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+            const linked = { light: begin(S.FULL, S.LIGHT), craft: begin(S.CRAFT_VS, S.CRAFT), glass: begin(S.CRAFT_VS, S.GLASS), hoseProgram: begin(S.HOSE_VS, S.HOSE), air: begin(S.FULL, S.AIR), calm: begin(S.FULL, S.CALM), view: begin(S.FULL, S.VIEW), mote: begin(S.MOTE_VS, S.MOTE) };
+            res = { deep, empty: gl.createVertexArray(), unit: 0 };
+            measure();
+            const want = wantedKind();
+            const [scene, mesh, ...env] = await Promise.all([load('scene.json').then(r => r.json()), load('craft.bin').then(r => r.arrayBuffer()), ...LIGHTS.map(l => picture('env-' + l + '.webp'))]);
+            if (disposed || lost) { env.forEach(b => b.close()); return; }
+            info = scene; res.envTex = {}; const size = [env[0].width, env[0].height];
+            LIGHTS.forEach((l, i) => { res.envTex[l] = texture(env[i]); });
+            res.env = target(...size, { mips: true, deep: true, repeat: true });
+            buildCraft(mesh);
+            await loadPlates(want);
+            if (disposed || lost) return;
+            for (const [name, p] of Object.entries(linked)) res[name] = finish(p);
+            resizeTargets();
+            ready = true; litHour = -1;
+            schedule(true);
+            requestAnimationFrame(() => { if (disposed || !ready) return; host.style.opacity = '1'; host.dataset.ready = 'true'; if (onReady) onReady(); });
+        }
+
+        // ---- size and part of the plate on the screen
+        const level = () => QUALITY[qualityLock === null ? quality : qualityLock];
+        function measure() {
+            const state = readState(); width = Math.max(1, state.width); height = Math.max(1, state.height);
+            const k = Math.min(Math.min(window.devicePixelRatio || 1, 2) * level().scale, MAX_SIDE / Math.max(width, height));
+            const w = Math.max(2, Math.round(width * k)), h = Math.max(2, Math.round(height * k));
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; if (ready) resizeTargets(); }
+        }
+        function resizeTargets() {
+            const w = canvas.width, h = canvas.height;
+            [res.craftPic, res.craftMirror, res.airRaw, res.airPic].forEach(drop);
+            res.craftPic = smoothTarget(w, h, level().samples); res.craftMirror = target(Math.ceil(w / 2), Math.ceil(h / 2), { deep: true, depth: true });
+            res.airRaw = target(Math.ceil(w / 4), Math.ceil(h / 4)); res.airPic = target(Math.ceil(w / 4), Math.ceil(h / 4)); airAt = -1;
+        }
+        function crop() {                                               // a small margin stays for the movement of the camera
+            const v = info.views[kind], a = width / height, m = .018, full = 1 - 2 * m;
+            if (a >= v.aspect) { const h = full * v.aspect / a; return [m, clamp((kind === 'tall' ? .56 : .50) - h / 2, m, 1 - m - h), full, h]; }
+            const w = full * a / v.aspect; return [clamp((kind === 'tall' ? .52 : .665) - w / 2, m, 1 - m - w), m, w, full];
+        }
+        const hourNow = () => { if (hourOverride !== null) return hourOverride; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+        const clockNow = now => freeze !== null ? freeze : motion ? 40 + (now - started - idle) / 1000 : 42;
+
+        function relight(m) {
+            use(res.light); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(res.empty);
+            for (const [get, out] of [[l => res.plate.tex['hall-' + l], res.plate.lit], [l => res.plate.tex['mirror-' + l], res.plate.mirror], [l => res.envTex[l], res.env]]) {
+                res.unit = 0;
+                LIGHTS.forEach(l => bind('u' + l[0].toUpperCase() + l.slice(1), get(l)));
+                set({ cSunL: m.l, cSunR: m.r, cKey: m.key, cFill: m.fill, uGamma: info.gamma }); gl.uniform1fv(res.light.u.uTop, LIGHTS.map(l => info.top[l]));
+                gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+                gl.bindTexture(gl.TEXTURE_2D, out.t); gl.generateMipmap(gl.TEXTURE_2D);
+            }
+        }
+
+        // ---- movement
+        function toWorld(x, y, dist) {                                   // screen position (0..1) to a point at the given distance into the hall
+            const c = crop(), v = info.views[kind], p = [c[0] + x * c[2], c[1] + y * c[3]], ty = v.tan / v.aspect;
+            return [v.eye[0] + (p[0] * 2 - 1) * v.tan * dist, v.eye[1] + dist, v.eye[2] + (v.horizon - p[1]) * 2 * ty * dist];
+        }
+        function move(t, now) {
+            const dt = freeze !== null || !before ? 0 : clamp((now - before) / 1000, 0, .05); before = now;
+            const active = motion && freeze === null && pointer.seen, goal = active ? [pointer.x * 2 - 1, pointer.y * 2 - 1] : [0, 0];
+            for (const [axis, v] of [['x', 'vx'], ['y', 'vy']]) { tilt[v] += ((goal[axis === 'x' ? 0 : 1] - tilt[axis]) * 7 - tilt[v] * 3.6) * dt; tilt[axis] += tilt[v] * dt; }
+            eye[0] += (goal[0] * .42 - eye[0]) * Math.min(1, dt * 2.2); eye[1] += (-goal[1] * .18 - eye[1]) * Math.min(1, dt * 2.2);
+            kick.v += (-kick.dip * 16 - kick.v * 3.2) * dt; kick.dip += kick.v * dt; kick.flare *= Math.exp(-dt * 1.5); kick.burst = Math.max(0, kick.burst - dt * .45);
+            if (freeze !== null) { tilt.x = tilt.y = tilt.vx = tilt.vy = eye[0] = eye[1] = kick.dip = kick.v = kick.flare = kick.burst = 0; }
+            const lift = [Math.sin(t * .31) * .10 + tilt.x * .16, Math.sin(t * .23 + 1) * .08, Math.sin(t * .47) * .13 + Math.sin(t * .29 + 2) * .07 - tilt.y * .12 + kick.dip];
+            const spin = [Math.sin(t * .37 + .6) * .016 + tilt.y * .085 + kick.dip * .12, Math.sin(t * .29) * .020 + tilt.x * .060, Math.sin(t * .19 + 2) * .022 - tilt.x * .115];
+            const model = pose(info.craft.rest, lift, spin), lengths = [];
+            HOSES.forEach((hose, i) => {
+                const w = wobble[i], tip = apply(model, [...hose.socket, -1.35]);
+                if (w.last && dt > 0) for (let k = 0; k < 3; k++) {     // the slack follows the craft late
+                    w.v[k] += (-w.p[k] * 9 - w.v[k] * 1.9) * dt - (tip[k] - w.last[k]) * 1.4; w.p[k] = clamp(w.p[k] + w.v[k] * dt, -.8, .8);
+                }
+                if (freeze !== null) { w.p.fill(0); w.v.fill(0); }
+                w.last = tip;
+                lengths.push(hoseCurve(model, hose, [w.p[0] + Math.sin(t * .6 + i * 2) * .05, w.p[1] + Math.cos(t * .5 + i) * .05, w.p[2] * .7], curves, i));
+            });
+            const on = active && now - pointer.at < 6000 ? 1 : 0, aim = active ? toWorld(pointer.x, pointer.y, kind === 'tall' ? 21 : 15) : lamp.p;
+            aim[2] = Math.max(aim[2], .7);
+            for (let k = 0; k < 3; k++) lamp.p[k] += (aim[k] - lamp.p[k]) * Math.min(1, dt * 5);
+            lamp.power += (on * 2.6 - lamp.power) * Math.min(1, dt * 1.6); if (freeze !== null) lamp.power = 0;
+            return { model, lengths };
+        }
+        // Drops fall from the vault at fixed times; the last ones and the clicks leave rings on the floor.
+        function water(t) {
+            const out = new Float32Array(RINGS * 4), falling = new Float32Array(12), v = info.views[kind], ty = v.tan / v.aspect; let n = 0;
+            for (let i = 0; i < 3; i++) {
+                const every = 5.3 + i * 2.1, k = Math.floor(t / every), s = t - k * every, x = mix(-6.5, 7.2, frac(Math.sin(k * 12.9 + i * 7.7) * 4375.85)), y = mix(-9, 9, frac(Math.sin(k * 78.2 + i * 3.1) * 2718.28)), fall = .62;
+                if (s < fall) {
+                    const z = 9 * (1 - (s / fall) ** 2), d = y - v.eye[1]; falling.set([(x - v.eye[0]) / d / v.tan * .5 + .5, v.horizon - (z - v.eye[2]) / d / ty * .5, (30 + s * 90) / 1, .55], i * 4);
+                } else if (s < fall + 3.4) out.set([x, y, s - fall, .8 * Math.exp(-(s - fall) * 1.25)], n++ * 4);
+            }
+            for (const r of rings) { const age = t - r.t; if (age >= 0 && age < 3.6 && n < RINGS) out.set([r.x, r.y, age, 1.5 * Math.exp(-age * 1.1)], n++ * 4); }
+            return { rings: out, falling };
+        }
+
+        // ---- one frame
+        function geometry(common, state, mirrored) {
+            gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            const c = info.craft, flag = mirrored ? 1 : 0;
+            const shared = { ...common, uMirror: flag, uHome: [c.rest[12], c.rest[13] - .6, c.rest[14] + .1] };
+            use(res.hoseProgram); bind('uData', res.plate.tex.data); bind('uEnv', res.env.t); bind('uCurve', res.curve); set(shared);
+            set({ uPulse: state.pulse }); gl.bindVertexArray(res.hose.vao);
+            state.lengths.forEach((l, i) => { gl.uniform1i(res.now.u.uHose, i); set({ uLength: l }); gl.drawElements(gl.TRIANGLES, res.hose.count, gl.UNSIGNED_SHORT, 0); });
+            const mesh = (name, id) => { const p = res.parts[name]; if (res.now.u.uPart) gl.uniform1i(res.now.u.uPart, id); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_SHORT, p.offset); };
+            const size = c.hi.map((v, i) => v - c.lo[i]);
+            for (const prog of [res.craft, res.glass]) {
+                use(prog); bind('uData', res.plate.tex.data); bind('uEnv', res.env.t); set(shared); set({ uLo: c.lo, uSize: size });
+                gl.uniformMatrix4fv(prog.u.uModel, false, state.model); gl.uniform1fv(prog.u.uPeak, LIGHTS.map(l => c.peak[l]));
+                if (prog === res.craft) {
+                    mesh('shell', 0); mesh('belly', 2); mesh('light', 3); mesh('cabin', 4);
+                    gl.enable(gl.CULL_FACE); gl.cullFace(mirrored ? gl.BACK : gl.FRONT); mesh('lens', 5); gl.disable(gl.CULL_FACE);
+                } else {
+                    gl.enable(gl.CULL_FACE); gl.cullFace(mirrored ? gl.FRONT : gl.BACK); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
+                    mesh('lens', 1);
+                    gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+                }
+            }
+            gl.disable(gl.DEPTH_TEST);
+        }
+        function draw(now) {
+            const from = performance.now(), t = clockNow(now), hour = hourNow(), m = moodAt(hour), v = info.views[kind], c = crop(), w = canvas.width, h = canvas.height;
+            if (Math.abs(hour - litHour) > .02 || litHour < 0) { relight(m); litHour = hour; airAt = -1; }
+            const body = move(t, now), wet = water(t), amber = [1, .42, .10], breath = 1 + .06 * Math.sin(t * .8), glow = m.amber * breath;
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, res.curve); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, POINTS, 12, gl.RGBA, gl.FLOAT, curves);
+            const common = {
+                uCrop: c, uLens: [v.tan, v.tan / v.aspect, v.horizon, Math.log(info.far / info.near)], uEye: v.eye, uShift: eye, uNear: info.near,
+                cSunL: m.l, cSunR: m.r, cKey: m.key, cFill: m.fill, cKeyLight: m.key, cAmber: amber, uGlow: glow, uTime: t % 4096, uFlare: kick.flare
+            };
+            const state = { ...body, pulse: HOSES.map((_, i) => frac(t * .11 + i * .29)) };
+            gl.bindFramebuffer(gl.FRAMEBUFFER, res.craftMirror.f); gl.viewport(0, 0, res.craftMirror.w, res.craftMirror.h); geometry({ ...common, uScreen: [res.craftMirror.w, res.craftMirror.h] }, state, true);
+            const pic = res.craftPic;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, pic.ms); gl.viewport(0, 0, w, h); geometry({ ...common, uScreen: [w, h] }, state, false);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, pic.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, pic.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+            gl.bindTexture(gl.TEXTURE_2D, pic.t); gl.generateMipmap(gl.TEXTURE_2D);
+
+            gl.bindVertexArray(res.empty);
+            if (airAt < 0 || frames % 2 === 0 || freeze !== null) {     // the air moves slowly: every second frame is enough
+                use(res.air); bind('uData', res.plate.tex.data); set(common); set({ uSteps: level().steps }); gl.uniformMatrix4fv(res.air.u.uInverse, false, inverse(body.model));
+                gl.bindFramebuffer(gl.FRAMEBUFFER, res.airRaw.f); gl.viewport(0, 0, res.airPic.w, res.airPic.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+                use(res.calm); bind('uAir', res.airRaw.t); gl.bindFramebuffer(gl.FRAMEBUFFER, res.airPic.f); gl.drawArrays(gl.TRIANGLES, 0, 3); airAt = t;
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+            use(res.view);
+            bind('uData', res.plate.tex.data); bind('uLit', res.plate.lit.t); bind('uNormal', res.plate.tex.normal); bind('uMirrorHall', res.plate.mirror.t); bind('uMirrorCraft', res.craftMirror.t); bind('uCraft', pic.t); bind('uAir', res.airPic.t);
+            const lampColor = [1, .62, .30];
+            set(common); set({ cPulse: [1.5 * glow, .46 * glow, .07 * glow], uBurst: kick.burst, uExposure: m.exposure, uCanvas: [w, h], uLamp: [...lamp.p, lamp.power], uLampColor: lampColor });
+            gl.uniform4fv(res.view.u.uRing, wet.rings); gl.uniform4fv(res.view.u.uDrop, wet.falling);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            use(res.mote); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); set(common);
+            set({ uPixel: w / c[2] / 2, uLamp: [...lamp.p, lamp.power], uLampColor: lampColor, uMote: [0, 1, 2].map(i => .25 * m.key[i] + .5 * (m.l[i] + m.r[i]) + .2 * m.fill[i] + .04 * amber[i] * glow) });
+            gl.drawArrays(gl.POINTS, motion ? 0 : 1, motion ? 90 : 89); gl.disable(gl.BLEND);
+            frames++; cost = cost * .9 + (performance.now() - from) * .1;
+        }
+
+        // ---- pace: the natural rhythm of the display is measured first, then gaps against the own budget show a busy GPU
+        function adjust(delta, budget) {
+            if (qualityLock !== null || document.hidden || delta > 900) return;
+            if (paces.length < 40) { paces.push(delta); if (paces.length === 40) { pace = paces.slice().sort((a, b) => a - b)[8]; } return; }
+            const fair = Math.max(budget, pace * .9);
+            if (delta > fair * 1.55) { slow++; quick = 0; } else { slow = Math.max(0, slow - .5); quick++; }
+            if (slow > 20 && quality < QUALITY.length - 1) { quality++; slow = 0; measure(); }
+            else if (quick > 2400 && quality > 0) { quality--; quick = 0; slow = -60; measure(); }
+        }
+        function tick(now) {
+            raf = 0;
+            if (disposed || paused || !ready || lost) return;
+            const state = readState(), covered = state.coverage > .985, playing = now - pointer.at < 1600 || kick.flare > .05, budget = covered ? 1000 : 1000 / (state.busy ? 30 : playing ? level().live : level().fps);
+            if (now - last >= budget - 4) {
+                if (last && !covered) adjust(now - last, budget);
+                last = now;
+                try { draw(now); } catch (error) { noteError('dock frame', error); ready = false; return; }
+            }
+            schedule();
+        }
+        function schedule(force) {
+            if (disposed || paused || !ready || lost) return;
+            if (!motion || freeze !== null) {                            // still picture: draw on demand and once a minute
+                if (force && !raf) raf = requestAnimationFrame(now => { raf = 0; if (!disposed && ready && !lost) draw(now); });
+                if (!timer && hourOverride === null) timer = window.setTimeout(() => { timer = 0; schedule(true); }, 60000);
+                return;
+            }
+            if (!raf) raf = requestAnimationFrame(tick);
+        }
+        function halt() { if (raf) cancelAnimationFrame(raf); raf = 0; if (timer) clearTimeout(timer); timer = 0; }
+        function resize() {
+            measure();
+            if (ready && !lost && wantedKind() !== kind) loadPlates(wantedKind()).then(() => schedule(true)).catch(error => { loading = ''; noteError('dock pictures', error); });
+            schedule(true);
+        }
+        let hiddenAt = 0;
+        function pause() { if (paused) return; paused = true; hiddenAt = performance.now(); halt(); }
+        function resume() { if (!paused) return; paused = false; idle += performance.now() - hiddenAt; last = before = 0; schedule(true); }
+
+        // A click: what lies under it answers. Returns 'craft', 'floor' or 'wall'.
+        function poke(x, y) {
+            if (!ready || lost) return null;
+            const t = clockNow(performance.now()), v = info.views[kind], at = toWorld(x, y, 1), dir = add(at, v.eye, -1), home = info.craft.rest.slice(12, 15);
+            const d = home[1] - v.eye[1], hit = add(v.eye, dir, d), dx = (hit[0] - home[0]) / 5.2, dz = (hit[2] - home[2]) / 1.7;
+            if (dx * dx + dz * dz < 1) { kick.v -= 1.5; kick.flare = 1; kick.burst = 1; return 'craft'; }
+            if (dir[2] < -.02) {
+                const k = -v.eye[2] / dir[2], p = add(v.eye, dir, k);
+                if (Math.abs(p[0]) < 8.2 && p[1] < 40) { rings.push({ x: p[0], y: p[1], t }); if (rings.length > 4) rings.shift(); return 'floor'; }
+            }
+            kick.burst = 1;
+            return 'wall';
+        }
+
+        canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; ready = false; halt(); host.style.opacity = '0'; });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; build().catch(error => noteError('dock restore', error)); });
+        build().catch(error => { noteError('dock scene', error); host.remove(); });
+
+        return {
+            pause, resume, resize, poke,
+            look(x, y) { pointer.x = clamp(x, 0, 1); pointer.y = clamp(y, 0, 1); pointer.at = performance.now(); pointer.seen = true; },
+            setHour(h) { hourOverride = h === null ? null : ((h % 24) + 24) % 24; litHour = -1; schedule(true); },
+            setFreeze(t) { freeze = t; if (t === null) last = before = 0; schedule(true); },
+            setQuality(value) { qualityLock = value === null ? null : clamp(Math.round(value), 0, QUALITY.length - 1); measure(); schedule(true); },
+            capture(type, q) { if (!ready || lost) return null; draw(performance.now()); return canvas.toDataURL(type || 'image/png', q); },
+            finish() { gl.finish(); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },
+            inspect() {
+                const hour = hourNow();
+                return {
+                    backend: 'webgl2', gpu, ready, lost, frames, view: kind, hour: Math.round(hour * 100) / 100, amber: Math.round(moodAt(hour).amber * 100) / 100, quality: qualityLock === null ? quality : qualityLock, pace: Math.round(pace * 10) / 10,
+                    frozen: freeze !== null, canvas: [canvas.width, canvas.height], costMs: Math.round(cost * 10) / 10, tilt: [tilt.x, tilt.y].map(n => Math.round(n * 1000) / 1000), lamp: Math.round(lamp.power * 100) / 100, flare: Math.round(kick.flare * 100) / 100, running: !!raf
+                };
+            },
+            dispose() { disposed = true; halt(); host.remove(); release(); }
+        };
+    }
+
+    window.AuraGigerDock = { create, moodAt, pose, hoseCurve, hoses: HOSES, points: POINTS };
+})();
+
+;
+/* ui/js/desktop/theme-fx/giger-dock-acts.js */
+(function () {
+    'use strict';
+
+    // What the dock does to windows: two halves of a pearl hull close over a window that is closed or minimised, and the closed
+    // capsule flies off into the hall or into its pod in the taskbar. An opening window arrives in the same capsule.
+    // Plain pictures in the effect layer, moved by Web Animations on transform and opacity; nothing runs between two acts.
+    // The shell animates the window itself: data-giger-hull selects the timing that fits the capsule (css/desktop-theme-giger.css),
+    // and without it, for example while too many capsules are in the air, the window simply fades.
+
+    const BASE = '/img/themes/giger-dock/ui/', LIVE_MAX = 4;
+    const COMPACT = '(max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse)';
+    // The picture of one half is 500 x 198 units; 18 of them are the play of the S-shaped seam beyond the middle of the hull.
+    const SHELL = 198, SEAM = 18, REACH = 180;
+    const SHUT = 200, FLY = 340, ARRIVE = 130, PART = 300;
+    const px = value => value.toFixed(1) + 'px';
+
+    function create({ layer, noteError }) {
+        const running = new Set(), away = new Set(), version = encodeURIComponent(window.BUILD_VERSION || 'dev');
+        let live = 0, disposed = false, played = [];
+        const address = name => BASE + name + '.webp?v=' + version;
+        const pictures = ['cowl-up', 'cowl-low'].map(name => { const picture = new Image(); picture.decoding = 'async'; picture.src = address(name); return picture; });
+        const ready = () => pictures.every(picture => picture.complete && picture.naturalWidth > 0);
+
+        function run(node, frames, duration, options) {
+            const animation = node.animate(frames, Object.assign({ duration, fill: 'both', easing: 'linear' }, options));
+            running.add(animation);
+            animation.onfinish = animation.oncancel = () => running.delete(animation);
+            return animation;
+        }
+        // The capsule around a window: its origin is the middle of the window, the seam runs through it.
+        function capsule(rect) {
+            const wide = rect.width * 1.05 + 44, unit = (rect.height * .54 + 30) / REACH, tall = SHELL * unit, slack = SEAM * unit;
+            const box = document.createElement('div'), light = document.createElement('div'), halves = [];
+            box.className = 'vd-fx-giger-capsule';
+            box.style.cssText = `position:absolute;left:${px(rect.x + rect.width / 2)};top:${px(rect.y + rect.height / 2)};width:0;height:0;pointer-events:none;will-change:transform,opacity;`;
+            light.style.cssText = `position:absolute;left:${px(-wide * .47)};top:${px(-slack * 1.9)};width:${px(wide * .94)};height:${px(slack * 3.8)};background:radial-gradient(closest-side,rgba(255,214,140,.95),rgba(255,136,34,.72) 42%,rgba(255,96,16,0));pointer-events:none;`;
+            box.appendChild(light);
+            for (const name of ['cowl-up', 'cowl-low']) {
+                const half = document.createElement('div');
+                half.style.cssText = `position:absolute;left:${px(-wide / 2)};top:${px(name === 'cowl-up' ? slack - tall : -slack)};width:${px(wide)};height:${px(tall)};background:url("${address(name)}") 0 0/100% 100% no-repeat;pointer-events:none;will-change:transform,opacity;`;
+                box.appendChild(half); halves.push(half);
+            }
+            layer.appendChild(box); live++;
+            return { box, light, halves, open: REACH * unit * .86 };
+        }
+        function drop(hull) { if (hull.box.isConnected) { hull.box.remove(); live--; } }
+        function mark(element, kind, duration) {
+            if (!element) return;
+            element.dataset.gigerHull = kind;
+            window.setTimeout(() => { if (element.dataset.gigerHull === kind) delete element.dataset.gigerHull; }, duration);
+        }
+
+        function shut(rect, target, element, kind) {
+            const hull = capsule(rect), quick = kind === 'pod', close = quick ? 150 : SHUT, fly = quick ? 210 : FLY;
+            const dx = target.x - rect.x - rect.width / 2, dy = target.y - rect.y - rect.height / 2, small = Math.max(.02, target.width / rect.width);
+            hull.halves.forEach((half, low) => run(half, [
+                { transform: `translate3d(0,${px((low ? 1 : -1) * hull.open)},0)`, opacity: 0, easing: 'cubic-bezier(.5,0,.75,.55)' },
+                { opacity: 1, offset: .3 },
+                { transform: 'translate3d(0,0,0)', opacity: 1 }
+            ], close));
+            run(hull.light, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .5 }, { opacity: 0 }], close + 130);
+            run(hull.box, [
+                { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, easing: 'ease-out' },
+                { transform: 'translate3d(0,0,0) scale(.965)', opacity: 1, offset: .2, easing: quick ? 'cubic-bezier(.5,0,.7,.5)' : 'cubic-bezier(.45,0,.35,1)' },
+                { opacity: 1, offset: .86 },
+                { transform: `translate3d(${px(dx)},${px(dy)},0) rotate(${quick ? 0 : dx > 0 ? 9 : -9}deg) scale(${small.toFixed(3)})`, opacity: 0 }
+            ], fly, { delay: close }).onfinish = () => drop(hull);
+            mark(element, 'shut', close + fly);
+        }
+        function part(rect, origin, element, kind) {
+            const hull = capsule(rect), arrive = kind === 'pod' ? 150 : ARRIVE;
+            const dx = origin.x - rect.x - rect.width / 2, dy = origin.y - rect.y - rect.height / 2, small = Math.max(.02, origin.width / rect.width);
+            run(hull.box, [{ transform: `translate3d(${px(dx)},${px(dy)},0) scale(${small.toFixed(3)})`, opacity: 0, easing: 'cubic-bezier(.2,.6,.3,1)' }, { opacity: 1, offset: .35 }, { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }], arrive);
+            run(hull.light, [{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 0 }], PART, { delay: arrive });
+            hull.halves.forEach((half, low) => {
+                run(half, [
+                    { transform: 'translate3d(0,0,0)', opacity: 1, easing: 'cubic-bezier(.5,0,.3,1)' },
+                    { opacity: 1, offset: .55 },
+                    { transform: `translate3d(0,${px((low ? 1 : -1) * hull.open)},0)`, opacity: 0 }
+                ], PART, { delay: arrive }).onfinish = () => { if (low) drop(hull); };
+            });
+            mark(element, 'part', arrive + PART);
+        }
+        function pod(id) {                                              // the button of the window in the taskbar
+            const bar = document.querySelector('.vd-taskbar, .vd-dock'), r = bar && bar.getBoundingClientRect();
+            const button = [...document.querySelectorAll('.vd-taskbar [data-window-id], .vd-taskbar [data-id]')].find(node => (node.dataset.windowId || node.dataset.id) === id), b = button && button.getBoundingClientRect();
+            return b && b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, width: b.width * .7 } : { x: layer.clientWidth / 2, y: r ? r.top + 20 : layer.clientHeight, width: 60 };
+        }
+
+        function play(phase, record) {
+            const id = String(record.id), rect = record.rect;
+            if (disposed || !['open', 'close', 'minimize', 'restore'].includes(phase)) return;
+            const back = phase === 'restore' && away.delete(id);        // a window that leaves full size also reports "restore"
+            if (phase === 'minimize') away.add(id); else if (phase === 'close') away.delete(id);
+            if (phase === 'restore' && !back) return;
+            if (live >= LIVE_MAX || !ready() || !rect || !(rect.width > 40 && rect.height > 40) || window.matchMedia(COMPACT).matches) return;
+            try {
+                const hall = { x: layer.clientWidth * .5, y: layer.clientHeight * .44, width: 26 };
+                if (phase === 'close') shut(rect, hall, record.element, 'hall');
+                else if (phase === 'minimize') shut(rect, pod(id), record.element, 'pod');
+                else if (phase === 'open') part(rect, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, width: rect.width * .72 }, record.element, 'hall');
+                else part(rect, pod(id), record.element, 'pod');
+                played.push(phase); played = played.slice(-8);
+            } catch (error) { noteError('window act', error); }
+        }
+        function clear() {
+            running.forEach(animation => { animation.onfinish = animation.oncancel = null; animation.cancel(); });
+            running.clear();
+            layer.querySelectorAll('.vd-fx-giger-capsule').forEach(node => node.remove());
+            live = 0;
+        }
+        return { play, clear, inspect: () => ({ live, loaded: ready(), played: played.slice() }), dispose() { disposed = true; clear(); } };
+    }
+
+    window.AuraGigerDockActs = Object.freeze({ create });
+}());
+
+;
 /* ui/js/desktop/theme-fx/giger.js */
 (function () {
     'use strict';
 
-    // An original biomechanical reliquary. Rigid bone plates lock into a network of
-    // fluted dark conduits. Each eye turns separately from the surrounding shell.
-    const bone = 3, pewter = 4, lacquer = 5, phosphor = 6;
-    const sides = [-1, 1];
-    const pi = Math.PI;
-    const spindle = (thick, end = .015) => t => end + thick * Math.pow(Math.sin(pi*t), .66);
-    function ribbed(radius, count) {
-        return t => radius * (.86 + .14 * Math.cos(2*pi*t*count));
-    }
-    function build({part, group}, wallpaper) {
-        const world = group(), badge = group(), frieze = group();
+    // Giger theme effects: the live dock behind the shell (giger-dock-scene.js), the window acts (giger-dock-acts.js) and their
+    // connection to the desktop. This file owns the lifecycle, tells the scene how much of it the windows cover, hands it the
+    // pointer and answers clicks on the bare desktop. It never writes styles while the pointer moves or a window is dragged.
+    // Commands for tests: giger.time {hour}, giger.freeze {t}, giger.quality {level}, giger.poke {x, y}, giger.capture, giger.finish.
 
-        function socket({oval, hoop, sweep}) {
-            oval(lacquer, [0,0,0], [.98,.84,.48]);
-            oval(lacquer, [0,0,.42], [.58,.56,.11]);
-            for (const sign of sides) {
-                for (let i=0; i<4; i++) {
-                    const d = sign*(.48+i*.123);
-                    sweep(i===0 ? bone : pewter, [[-.94,d*.33,.16],[-.54,d,.29],[0,d*1.07,.34],[.54,d,.29],[.94,d*.33,.16]], spindle(.097),1,24);
-                }
-            }
-            hoop(pewter, [0,0,.39], .48,.069);
+    // A click on the bare desktop (.vd-workspace) reaches the dock, unless it lands on any of these.
+    const BLOCKERS = '.vd-window, .vd-icon, .vd-widget, .vd-taskbar, .vd-dock, .vd-start-menu, .vd-context-menu, .vd-modal-backdrop, .vd-toast-container, .vd-global-menu, .vd-radial-menu, .vd-sip-phone-gadget, button, a, input, textarea, select, [contenteditable]';
+    const POKE_INTERVAL_MS = 320, TAP_MAX_MS = 500, TAP_SLOP_PX = 8, SETTLE_MS = 450;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    function start({ layer, signal, options }) {
+        const motion = !!(options && options.motion), withScene = !!(options && options.wallpaper === 'giger');
+        let width = 1, height = 1, usable = 1, coverage = 0, windows = 0, busy = false, stopped = false, paused = false, software = false, lastError = '', scene = null, acts = null, observer = null, tap = null, lastPoke = 0, pokes = 0, settle = 0;
+
+        function noteError(stage, error) {
+            lastError = String(stage) + ': ' + String(error && error.message ? error.message : error || 'unknown failure').slice(0, 400);
+            if (window.console && typeof window.console.warn === 'function') console.warn('[giger FX] ' + lastError);
         }
-        const eye = part(({oval,hoop}) => {
-            oval(pewter, [0,0,.42], [.43,.43,.22]);
-            hoop(bone, [0,0,.62], .33,.03);
-            oval(phosphor, [0,0,.64], [.284,.284,.10]);
-            oval(lacquer, [0,0,.74], [.098,.238,.05]);
-            oval(bone, [-.1,.09,.8], [.047,.047,.016],0,1.35);
-        });
-        badge.add(part(socket), eye);
-        const iris = eye.clone();
-        frieze.add(iris,part(g => {
-            socket(g);
-            for (const s of sides) {
-                const {sweep,oval} = g;
-                sweep(pewter,[[.5*s,-.6,0],[1.37*s,.25,.14],[2.5*s,.35,.1],[4.32*s,-.28,0]],ribbed(.17,23),1,138);
-                for (let i=0;i<11;i++) {
-                    const x=.68+.275*i;
-                    const top=.8-.05*i;
-                    sweep(i%3===0 ? bone : pewter,[[x*s,top-.24,0],[(x+.34)*s,top,.26],[(x+.64)*s,-.26,.27],
-                        [(x+1.35)*s,-top+.23,.05]],spindle(.097),1,13);
-                }
-                oval(bone,[s*1.1,-.38,.2],[.52,.083,.15],s*.34);
-            }
-        }));
-        let mask, spine, pupil;
-        if (wallpaper) {
-            spine = part(({oval,sweep,hoop}) => {
-                // The vaulted pipe organ recedes into the shadow beyond the shoulders.
-                for (let i = 0; i < 7; i++) {
-                    const r=1.84+i*.195;
-                    hoop(i%3 ? pewter : bone,[0,.64,-1.34-i*.07],r,.062+i*.004,[0,0,0],.49-i*.04,110);
-                }
-                for (const s of sides) {
-                    for (let i=0;i<18;i++) {
-                        const t=i/17, x=1.14+3.99*t;
-                        sweep(i%4===0 ? bone : pewter, [[s*(x+.48),4,-2],[s*(x+.31),1.6,-1.9],
-                            [s*x,-.23,-1.8],[s*(x+.66),-2.2,-1.7],[s*(x+.7),-4.1,-2]],
-                        i%4===0 ? ribbed(.124,43) : .113, .32-t*.22, i%4===0 ? 185 : 25,8);
-                    }
-                    // Mirrored fan of swept metal ribs and welts.
-                    for (let i=0;i<15;i++) {
-                        const t=i/14, x=.95+t*.66, y=2.22-2.62*t;
-                        const pts=[[s*x,y,-.55],[s*(x+.69),y+.21-.24*t,-.28],
-                            [s*(2.24+t*.8),y+.87-t*.72,-.44],[s*(2.52+t*1.83),y+1.78-t*1.4,-.64]];
-                        sweep(i%5===0 ? bone : pewter,pts,spindle(.077,.018),.7-t*.27,28);
-                        sweep(lacquer,pts.map(([x,y,z])=>[x,y-.085,z-.018]),.048,.66,26,6);
-                    }
-                    for (let i=0;i<6;i++) {
-                        const d=i*.192;
-                        sweep(i%3 ? pewter : lacquer,[[s*(.68+d*.5),1.54,-.48],[s*(1.71+d),.88,-.43],
-                            [s*(1.42+d),-.28,-.38],[s*(1.64+d),-1.09,-.24],[s*(3.46+d),-2.76,-.81]],
-                        i%2===0 ? ribbed(.126,35) : .067,.93-i*.06, i%2===0 ? 177 : 54);
-                    }
-                    // Costal arches bend down from the shoulders toward the spine.
-                    for(let i=0;i<10;i++) {
-                        const t=i/9, y=-.92-t*2.39;
-                        const pts=[[.12*s,y-.39,.47],[s*(.75-t*.15),y-.33,.48],[s*(1.58-t*.5),y+.08,.25],
-                            [s*(2.3+t*.32),y+.31,-.02],[s*(3.36+t*.83),y-.34,-.6]];
-                        sweep(pewter,pts,spindle(.128,.018),.96-.3*t,36,12);
-                        sweep(bone,pts.map(([x,y,z])=>[x,y+.063,z+.071]),spindle(.032,.009),.79-.19*t,32);
-                        oval(bone,[.28*s,y-.38,.51],[.14,.096,.135],s*.16,.78);
-                    }
-                    sweep(bone,[[.14*s,-.84,.49],[.19*s,-1.94,.39],[.55*s,-3.78,.66]],ribbed(.087,24),.83,134);
-                }
-                for(let i=0;i<11;i++) {
-                    oval(pewter,[0,-1.06-i*.234,.48],[.177,.172,.181],0,1-i*.038);
-                    oval(lacquer,[0,-1.07-i*.234,.652],[.072,.09,.023]);
-                }
-            });
-            mask=part(({oval,sweep,hoop})=>{
-                oval(lacquer,[0,.86,-.14],[1.14,1.69,.75],0,1,52);
-                oval(pewter,[0,1.31,-.19],[1.07,1.43,.93],0,.91,48);
-                oval(lacquer,[0,-.24,.15],[.65,.96,.53]);
-                // A ceramic facial shield with a recessed monocular aperture.
-                for(const s of sides) {
-                    oval(bone,[s*.424,1.46,.292],[.569,1.085,.47],-.23*s,.91,48);
-                    for(let i=0;i<9;i++){
-                        const d=i*.058;
-                        sweep(i%3 ? pewter : bone,[[s*(.18+d),2.42,.24],[s*(.77+d*.51),2.15,.36],[s*(1.19+d*.42),1.28,.2],
-                            [s*(1.2+d*.54),.65,.21],[s*(.91+d*.36),-.1,.22]],spindle(.052),.78,37);
-                    }
-                    sweep(pewter,[[.032*s,2.4,.51],[s*.14,1.57,.82],[s*.23,.99,.866],[s*.38,.7,.86]],spindle(.055),1,31);
-                    for(let i=0;i<4;i++) {
-                        const d=i*.09;
-                        sweep(i%2 ? pewter : bone,[[.07*s,.52+d,.8],[.49*s,.49+d,.855],[.81*s,.63+d,.67],[1.11*s,.91+d*.41,.32]],spindle(.085),1-i*.094);
-                    }
-                    oval(lacquer,[.57*s,.282,.61],[.395,.249,.15],s*.35,1,26);
-                    // Gas ports, cheek braces, and jointed breathing lines.
-                    for(let i=0;i<5;i++){
-                        const x=(.39+i*.134)*s;
-                        oval(pewter,[x,.258+i*.052,.731],[.053,.114,.048],s*.47,.88);
-                    }
-                    sweep(bone,[[.18*s,-.41,.7],[.48*s,-.12,.75],[.79*s,.04,.65],[1.05*s,.31,.32]],spindle(.102),.85);
-                    sweep(pewter,[[1.04*s,.54,.31],[.82*s,-.21,.56],[.56*s,-.59,.48],[.32*s,-1.01,.44],[.21*s,-1.17,.23]],spindle(.133),1);
-                    for(let i=0;i<3;i++){
-                        const d=i*.162;
-                        sweep(i===1 ? pewter : lacquer,[[s*(.51+d),-.32,.45],[s*(.94+d),-.89,.42],[s*(1.32+d),-1.27,.14],
-                            [s*(2.06+d),-1.04,.23],[s*(2.95+d),.03,-.21],[s*(3.62+d),.35,-1.17]],ribbed(.126-i*.01,44),.92,214,11);
-                    }
-                    hoop(bone,[s*.94,-.155,.587],.137,.041,[0,.14*s,0],.81,30);
-                    oval(lacquer,[s*.94,-.155,.597],[.095,.095,.044]);
-                    sweep(bone,[[.03*s,.42,.865],[.168*s,.018,1],[.22*s,-.346,.821],[.15*s,-.57,.775]],spindle(.085),.95);
-                    for(let i=0;i<6;i++){
-                        const y=-.43-i*.096;
-                        sweep(i%2 ? pewter : bone,[[.045*s,y,.72],[.23*s,y+.026,.72],[s*(.48-i*.039),y+.181,.571]],spindle(.037),.95);
-                    }
-                }
-                for(let i=0;i<12;i++){
-                    oval(pewter,[0,2.51-i*.125,.54+i*.025],[.12,.068,.084],0,.85);
-                }
-                oval(lacquer,[0,.59,.892],[.401,.41,.122]);
-                hoop(lacquer,[0,.59,.9],.35,.098);
-                hoop(bone,[0,.59,.94],.307,.028);
-                hoop(pewter,[0,.59,.98],.277,.035);
-            });
-            pupil = eye.clone();
-            pupil.scale.setScalar(.596);
-            pupil.position.set(0,.59,.757);
-            mask.add(pupil);
-            world.add(spine,mask);
+        function measure() {
+            width = Math.max(1, layer.clientWidth || window.innerWidth || 1);
+            height = Math.max(1, layer.clientHeight || window.innerHeight || 1);
+            const bar = document.querySelector('.vd-taskbar, .vd-dock'), r = bar && bar.getBoundingClientRect();
+            usable = r && r.height > 0 && r.top > height * .5 ? Math.max(1, r.top - Math.max(0, height - r.bottom)) : height;
         }
-        return {world,badge,frieze,pose(x,y,pulse) {
-            iris.rotation.set(-.14*y,.16*x,0);
-            eye.rotation.copy(iris.rotation);
-            eye.scale.y=iris.scale.y=1-.33*pulse;
-            if(!wallpaper)return;
-            spine.rotation.y=x*.047;
-            mask.rotation.set(-.054*y,.103*x,.018*x);
-            pupil.rotation.set(-.13*y,.16*x,0);
-            pupil.scale.y=.596*(1-.59*pulse);
-            mask.position.y=.032*pulse;
-        }};
+        // Share of the desktop above the taskbar that the largest window covers; a covered scene rests.
+        function refresh() {
+            const api = window.AuraDesktopWindowEffects;
+            if (stopped || !api || typeof api.snapshot !== 'function') return;
+            let largest = 0, count = 0;
+            try {
+                for (const record of api.snapshot() || []) {
+                    if (!record || record.visible === false || record.minimized) continue;
+                    const r = record.element && record.element.getBoundingClientRect ? record.element.getBoundingClientRect() : record.rect;
+                    if (!r) continue;
+                    const x = Number(r.x ?? r.left), y = Number(r.y ?? r.top), w = Math.min(x + r.width, width) - Math.max(x, 0), h = Math.min(y + r.height, usable) - Math.max(y, 0);
+                    count++;
+                    if (w > 0 && h > 0) largest = Math.max(largest, w * h);
+                }
+            } catch (_) { /* the shell can dispose while a snapshot is being read */ }
+            windows = count;
+            coverage = Math.min(1, largest / (width * usable));
+        }
+        function onWindowEvent(event) {
+            const record = event && event.detail, phase = record && record.phase;
+            if (stopped) return;
+            if (phase === 'drag' || phase === 'resize') { busy = true; return; }
+            if (phase === 'drag-end' || phase === 'resize-end') busy = false;
+            if (acts && !paused && record && !record.silent) acts.play(phase, record);
+            if (settle) clearTimeout(settle);
+            settle = window.setTimeout(() => { settle = 0; busy = false; refresh(); }, SETTLE_MS);
+            if (phase === 'close' || phase === 'minimize' || phase === 'drag-start') coverage = 0;
+        }
+        function onResize() { if (stopped) return; measure(); refresh(); if (scene) scene.resize(); }
+
+        const bare = target => !!(target && target.closest && target.closest('.vd-workspace') && !target.closest(BLOCKERS));
+        function poke(x, y, force) {
+            const now = performance.now();
+            if (!motion || paused || (!force && now - lastPoke < POKE_INTERVAL_MS)) return null;
+            lastPoke = now;
+            const kind = scene ? scene.poke(x / width, y / height) : null;
+            if (!kind) return null;
+            pokes++;
+            if (!document.hidden && window.DesktopSounds && typeof window.DesktopSounds.play === 'function') {
+                try { window.DesktopSounds.play('window.impact', { material: kind === 'craft' ? 'glass' : kind === 'floor' ? 'earth' : 'metal', strength: kind === 'craft' ? .5 : .35, pan: clamp(x / width * 2 - 1, -1, 1) }); } catch (_) { /* sound support is optional */ }
+            }
+            return kind;
+        }
+        function onPointerDown(event) {                                 // a touch counts only as a short tap, else it was a pan
+            tap = null;
+            if (event.button || !bare(event.target)) return;
+            if (event.pointerType !== 'touch') poke(event.clientX, event.clientY);
+            else if (event.isPrimary) tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+        }
+        function onPointerEnd(event) {
+            if (tap && event.type === 'pointerup' && event.pointerId === tap.id && performance.now() - tap.at < TAP_MAX_MS && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_SLOP_PX) poke(event.clientX, event.clientY);
+            tap = null;
+        }
+        function onPointerMove(event) { if (scene && event.pointerType !== 'touch') scene.look(event.clientX / width, event.clientY / height); }
+
+        function pause() { if (paused) return; paused = true; if (scene) scene.pause(); if (acts) acts.clear(); }
+        function resume() { if (!paused || stopped) return; paused = false; if (scene) scene.resume(); }
+        function command(name, payload) {
+            const number = key => (payload && payload[key] != null && Number.isFinite(Number(payload[key])) ? Number(payload[key]) : null);
+            if (!scene) return null;
+            if (name === 'giger.time') scene.setHour(number('hour'));
+            else if (name === 'giger.freeze') scene.setFreeze(number('t'));
+            else if (name === 'giger.quality') scene.setQuality(number('level'));
+            else if (name === 'giger.poke') return poke(number('x') || 0, number('y') || 0, true);
+            else if (name === 'giger.capture') return scene.capture(payload && payload.type, number('quality') || undefined);
+            else if (name === 'giger.finish') scene.finish();
+            return scene.inspect();
+        }
+        function inspect() {
+            const state = scene ? scene.inspect() : null;
+            return { ready: !scene || state.ready, motion, paused, wallpaper: withScene ? 'giger' : 'other', renderer: scene ? 'webgl2' : withScene ? 'poster' : 'none', software, scene: state, acts: acts ? acts.inspect() : null, rafPending: !!(state && state.running), windowCount: windows, coverage: Math.round(coverage * 1000) / 1000, pokes, error: lastError };
+        }
+        function stop() {
+            if (stopped) return;
+            stopped = true;
+            if (observer) observer.disconnect();
+            if (settle) clearTimeout(settle);
+            if (acts) acts.dispose();
+            if (scene) scene.dispose();
+            scene = acts = null;
+        }
+
+        measure();
+        if (withScene) {
+            try {
+                scene = window.AuraGigerDock.create({ motion, noteError, readState: () => ({ width, height, coverage, busy }) });
+                software = !scene;                                      // no graphics card: the poster is the wallpaper
+            } catch (error) { scene = null; noteError('giger scene', error); }
+        }
+        if (motion && window.AuraGigerDockActs) acts = window.AuraGigerDockActs.create({ layer, noteError });
+        refresh();
+        if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(onResize); observer.observe(layer); }
+        window.addEventListener('resize', onResize, { passive: true, signal });
+        window.addEventListener('aurago:desktop-window', onWindowEvent, { passive: true, signal });
+        window.addEventListener('aurago:desktop-windows-refresh', refresh, { passive: true, signal });
+        if (motion && scene) {
+            document.addEventListener('pointermove', onPointerMove, { passive: true, signal });
+            document.addEventListener('pointerdown', onPointerDown, { passive: true, signal });
+            document.addEventListener('pointerup', onPointerEnd, { passive: true, signal });
+            document.addEventListener('pointercancel', onPointerEnd, { passive: true, signal });
+        }
+        if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', stop, { once: true });
+        return { pause, resume, stop, inspect, command };
     }
 
-    window.AuraSculpture.register('giger', build);
-})();
+    window.AuraDesktopThemeFx.register('giger', { start });
+}());
 
 ;
 /* ui/js/desktop/theme-fx/paper-theatre-plan.js */

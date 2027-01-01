@@ -231,7 +231,7 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 	s.openApps(t, "calculator")
 	// Exercise context creation failure even on machines where software WebGL is available.
 	s.eval(t, `()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};}`)
-	for _, id := range []string{"electronic_dreams", "green_slime", "voxel_world", "crazy"} {
+	for _, id := range []string{"electronic_dreams", "green_slime", "voxel_world", "crazy", "giger"} {
 		s.store.set(map[string]string{"appearance.theme": id, "appearance.wallpaper": id, "windows.animations": "true"})
 		s.pushSettings(t)
 		s.waitFor(t, "static materials", 30*time.Second, `(id)=>window.AuraDesktopThemeFx?.activeId()===id`, id)
@@ -246,6 +246,12 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 			s.waitFor(t, "poster wallpaper of the paper theatre without WebGL", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),win=document.querySelector('.vd-window');
 				return f.renderer==='poster' && !document.querySelector('.vd-fx-crazy-scene') && getComputedStyle(win,'::after').borderImageSource.includes('/paper-theatre/ui/') &&
 					[document.body,...document.body.querySelectorAll('*')].some(el=>getComputedStyle(el).backgroundImage.includes('wallpapers/themes/crazy'));}`)
+		}
+		if id == "giger" {
+			// The poster, the pearl hull of the windows and the spine of the taskbar are plain CSS: the theme is complete without WebGL.
+			s.waitFor(t, "poster wallpaper of the dock without WebGL", 30*time.Second, `()=>{const f=AuraDesktopThemeFx.inspect(),win=document.querySelector('.vd-window');
+				return f.renderer==='poster' && !document.querySelector('.vd-fx-giger-scene') && getComputedStyle(win,'::after').borderImageSource.includes('/giger-dock/ui/') &&
+					[document.body,...document.body.querySelectorAll('*')].some(el=>getComputedStyle(el).backgroundImage.includes('wallpapers/themes/giger'));}`)
 		}
 		if id == "voxel_world" {
 			// The poster, the moulding of the windows and the shelf are plain CSS: the theme is complete without WebGL.
@@ -266,13 +272,13 @@ func TestDesktopExperienceStaticAndFallbackBrowser(t *testing.T) {
 	}
 	// Repeated switching must leave exactly one owner/layer and no stale renderer resurrection.
 	for i := 0; i < 3; i++ {
-		for _, id := range []string{"voxel_world", "green_slime", "crazy", "electronic_dreams", "standard"} {
+		for _, id := range []string{"voxel_world", "green_slime", "crazy", "giger", "electronic_dreams", "standard"} {
 			s.store.set(map[string]string{"appearance.theme": id})
 			s.pushSettings(t)
 		}
 	}
 	s.settle(t)
-	if got := s.eval(t, `()=>({layers:document.querySelectorAll('.vd-theme-fx-layer').length,scenes:document.querySelectorAll('.vd-fx-voxel-scene,.vd-fx-dreams-scene,.vd-fx-crazy-scene').length,active:AuraDesktopThemeFx.activeId(),errors:fixtureErrors})`).Value; got.Get("layers").Int() != 0 || got.Get("scenes").Int() != 0 || got.Get("active").Str() != "" || got.Get("errors").String() != "[]" {
+	if got := s.eval(t, `()=>({layers:document.querySelectorAll('.vd-theme-fx-layer').length,scenes:document.querySelectorAll('.vd-fx-voxel-scene,.vd-fx-dreams-scene,.vd-fx-crazy-scene,.vd-fx-giger-scene').length,active:AuraDesktopThemeFx.activeId(),errors:fixtureErrors})`).Value; got.Get("layers").Int() != 0 || got.Get("scenes").Int() != 0 || got.Get("active").Str() != "" || got.Get("errors").String() != "[]" {
 		t.Fatalf("effects leaked after switching: %s", got.String())
 	}
 }
