@@ -7,15 +7,14 @@
     const models = new Map();
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-    function backdrop(T, ivory) {
+    function backdrop(T) {
         const shader = new T.ShaderMaterial({
-            uniforms: { aspect: { value: 1 }, shift: { value: 0 }, ivory: { value: ivory } },
+            uniforms: { aspect: { value: 1 }, shift: { value: 0 } },
             vertexShader: `varying vec2 coord;
                 void main() { coord=position.xy;gl_Position=vec4(coord,.999,1.); }`,
             fragmentShader: `
                 varying vec2 coord;
                 uniform float aspect, shift;
-                uniform bool ivory;
                 float noise(vec2 p) {
                     vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);
                     return fract((q.x+q.y)*q.z);
@@ -24,22 +23,15 @@
                     vec2 p=vec2(coord.x*aspect-shift,coord.y);
                     float radius=length(p);
                     float halo=exp(-2.2*radius*radius);
-                    vec3 c;
-                    if(ivory) {
-                        c=vec3(.014,.019,.019)+vec3(.39,.425,.353)*halo;
-                        c+=vec3(.09,.108,.096)*smoothstep(-.4,.95,p.y)*exp(-abs(p.x)*1.3);
-                        c+=.015*cos(atan(p.y-.2,p.x)*102.)*halo;
-                    } else {
-                        c=mix(vec3(.015,.031,.083),vec3(.13,.21,.38),(1.-smoothstep(-.88,.76,p.y))*halo);
-                        c+=vec3(.103,.49,.79)*exp(-2.46*dot(p+vec2(.52,-.26),p+vec2(.52,-.26)));
-                        c+=vec3(.43,.23,.7)*exp(-2.6*dot(p-vec2(.5,.19),p-vec2(.5,.19)));
-                        float h=p.y+.74;
-                        c+=vec3(.37,.54,.79)*exp(-abs(32.*h)-p.x*p.x*1.6);
-                        c+=vec3(.163,.19,.47)*exp(-abs(8.*h)-p.x*p.x*.32);
-                        c*=1.-.96*exp(-h*h*180.-p.x*p.x*3.3);
-                        c+=vec3(.31,.77,.94)*exp(-abs(h+.09)*56.-p.x*p.x*1.24);
-                        c+=.085*exp(-900.*abs(radius-1.11));
-                    }
+                    vec3 c=mix(vec3(.015,.031,.083),vec3(.13,.21,.38),(1.-smoothstep(-.88,.76,p.y))*halo);
+                    c+=vec3(.103,.49,.79)*exp(-2.46*dot(p+vec2(.52,-.26),p+vec2(.52,-.26)));
+                    c+=vec3(.43,.23,.7)*exp(-2.6*dot(p-vec2(.5,.19),p-vec2(.5,.19)));
+                    float h=p.y+.74;
+                    c+=vec3(.37,.54,.79)*exp(-abs(32.*h)-p.x*p.x*1.6);
+                    c+=vec3(.163,.19,.47)*exp(-abs(8.*h)-p.x*p.x*.32);
+                    c*=1.-.96*exp(-h*h*180.-p.x*p.x*3.3);
+                    c+=vec3(.31,.77,.94)*exp(-abs(h+.09)*56.-p.x*p.x*1.24);
+                    c+=.085*exp(-900.*abs(radius-1.11));
                     c+=(noise(gl_FragCoord.xy)-.5)*.021;
                     gl_FragColor=vec4(c,1.);
                 }`,
@@ -62,19 +54,14 @@
         const camera = new T.OrthographicCamera(-1,1,1,-1,.1,80);
         camera.position.z = 16;
         const views = {};
-        const ivory = id === 'giger';
-        const background = wallpaper ? backdrop(T, ivory) : null;
+        const background = wallpaper ? backdrop(T) : null;
         let model;
         try {
             model = build(kit, wallpaper);
             // The same turned bezel surrounds each native window control.
-            model.rim = kit.part(({hoop,oval}) => {
-                hoop(ivory ? 4 : 0,[0,0,0],.918,.116,[0,0,0],.91,60);
-                hoop(ivory ? 3 : 1,[0,0,.095],.814,.046,[0,0,0],1,60);
-                if (ivory) for(let i=0;i<24;i++) {
-                    const a = Math.PI*i/12;
-                    oval(3,[.94*Math.cos(a),.94*Math.sin(a),.08],[.10,.047,.045],a,.92,9);
-                }
+            model.rim = kit.part(({hoop}) => {
+                hoop(0,[0,0,0],.918,.116,[0,0,0],.91,60);
+                hoop(1,[0,0,.095],.814,.046,[0,0,0],1,60);
             });
             for (const key of ['world','badge','frieze','rim']) {
                 views[key] = new T.Scene();
@@ -88,10 +75,8 @@
         let triangles = 0;
         function draw(key, w, h) {
             const aspect = w / h;
-            // Frame the mask between its shoulder pipes. Keep their open ends
-            // beyond the top and bottom even on extra-tall portrait displays.
             const limit = key === 'frieze' ? Math.max(1.05, 5 / aspect) : key !== 'world' ? 1.09 :
-                ivory ? clamp(1.66/aspect, 3.12, 3.58) : Math.max(3.52, 3.25/aspect);
+                Math.max(3.52, 3.25/aspect);
             const shift = key === 'world' ? Math.min(.25 * aspect, Math.max(0, aspect - 1.06)) : 0;
             camera.left = -limit*(aspect+shift);
             camera.right = limit*(aspect-shift);

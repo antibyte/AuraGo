@@ -72,8 +72,9 @@
 .desktop-body[data-wallpaper="dimension"] {
     background: #070e20 url('/img/wallpapers/themes/dimension.webp') 62.5% center / cover no-repeat fixed;
 }
+/* Giger: the poster (a still of the dock) shows while the live scene loads and wherever WebGL is unavailable. */
 .desktop-body[data-wallpaper="giger"] {
-    background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
+    background: #12110f url('/img/wallpapers/themes/giger.webp') center / cover no-repeat fixed;
 }
 @media (max-aspect-ratio: 1/1) {
     .desktop-body[data-wallpaper="orbit"] { background-image: url('/img/wallpapers/themes/orbit-portrait.webp'); }
@@ -83,13 +84,15 @@
         background-image: url('/img/wallpapers/themes/dimension-portrait.webp');
         background-position: center;
     }
-    .desktop-body[data-wallpaper="giger"] {
-        background-image: url('/img/wallpapers/themes/giger-portrait.webp');
-        background-position: center;
-    }
+    .desktop-body[data-wallpaper="giger"] { background-image: url('/img/wallpapers/themes/giger-portrait.webp'); }
 }
-.desktop-body:is([data-wallpaper="dimension"], [data-wallpaper="giger"]) .vd-icon-label {
+.desktop-body[data-wallpaper="dimension"] .vd-icon-label {
     color: #fff;
     background: rgb(5 10 17 / 69%);
     text-shadow: 0 1px 3px #000;
+}
+.desktop-body[data-wallpaper="giger"] .vd-icon-label {
+    color: #fbf6ec;
+    background: rgb(16 17 14 / 84%);
+    text-shadow: none;
 }

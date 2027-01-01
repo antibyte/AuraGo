@@ -22,7 +22,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Voxel World | Taskbar | Light | Voxel Harbour | Fixed petrol | A live harbour city of small cubes that follows the clock from dawn to lantern light, ivory windows in stone and brass mouldings, a limestone taskbar with lanterns and ivy, and a symbol set of its own. |
 | Orbit | Taskbar | Dark | Papirus | Fixed ice blue | A live 3D space scene behind the shell: a ringed gas giant, a turning space station, a courier ship and drifting ring ice, with calm graphite windows in front. |
 | Dimension | Taskbar | Dark | WhiteSur | Ice blue | A glass trefoil winds around a mirrored sphere. A cut lens turns in the Start button and a chrome ornament reflects the pointer in the active title bar. |
-| Giger | Taskbar | Dark | Papirus | Sea green | An original biomechanical mask, bony arches and corrugated hoses. An iris follows the pointer in the active window and the Start button. |
+| Giger | Taskbar | Dark | Mother of Pearl | Fixed amber | A live, photorealistic 3D dock of ribs, vertebrae and hoses in which a seamless white glider floats and mirrors the hall, pearl window hulls, a spine as the taskbar and a symbol set of its own. |
 | Minimal | Taskbar | Light or dark | Papirus | Fixed ink | Paper or graphite, hairlines and typography, nothing else. |
 
 "Your accent" means the Accent color setting applies. Its default, Theme color, keeps the theme's own colour: orange on Standard, blue on Fruity and teal on Black Gloss. Fruity's and Minimal's schemes follow their own Light/Dark setting.
@@ -42,15 +42,15 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 
 ## Accessibility
 
-- **Reduced motion.** When the system requests reduced motion (`prefers-reduced-motion: reduce`), a global override ends every transition and animation at once: durations drop to 0 ms and animations run a single iteration. The shell also skips its window, menu and start-menu transitions, and Crazy's window acts stop.
+- **Reduced motion.** When the system requests reduced motion (`prefers-reduced-motion: reduce`), a global override ends every transition and animation at once: durations drop to 0 ms and animations run a single iteration. The shell also skips its window, menu and start-menu transitions, and the window acts of Crazy and Giger stop.
 - **Window animations.** Settings, category **Windows**, *Window animations* (`windows.animations`) turns off theme animations and animated effects; themes with a static effect layer retain that layer. This setting also applies when the system asks for reduced motion.
 - **Contrast.** Body text on the app and panel backgrounds, and muted text on the app background, are tested to a contrast ratio of at least 4.5:1 for every skinned theme. The app material pairs (see App materials) are tested the same way. Status colours (success, warning, danger, info) on the app and panel backgrounds, and the text on the accent (primary buttons), reach 4.5:1 in every theme, including Standard and Fruity and every accent preset.
 - **Focus.** Keyboard focus shows a ring in every theme. Amiga draws a dashed black outline and Crazy a blue ring.
 - **High contrast.** In high-contrast mode, window titles lose the skin's own ink, plate and shadow and use `CanvasText` on the `Canvas` title bar (`css/desktop-accessibility.css`).
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
-- **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
-- **Theme motion.** The Crazy, Electronic Dreams, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' active-task dot, and Organic's firefly. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
+- **Sculpted controls.** Dimension renders the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpaper includes the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
+- **Theme motion.** The Crazy, Electronic Dreams, Giger, Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Black Gloss' active-task dot, and Organic's firefly. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and mouldings when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
 ## Developer Guide
@@ -95,7 +95,7 @@ or Escape to stop. Changing volume keeps the preview playing.
 | Green Slime | Glossy lime slime pointer | Clusters of viscous bubbles that sag before they rise, gel pops and a soft wet knock |
 | Voxel World | Block-edged pointer in earth and green tones | Wooden block taps, stone ticks and dull earth knocks |
 | Dimension | Silver point with a violet facet | Black Gloss, with glass notes and a short spatial tail |
-| Giger | Bone crest with green ribs | Workshop, with mechanical clicks, air and servos |
+| Giger | The pearl glider as pointer, thorn claws for resizing and an iris hatch while waiting | Workshop, with mechanical clicks, air and servos |
 | Orbit | Ivory and steel arrow with a dark outline and a copper orbit ring | Soft tine and mellow synth tones over a pad, drifting whooshes, airlock hiss and quiet sonar pings |
 
 Crystal (glass chimes, a breath of air and a bright but soft hall) is the set of Standard,
@@ -721,12 +721,13 @@ These rules live in the base shell files, so every skin gets them. A skin change
 - An effect module `ui/js/desktop/theme-fx/<id>.js` registers `{ start }` under its theme id. `start({ layer, signal, options })` returns `{ pause, resume, stop }` and may add `inspect` and `command`; missing methods are no-ops.
 - The host creates `.vd-theme-fx-layer` (fixed, full viewport, `pointer-events: none`, one z-index step below `--vd-z-dock`; the rule lives in `desktop-base.css`), an AbortController and a `visibilitychange` listener. A hidden tab calls `pause()` and a visible tab calls `resume()`.
 - `stop()` runs before the signal is aborted and the layer is removed. Bind listeners to `signal` and release everything in `stop()`.
-- `options.motion` separates material rendering from movement. Crazy, Electronic Dreams, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
+- `options.motion` separates material rendering from movement. Crazy, Electronic Dreams, Giger, Green Slime, Voxel World and Orbit declare `staticFx: true`: reduced motion and disabled animations keep a still frame with no continuous animation loop. Mobile desktop mode uses the CSS skins and local wallpaper without loading a material renderer.
 - `window.AuraDesktopWindowEffects.snapshot()` exposes visible window geometry. The `aurago:desktop-window` event reports open, focus, drag/resize start/update/end, minimize, restore, maximize, snap and accepted close, with window ID, rectangle, z order, workspace, velocity and restoration-silence information. An `open` precedes focus; a rejected close never emits destruction. Effects must not mutate application state or intercept input.
 - The night sketchbook renders in `night-sketchbook-scene.js`, the pencil work around the windows in `night-sketchbook-marks.js`; `electronic_dreams.js` owns window events, pointer, notices, sounds and lifecycle.
 - The voxel harbour renders in `voxel-harbour-scene.js`, the flying and falling cubes in `voxel-harbour-blocks.js`; `voxel_world.js` owns window events, pointer, sounds and lifecycle. The theme needs no library: both canvases are plain WebGL2, and the frames of the windows are CSS border images.
 - The cubes use ballistic motion with at most 420 instances on one canvas whose loop ends with the last cube. Long frame intervals lower the render resolution of the harbour. Hidden tabs suspend work; switching themes releases observers, textures and WebGL contexts. Hardware frame-rate acceptance is separate from the software-WebGL browser fixture.
 - The paper theatre renders in `paper-theatre-scene.js`; `paper-theatre-acts.js` moves the pictures around the windows, one Web Animation per picture and no loop of its own; `crazy.js` owns window events, pointer, notices, sounds and lifecycle.
+- The dock renders in `giger-dock-scene.js`, plain WebGL2 without a library; `giger-dock-acts.js` closes the capsule around windows, one Web Animation per part and no loop of its own; `giger.js` owns window events, pointer, sounds and lifecycle.
 
 ### Crazy
 
@@ -872,6 +873,71 @@ The words on the sheet are `desktop.dreams_note_*` in all sixteen languages. The
 
 - `node scripts/test-ui-regressions.mjs` covers the plan for eleven window shapes, the machine and the light of the day. It needs no browser.
 - The browser tests in `ui/desktop_theme_night_sketchbook_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: a still with reduced motion, the living board, and pencil work that never covers a window.
+
+### Giger
+
+Giger is a flooded dock inside something that once lived: ribs, vertebrae and hoses, and in the middle a white glider without a single seam. Two design worlds meet there, the biomechanical hall and the flowing, aerodynamic hull. Its effect is registered as `giger` and declares `staticFx: true`, so reduced motion keeps a still picture (see *Effects API*).
+
+**Scene.** With the theme wallpaper, the dock renders on its own canvas in `.vd-fx-giger-scene`, fixed at z-index -1 like the live wallpapers:
+
+- The hall is rendered in Blender, one picture per group of lights, with depth, normals and the mirror image in the water. The browser mixes the lights, so the hour changes the light and not only a tint.
+- The glider is a real mesh. It rocks on its four hoses, leans towards the pointer, and its lacquer mirrors the lit hall. The hoses are curves that follow the glider late; pulses of amber light run through them to the gills.
+- Shafts of light cross the air with the shadow of the glider in them, dust drifts, drops fall from the vault and leave rings on the water.
+- A warm lamp follows the pointer and goes out after six seconds without a movement.
+
+**Visitors.** A press on the bare desktop reaches the dock: the glider dips and its gills flare, the water answers with rings, the walls light up their veins. Presses count at most once per 320 ms. A touch counts on release, and only for a tap (within 500 ms, less than 8 px, not cancelled).
+
+**Light of the day.** `moodAt(hour)` in `giger-dock-scene.js` blends the lights over the local clock: cool night with amber lamps, sun through the left windows in the morning, through the right ones in the afternoon, deep orange towards the evening.
+
+**Shell.** Windows sit in a pearl hull with openings at the corners, a dark spine and a glowing vein at the foot of the active window. Title and window buttons lie in two hulls of their own that fold up on narrow windows. The taskbar is a spine whose thorns stand behind the windows, the start button is the glider, running apps are pods. The parts are images in `ui/img/themes/giger-dock/ui/`. The skin has no `backdrop-filter`.
+
+**What happens to windows.** `giger-dock-acts.js` closes two halves of a pearl hull around a window, as plain pictures in the effect layer with Web Animations on `transform` and `opacity`:
+
+- a closed window flies off into the hall in its capsule;
+- a minimised window flies to its pod in the taskbar and returns from there;
+- an opening window arrives in the capsule.
+
+The act sets `data-giger-hull` on the window (`shut` or `part`), and the skin times the window itself to the capsule. At most four capsules are in the air; further windows simply fade, as on phones. Acts take no clicks and leave the layer empty.
+
+**Wallpaper and fallback.** `/img/wallpapers/themes/giger.webp` and the upright `giger-portrait.webp` are frames of the scene at 16:00. They show while the scene loads, on phones, on software WebGL (SwiftShader, llvmpipe and similar) and without WebGL2. With any other wallpaper the theme keeps the shell and the window acts and builds no scene.
+
+**Performance.**
+
+| Level | Resolution | Steps through the air | At rest | While the pointer plays |
+| --- | --- | --- | --- | --- |
+| 0 | 100 % | 22 | 30 fps | 60 fps |
+| 1 | 80 % | 16 | 30 fps | 45 fps |
+| 2 | 62 % | 11 | 24 fps | 30 fps |
+
+- The level falls only when frames take clearly longer than the natural interval of the display, measured before the first step. The longer side of the canvas never exceeds 2880 px, the device pixel ratio counts up to 2.
+- While a window is dragged or resized, the scene draws at most 30 fps. While a window covers more than 98.5 % of the desktop, it draws one frame per second. It pauses while the page is hidden.
+- Nothing outside the canvas is written while the pointer moves or a window is dragged.
+- With reduced motion or disabled animations, the scene shows one still picture, refreshed every minute, and no window act runs.
+
+**Commands.** Tests and screenshots drive the scene through `AuraDesktopThemeFx.command(name, payload)`:
+
+- `giger.time` `{hour: 0..24 | null}` sets or clears a fixed hour.
+- `giger.freeze` `{t: seconds | null}` freezes the clock and rests every spring, so the frame is reproducible.
+- `giger.quality` `{level: 0..2 | null}` locks the quality level.
+- `giger.poke` `{x, y}` presses a point in CSS pixels and returns `craft`, `floor` or `wall`.
+- `giger.capture` `{type, quality}` returns the frame as a data URL.
+- `giger.finish` waits for the graphics card, for measurements.
+
+`AuraDesktopThemeFx.inspect()` returns `renderer` (`webgl2`, `poster` or `none`), `software`, `ready`, `wallpaper`, `acts` (`live`, `loaded`, `played`), `rafPending`, `windowCount`, `coverage`, `pokes`, `error` and the `scene` with `frames`, `view` (`wide` or `tall`), `hour`, `amber`, `quality`, `pace`, `costMs`, `canvas`, `tilt`, `lamp`, `flare` and `running`. Set `window.__auraGigerSoftwareGL = true` before the theme starts to draw the scene on software WebGL anyway.
+
+**Files.** In `ui/js/desktop/theme-fx/`:
+
+- `giger-dock-shaders.js`: GLSL
+- `giger-dock-scene.js`: light of the day, glider, hoses, water, quality and the frame
+- `giger-dock-acts.js`: what happens to windows
+- `giger.js`: orchestrator, registered with fx-core
+
+Pictures and mesh are in `ui/img/themes/giger-dock/`, their sources in `assets/giger-dock/`; the symbols are described in `documentation/desktop-icon-themes.md`. `assets/giger-dock/AGENTS.md` owns the workflow for both.
+
+**Tests.**
+
+- `node scripts/test-ui-regressions.mjs` covers the light of the day, the hoses and the size of the mesh. It needs no browser.
+- The browser tests in `ui/desktop_theme_giger_dock_browser_test.go` need `AURAGO_RUN_BROWSER_SMOKE=1`: a still with reduced motion, the living dock, and window acts that take no click and leave nothing behind.
 
 ### Green Slime
 
@@ -1072,7 +1138,7 @@ Orbit has two parts: a live 3D space scene behind the shell and a calm graphite 
 - `ui/css/desktop-theme-orbit.css` and `ui/css/desktop-materials-orbit.css`: skin and app materials;
 - `ui/js/desktop/sound/theme-orbit.js`: the sound theme (data only; see *Matching cursors and sounds*).
 
-`orbit-runtime-entry.js` and `ui/js/vendor/desktop-themes/orbit-runtime.js` carry the Orbit name for historical reasons only: they are the Three.js bundle of Dimension and Giger. Orbit does not load them.
+`orbit-runtime-entry.js` and `ui/js/vendor/desktop-themes/orbit-runtime.js` carry the Orbit name for historical reasons only: they are the Three.js bundle of Dimension. Orbit does not load them.
 
 **Tests.**
 
@@ -1106,11 +1172,11 @@ The skin file has two root rules. The plain root rule holds the Light palette, a
 7. Add `desktop.settings_theme_<id>` and `desktop.settings_theme_<id>_desc` to all 16 `ui/lang/desktop/*.json` files.
 8. Run `npm run build:ui`, then the tests below.
 
-### Dimension and Giger models
+### Dimension model
 
-The two scenes use the local Three.js runtime. The two theme modules register procedural meshes in the shared sculpture stage. The stage renders the Start button, title ornament and a shared bezel for the window buttons before drawing the wallpaper. A custom wallpaper skips the large scene. Each decorative canvas ignores pointer events. The renderer sleeps once a pointer movement or window action settles and releases its context when stopped.
+The scene uses the local Three.js runtime. The theme module registers its procedural meshes in the shared sculpture stage. The stage renders the Start button, title ornament and a shared bezel for the window buttons before drawing the wallpaper. A custom wallpaper skips the large scene. Each decorative canvas ignores pointer events. The renderer sleeps once a pointer movement or window action settles and releases its context when stopped.
 
-Rebuild the UI bundles after editing geometry, lighting or cameras. The export test renders five WebP files per theme, including a separate portrait composition for narrow screens. Set AURAGO_SCULPTURE_POSTERS to an absolute output directory and copy the reviewed files to ui/img/wallpapers/themes/. Both commands run from the project root.
+Rebuild the UI bundles after editing geometry, lighting or cameras. The export test renders five WebP files, including a separate portrait composition for narrow screens. Set AURAGO_SCULPTURE_POSTERS to an absolute output directory and copy the reviewed files to ui/img/wallpapers/themes/. Both commands run from the project root.
 
 ```sh
 AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SCULPTURE_POSTERS="$PWD/reports/sculptures" go test ./ui -run '^TestDesktopSculptedPostersBrowser$' -count=1

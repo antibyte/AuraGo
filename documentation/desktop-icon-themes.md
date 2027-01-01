@@ -1,7 +1,8 @@
 # Desktop icons and fonts
 
 Papirus remains the default. Settings → Appearance also offers WhiteSur,
-Windows XP, Tela, Candy, Fluent, Buuf, Voxel Harbour, Night Sketchbook and Paper Theatre. Tela and Fluent each
+Windows XP, Tela, Candy, Fluent, Buuf, Voxel Harbour, Night Sketchbook, Paper Theatre
+and Mother of Pearl. Tela and Fluent each
 remember their own folder color (`standard` initially). Selecting a complete Desktop design
 applies that design's icon preset atomically. Individual app overrides persist.
 Registry version 6 adds installed resources with a pre-migration backup.
@@ -156,6 +157,12 @@ generated from `assets/paper-theatre/icons/prompts.json`.
 `py -3 scripts/build-paper-theatre-icons.py` builds `ui/img/paper-theatre/`, and
 `--check` verifies the committed output. File types and actions are drawn by the
 script with the bundled Special Elite. Workflow: `assets/paper-theatre/AGENTS.md`.
+
+Mother of Pearl, the set of the Giger design, is original AuraGo artwork (MIT)
+as well: smooth pearl hulls over dark bone with amber light. Its sheets were
+generated from `assets/giger-dock/icons/prompts.json`.
+`py -3 scripts/build-giger-dock-icons.py` builds `ui/img/giger-dock/`, and
+`--check` verifies the committed output. Workflow: `assets/giger-dock/AGENTS.md`.
 
 ## License evidence
 
