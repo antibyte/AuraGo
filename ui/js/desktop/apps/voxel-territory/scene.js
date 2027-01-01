@@ -36,6 +36,8 @@ import { flameStreams } from './flame-stream.js';
 import { turbulenceTexture } from './smoke.js';
 import { flyover } from './flyover.js';
 import { flock } from './birds.js';
+import { wildlife } from './wildlife.js';
+import { vapour } from './vapour.js';
 import { moods, printShade, printLight } from './mood.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
@@ -402,6 +404,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world,
         weather,
         birds,
+        animals,
+        air,
         fires,
         sky,
         stage,
@@ -477,6 +481,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         planes = flyover(scene);
         weather = atmosphere(world, scene, post, frame.contains);
         birds = flock(world, scene);
+        animals = wildlife(world, scene, frame.contains);
+        air = vapour(world, scene, frame.contains);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
         key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
@@ -797,6 +803,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
         birds(t, reduced, camera.position.y >= 0);
+        animals(menu ? null : s, t, camera, menu ? [] : events, reduced);
+        air(menu ? null : s, t, camera, reduced);
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,

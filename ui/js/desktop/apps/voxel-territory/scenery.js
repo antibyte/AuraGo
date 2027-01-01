@@ -20,6 +20,7 @@ import { cathedralView } from './cathedral-view.js';
 import { paving } from './passages.js';
 import { furnishings } from './furnishings.js';
 import { groundMap, roadside } from './verges.js';
+import { traces } from './traces.js';
 import { surfaceCoordinates } from './soot.js';
 import { passScenery, passMachinery, depotDoor } from './frostview.js';
 import { east, gateX, west } from './frostpass.js';
@@ -595,7 +596,12 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         B(x, y, z, width, height, depth, ...args);
     } : B;
     land.decor = true;
-    roadside(w.index,street);
+    const tufts = [];
+    roadside(w.index, (x, y, z, width, height, depth, color, shade) => {
+        if (color === 0x627833) tufts.push([x, height, z]);
+        street(x, y, z, width, height, depth, color, shade);
+    });
+    traces(w, land, street, tufts);
     land.decor = false;
     // Bounded paving slabs keep a single cut local.
     for (let x = -61; x < 61; x += 10)
@@ -716,8 +722,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             for (let i = 0; i < 4; i++) B(x, 8.45 + i * 1.65, z, 6.78, 0.24, 6.78, iron);
         } else {
             land.cable = [w.landmark];
-            for (let i = 0; i < 42; i++)
-                for (const sign of [-1, 1]) B(x + i, 16 + i * 0.18, z + sign * 2, 1.06, 0.085, 0.085, charcoal);
+            // Half-metre runs overlap at every step, so the rope never breaks into dashes.
+            for (let i = 0; i < 84; i++)
+                for (const sign of [-1, 1]) B(x - 0.25 + i * 0.5, 15.955 + i * 0.09, z + sign * 2, 0.53, 0.1, 0.085, charcoal);
             land.cable = null;
         }
     }

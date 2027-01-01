@@ -10,9 +10,11 @@ const ridges = new WeakMap();
 // The skyline and the upper part of Frostpass exist only in the renderer.
 // Index the actual boxes once, alongside the mesh, without adding AI colliders.
 export function terrainBoxes(world, box) {
-    const rows = [];
+    const rows = [], tops = world.summits = [];
     ridges.set(world, rows);
     return (x, y, z, width, height, depth, ...finish) => {
+        // Bright ledges carry loose snow. Bare rock and the caps of the trees do not.
+        if (y + height / 2 > 11 && finish[0] >> 16 > 0xc8 && finish[0] !== 0xd4e1e4) tops.push([x, y + height / 2, z]);
         const rx = width / 2 + radius, rz = depth / 2 + radius;
         if (Math.abs(x) <= 59 + rx && Math.abs(z) <= 39 + rz) {
             const bounds = { x0: x - rx, x1: x + rx, z0: z - rz, z1: z + rz,

@@ -109,7 +109,7 @@ function millhouse(box, pane, x, z) {
                 box(x + k * 3, 8.91 + j * 0.34, z + s * (2.68 - j * 0.43), 0.27, 0.41, 0.569, timber);
         }
     }
-    box(x, 11.22, z, 6.48, 0.16, 0.57, timber);
+    box(x, 11.01, z, 6.48, 0.16, 0.57, timber);
     box(x + 1.65, 10.51, z + 0.93, 0.69, 3.14, 0.91, oxide);
     box(x + 1.65, 12.12, z + 0.93, 0.87, 0.23, 1.05, slate);
     box(x, 3.4, z - 3.006, 0.77, 0.77, 1.92, iron);
@@ -139,6 +139,7 @@ export function landmarkDetail(w, box, lit, fires, pane = (...shape) => box(...s
         }
         box(x, 20.28, z - 0.918, 2.63, 0.37, 0.45, iron);
         box(x, 19.51, z - 1.74, 0.61, 0.62, 2.21, iron);
+        box(x, 19.96, z - 0.918, 0.31, 0.31, 0.31, iron);
         for (let i = -5; i <= 5; i++) box(x + i * 0.53, 12.37, z - 3.34, 0.33, 1.04, 0.18, 0x645548);
     } else if (type === 'dome') {
         gallery(box, x, 11.67, z, 3.87, 3.87, brass);
@@ -156,7 +157,11 @@ export function landmarkDetail(w, box, lit, fires, pane = (...shape) => box(...s
         millhouse(box, pane, x, z);
         fires.push({ x: x + 1.65, y: 12.21, z: z + 0.93, nx: 0, nz: 0, size: 0.56, steam: true });
     } else if (type === 'forge') {
-        for (const y of [8.44, 15.48]) gallery(box, x, y, z, 3.51, 1.35, 0xd18d37);
+        for (const y of [8.44, 15.48]) {
+            gallery(box, x, y, z, 3.51, 1.35, 0xd18d37);
+            // Brackets through the brickwork carry the walkway.
+            for (const k of [-1, 0, 1]) box(x + k * 2.3, y - 0.14, z, 0.22, 0.14, 3.3, iron);
+        }
         for (const k of [-1, 0, 1]) {
             const a = x + k * 2.3;
             for (let j = 0; j < 7; j++) {
