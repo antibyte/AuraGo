@@ -261,7 +261,7 @@ export function ultraRenderer(device, kit) {
     const keep = view => ({ view, loadOp: 'load', storeOp: 'store' });
     const depth = (view, value = 0) => ({ view, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: value });
     const loadDepth = view => ({ view, depthLoadOp: 'load', depthStoreOp: 'store' });
-    const visible = [], lenses = [], panes = [];
+    const visible = [], lenses = [];
 
     // Encode one frame. `draw` submits a list of meshes, `maps` holds the
     // textures of the current map, `shared` the frame bind group.
@@ -330,10 +330,7 @@ export function ultraRenderer(device, kit) {
         p = pass('glass', [keep(v.lit[side])], loadDepth(v.depth[side]));
         p.setBindGroup(2, viewed);
         p.setBindGroup(3, b.seen);
-        // Painted-on water glints give way to the traced waves.
-        panes.length = 0;
-        for (const item of items.transparent) if (!item.node?.userData.painted) panes.push(item);
-        draw(p, panes, pipes.pane, materials,
+        draw(p, items.transparent, pipes.pane, materials,
             { lines: pipes.paneLines, additive: pipes.paneAdditive, glassBoth: pipes.paneBoth });
         draw(p, lenses, pipes.lens);
         if (items.sprites) {

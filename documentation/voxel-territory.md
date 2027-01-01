@@ -188,6 +188,8 @@ On WebGL 2 and classic WebGPU, fixed lamps light nearby walls and paving even wh
 
 On **WebGPU**, classic High and Ultra use screen-space effects and a light grid. The renderer combines the current view with a coarser 3D grid of the surrounding buildings. Indirect light reacts to lamps, fires and new openings. Reflections pick up moving objects, fire and smoke where they appear on screen. Water ripples distort reflections, while wet paving reflects the scene unevenly. Moving objects outside the view may be missing from reflections. Every quality level draws smoke by sampling its density between the camera and the nearest solid surface.
 
+Each district has its own sky, haze and colours, from the blue harbour night to the yellow noon over the salt pans. Distant hills fade into the air, water catches the sun and the lamps, and beams fall through windows into dark rooms. WebGPU and WebGL 2 show the same sky, WebGL 2 with fewer cloud details.
+
 Classic **Ultra** on WebGPU adds finer cloud layers with sunlit edges. Breaks in the clouds reveal stars at night. The same sky appears in reflections. In Regental, raindrops send small rings across exposed puddles on both WebGPU and WebGL 2. **Reduced motion** turns those rings off.
 
 Check **Ray tracing** in Settings on supported WebGPU hardware for full RT4. This setting needs a fast graphics card. Sunlight and lamps cast moving shadows, light bounces off nearby surfaces and wet streets reflect the scene. You can see the bed beneath the water and light patterns along the banks. Church windows colour the incoming light. Smoke curls upward, casts soft shadows and catches light along its thinner edges. Explosions cool into drifting soot. **Ultra** keeps the classic lighting at the same detail level.
@@ -202,7 +204,7 @@ On **WebGL 2**, Ultra traces indirect light through a coloured voxel grid. Nearb
 
 Selecting a fixed level disables automatic changes. Graphics settings leave simulation speed, visibility rules and the HUD layout unchanged.
 
-Each mission has its own shop signs and skyline. Look for the harbour tug, wind pump, observatory telescope, waterwheel, foundry galleries and cable car. **Reduced motion** holds the flames and smoke still, removes flying embers and precipitation and stops decorative machinery. Mission objects still follow the match.
+Each mission has its own shop signs and skyline. Look for the harbour tug, wind pump, observatory telescope, waterwheel, foundry galleries and cable car. Lanterns, pennants, umbrellas and fir garlands hang over the streets. The walls carry climbing plants, carpets, skis, lobster pots and furnace vents. Lights burn in the houses beyond the perimeter and birds circle above the roofs. These details never block movement or shots. Garlands and wall pieces fall with the building that holds them. **Reduced motion** holds the flames and smoke still, removes flying embers, precipitation and birds and stops decorative machinery. Mission objects still follow the match.
 
 The engineer's carbine rises slightly with each shot, including while aiming. Rapid shots climb further. Crouch or lie down to steady it.
 

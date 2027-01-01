@@ -1419,21 +1419,23 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		// Learned Rules injection — only in active mode; log_only skips injection.
 		flags.LearnedRulesContext = ""
-		if cfg.Agent.AutoLearning.Enabled && cfg.Agent.AutoLearning.Mode == "active" &&
+		flags.InjectedLearnedRules = nil
+		if key := s.recoveryState.LastToolErrorKey; key != "" && len(s.turnToolNames) > 0 &&
+			cfg.Agent.AutoLearning.Enabled && cfg.Agent.AutoLearning.Mode == "active" &&
 			shortTermMem != nil && flags.Tier != "minimal" {
-			text, rules := s.turnSnapshot.holdLearnedRules(holdTurnValues, s.recoveryState.TotalErrorCount, func() (string, []memory.LearnedRule) {
-				// Only rules relevant to recently used tools; without any, the top rules.
-				found, err := shortTermMem.GetLearnedRulesForTools(flags.RecentlyUsedTools, 3)
-				if err != nil || len(found) == 0 {
+			flags.LearnedRulesContext, flags.InjectedLearnedRules = s.turnSnapshot.holdLearnedRules(holdTurnValues, s.recoveryState.TotalErrorCount, func() (string, []memory.LearnedRule) {
+				// An empty tool filter returns global rules. Rank only matches for this failure.
+				found, err := shortTermMem.GetLearnedRulesForTools(s.turnToolNames, 50)
+				if err != nil {
 					return "", nil
 				}
+				found = slices.DeleteFunc(found, func(r memory.LearnedRule) bool {
+					return normalizedToolErrorKey(r.ToolName, r.Pattern) != key
+				})
 				found = deduplicateLearnedRules(found)
+				found = found[:min(3, len(found))]
 				return buildLearnedRulesContext(found, 120), found
 			})
-			if len(rules) > 0 {
-				flags.LearnedRulesContext = text
-				flags.InjectedLearnedRules = rules
-			}
 		}
 
 		// Phase D: Inject personality line before building system prompt

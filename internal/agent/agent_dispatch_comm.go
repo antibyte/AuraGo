@@ -496,30 +496,45 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 			setToolOutcome(ctx, ToolResultSuccess)
 			return "Tool Output: " + result
 
-		case "get_skill_documentation":
+		case "get_skill_documentation", "set_skill_documentation":
+			write := tc.Action == "set_skill_documentation"
+			if write && !cfg.Agent.AllowPython {
+				return "Tool Output: [PERMISSION DENIED] set_skill_documentation is disabled in Danger Zone settings (agent.allow_python: false)."
+			}
 			name := firstNonEmptyToolString(tc.Name, toolArgString(tc.Params, "name"))
 			if name == "" {
 				return "Tool Output: ERROR 'name' is required."
+			}
+			content := toolArgString(tc.Params, "documentation", "content")
+			if write && strings.TrimSpace(content) == "" {
+				return "Tool Output: ERROR 'documentation' must contain Markdown content."
 			}
 			mgr := tools.DefaultSkillManager()
 			if mgr == nil {
 				return "Tool Output: ERROR Skill Manager is not available."
 			}
-			skills, err := mgr.ListSkillsFiltered("", "", name, nil)
+			// The default filtered listing hides built-ins. Their shared executable marker is never a manual filename.
+			skill, err := mgr.GetSkillByName(name)
 			if err != nil {
-				return fmt.Sprintf("Tool Output: ERROR listing skills: %v", err)
+				setToolOutcome(ctx, ToolResultFailed)
+				return fmt.Sprintf("Tool Output: ERROR looking up skill: %v", err)
 			}
-			var skillID string
-			for _, sk := range skills {
-				if sk.Name == name {
-					skillID = sk.ID
-					break
+			if skill.Type == tools.SkillTypeBuiltIn || skill.Executable == "__builtin__" {
+				if write || !isBuiltinSkillEnabled(name, cfg) {
+					setToolOutcome(ctx, ToolResultDenied)
+					return "Tool Output: [PERMISSION DENIED] Built-in skills have no editable manual. Reading their status requires an enabled integration."
 				}
+				setToolOutcome(ctx, ToolResultSuccess)
+				return fmt.Sprintf("Tool Output: Built-in skill %q has no separate Markdown manual. Its manifest defines the parameters.", name)
 			}
-			if skillID == "" {
-				return fmt.Sprintf("Tool Output: ERROR skill %q not found.", name)
+			if write {
+				if err := mgr.SetSkillDocumentation(skill.ID, content, "agent"); err != nil {
+					return fmt.Sprintf("Tool Output: ERROR saving documentation: %v", err)
+				}
+				setToolOutcome(ctx, ToolResultSuccess)
+				return fmt.Sprintf("Tool Output: Documentation for skill %q saved (%d bytes).", name, len(content))
 			}
-			content, err := mgr.GetSkillDocumentation(skillID)
+			content, err = mgr.GetSkillDocumentation(skill.ID)
 			if err != nil {
 				return fmt.Sprintf("Tool Output: ERROR reading documentation: %v", err)
 			}
@@ -528,45 +543,6 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				return fmt.Sprintf("Tool Output: Skill %q has no documentation manual yet. Use set_skill_documentation to add one.", name)
 			}
 			return fmt.Sprintf("Tool Output: Documentation for skill %q:\n\n%s", name, content)
-
-		case "set_skill_documentation":
-			if !cfg.Agent.AllowPython {
-				return "Tool Output: [PERMISSION DENIED] set_skill_documentation is disabled in Danger Zone settings (agent.allow_python: false)."
-			}
-			name := firstNonEmptyToolString(tc.Name, toolArgString(tc.Params, "name"))
-			content := toolArgString(tc.Params, "documentation")
-			if content == "" {
-				content = toolArgString(tc.Params, "content")
-			}
-			if name == "" {
-				return "Tool Output: ERROR 'name' is required."
-			}
-			if strings.TrimSpace(content) == "" {
-				return "Tool Output: ERROR 'documentation' must contain Markdown content."
-			}
-			mgr := tools.DefaultSkillManager()
-			if mgr == nil {
-				return "Tool Output: ERROR Skill Manager is not available."
-			}
-			skills, err := mgr.ListSkillsFiltered("", "", name, nil)
-			if err != nil {
-				return fmt.Sprintf("Tool Output: ERROR listing skills: %v", err)
-			}
-			var skillID string
-			for _, sk := range skills {
-				if sk.Name == name {
-					skillID = sk.ID
-					break
-				}
-			}
-			if skillID == "" {
-				return fmt.Sprintf("Tool Output: ERROR skill %q not found.", name)
-			}
-			if err := mgr.SetSkillDocumentation(skillID, content, "agent"); err != nil {
-				return fmt.Sprintf("Tool Output: ERROR saving documentation: %v", err)
-			}
-			setToolOutcome(ctx, ToolResultSuccess)
-			return fmt.Sprintf("Tool Output: Documentation for skill %q saved (%d bytes).", name, len(content))
 
 		case "list_agent_skills":
 			return dispatchListAgentSkills(ctx, tc, dc)

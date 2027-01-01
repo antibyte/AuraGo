@@ -4,6 +4,7 @@ import { bindings, pipelines, filterImage } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 import { smokeBudget } from './graphics.js';
+import { moods, moodFloats, moodUniform } from './mood.js';
 import { rayQuality } from './ray-quality.js';
 import { ultraPipelines, ultraRenderer } from './gpu-ultra.js';
 import { jitterSequence } from './gpu-post.js';
@@ -116,7 +117,9 @@ export function reverseCameraDepth(matrix) {
 const hudInverseOffset = 124 + 16 * 8;
 // still, oldStill, look, ray, lens, glow, air, oldInverse, oldLook: see gpu-common.js.
 const traceOffset = hudInverseOffset + 16;
-const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2 + 4;
+const weightOffset = traceOffset + 16 * 3 + 4 * 4 + 16 * 2;
+const moodOffset = weightOffset + 4;
+const frameFloats = moodOffset + moodFloats;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
     const frame = create(frameFloats * 4 + fixtureSlots * 16, GPUBufferUsage.UNIFORM);
@@ -216,6 +219,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
             budget = smokeBudget();
             textures?.dispose();
             map = world;
+            frame.set(moodUniform(world.index), moodOffset);
             textures = mapTextures(device, world.exposure.texture, post, soot, pipes);
             groups = null;
             history = false;
@@ -276,7 +280,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
         scene.fog.color.toArray(frame, 96); frame[99] = scene.fog.density;
         const night = world.index === 0 || world.index === 4;
         new Color(world.site.sky).toArray(frame, 100); frame[103] = +night;
-        frame.set(night ? [0.153, 0.212, 0.297] : [0.334, 0.361, 0.397], 104);
+        frame.set(moods[world.index].ambient, 104);
         const bounce = (scene.userData.blastBounce || 0) / Math.PI;
         frame[104] += bounce;
         frame[105] += bounce * 0.50;
@@ -306,7 +310,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, ad
                 ultra.rays.sync(scene, eye, items.lamps, world, time, overlay, camera);
                 traceFrame(scene, camera, sun, world, time, started);
                 effects = qualityForView(tier, world, eye, frame[112], direction.y, night, started, reset, !automatic);
-                frame.set(effects.weights, frameFloats - 4);
+                frame.set(effects.weights, weightOffset);
             } catch (error) {
                 fail(error.message);
                 scopes();

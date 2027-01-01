@@ -187,6 +187,7 @@ func TestGuardianBlockMessageOmitsJudgeReason(t *testing.T) {
 		"remote code execution via curl pipe sh": "remote code execution pattern",
 		"hardcoded credentials in the command":   "credential handling",
 		"deletes system files":                   "action not permitted",
+		"security check timed out":               "action not permitted",
 	} {
 		if got := formatGuardianBlockedMessage("execute_shell", reason, 0.9, false, false); !strings.Contains(got, category) || strings.Contains(got, reason) {
 			t.Fatalf("reason %q -> %s", reason, got)
@@ -236,6 +237,50 @@ func TestDispatchLLMGuardianBlockKeepsTheJudgeReasonInTheLog(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "Note to assistant") {
 		t.Fatalf("the reason must stay in the log: %s", logs.String())
+	}
+}
+
+func TestGuardianTimeoutReportsAnUnfinishedCheckBeforeExecution(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		<-release
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+	for _, mode := range []string{"block", "quarantine"} {
+		t.Run(mode, func(t *testing.T) {
+			cfg := &config.Config{}
+			cfg.Agent.AllowFilesystemWrite = true
+			cfg.LLMGuardian.Enabled = true
+			cfg.LLMGuardian.FailSafe = mode
+			cfg.LLMGuardian.DefaultLevel = "high"
+			cfg.LLMGuardian.TimeoutSecs = 1
+			cfg.LLMGuardian.BaseURL = server.URL + "/v1"
+			cfg.LLMGuardian.ResolvedModel = "test-model"
+			log := slog.New(slog.NewTextHandler(io.Discard, nil))
+			dc := &DispatchContext{
+				Cfg: cfg, SessionID: t.Name(), Logger: log, LLMGuardian: security.NewLLMGuardian(cfg, log),
+				ExecutionHooks: &ExecutionHooks{HandleTool: func(context.Context, ToolCall) (string, bool) {
+					t.Fatal("the timed-out check reached the handler")
+					return "", true
+				}},
+			}
+			call := ToolCall{Action: "filesystem", Operation: "write_file", FilePath: "sample.txt", Content: "sample"}
+			result := DispatchToolCallResult(t.Context(), &call, dc, "save the sample")
+			if result.Status != ToolResultDenied || !result.IsError || !call.GuardianBlocked || call.GuardianBlockReason != "security check timed out" {
+				t.Fatalf("expected a blocked call, got %+v", result)
+			}
+			for _, text := range []string{"[TOOL BLOCKED]", "timed out", "before execution", "final for this call"} {
+				if !strings.Contains(result.Output, text) {
+					t.Errorf("missing %q in %s", text, result.Output)
+				}
+			}
+			for _, text := range []string{"127.0.0.1", "sample.txt", "risk:", "action not permitted", "fail-safe:"} {
+				if strings.Contains(result.Output, text) || strings.Contains(call.GuardianBlockReason, text) {
+					t.Errorf("misleading or private detail %q in %s", text, result.Output)
+				}
+			}
+		})
 	}
 }
 

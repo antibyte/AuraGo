@@ -168,6 +168,33 @@ func TestAutoReuseDoesNotReplayGeneratedSkillRequests(t *testing.T) {
 	}
 }
 
+func TestAutoReuseRequiresNamedToolAndError(t *testing.T) {
+	stm := newToolOutcomeTestState(t, nil).runCfg.ShortTermMem
+	if err := stm.InitErrorLearningTable(); err != nil {
+		t.Fatal(err)
+	}
+	if err := stm.RecordError("read_tool_output", "invalid input"); err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []string{
+		"Rufe list_skills auf und suche mit read_tool_output. Berichte alle Probleme oder Kürzungen dieses Auftrags.",
+		"List skills with read_tool_output and report any errors.",
+		"Debug the invalid input error in the archive skill.",
+		"Debug an invalid input error in the fake_read_tool_output skill.",
+		"Debug a timeout error in read_tool_output for a skill.",
+	} {
+		result := buildReuseLookup(query, stm, nil, newReuseTestLogger())
+		if !result.Performed || len(result.ErrorPatternHits) != 0 || strings.Contains(result.Prompt, "error_pattern") {
+			t.Errorf("unexpected error match for %q: %v", query, result.ErrorPatternHits)
+		}
+	}
+	query := "Debug the skill error 'Invalid input' from READ_TOOL_OUTPUT."
+	result := buildReuseLookup(query, stm, nil, newReuseTestLogger())
+	if len(result.ErrorPatternHits) != 1 || !strings.Contains(result.Prompt, "read_tool_output") {
+		t.Error("expected a historical match for the named tool and error")
+	}
+}
+
 func TestAutoReuseRequiresGeneratedWorkflowTopic(t *testing.T) {
 	db := setupReuseCheatsheetDB(t).DB
 	const trigger = "Check inventory on Orion with api_request. Report the result and all errors."

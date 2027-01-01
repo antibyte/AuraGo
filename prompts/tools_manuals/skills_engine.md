@@ -1,6 +1,6 @@
 # Skills Engine (`skills_engine`)
 
-Use `list_skills` to distinguish built-in handlers from scripts. A `builtin` such as `pdf_extractor` runs inside AuraGo. The marker `__builtin__` names no script file. If `enabled` or `executable` is false, report the restriction and stop. Each integration also enforces its own permissions.
+Use `list_skills` to distinguish built-in handlers from scripts. A `builtin` such as `pdf_extractor` runs inside AuraGo. The marker `__builtin__` names no script file. Built-ins have no separate Markdown manual. Their manifest defines the parameters. Only request a manual if `has_documentation` is true. If `enabled` or `executable` is false, report the restriction and stop. Each integration also enforces its own permissions.
 
 Python skills in the `skills/` directory use managed path resolution, vault secret injection and output scrubbing. They run in the sandbox unless host execution is explicitly allowed and the sandbox is optional.
 
@@ -14,8 +14,8 @@ Python skills in the `skills/` directory use managed path resolution, vault secr
 | `execute_skill` | Execute a discovered skill |
 | `list_skill_templates` | List templates for creating new skills |
 | `create_skill_from_template` | Create a new skill from a template |
-| `get_skill_documentation` | Read the Markdown manual attached to a skill |
-| `set_skill_documentation` | Write or replace a skill's Markdown manual |
+| `get_skill_documentation` | Read the Markdown manual attached to a script skill |
+| `set_skill_documentation` | Write or replace a script skill's Markdown manual |
 
 ## Parameters
 

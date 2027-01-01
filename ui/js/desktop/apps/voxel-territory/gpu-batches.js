@@ -380,6 +380,9 @@ export function drawLists(cache) {
             }
             return;
         }
+        // Waves and glints belong to the water surface here. Their painted
+        // dashes serve only WebGL.
+        if (node.userData.painted) return;
         // Sky is procedural. Window plumes are integrated from the original
         // fire sources once, rather than replaying their WebGL slice meshes.
         if (m.isShaderMaterial && !u?.bulbs) return;

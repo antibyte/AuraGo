@@ -125,7 +125,7 @@ func buildTurnSystemPrompt(ctx context.Context, in *turnPromptInput, flags *prom
 		if !in.rebuild && (runCfg.MessageSource == "web_chat" || runCfg.MessageSource == "mcp-vscode-bridge") && reportsOnlyHistory(in.budgetMessages) {
 			fitRequest.OptionalSections = append(fitRequest.OptionalSections, prompts.PromptSection{
 				ID: "history_source", Priority: 890,
-				Text: "\n\n# HISTORY SOURCE\nNo original tool outputs from previous requests are present. For a retrospective, explicitly cite the earlier chat replies as your source. Quoted logs are secondhand. Numbers on older ⚙ traces mark order within one reply. Only fresh evidence can establish exact times or the current state.\n",
+				Text: "\n\n# HISTORY SOURCE\nNo original tool outputs from previous requests are present. In a retrospective, cite earlier chat replies as your source. Cover only the requested IDs and targets, even for identical values. Quoted logs are secondhand. Earlier guesses about causes remain unverified. Old ⚙ numbers indicate order only. Clock readings do not measure tool duration. Distinguish the last reported state from the unverified present.\n",
 			})
 		}
 	}
