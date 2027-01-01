@@ -292,7 +292,7 @@ var foldersWalked = map[string]string{
 	"filesystem.go:executeFilesystemResultWithOptions":               "lists the names in one folder; the agent checks its path",
 	"rooted_file.go:rootedToolWalkDir":                               "its callers ask",
 	"here_now_snapshot.go:buildHomepageSnapshotIn":                   "websites, by os.Root: no link leads out",
-	"homepage_deploy.go:copyHomepageBuildAssets":                     "websites, by os.Root: no link leads out",
+	"homepage_deploy.go:homepageBuildAssetRefs":                      "websites, by os.Root: no link leads out",
 	"homepage_revisions.go:enumerateHomepageRootFiles":               "websites, by os.Root: no link leads out",
 	"homepage_tailwind.go:stageHomepageTailwindSources":              "websites, by os.Root: no link leads out",
 	"homepage_studio_page.go:LoadHomepageStudioPage":                 "websites, by os.Root: no link leads out",
