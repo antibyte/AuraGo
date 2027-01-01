@@ -146,10 +146,17 @@ func TestConfigWave1Batch6ModulesBrowser(t *testing.T) {
 
 	t.Run("backup", func(t *testing.T) {
 		page.MustEval(`async () => { await selectSection('backup_restore', {scrollBehavior:'auto'}); resetDirtySnapshot(); }`)
-		stub("/api/backup/create", 500, `disk full`)
+		stub("/api/backup/create", 500, `{"error":"disk full"}`)
 		got := run(`() => b6Result('backup-create-btn', 'backup-create-status', () => backupCreate())`)
 		if got.State != "error" || !strings.Contains(got.Text, "disk full") || got.Busy == "true" {
 			t.Errorf("backup create result = %+v", got)
+		}
+		// A proxy error page is not JSON: a neutral sentence, never the raw body.
+		stub("/api/backup/create", 502, `<html><body>Bad Gateway from proxy</body></html>`)
+		got = run(`() => b6Result('backup-create-btn', 'backup-create-status', () => backupCreate())`)
+		neutral := page.MustEval(`() => t('config.backup.error_http', {status: 502})`).Str()
+		if got.State != "error" || !strings.Contains(got.Text, neutral) || strings.Contains(got.Text, "Bad Gateway from proxy") || got.Busy == "true" {
+			t.Errorf("backup create result for a proxy error page = %+v, want %q", got, neutral)
 		}
 	})
 

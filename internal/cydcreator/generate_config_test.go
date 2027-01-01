@@ -285,12 +285,21 @@ func TestBuilderLibrariesMatchTheGenerator(t *testing.T) {
 	}
 	slices.Sort(want)
 	var installed []string
-	for _, m := range regexp.MustCompile(`--library "([^"\n]+)"`).FindAllStringSubmatch(read("../../deploy/docker/Dockerfile.cyd-builder"), -1) {
+	dockerfile := read("../../deploy/docker/Dockerfile.cyd-builder")
+	for _, m := range regexp.MustCompile(`--library "([^"\n]+)"`).FindAllStringSubmatch(dockerfile, -1) {
 		installed = append(installed, m[1])
 	}
+	// LovyanGFX comes from GitHub in its own step, which checks the unpacked
+	// version against the ARG right above it.
+	lovyan := regexp.MustCompile(`\nARG LOVYANGFX_VERSION=(\S+)\nRUN ((?:[^\n]*\\\n)*[^\n]*)`).FindStringSubmatch(dockerfile)
+	if lovyan == nil || !strings.Contains(lovyan[2], "/opt/cyd/libs/LovyanGFX") ||
+		!strings.Contains(lovyan[2], `grep -Fq "\"version\": \"${LOVYANGFX_VERSION}\"" library.json`) {
+		t.Fatal("LovyanGFX install step with its version check not found in the Dockerfile")
+	}
+	installed = append(installed, "lovyan03/LovyanGFX@"+lovyan[1])
 	build := read("../../deploy/docker/cyd-builder/cyd-build")
 	curated := list(build, "CURATED_LIBS in cyd-build", regexp.MustCompile(`(?s)\nCURATED_LIBS = \((.*?)\n\)`))
-	for what, got := range map[string][]string{"Dockerfile --library": installed, "cyd-build CURATED_LIBS": curated} {
+	for what, got := range map[string][]string{"Dockerfile libraries": installed, "cyd-build CURATED_LIBS": curated} {
 		if sorted := slices.Sorted(slices.Values(got)); !slices.Equal(sorted, want) {
 			t.Errorf("%s =\n%q\nwant the generator's specs\n%q", what, sorted, want)
 		}

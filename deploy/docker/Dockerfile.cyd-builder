@@ -95,10 +95,10 @@ RUN /opt/cyd/pio-venv/bin/pio pkg install --global \
 
 # Curated libraries (identical specs to cydcreator.Libraries() and the template's
 # lib_deps), installed from the registry without their unpinned dependencies.
+# LovyanGFX follows in its own step.
 RUN mkdir -p /opt/cyd/libs \
     && /opt/cyd/pio-venv/bin/pio pkg install --skip-dependencies --storage-dir /opt/cyd/libs \
       --library "lvgl/lvgl@9.5.0" \
-      --library "lovyan03/LovyanGFX@1.2.30" \
       --library "tzapu/WiFiManager@2.0.17" \
       --library "bblanchon/ArduinoJson@7.4.3" \
       --library "knolleary/PubSubClient@2.8" \
@@ -112,6 +112,28 @@ RUN mkdir -p /opt/cyd/libs \
       --library "adafruit/Adafruit BusIO@1.17.4" \
     && rm -rf /tmp/cyd-pio-build \
     && chmod -R a+rX,go-w /opt/cyd/libs
+
+# LovyanGFX does not come from the registry: the registry no longer has 1.2.30,
+# which generated apps, older AuraGo installs and the template pin and build
+# offline against this image. It comes from the upstream commit of tag 1.2.30.
+# GitHub does not promise stable archive bytes, so the CONTENT is pinned (a
+# SHA-256 over the sorted per-file SHA-256 list) after dropping the 15 files the
+# registry package never had; the rest equals that package byte for byte.
+# .piopm is what the registry install wrote, so PlatformIO and cyd-build see the
+# same package.
+ARG LOVYANGFX_VERSION=1.2.30
+RUN curl -fsSL -o /tmp/lovyangfx.tar.gz https://codeload.github.com/lovyan03/LovyanGFX/tar.gz/3527e99d4635bd3ddce7c5c312e98f6e613f93ab \
+    && mkdir /opt/cyd/libs/LovyanGFX \
+    && cd /opt/cyd/libs/LovyanGFX \
+    && tar -xzf /tmp/lovyangfx.tar.gz --strip-components=1 --no-same-owner \
+    && rm -rf doc examples_for_PC/images examples_for_PC/CMake_WASM/lgfx_wasm.html \
+    && test "$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)" \
+      = "e8f08b3d6824e8f463f0bba526fdf1875c7824f5e3f0b7a609ec189ce1fe113a  -" \
+    && grep -Fq "\"version\": \"${LOVYANGFX_VERSION}\"" library.json \
+    && printf '{"type": "library", "name": "LovyanGFX", "version": "%s", "spec": {"owner": "lovyan03", "id": 7359, "name": "LovyanGFX", "requirements": null, "uri": null}}' \
+      "${LOVYANGFX_VERSION}" > .piopm \
+    && rm -f /tmp/lovyangfx.tar.gz \
+    && chmod -R a+rX,go-w /opt/cyd/libs/LovyanGFX
 
 # lv_font_conv (MIT) ships its dependencies bundled; the tarball is pinned by SHA-256.
 RUN curl -fsSL -o /tmp/lv_font_conv.tgz https://registry.npmjs.org/lv_font_conv/-/lv_font_conv-1.5.3.tgz \
