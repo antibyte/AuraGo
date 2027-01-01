@@ -50,8 +50,8 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   skill and tool saves as action names only. A disconnected request or
   expired deadline alone must not create a stop message. Verify
   `TestAgentLoopPersistsOnlyExplicitStopDuringCompletion`.
-- On a complete clean user scan preserve literal Latin accents when folding
-  them was the only change. Keep other PromptSec replacements intact.
+- On a complete clean user scan preserve literal Latin accents and curly quotes
+  when folding them was the only change. Keep other PromptSec replacements intact.
 - `StopSession` is the shared user-stop boundary: interrupt dispatch, cancel the
   pending question and revoke active/queued ingress contexts for that session.
   Ingress recognizes `/stop` before questions and turn gates; later human turns
