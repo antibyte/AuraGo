@@ -228,6 +228,9 @@ def _harden(kwargs):
         # dies while a request is cancelled. No container can run indefinitely.
         "entrypoint": ["/bin/sh", "-c"],
         "command": ["exec sleep " + str(min(3600, max(1, int(kwargs.get("session_timeout") or 30))))],
+        # The program has exited by teardown. PID 1 is only its deadline sleep
+        # and ignores SIGTERM, which otherwise adds Docker's full stop timeout.
+        "stop_signal": "SIGKILL",
         "auto_remove": True,
         "tmpfs": {"/sandbox": "rw,nosuid,nodev,size=128m,mode=1777", "/tmp": "rw,nosuid,nodev,noexec,size=64m,mode=1777"},
         "environment": {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/sandbox", "PYTHONDONTWRITEBYTECODE": "1"},

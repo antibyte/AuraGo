@@ -186,6 +186,14 @@ func compressHistoryForTaskAnchor(
 	}
 	// Keep the exact human task and the two newest complete native tool rounds
 	// outside the summary transcript even when they precede the ordinary tail.
+	// Keep the retained answer's question out of the summary too. A recap of
+	// just the question can incorrectly report a completed task as pending.
+	for _, group := range buildConversationGroups(messages) {
+		if group.start > 0 && group.start < protectedStart && protectedStart < group.end {
+			protectedStart = group.start
+			break
+		}
+	}
 	tailStart = protectedStart
 	compressible := messages[1:tailStart]
 	if len(compressible) == 0 {

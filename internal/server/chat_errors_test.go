@@ -53,6 +53,21 @@ func TestChatCompletionErrorMessageCancellation(t *testing.T) {
 	}
 }
 
+func TestChatCompletionErrorMessageOutputLimit(t *testing.T) {
+	i18n.Load(ui.Content, slog.Default())
+	const key = "backend.handler_output_limit"
+	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		err := fmt.Errorf("completion: %w", &agent.IncompleteCompletionError{FinishReason: openai.FinishReasonLength, HasToolCalls: true})
+		got := chatCompletionErrorMessage(lang, err)
+		if got == "" || got == key || got != i18n.T(lang, key) {
+			t.Errorf("%s: wrong output limit message %q", lang, got)
+		}
+	}
+	if got := chatCompletionErrorMessage("de", &agent.IncompleteCompletionError{}); got == i18n.T("de", key) {
+		t.Error("missing finish reason reported as length limit")
+	}
+}
+
 func TestChatCompletionErrorMessageQuotaExceeded(t *testing.T) {
 	i18n.Load(ui.Content, slog.Default())
 

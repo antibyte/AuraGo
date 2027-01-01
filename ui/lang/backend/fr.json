@@ -125,6 +125,7 @@
   "backend.handler_followup_circuit_breaker": "Disjoncteur de suivi déclenché. Profondeur de récursion maximale atteinte.",
   "backend.handler_timeout_error": "La requête a expiré. Veuillez réessayer ou passer à un modèle plus rapide.",
   "backend.handler_sync_error": "Une erreur interne s'est produite. Consultez les journaux.",
+  "backend.handler_output_limit": "Le modèle a atteint la longueur maximale de réponse. La réponse incomplète a été écartée. Demande une réponse plus courte.",
   "backend.handler_tool_limit_final_response_invalid": "L'agent a atteint sa limite d'outils et a demandé une autre action au lieu de fournir une réponse finale. Aucune autre action n'a été exécutée. Réessayez la tâche.",
   "backend.handler_context_budget_error": "La requête dépasse la limite de contexte du modèle. Raccourcissez la conversation ou réduisez les outils activés.",
   "backend.handler_tool_schema_budget_error": "Les schémas des outils requis dépassent la limite configurée. Vérifiez les paramètres des outils de l’agent.",

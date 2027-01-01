@@ -228,6 +228,30 @@ func TestCompressHistory_Succeeds(t *testing.T) {
 	}
 }
 
+func TestCompressHistoryKeepsQuestionWithRetainedAnswer(t *testing.T) {
+	messages := []openai.ChatCompletionMessage{
+		{Role: "system", Content: "system"},
+		{Role: "user", Content: strings.Repeat("earlier work ", 100)},
+		{Role: "assistant", Content: "done"},
+		{Role: "user", Content: "Check marker Linden"},
+		{Role: "assistant", Content: "Linden verified"},
+		{Role: "user", Content: "next"},
+		{Role: "assistant", Content: "ok"},
+		{Role: "user", Content: "another"},
+		{Role: "assistant", Content: "finished"},
+		{Role: "user", Content: "report"},
+	}
+	client := &mockChatClient{response: "Earlier work done."}
+	got, _, result := compressHistoryForRequest(context.Background(), messages, 50, "test", client, 0, testLogger, "report")
+	if !result.Compressed || result.DroppedCount != 2 || result.CurrentUserIndex != len(got)-1 {
+		t.Fatalf("unexpected compression boundary: %+v", result)
+	}
+	if got[2].Content != messages[3].Content || got[3].Content != messages[4].Content ||
+		strings.Contains(client.lastReq.Messages[0].Content, "Linden") {
+		t.Error("summary and retained history split a question from its answer")
+	}
+}
+
 func TestCompressHistory_LLMFailureFallback(t *testing.T) {
 	messages := make([]openai.ChatCompletionMessage, 0, 20)
 	messages = append(messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleSystem, Content: "System"})

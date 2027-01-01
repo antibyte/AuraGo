@@ -125,6 +125,7 @@
   "backend.handler_followup_circuit_breaker": "Disjuntor de follow-up ativado. Profundidade máxima de recursão atingida.",
   "backend.handler_timeout_error": "O pedido expirou. Tente novamente ou mude para um modelo mais rápido.",
   "backend.handler_sync_error": "Ocorreu um erro interno. Verifique os logs do servidor para detalhes.",
+  "backend.handler_output_limit": "O modelo atingiu o limite de tamanho da resposta. A resposta incompleta foi descartada. Peça uma resposta mais curta.",
   "backend.handler_tool_limit_final_response_invalid": "O agente atingiu o limite de ferramentas e solicitou outra ação em vez de fornecer uma resposta final. Nenhuma ação adicional foi executada. Tente a tarefa novamente.",
   "backend.handler_context_budget_error": "O pedido excede o limite de contexto do modelo. Encurte a conversa ou reduza as ferramentas ativadas.",
   "backend.handler_tool_schema_budget_error": "Os esquemas das ferramentas obrigatórias excedem o limite configurado. Verifica as definições das ferramentas do agente.",

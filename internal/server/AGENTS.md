@@ -191,6 +191,8 @@ Server-owned HTTP and cross-component integration contracts.
   message. Verify `TestSkillCreationRejectsInvalidCodeBeforeSaving`,
   `TestHandleImportSkillRunsRequiredScanWithoutActivation` and
   `TestHandleGenerateSkillDraftHonorsProviderBudget`.
+- Report a provider length stop separately from input overflow. Never apply
+  a partial completion. Verify `TestChatCompletionErrorMessageOutputLimit`.
 
 - `initSkillManagers` installs and verifies the embedded `modern-web-guidance`
   package before background discovery, independently of the classic Python

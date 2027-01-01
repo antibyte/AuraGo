@@ -125,6 +125,7 @@
   "backend.handler_followup_circuit_breaker": "Oppfølgingskretsbryter utløst. Maksimal rekursjonsdybde nådd.",
   "backend.handler_timeout_error": "Forespørselen fikk tidsavbrudd. Prøv igjen eller bytt til en raskere modell.",
   "backend.handler_sync_error": "Det oppstod en intern feil. Sjekk serverloggene for detaljer.",
+  "backend.handler_output_limit": "Modellen nådde grensen for svarlengde. Det ufullstendige svaret ble forkastet. Be om et kortere svar.",
   "backend.handler_tool_limit_final_response_invalid": "Agenten nådde verktøygrensen og ba om en ny handling i stedet for et endelig svar. Ingen ytterligere handling ble utført. Prøv oppgaven på nytt.",
   "backend.handler_context_budget_error": "Forespørselen overskrider modellens kontekstgrense. Forkort samtalen eller reduser de aktiverte verktøyene.",
   "backend.handler_tool_schema_budget_error": "De påkrevde verktøyskjemaene overskrider den angitte grensen. Sjekk agentens verktøyinnstillinger.",

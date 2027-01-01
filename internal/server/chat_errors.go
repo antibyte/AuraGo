@@ -17,11 +17,14 @@ import (
 
 func chatCompletionErrorMessage(lang string, err error) string {
 	category := llm.ClassifyError(err)
+	var incomplete *agent.IncompleteCompletionError
 	switch {
 	case err == nil:
 		return i18n.T(lang, "backend.handler_sync_error")
 	case agent.IsToolLimitFinalResponseInvalid(err):
 		return i18n.T(lang, "backend.handler_tool_limit_final_response_invalid")
+	case errors.As(err, &incomplete) && incomplete.FinishReason == openai.FinishReasonLength:
+		return i18n.T(lang, "backend.handler_output_limit")
 	case isToolSchemaBudgetExceeded(err):
 		return i18n.T(lang, "backend.handler_tool_schema_budget_error")
 	case agent.IsContextBudgetExceeded(err) || llm.IsContextLimitError(err):
