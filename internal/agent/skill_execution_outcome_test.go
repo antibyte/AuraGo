@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -38,7 +39,8 @@ func TestPythonDispatchRecordsExecutionResult(t *testing.T) {
 	}
 }
 
-func TestCreatedSkillReportsReadinessAndDocumentation(t *testing.T) {
+func skillManualTestContext(t *testing.T) (*DispatchContext, *tools.SkillManager) {
+	t.Helper()
 	cfg := &config.Config{}
 	cfg.Agent.AllowPython = true
 	cfg.Directories.SkillsDir = t.TempDir()
@@ -53,7 +55,47 @@ func TestCreatedSkillReportsReadinessAndDocumentation(t *testing.T) {
 	previous := tools.DefaultSkillManager()
 	tools.SetDefaultSkillManager(mgr)
 	t.Cleanup(func() { tools.SetDefaultSkillManager(previous) })
-	dc := &DispatchContext{Cfg: cfg, Logger: logger}
+	return &DispatchContext{Cfg: cfg, Logger: logger}, mgr
+}
+
+func TestBuiltinSkillManualLookupDistinguishesMissingSkill(t *testing.T) {
+	dc, mgr := skillManualTestContext(t)
+	dc.Cfg.Tools.PDFExtractor.Enabled = true
+	path := filepath.Join(dc.Cfg.Directories.SkillsDir, "pdf_extractor.json")
+	if err := os.WriteFile(path, []byte(`{"name":"pdf_extractor","executable":"__builtin__","description":"Read PDFs"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.SyncFromDisk(); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		action, name, want string
+		success            bool
+	}{
+		{"get_skill_documentation", "pdf_extractor", "no separate Markdown manual", true},
+		{"get_skill_documentation", "not_installed", "not found", false},
+		{"set_skill_documentation", "pdf_extractor", "PERMISSION DENIED", false},
+	} {
+		var status ToolResultStatus
+		call := ToolCall{Action: step.action, Name: step.name, Params: map[string]any{"documentation": "must not be saved"}}
+		out, ok := dispatchComm(context.WithValue(t.Context(), toolOutcomeKey{}, &status), call, dc)
+		if !ok || (status == ToolResultSuccess) != step.success || !strings.Contains(out, step.want) {
+			t.Errorf("%s %s status=%q output=%q", step.action, step.name, status, out)
+		}
+	}
+	dc.Cfg.Tools.PDFExtractor.Enabled = false
+	out, _ := dispatchComm(t.Context(), ToolCall{Action: "get_skill_documentation", Name: "pdf_extractor"}, dc)
+	if !strings.Contains(out, "PERMISSION DENIED") {
+		t.Errorf("disabled built-in: %q", out)
+	}
+	if _, err := os.Stat(filepath.Join(dc.Cfg.Directories.SkillsDir, "__builtin__.md")); !os.IsNotExist(err) {
+		t.Errorf("unexpected shared built-in manual: %v", err)
+	}
+}
+
+func TestCreatedSkillReportsReadinessAndDocumentation(t *testing.T) {
+	dc, mgr := skillManualTestContext(t)
+	cfg := dc.Cfg
 	const name = "probe_echo"
 	ctx := tools.WithRuntimePermissions(t.Context(), tools.RuntimePermissionsFromConfig(cfg))
 	for _, step := range []struct {

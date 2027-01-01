@@ -140,6 +140,17 @@ func TestRecoveredAttemptReachesModelAndFinalHistory(t *testing.T) {
 			run := turnWireRun(t, client, "default")
 			run.MessageSource = "web_chat"
 			run.AllowedTools = []string{"list_processes"}
+			run.Config.Agent.AutoLearning.Enabled = true
+			run.Config.Agent.AutoLearning.Mode = "active"
+			run.ShortTermMem = newReflectionTestDB(t)
+			for _, rule := range []memory.LearnedRule{
+				{ToolName: "list_processes", Pattern: "example failure", Rule: "matching advice", Active: true, Confidence: 0.8},
+				{ToolName: "list_processes", Pattern: "different failure", Rule: "unrelated advice", Active: true, Confidence: 0.9},
+			} {
+				if err := run.ShortTermMem.UpsertLearnedRule(&rule); err != nil {
+					t.Fatal(err)
+				}
+			}
 			count := 0
 			run.ExecutionHooks = &ExecutionHooks{HandleTool: func(_ context.Context, tc ToolCall) (string, bool) {
 				count++
@@ -173,6 +184,9 @@ func TestRecoveredAttemptReachesModelAndFinalHistory(t *testing.T) {
 				}
 				if strings.Contains(prompt, "# CURRENT ATTEMPTS") != (i > 0) || strings.Contains(prompt, "example failure") {
 					t.Errorf("bad evidence, round %d", i)
+				}
+				if strings.Contains(prompt, "matching advice") != (i == 1) || strings.Contains(prompt, "unrelated advice") {
+					t.Errorf("round %d: matching=%t unrelated=%t", i, strings.Contains(prompt, "matching advice"), strings.Contains(prompt, "unrelated advice"))
 				}
 				if i == 2 && (!strings.Contains(prompt, ": error (failed)") || !strings.Contains(prompt, ": completed")) {
 					t.Error("final prompt lost the attempt outcomes")
