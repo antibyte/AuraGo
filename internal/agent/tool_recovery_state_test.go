@@ -55,6 +55,56 @@ func TestGameMakerDuplicateBuildTracksSourceWrites(t *testing.T) {
 	}
 }
 
+func TestStorymakerChecksTrackSavedChanges(t *testing.T) {
+	for _, check := range []ToolCall{
+		{Action: "storymaker_check", Operation: "validate"},
+		{Action: "storymaker_view", Operation: "screenshot", Params: map[string]interface{}{"scene_ids": []string{"s2"}}},
+		{Action: "storymaker_view", Operation: "screenshot", Params: map[string]interface{}{"draft": true}},
+	} {
+		s := newToolRecoveryState()
+		req := openai.ChatCompletionRequest{}
+		blocked := func() bool {
+			return s.handleDuplicateToolCall(check, &req, nil, AgentTelemetryScope{})
+		}
+		record := func(op, result string) {
+			raw := "Tool Output: " + result
+			tc := ToolCall{Action: "storymaker_story", Params: map[string]interface{}{"operation": op}, DispatchStatus: classifyLegacyToolResult(raw)}
+			s.updateToolErrorState(tc, raw, &req, nil, AgentTelemetryScope{}, "", 0)
+		}
+		draft, _ := check.Params["draft"].(bool)
+		for _, op := range []string{"put_scene", "patch_scene", "put_code"} {
+			if blocked() {
+				t.Fatalf("%s (draft %t) blocked after a successful change", check.Action, draft)
+			}
+			if draft {
+				record("dry_run", `{"status":"ok","preview_ready":true}`)
+			} else {
+				record(op, `{"status":"ok","rev":"new"}`)
+			}
+		}
+		if blocked() {
+			t.Fatal("first check of the new version was refused")
+		}
+		record("get", `{"status":"ok"}`)
+		record("patch_plan", `{"status":"ok"}`)
+		record("accept_board", `{"status":"ok"}`)
+		record("put_scene", `{"status":"draft","draft":true}`)
+		record("put_code", `{"status":"refused"}`)
+		record("patch_scene", `{"status":"error"}`)
+		if draft {
+			record("dry_run", `{"status":"ok","preview_ready":false}`)
+		} else {
+			record("dry_run", `{"status":"ok","preview_ready":true}`)
+		}
+		if blocked() {
+			t.Fatal("second check of the same version was refused")
+		}
+		if !blocked() {
+			t.Fatalf("read, invalid write or unrelated preview reset %s (draft %t)", check.Action, draft)
+		}
+	}
+}
+
 func TestToolRecoveryStateHandleDuplicateToolCallTriggersCircuitBreaker(t *testing.T) {
 	state := newToolRecoveryState()
 	req := openai.ChatCompletionRequest{}

@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"aurago/internal/services/optimizer"
+	"aurago/internal/storymaker"
 
 	"github.com/sashabaranov/go-openai"
 )
@@ -28,6 +29,8 @@ type toolRecoveryState struct {
 	LastToolCallSig       string
 	DuplicateToolCount    int
 	gameMakerDraftVersion uint64
+	storyVersion          uint64
+	storyPreviewVersion   uint64
 	ToolCallFrequency     map[string]int
 	BlockedToolSignatures map[string]struct{}
 	RecoveryHintFrequency map[string]int
@@ -363,10 +366,16 @@ func (s *toolRecoveryState) handleDuplicateToolCall(tc ToolCall, req *openai.Cha
 	toolSig := buildToolSignature(tc)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// A build also depends on the current draft. Preview failures and all
-	// other operations keep their own repetition limits across edits.
+	// A check reads the current work even when its arguments stay the same.
+	// Keep unrelated calls and unsuccessful edits under their original limit.
 	if tc.Action == "game_maker_validate" || (tc.Action == "game_maker_project" && toolCallSnapshotOperation(tc) == "build") {
 		toolSig += ":" + strconv.FormatUint(s.gameMakerDraftVersion, 10)
+	} else if tc.Action == storymaker.ToolCheck || tc.Action == storymaker.ToolView {
+		version := s.storyVersion
+		if draft, _ := toolArgBool(tc.Params, "draft"); tc.Action == storymaker.ToolView && draft {
+			version = s.storyPreviewVersion
+		}
+		toolSig += ":" + strconv.FormatUint(version, 10)
 	}
 	if installKey, ok := virtualDesktopInstallKey(tc); ok && s.InstallFailures[installKey] >= maxVirtualDesktopInstallFailures {
 		RecordToolRecoveryEventForScope(scope, "virtual_desktop_install_budget_blocked")
@@ -545,6 +554,17 @@ func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent stri
 		switch gameMakerFileOperation(tc, true) {
 		case "write", "replace", "replace_many":
 			s.gameMakerDraftVersion++
+		}
+	}
+	if tc.Action == storymaker.ToolStory && tc.DispatchStatus == ToolResultSuccess {
+		op := strings.ToLower(strings.TrimSpace(firstNonEmptyToolString(toolArgString(tc.Params, "operation"), tc.Operation, tc.ActionType)))
+		if storymaker.ChangesFilm(op) {
+			s.storyVersion++
+		} else if op == "dry_run" {
+			payload, _ := toolResultPayload(resultContent)
+			if toolResultJSON(payload)["preview_ready"] == true || toolArgString(tc.Params, "op") == "insert_code_scene" {
+				s.storyPreviewVersion++
+			}
 		}
 	}
 	s.ConsecutiveErrorCount = 0

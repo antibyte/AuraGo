@@ -120,6 +120,12 @@ var studioFreePhaseOperations = map[string]map[string][]string{
 // studioWriteOps change the story, so a read-only desktop refuses them.
 var studioWriteOps = nameSet("outline", "set_meta", "put_scene", "patch_scene", "remove_scene", "move_scene", "put_code", "patch_plan", "insert_code_scene", "accept_board", "undo_scene", "put_drawing")
 
+// ChangesFilm reports whether a successful Studio operation changes the film
+// that validation and saved screenshots inspect. Board edits affect the plan.
+func ChangesFilm(operation string) bool {
+	return studioWriteOps[operation] && operation != "patch_plan" && operation != "accept_board"
+}
+
 // PhaseTools returns the tool names of a phase, or nil for an unknown phase.
 func PhaseTools(phase string) []string {
 	return append([]string(nil), studioPhaseTools[phase]...)
