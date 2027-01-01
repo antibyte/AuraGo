@@ -149,7 +149,7 @@ func TestPersistentCompressionUsesStableIDsAndReusesSummaryInRequest(t *testing.
 	if history.GetSummary() != "stable persistent summary" {
 		t.Fatalf("persistent summary = %q", history.GetSummary())
 	}
-	if !strings.Contains(turnWireJSON(t, client.lastReq.Messages), "No tool result recorded") {
+	if !strings.Contains(turnWireJSON(t, client.lastReq.Messages), strings.TrimSpace(memory.MissingToolResultNotice)) {
 		t.Error("summary helper lost the missing-result notice")
 	}
 	for _, projection := range [][]openai.ChatCompletionMessage{requestMessages, promptCopy} {

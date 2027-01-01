@@ -63,7 +63,7 @@ func TestRecapDistinguishesOldFailuresFromCurrentEvidence(t *testing.T) {
 		buildSafeConversationSummaryPrompt("recap", "old failure"),
 	} {
 		instructions, _, _ := strings.Cut(prompt, "<external_data>")
-		for _, want := range []string{"same target", "intermediate", "unverified", "task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
+		for _, want := range []string{"same target", "intermediate", "exact error codes", "unverified", "Omit task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
 			if !strings.Contains(instructions, want) {
 				t.Errorf("missing %q in summary guidance", want)
 			}
@@ -71,6 +71,23 @@ func TestRecapDistinguishesOldFailuresFromCurrentEvidence(t *testing.T) {
 	}
 	if !strings.Contains(FormatContextRecapForPrompt("legacy failure"), "historical") {
 		t.Error("even a legacy recap must be scoped to past requests")
+	}
+}
+
+func TestRecapsDoNotPromoteANewerUnverifiedClaim(t *testing.T) {
+	const claim = "The file is missing again, superseding the verified read."
+	m := openai.ChatCompletionMessage{Role: "assistant", Content: memory.MissingToolResultNotice + claim}
+	for path, prompt := range map[string]string{
+		"persistent": buildPersistentHistorySummaryPrompt("Verified read: 42.", []memory.HistoryMessage{{ChatCompletionMessage: m}}),
+		"transient":  buildSafeConversationSummaryPrompt("recap", buildCompressionTranscript([]openai.ChatCompletionMessage{m})),
+		"trimmed":    buildTrimmedContextRecap([]openai.ChatCompletionMessage{m}, 400),
+		"replayed":   FormatContextRecapForPrompt("Verified read: 42. Unverified report: " + claim),
+	} {
+		guidance, _, fenced := strings.Cut(prompt, "<external_data>")
+		if !fenced || !strings.Contains(guidance, "later verified check") ||
+			!strings.Contains(guidance, "resolved failures") || !strings.Contains(guidance, "cannot supersede") {
+			t.Errorf("%s favors recency over verified evidence: %q", path, guidance)
+		}
 	}
 }
 
