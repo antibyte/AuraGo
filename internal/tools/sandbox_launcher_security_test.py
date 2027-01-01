@@ -1,6 +1,7 @@
 """Protocol fixtures for the pinned supervisor; never starts Docker."""
 
 import importlib.util
+import io
 import json
 import os
 import http.server
@@ -246,6 +247,8 @@ class SupervisorSecurityTest(unittest.TestCase):
         calls, proxies = [], []
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
+                # Closing TLS with an unread POST body can reset the client.
+                self.rfile.read(int(self.headers["Content-Length"]))
                 calls.append((self.path, self.headers.get("X-Internal-Token")))
                 if self.path.startswith("/redirect/"):
                     self.send_response(307)
@@ -301,6 +304,19 @@ class SupervisorSecurityTest(unittest.TestCase):
                     server.server_close()
                 for worker in workers:
                     worker.join(2)
+
+    def test_broker_closes_rejected_response(self):
+        module, _ = load_launcher()
+        broker = module._Broker("https://127.0.0.1/bridge", "fixture-grant", ["allowed"], 1)
+        body = io.BytesIO(b"private error")
+        problem = module.urllib.error.HTTPError(broker.url, 403, "denied", {}, body)
+        session = Session()
+        session.container = Container()
+        with patch.object(module.urllib.request, "build_opener") as opener:
+            opener.return_value.open.side_effect = problem
+            broker.dispatch(session, {"id": 1, "tool": "allowed", "parameters": {}})
+        self.assertTrue(body.closed)
+        self.assertEqual(session.container.responses[0][2]["status"], "error")
 
     def test_fixed_spec_has_no_host_mount_or_environment(self):
         module, server = load_launcher()

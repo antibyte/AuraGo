@@ -185,7 +185,9 @@ class _Broker:
                     if len(body) > _BROKER_RESPONSE_LIMIT:
                         raise ValueError("Tool Bridge response exceeds byte limit")
                     payload = json.loads(body)
-            except Exception:
+            except Exception as exc:
+                if isinstance(exc, urllib.error.HTTPError):
+                    exc.close()
                 # Transport diagnostics may include the grant-bearing request.
                 payload = {"status": "error", "result": "Tool Bridge request failed or denied"}
         encoded = json.dumps(payload).encode()
