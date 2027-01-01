@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -158,6 +159,24 @@ func homepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, cliWorkspace, p
 		return errJSON("%v", projectInfoErr)
 	}
 
+	teamID := strings.TrimSpace(vcfg.TeamID)
+	personalID := ""
+	if createProject && teamID == "" {
+		// An unscoped POST can create a project on Vercel's default team before we can reject its owner.
+		data, status, err := vercelRequest(vcfg, http.MethodGet, "/v2/user", nil)
+		var account struct {
+			User struct {
+				ID            string          `json:"id"`
+				DefaultTeamID json.RawMessage `json:"defaultTeamId"`
+			} `json:"user"`
+		}
+		if err != nil || status != http.StatusOK || json.Unmarshal(data, &account) != nil || account.User.ID == "" ||
+			(string(account.User.DefaultTeamID) != "null" && string(account.User.DefaultTeamID) != `""`) {
+			return errJSON("Bind the target team in vercel.team_id before creating a new project. No project was created.")
+		}
+		personalID = account.User.ID
+	}
+
 	if projectInfo.HasPackageJSON {
 		logger.Info("[Homepage] Attempting build before Vercel deploy", "dir", projectDir, "target", target)
 		buildResult := homepageBuildWithAutoFixOptions(cfg, projectDir, logger, homepageBuildOptions{RequireDeployableOutput: false})
@@ -252,8 +271,7 @@ func homepageDeployVercel(cfg HomepageConfig, vcfg VercelConfig, cliWorkspace, p
 	if !strings.HasPrefix(resolvedID, "prj_") || (!createProject && resolvedID != projectRef) || accountID == "" {
 		return errJSON("Vercel project identity does not match the configured binding")
 	}
-	teamID := strings.TrimSpace(vcfg.TeamID)
-	if (teamID != "" && accountID != teamID) || (teamID == "" && strings.HasPrefix(accountID, "team_")) {
+	if (teamID != "" && accountID != teamID) || (teamID == "" && strings.HasPrefix(accountID, "team_")) || (personalID != "" && accountID != personalID) {
 		return errJSON("Vercel project does not match vercel.team_id")
 	}
 	projectRef = resolvedID

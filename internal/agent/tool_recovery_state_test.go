@@ -19,6 +19,42 @@ func TestRecoveryHintForReadToolOutputMissingRef(t *testing.T) {
 	}
 }
 
+func TestGameMakerDuplicateBuildTracksSourceWrites(t *testing.T) {
+	for _, build := range []ToolCall{
+		{Action: "game_maker_project", Params: map[string]interface{}{"operation": "build"}},
+		{Action: "game_maker_validate", Operation: "validate"},
+	} {
+		s := newToolRecoveryState()
+		req := openai.ChatCompletionRequest{}
+		blocked := func(call ToolCall) bool {
+			return s.handleDuplicateToolCall(call, &req, nil, AgentTelemetryScope{})
+		}
+		record := func(op string, status ToolResultStatus) {
+			tc := ToolCall{Action: "game_maker_file", Operation: op, DispatchStatus: status}
+			s.updateToolErrorState(tc, "", &req, nil, AgentTelemetryScope{}, "", 0)
+		}
+		preview := ToolCall{Action: "game_maker_preview", Operation: "open"}
+		for _, op := range []string{"write", "replace_many", "replace"} {
+			record(op, ToolResultSuccess)
+			if blocked(build) {
+				t.Fatalf("%s after successful %s was treated as a duplicate", build.Action, op)
+			}
+			if got := blocked(preview); got != (op == "replace") {
+				t.Fatalf("preview budget changed after %s", op)
+			}
+		}
+		record("read", ToolResultSuccess)
+		if blocked(build) {
+			t.Fatal("second build was blocked early")
+		}
+		record("replace", ToolResultFailed)
+		record("replace_many", ToolResultDeferred)
+		if !blocked(build) {
+			t.Fatal("reads or unconfirmed writes renewed the build budget")
+		}
+	}
+}
+
 func TestToolRecoveryStateHandleDuplicateToolCallTriggersCircuitBreaker(t *testing.T) {
 	state := newToolRecoveryState()
 	req := openai.ChatCompletionRequest{}

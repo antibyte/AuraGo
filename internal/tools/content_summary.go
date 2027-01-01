@@ -128,6 +128,15 @@ func SummariseContent(ctx context.Context, llmCfg SummaryLLMConfig, logger *slog
 	if err != nil {
 		return "", err
 	}
+	// Preserve only exact, fixed notices. A prefix supplied by a page is still untrusted.
+	if sourceName == "web page" && strings.HasPrefix(extracted, "[QUARANTINE NOTICE]") {
+		for _, reason := range []security.QuarantineReason{security.QuarantineSuspicious, security.QuarantineIncomplete, security.QuarantineUnavailable} {
+			notice := security.QuarantineNotice(string(security.ExternalWeb), "", security.ContentScanQuarantine(reason))
+			if extracted == notice {
+				return notice, nil
+			}
+		}
+	}
 	rawContent = extracted
 
 	// The dispatch scan sees only the summary, so the source gets its own local

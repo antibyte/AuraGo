@@ -11,7 +11,7 @@ A2A peers may only read, regardless of write grants. Local co-agents retain thei
 ## Operations
 
 - `read`: use `path`; returns `entry`, `document`, and `office_version`.
-- `write`: use `path` plus `content`/`title` or a full `document` object.
+- `write`: use `path` plus `content`/`title` or a full `document` object. To create a DOCX with a simple table and sources, pass `html` with `table`, `tr`, `th`, `td` and absolute HTTP(S) links. Use links without credentials. Verify the table values and URLs with `read`. Assemble the final layout before writing, as the legacy patch path rejects rich documents it cannot preserve.
 - `patch`: use `path`, optional seed `content`, `title`, `prepend_text`, `append_text`, and `replacements:[{find,replace}]`.
 - `export`: use `path`, `output_path`, and `format` (`docx`, `html`, `md`, or `txt`).
 - `insert_image`: DOCX only. Read the target first and pass its `office_version.etag` as `expected_version`, `image_ref:{root:"desktop"|"workspace",path:"relative/image.png"}`, and `anchor:"end"`. Optional `width`/`height` are 96-DPI pixels; `alt` is an accessible description. The image is embedded at the document end without rebuilding existing paragraphs, drawings or opaque parts. Conflicts retain the original. Use `qr_code.generate` to create a verified PNG; QR generation has its own enable/write grants.

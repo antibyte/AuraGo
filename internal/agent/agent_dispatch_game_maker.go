@@ -21,6 +21,21 @@ import (
 	"aurago/internal/tools"
 )
 
+func gameMakerFileOperation(tc ToolCall, bound bool) string {
+	op := firstNonEmptyToolString(tc.Operation, toolArgString(tc.Params, "operation"))
+	if op == "" && bound {
+		// In an isolated job content implies a write. Only a range without
+		// content implies a read. Path-only calls still need an operation.
+		if _, ok := tc.Params["content"].(string); ok || tc.Content != "" {
+			return "write"
+		}
+		if tc.Params["start_line"] != nil || tc.Params["end_line"] != nil {
+			return "read"
+		}
+	}
+	return op
+}
+
 func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (output string, handled bool) {
 	switch tc.Action {
 	case "game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_validate", "game_maker_preview", "find_assets":
@@ -126,17 +141,7 @@ func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (o
 		}
 
 	case "game_maker_file":
-		operation := firstNonEmptyToolString(tc.Operation, toolArgString(tc.Params, "operation"))
-		if operation == "" && boundJobID != "" {
-			// A complete content payload is an unambiguous write in this isolated
-			// run. Keep other callers and ambiguous path-only calls explicit.
-			if _, hasContent := tc.Params["content"].(string); hasContent || tc.Content != "" {
-				operation = "write"
-			} else if tc.Params["start_line"] != nil || tc.Params["end_line"] != nil {
-				// A line range without content can only be a read.
-				operation = "read"
-			}
-		}
+		operation := gameMakerFileOperation(tc, boundJobID != "")
 		path := firstNonEmptyToolString(tc.FilePath, tc.Path, toolArgString(tc.Params, "path"), toolArgString(tc.Params, "file_path"))
 		if operation == "search" {
 			query := firstNonEmptyToolString(tc.Query, toolArgString(tc.Params, "query"))

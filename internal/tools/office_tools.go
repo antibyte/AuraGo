@@ -1,8 +1,10 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	stdhtml "html"
@@ -221,7 +223,7 @@ func executeOfficeWorkbookOperation(ctx context.Context, svc *desktop.Service, a
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
 		workbook.Path = path
-		return officeWriteWorkbook(ctx, svc, path, workbook, op)
+		return officeWriteWorkbook(ctx, svc, path, workbook, op, nil)
 	case "set_cell":
 		path := virtualDesktopString(args, "path", "file_path")
 		cellRef := virtualDesktopString(args, "cell", "cell_ref", "address")
@@ -231,19 +233,19 @@ func executeOfficeWorkbookOperation(ctx context.Context, svc *desktop.Service, a
 		if strings.TrimSpace(cellRef) == "" {
 			return virtualDesktopJSON("error", "cell is required", nil, nil)
 		}
-		workbook, err := officeReadWorkbookOrNew(ctx, svc, path)
+		workbook, original, err := officeReadWorkbookOrNew(ctx, svc, path)
 		if err != nil {
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
-		cell := office.Cell{
-			Value:   virtualDesktopString(args, "value", "content"),
-			Formula: virtualDesktopString(args, "formula"),
+		cell, err := officeToolCell(args)
+		if err != nil {
+			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
 		if err := office.SetCell(&workbook, virtualDesktopString(args, "sheet", "sheet_name"), cellRef, cell); err != nil {
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
 		workbook.Path = path
-		return officeWriteWorkbook(ctx, svc, path, workbook, op)
+		return officeWriteWorkbook(ctx, svc, path, workbook, op, original)
 	case "set_range":
 		path := virtualDesktopString(args, "path", "file_path")
 		startCell := virtualDesktopString(args, "start_cell", "cell", "cell_ref", "address")
@@ -254,7 +256,7 @@ func executeOfficeWorkbookOperation(ctx context.Context, svc *desktop.Service, a
 		if err != nil {
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
-		workbook, err := officeReadWorkbookOrNew(ctx, svc, path)
+		workbook, original, err := officeReadWorkbookOrNew(ctx, svc, path)
 		if err != nil {
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
@@ -262,7 +264,7 @@ func executeOfficeWorkbookOperation(ctx context.Context, svc *desktop.Service, a
 			return virtualDesktopJSON("error", err.Error(), nil, nil)
 		}
 		workbook.Path = path
-		return officeWriteWorkbook(ctx, svc, path, workbook, op)
+		return officeWriteWorkbook(ctx, svc, path, workbook, op, original)
 	case "evaluate_formula":
 		path := virtualDesktopString(args, "path", "file_path")
 		formula := virtualDesktopString(args, "formula")
@@ -383,23 +385,34 @@ func officeReadWorkbook(ctx context.Context, svc *desktop.Service, rawPath strin
 	return workbook, entry, data, nil
 }
 
-func officeReadWorkbookOrNew(ctx context.Context, svc *desktop.Service, rawPath string) (office.Workbook, error) {
-	workbook, _, _, err := officeReadWorkbook(ctx, svc, rawPath)
+func officeReadWorkbookOrNew(ctx context.Context, svc *desktop.Service, rawPath string) (office.Workbook, []byte, error) {
+	workbook, _, original, err := officeReadWorkbook(ctx, svc, rawPath)
 	if err == nil {
-		return workbook, nil
+		if original == nil {
+			original = []byte{}
+		}
+		return workbook, original, nil
 	}
 	if errors.Is(err, os.ErrNotExist) {
-		return office.Workbook{Path: rawPath}, nil
+		return office.Workbook{Path: rawPath}, nil, nil
 	}
-	return office.Workbook{}, err
+	return office.Workbook{}, nil, err
 }
 
-func officeWriteWorkbook(ctx context.Context, svc *desktop.Service, rawPath string, workbook office.Workbook, op string) VirtualDesktopExecution {
+func officeWriteWorkbook(ctx context.Context, svc *desktop.Service, rawPath string, workbook office.Workbook, op string, original []byte) VirtualDesktopExecution {
 	data, err := virtualDesktopEncodeWorkbookForPath(rawPath, workbook)
 	if err != nil {
 		return virtualDesktopJSON("error", err.Error(), nil, nil)
 	}
 	entry, err := svc.WriteFileBytesConditional(ctx, rawPath, data, desktop.SourceAgent, func(current desktop.FileWriteState) error {
+		if op == "set_cell" || op == "set_range" {
+			if current.Exists != (original != nil) || !bytes.Equal(current.Data, original) {
+				return errors.New("workbook changed during edit, read the current file first")
+			}
+			if current.Exists {
+				return office.CheckWorkbookCellEdit(rawPath, current.Data)
+			}
+		}
 		if current.Exists {
 			return office.CheckLegacyWorkbookRewrite(rawPath, current.Data)
 		}
@@ -513,16 +526,29 @@ func officeToolCell(raw interface{}) (office.Cell, error) {
 			Value:   virtualDesktopString(v, "value", "content", "text"),
 			Formula: virtualDesktopString(v, "formula"),
 		}
+		if isOfficeNumber(v["value"]) {
+			cell.Value, cell.Numeric = fmt.Sprint(v["value"]), true
+		}
 		return cell, nil
 	case string:
 		return office.Cell{Value: v}, nil
+	case json.Number:
+		return office.Cell{Value: v.String(), Numeric: true}, nil
 	case fmt.Stringer:
 		return office.Cell{Value: v.String()}, nil
 	case nil:
 		return office.Cell{}, nil
 	default:
-		return office.Cell{Value: fmt.Sprint(v)}, nil
+		return office.Cell{Value: fmt.Sprint(v), Numeric: isOfficeNumber(v)}, nil
 	}
+}
+
+func isOfficeNumber(value any) bool {
+	switch value.(type) {
+	case float32, float64, int, int32, int64, uint, uint32, uint64, json.Number:
+		return true
+	}
+	return false
 }
 
 func officeToolSheet(workbook office.Workbook, sheetName string) (office.Sheet, error) {

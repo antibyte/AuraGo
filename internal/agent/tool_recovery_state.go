@@ -27,6 +27,7 @@ type toolRecoveryState struct {
 	TotalErrorCount       int // cumulative errors this session; never resets (unlike ConsecutiveErrorCount)
 	LastToolCallSig       string
 	DuplicateToolCount    int
+	gameMakerDraftVersion uint64
 	ToolCallFrequency     map[string]int
 	BlockedToolSignatures map[string]struct{}
 	RecoveryHintFrequency map[string]int
@@ -362,6 +363,11 @@ func (s *toolRecoveryState) handleDuplicateToolCall(tc ToolCall, req *openai.Cha
 	toolSig := buildToolSignature(tc)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// A build also depends on the current draft. Preview failures and all
+	// other operations keep their own repetition limits across edits.
+	if tc.Action == "game_maker_validate" || (tc.Action == "game_maker_project" && toolCallSnapshotOperation(tc) == "build") {
+		toolSig += ":" + strconv.FormatUint(s.gameMakerDraftVersion, 10)
+	}
 	if installKey, ok := virtualDesktopInstallKey(tc); ok && s.InstallFailures[installKey] >= maxVirtualDesktopInstallFailures {
 		RecordToolRecoveryEventForScope(scope, "virtual_desktop_install_budget_blocked")
 		if logger != nil {
@@ -534,6 +540,12 @@ func (s *toolRecoveryState) updateToolErrorState(tc ToolCall, resultContent stri
 	if installKey, ok := virtualDesktopInstallKey(tc); ok {
 		delete(s.InstallFailures, installKey)
 		delete(s.InstallLastErrors, installKey)
+	}
+	if tc.Action == "game_maker_file" && tc.DispatchStatus == ToolResultSuccess {
+		switch gameMakerFileOperation(tc, true) {
+		case "write", "replace", "replace_many":
+			s.gameMakerDraftVersion++
+		}
 	}
 	s.ConsecutiveErrorCount = 0
 	s.LastToolError = ""

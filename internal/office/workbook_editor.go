@@ -1121,6 +1121,15 @@ func preserveWorkbookParts(original, updated map[string][]byte, dirty map[string
 }
 
 func CheckLegacyWorkbookRewrite(name string, original []byte) error {
+	return checkWorkbookRewrite(name, original, false)
+}
+
+// CheckWorkbookCellEdit permits numeric values only on typed read-modify-write paths.
+func CheckWorkbookCellEdit(name string, original []byte) error {
+	return checkWorkbookRewrite(name, original, true)
+}
+
+func checkWorkbookRewrite(name string, original []byte, typedEdit bool) error {
 	ext := strings.ToLower(path.Ext(strings.ReplaceAll(strings.TrimSpace(name), "\\", "/")))
 	if ext == ".xltx" || ext == ".xltm" {
 		return fmt.Errorf("legacy editing cannot preserve workbook templates (%s); export a separate simplified copy", ext)
@@ -1165,7 +1174,7 @@ func CheckLegacyWorkbookRewrite(name string, original []byte) error {
 			}
 		}
 	}
-	// The reduced legacy model cannot encode geometry, typed values, objects or resources.
+	// Keep complex geometry, unsupported cell types and opaque resources out of reduced workbooks.
 	for n, data := range parts {
 		if n == workbookMetadataPart || strings.HasPrefix(n, "xl/drawings/") || strings.HasPrefix(n, "xl/charts/") || strings.Contains(n, "vbaProject") || strings.HasPrefix(n, "xl/comments") || strings.HasPrefix(n, "xl/tables/") || strings.HasPrefix(n, "xl/externalLinks/") {
 			return ErrWorkbookRequiresNativeEditor
@@ -1204,6 +1213,13 @@ func CheckLegacyWorkbookRewrite(name string, original []byte) error {
 					return ErrWorkbookRequiresNativeEditor
 				}
 				for _, c := range r.Cells {
+					if typedEdit && c.Formula == "" && c.Value != "" && (c.Type == "" || c.Type == "n") {
+						// Only round-trip values the XLSX encoder can reproduce exactly.
+						v, err := strconv.ParseFloat(c.Value, 64)
+						if err == nil && !math.IsNaN(v) && !math.IsInf(v, 0) && strconv.FormatFloat(v, 'f', -1, 64) == c.Value {
+							continue
+						}
+					}
 					if c.Formula == "" && c.Value != "" && c.Type != "s" && c.Type != "inlineStr" && c.Type != "str" {
 						return ErrWorkbookRequiresNativeEditor
 					}
