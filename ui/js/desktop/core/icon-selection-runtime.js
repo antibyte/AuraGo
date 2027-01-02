@@ -204,10 +204,11 @@
         const bounds = desktopDragBounds(items);
         const maxW = (workspace && workspace.clientWidth) || window.innerWidth;
         const maxH = (workspace && workspace.clientHeight) || window.innerHeight;
-        return {
-            dx: Math.min(maxW - 8 - bounds.right, Math.max(8 - bounds.left, dx)),
-            dy: Math.min(maxH - 8 - bounds.bottom, Math.max(8 - bounds.top, dy))
-        };
+        const moveX = Math.min(maxW - 8 - bounds.right, Math.max(8 - bounds.left, dx));
+        // Nothing may end up behind the taskbar or dock, so the lowest place depends on the column of each icon.
+        const bar = desktopIconBarArea();
+        const lowest = Math.min(...items.map(item => desktopIconFloor(item.left + moveX, maxH, bar) - 8 - item.top - DESKTOP_ICON_H));
+        return { dx: moveX, dy: Math.min(lowest, Math.max(8 - bounds.top, dy)) };
     }
 
     function moveDesktopDragItems(items, dx, dy) {

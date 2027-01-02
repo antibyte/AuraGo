@@ -143,6 +143,7 @@
     /* Geometry and type of this skin: the height of the taskbar is the height of its picture, so it stays
        the same at every density. */
     --vd-taskbar-height: 58px;
+    --vd-icon-overhang: 14px;
     --vd-start-button-size: 42px;
     --vd-giger-bar: 38px;
     --vd-giger-menubar: 28px;

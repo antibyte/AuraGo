@@ -747,7 +747,7 @@ Every eye follows the pointer, also the one in the start button. Every 27 second
 
 **Light of the day.** `nightAt(hour)` in `paper-theatre-scene.js` blends the four printing colours over the local clock from pink, yellow and turquoise to violet, orange and blue. The engravings keep their brightness.
 
-**Shell.** Windows hang in a stone picture frame with a cherub or an eye on top, menus and notes are cards with a cut edge, the start menu hangs under a theatre curtain, and the taskbar is a mouth: red lips, gold teeth and running apps as white teeth. The parts are images in `ui/img/themes/paper-theatre/ui/`. Titles use the slab serif of the device (Rockwell with Office, Superclarendon on a Mac) and the bundled Special Elite elsewhere; typewritten labels always use Special Elite. The skin sets `--vd-icon-reserve: 60px`, so the last row of desktop icons ends above the upper lip.
+**Shell.** Windows hang in a stone picture frame with a cherub or an eye on top, menus and notes are cards with a cut edge, the start menu hangs under a theatre curtain, and the taskbar is a mouth: red lips, gold teeth and running apps as white teeth. The parts are images in `ui/img/themes/paper-theatre/ui/`. Titles use the slab serif of the device (Rockwell with Office, Superclarendon on a Mac) and the bundled Special Elite elsewhere; typewritten labels always use Special Elite. The skin sets `--vd-icon-overhang: 16px`, so the last row of desktop icons ends above the upper lip; the desktop measures the height of the bar itself.
 
 **What happens to windows.** `paper-theatre-acts.js` moves plain pictures in the effect layer with Web Animations on `transform` and `opacity`:
 

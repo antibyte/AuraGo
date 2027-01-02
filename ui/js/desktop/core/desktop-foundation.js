@@ -922,15 +922,14 @@
         });
         const workspace = $('vd-workspace');
         if (workspace) {
-            workspace.addEventListener('scroll', () => {
-                // Use requestAnimationFrame to throttle desktop icon rendering on scroll
-                if (!state._iconScrollFrame) {
-                    state._iconScrollFrame = requestAnimationFrame(() => {
-                        renderIcons();
-                        state._iconScrollFrame = 0;
-                    });
-                }
-            }, { passive: true });
+            workspace.addEventListener('scroll', scheduleDesktopIconRender, { passive: true });
+            // The icons follow the room above the bar: window size, theme and density change it.
+            if (window.ResizeObserver) {
+                const observer = new ResizeObserver(scheduleDesktopIconRender);
+                observer.observe(workspace);
+                const taskbar = document.querySelector('.vd-taskbar');
+                if (taskbar) observer.observe(taskbar);
+            }
         }
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', updateViewportMetrics);
@@ -1062,113 +1061,6 @@
         writeJSONStorage(ICON_POSITIONS_KEY, positions);
     }
 
-    // A theme with a tall taskbar keeps the last icon row clear of it.
-    function desktopIconReserve() {
-        return parseFloat(getComputedStyle(document.body).getPropertyValue('--vd-icon-reserve')) || 0;
-    }
-
-    function defaultIconPosition(index) {
-        const cellW = 92;
-        const cellH = 104;
-        const workspace = $('vd-workspace');
-        const availableH = Math.max(320, ((workspace && workspace.clientHeight) || 520) - desktopIconReserve());
-        const rows = Math.max(1, Math.floor((availableH - 36) / cellH));
-        const col = Math.floor(index / rows);
-        const row = index % rows;
-        return { x: 18 + col * cellW, y: 18 + row * cellH };
-    }
-
-    function desktopIconGridMetrics() {
-        const workspace = $('vd-workspace');
-        const width = (workspace && workspace.clientWidth) || window.innerWidth || 920;
-        const height = ((workspace && workspace.clientHeight) || window.innerHeight || 520) - desktopIconReserve();
-        const originX = 18;
-        const originY = 18;
-        const cellW = 92;
-        const cellH = 104;
-        const maxX = Math.max(originX, width - 92 - 8);
-        const maxY = Math.max(originY, height - 88 - 8);
-        return {
-            originX,
-            originY,
-            cellW,
-            cellH,
-            maxX,
-            maxY,
-            columns: Math.max(1, Math.floor((maxX - originX) / cellW) + 1),
-            rows: Math.max(1, Math.floor((maxY - originY) / cellH) + 1)
-        };
-    }
-
-    function desktopIconGridPosition(index) {
-        const metrics = desktopIconGridMetrics();
-        const col = Math.floor(index / metrics.rows);
-        const row = index % metrics.rows;
-        return clampDesktopIconPosition(metrics.originX + col * metrics.cellW, metrics.originY + row * metrics.cellH);
-    }
-
-    function desktopIconGridCellKey(col, row) {
-        return col + ':' + row;
-    }
-
-    function desktopIconGridCellFromPosition(left, top) {
-        const metrics = desktopIconGridMetrics();
-        return {
-            col: Math.max(0, Math.min(metrics.columns - 1, Math.round((left - metrics.originX) / metrics.cellW))),
-            row: Math.max(0, Math.min(metrics.rows - 1, Math.round((top - metrics.originY) / metrics.cellH)))
-        };
-    }
-
-    function desktopIconGridPositionForCell(cell) {
-        const metrics = desktopIconGridMetrics();
-        return clampDesktopIconPosition(metrics.originX + cell.col * metrics.cellW, metrics.originY + cell.row * metrics.cellH);
-    }
-
-    function desktopIconGridUsedCells(excludedIds) {
-        const excluded = excludedIds || new Set();
-        const used = new Set();
-        document.querySelectorAll('.vd-icon[data-id]').forEach(icon => {
-            const id = icon.dataset.id || '';
-            if (excluded.has(id)) return;
-            const left = parseInt(icon.style.left, 10) || 0;
-            const top = parseInt(icon.style.top, 10) || 0;
-            const cell = desktopIconGridCellFromPosition(left, top);
-            used.add(desktopIconGridCellKey(cell.col, cell.row));
-        });
-        return used;
-    }
-
-    function desktopIconGridNearestFreePosition(left, top, usedCells) {
-        const metrics = desktopIconGridMetrics();
-        const used = usedCells || new Set();
-        let best = null;
-        let bestDistance = Infinity;
-        for (let col = 0; col < metrics.columns; col++) {
-            for (let row = 0; row < metrics.rows; row++) {
-                const key = desktopIconGridCellKey(col, row);
-                if (used.has(key)) continue;
-                const pos = desktopIconGridPositionForCell({ col, row });
-                const distance = Math.hypot(pos.x - left, pos.y - top);
-                if (distance < bestDistance) {
-                    best = { key, pos };
-                    bestDistance = distance;
-                }
-            }
-        }
-        if (!best) return clampDesktopIconPosition(left, top);
-        used.add(best.key);
-        return best.pos;
-    }
-
-    function arrangeDesktopIconsToGrid() {
-        document.querySelectorAll('.vd-icon[data-id]').forEach((icon, index) => {
-            const pos = desktopIconGridPosition(index);
-            icon.style.left = pos.x + 'px';
-            icon.style.top = pos.y + 'px';
-            saveIconPosition(icon.dataset.id, pos.x, pos.y);
-        });
-    }
-
     function clampToWorkspace(x, y, w, h) {
         const workspace = $('vd-workspace');
         const maxX = Math.max(8, ((workspace && workspace.clientWidth) || window.innerWidth) - (w || 90) - 8);
@@ -1177,10 +1069,6 @@
             x: Math.min(maxX, Math.max(8, x)),
             y: Math.min(maxY, Math.max(8, y))
         };
-    }
-
-    function clampDesktopIconPosition(left, top) {
-        return clampToWorkspace(left, top, 92, 88);
     }
 
     async function api(url, options) {
@@ -1556,8 +1444,8 @@
     function renderIcons() {
         const items = desktopShortcutItems();
         const positions = pruneDashboardIconPositions();
-        const visibleItems = filterVisibleIcons(items, positions);
-        reconcileDesktopIcons(visibleItems, positions);
+        const shown = desktopIconLayout(items, positions);
+        reconcileDesktopIcons(filterVisibleIcons(items, shown), shown);
         syncDesktopIconSelection();
     }
 
@@ -1575,8 +1463,8 @@
     function filterVisibleIcons(items, positions) {
         const area = getWorkspaceVisibleArea();
         const buffer = 120; // Extra buffer around viewport
-        return items.filter((item, index) => {
-            const pos = positions[item.id] || defaultIconPosition(index);
+        return items.filter(item => {
+            const pos = positions[item.id];
             const iconW = 92;
             const iconH = 88;
             return (
@@ -1643,7 +1531,7 @@
         const seenIconIds = new Set();
         items.forEach((item, index) => {
             seenIconIds.add(item.id);
-            const pos = positions[item.id] || defaultIconPosition(index);
+            const pos = positions[item.id];
             let btn = icons.querySelector(`.vd-icon[data-id="${cssSel(item.id)}"]`);
             if (!btn) {
                 btn = document.createElement('button');

@@ -86,7 +86,7 @@
     --ds-blur-fine: none;
     --ds-blur-coarse: none;
     --vd-taskbar-height: 74px;
-    --vd-icon-reserve: 60px;
+    --vd-icon-overhang: 16px;
     --vd-start-button-size: 84px;
 
     /* Printer's box: the slab letters of a playbill, the typewriter, papers, cut-out strips and the wood-type glyphs. */

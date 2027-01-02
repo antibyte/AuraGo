@@ -84,6 +84,7 @@
     --ds-blur-fine: none;
     --ds-blur-coarse: none;
     --vd-taskbar-height: 63px;
+    --vd-icon-overhang: 25px;
     --vd-start-button-size: 44px;
 
     /* Harbour helpers: plaster, mouldings, brass and the pressed edge of a carved block. */

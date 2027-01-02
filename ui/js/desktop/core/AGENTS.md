@@ -122,6 +122,11 @@ buttons and menu popovers remain excluded from those gestures.
   restore reads stored `spaceId` (fallback space `1`).
 - Space switch hides other windows (`vd-space-hidden` / `data-space-hidden`) but
   does not dispose them; minimize and space-hide stay independent.
+- `icon-layout-runtime.js` owns the places of the desktop icons. The grid measures the taskbar (`desktopIconBarArea`);
+  `--vd-icon-overhang` adds what a skin draws above the bar's box, `--vd-icon-bar-inset` is the free room at each side
+  of a dock at its widest. Dock values stay fixed: a dock that grows or folds must not move icons. A saved place is
+  kept as long as it is visible; an icon the bar or the lower edge would hide is shown in the nearest free cell without
+  rewriting its saved place. Icons cannot be dragged behind the bar. Verify `TestDesktopIconLayout*Browser` (all themes).
 - Desktop icons, widgets, and gadgets stay global across spaces. Wallpaper is
   per space (`appearance.wallpaper_by_space`) and falls back to
   `appearance.wallpaper`; compact viewport keeps one shared wallpaper.
