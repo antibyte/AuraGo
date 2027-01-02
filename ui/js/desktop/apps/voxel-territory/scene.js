@@ -36,6 +36,8 @@ import { flameStreams } from './flame-stream.js';
 import { turbulenceTexture } from './smoke.js';
 import { flyover } from './flyover.js';
 import { flock } from './birds.js';
+import { wildlife } from './wildlife.js';
+import { vapour } from './vapour.js';
 import { moods, printShade, printLight } from './mood.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
@@ -89,7 +91,9 @@ function skyDome(s, scene, ultra) {
             vertexShader: `varying vec3 pt;
         void main(){pt=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
             fragmentShader: `varying vec3 pt;uniform vec3 top,base,lightDir;uniform vec4 air;uniform float night,time;
-        float hash(vec2 p){return fract(sin(dot(p,vec2(17.13,71.77)))*4134.27);}
+        // floor() keeps the compiler from folding the +1 of a neighbour into the
+        // product. The rounding differs then and the clouds show square seams.
+        float hash(vec2 p){return fract(sin(dot(floor(p+.5),vec2(17.13,71.77)))*4134.27);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
         void main(){
@@ -402,6 +406,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world,
         weather,
         birds,
+        animals,
+        air,
         fires,
         sky,
         stage,
@@ -477,6 +483,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         planes = flyover(scene);
         weather = atmosphere(world, scene, post, frame.contains);
         birds = flock(world, scene);
+        animals = wildlife(world, scene, frame.contains);
+        air = vapour(world, scene, frame.contains);
         const night = index === 0 || index === 4;
         key.color.setHex(ultra ? (night ? 0xa9d0ff : 0xffe6bf) : 0xffdea6);
         key.intensity = ultra ? (night ? 1.32 : 1.88) : 2.45;
@@ -797,6 +805,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         stage(s, t, reduced);
         weather(t, dt, camera, events, reduced, s.stage);
         birds(t, reduced, camera.position.y >= 0);
+        animals(menu ? null : s, t, camera, menu ? [] : events, reduced);
+        air(menu ? null : s, t, camera, reduced, rays);
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,

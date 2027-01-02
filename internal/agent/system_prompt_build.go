@@ -125,7 +125,7 @@ func buildTurnSystemPrompt(ctx context.Context, in *turnPromptInput, flags *prom
 		if !in.rebuild && (runCfg.MessageSource == "web_chat" || runCfg.MessageSource == "mcp-vscode-bridge") && reportsOnlyHistory(in.budgetMessages) {
 			fitRequest.OptionalSections = append(fitRequest.OptionalSections, prompts.PromptSection{
 				ID: "history_source", Priority: 890,
-				Text: "\n\n# HISTORY SOURCE\nNo original tool outputs from previous requests are present. In a retrospective, cite earlier chat replies as your source. Cover only the requested IDs and targets, even for identical values. Quoted logs are secondhand. Earlier guesses about causes remain unverified. Old ⚙ numbers indicate order only. Clock readings do not measure tool duration. Distinguish the last reported state from the unverified present.\n",
+				Text: "\n\n# HISTORY SOURCE\nNo original tool outputs from previous requests are present. Never copy a past result into a new check. Report only the current request unless asked for a retrospective. Cite earlier chat replies as secondhand, even if they quote logs. A reply with no recorded tool result cannot establish an execution or supersede an observation. Cover only the requested IDs and targets, even for identical values. Earlier guesses about causes remain unverified. Old ⚙ numbers indicate order only. Clock readings do not measure tool duration. Distinguish the last reported state from the unverified present.\n",
 			})
 		}
 	}

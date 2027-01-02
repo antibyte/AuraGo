@@ -112,7 +112,7 @@
         },
         giger: {
             optics: 'caustic',
-            palette: { primary: '#151715', secondary: '#8de6ca', accent: '#e1c697' },
+            palette: { primary: '#131412', secondary: '#ffb45e', accent: '#f3eee3' },
             intensity: 0.58,
             speed: 0.5,
             blend: 'screen'

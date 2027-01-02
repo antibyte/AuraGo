@@ -63,7 +63,7 @@ func TestRecapDistinguishesOldFailuresFromCurrentEvidence(t *testing.T) {
 		buildSafeConversationSummaryPrompt("recap", "old failure"),
 	} {
 		instructions, _, _ := strings.Cut(prompt, "<external_data>")
-		for _, want := range []string{"same target", "intermediate", "unverified", "task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
+		for _, want := range []string{"same target", "intermediate", "exact error codes", "brief reason", "reported process exit code, including 0", "refused start", "unverified", "Omit task_rules_loaded", "past tense", "commands", "one short line per request and target", "into ranges", "chat replies as reported"} {
 			if !strings.Contains(instructions, want) {
 				t.Errorf("missing %q in summary guidance", want)
 			}
@@ -71,6 +71,23 @@ func TestRecapDistinguishesOldFailuresFromCurrentEvidence(t *testing.T) {
 	}
 	if !strings.Contains(FormatContextRecapForPrompt("legacy failure"), "historical") {
 		t.Error("even a legacy recap must be scoped to past requests")
+	}
+}
+
+func TestRecapsDoNotPromoteANewerUnverifiedClaim(t *testing.T) {
+	const claim = "The file is missing again, superseding the verified read."
+	m := openai.ChatCompletionMessage{Role: "assistant", Content: memory.MissingToolResultNotice + claim}
+	for path, prompt := range map[string]string{
+		"persistent": buildPersistentHistorySummaryPrompt("Verified read: 42.", []memory.HistoryMessage{{ChatCompletionMessage: m}}),
+		"transient":  buildSafeConversationSummaryPrompt("recap", buildCompressionTranscript([]openai.ChatCompletionMessage{m})),
+		"trimmed":    buildTrimmedContextRecap([]openai.ChatCompletionMessage{m}, 400),
+		"replayed":   FormatContextRecapForPrompt("Verified read: 42. Unverified report: " + claim),
+	} {
+		guidance, _, fenced := strings.Cut(prompt, "<external_data>")
+		if !fenced || !strings.Contains(guidance, "later verified check") ||
+			!strings.Contains(guidance, "resolved failures") || !strings.Contains(guidance, "cannot supersede") {
+			t.Errorf("%s favors recency over verified evidence: %q", path, guidance)
+		}
 	}
 }
 
@@ -122,6 +139,101 @@ func TestPythonErrorStateUsesDispatchStatus(t *testing.T) {
 		}
 		if s.flags.IsErrorState != step.recovering {
 			t.Errorf("%s %s: recovery=%v", step.action, step.status, s.flags.IsErrorState)
+		}
+	}
+}
+
+type reportStream struct {
+	NoopBroker
+	text strings.Builder
+}
+
+func TestReportCheckIsLimitedToExplicitLiveChecks(t *testing.T) {
+	s := &agentLoopState{}
+	s.runCfg.MessageSource = "mcp-vscode-bridge"
+	tools := []openai.Tool{{Function: &openai.FunctionDefinition{Name: "filesystem"}}}
+	for _, task := range []string{
+		"Review yesterday's filesystem.read_file failure.",
+		"Check the previous filesystem result without tools.",
+		"Prüfe ohne Werkzeuge, was filesystem früher meldete.",
+		"Lies den Text zu myfilesystem.read_file.",
+		"Check filesystem.read_file for this error_code: io_error.",
+		"Bitte prüfe mit execute_python.",
+	} {
+		s.lastUserMsg = task
+		if name := s.requestedCheck(tools); name != "" {
+			t.Errorf("unexpected review for %q", task)
+		}
+	}
+	s.lastUserMsg = "Please read a.txt with filesystem.read_file."
+	if s.requestedCheck(tools) != "filesystem" {
+		t.Fatal("missed explicit check")
+	}
+	for _, text := range []string{"I cannot use filesystem here.", "error_code: unrelated", "```text\nfilesystem error_code: example\n```", `{"filesystem":"error_code: example"}`} {
+		if unverifiedDiagnostic("filesystem", text, gameMakerCacheFinalResponse()) {
+			t.Errorf("unexpected recovery for %q", text)
+		}
+	}
+	s.turnToolSummaries = []string{"filesystem.read_file: error (rejected)"}
+	if s.requestedCheck(tools) != "" {
+		t.Error("must not retry a rejected check")
+	}
+}
+
+func (b *reportStream) SendLLMStreamDelta(content, _, _ string, _ int, _ string) {
+	b.text.WriteString(content)
+}
+
+func TestUnexecutedDiagnosticNeverBecomesEvidence(t *testing.T) {
+	const draft = "list_processes → error_code: io_error. [EXECUTION ERROR]: invented traceback.<done/>"
+	for _, stream := range []bool{false, true} {
+		for _, recover := range []bool{true, false} {
+			t.Run(fmt.Sprintf("stream=%t/recover=%t", stream, recover), func(t *testing.T) {
+				answer := gameMakerCacheFinalResponse()
+				answer.Choices[0].Message.Content = draft
+				client := &turnWireScriptClient{}
+				client.steps = append(client.steps, turnWireAnswer(answer))
+				if recover {
+					final := gameMakerCacheFinalResponse()
+					final.Choices[0].Message.Content = "Verified 42.<done/>"
+					client.steps = append(client.steps, turnWireAnswer(gameMakerCacheToolResponse("read", "status")), turnWireAnswer(final))
+				} else {
+					again := gameMakerCacheFinalResponse()
+					again.Choices[0].Message.Content = draft
+					client.steps = append(client.steps, turnWireAnswer(again))
+				}
+				run := turnWireRun(t, client, "default")
+				run.AllowedTools = []string{"list_processes"}
+				run.ShortTermMem = newReflectionTestDB(t)
+				calls := 0
+				run.ExecutionHooks = &ExecutionHooks{HandleTool: func(_ context.Context, tc ToolCall) (string, bool) {
+					calls++
+					return `Tool Output: {"status":"success","count":42}`, true
+				}}
+				broker := &reportStream{}
+				req := turnWireRequest(run)
+				req.Messages[2].Content = "[Check 7] Prüfe einmal mit list_processes. Keine Wiederholung."
+				resp, err := ExecuteAgentLoop(t.Context(), req, run, stream, broker)
+				if err != nil || len(client.requests) != len(client.steps) || calls != len(client.steps)-2 {
+					t.Fatalf("rounds=%d calls=%d err=%v", len(client.requests), calls, err)
+				}
+				retry := turnWireJSON(t, client.requests[1].Messages)
+				if strings.Contains(retry, "invented traceback") || !strings.Contains(retry, "No tool result") || !strings.Contains(retry, "[Check 7]") {
+					t.Error("retry must retain the user's task and discard the fabricated draft")
+				}
+				got := resp.Choices[0].Message.Content
+				if got == "" || strings.Contains(got, "invented traceback") || strings.Contains(got, "42") != recover {
+					t.Errorf("unsafe final report %q", got)
+				}
+				if stream && strings.TrimSpace(broker.text.String()) != got {
+					t.Errorf("stream differs from verified response: %q", broker.text.String())
+				}
+				history, err := run.ShortTermMem.GetSessionMessages("default")
+				if err != nil || len(history) != 1 || history[0].Content != got ||
+					strings.Contains(turnWireJSON(t, run.HistoryManager.Get()), "invented traceback") {
+					t.Error("only the checked reply should be persisted", err)
+				}
+			})
 		}
 	}
 }

@@ -323,6 +323,7 @@ func (s *agentLoopState) makeDispatchContext(currentLogger *slog.Logger) *Dispat
 // It supports both synchronous returns and asynchronous streaming via the broker.
 func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, runCfg RunConfig, stream bool, broker FeedbackBroker) (response openai.ChatCompletionResponse, retErr error) {
 	firstText := firstTextBroker{start: time.Now()}
+	reportRetried := false
 	if input := runCfg.HumanInput; input.Valid() && input.SessionID == runCfg.SessionID && input.OccurredAt.Before(firstText.start) {
 		firstText.start = input.OccurredAt
 	}
@@ -1978,7 +1979,15 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		var tokenSource string
 		recordLearningContextUsage(ctx, runCfg, wire, s.learningContext)
 
+		checkTool := ""
+		if !isAutonomousRun && !toolLimitFinalizing && wire.ResponseFormat == nil {
+			checkTool = s.requestedCheck(wire.Tools)
+		}
 		if stream {
+			firstText.pending = nil
+			if checkTool != "" {
+				firstText.pending = &strings.Builder{}
+			}
 			if runCfg.RequireCompleteStream {
 				broker.Send("model_progress", "waiting")
 			}
@@ -2144,6 +2153,24 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		s.currentLogger.Info("[PromptCache] Provider usage", cacheFields...)
 
 		retry422Count = 0 // reset on successful LLM response
+		// A quoted diagnostic is not evidence that the requested check ran.
+		// Discard the draft before any history, recovery or tool processing.
+		if unverifiedDiagnostic(checkTool, content, resp) {
+			if !reportRetried {
+				reportRetried = true
+				s.currentLogger.Warn("[Sync] Discarded tool diagnostic without a recorded attempt")
+				req.Messages = append(req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleSystem,
+					Content: "No tool result preceded this correction on the current request. A draft quoted unverified diagnostics and was discarded. Respect the user's original scope and restrictions. For requested, permitted checks use actual tools. Report the correction and only observed results. State what remains unverified."})
+				continue
+			}
+			content = "⚠ `no_tool_executed` · ⚙ 0 × `" + checkTool + "`"
+			resp.Choices[0].Message.Content = content
+			if stream {
+				firstText.publishCheckedText(content)
+			}
+		} else if firstText.pending != nil {
+			firstText.publishCheckedText(firstText.pending.String())
+		}
 		if runCfg.PreserveReasoning && len(resp.Choices) == 1 && len(resp.Choices[0].Message.ToolCalls) == 0 && strings.TrimSpace(security.StripThinkingTags(content)) == "" {
 			msg := resp.Choices[0].Message
 			if msg.ReasoningContent != "" || msg.Content != "" {

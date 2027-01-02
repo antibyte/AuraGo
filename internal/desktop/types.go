@@ -279,7 +279,7 @@ func DesktopSettingDefinitions() []SettingDefinition {
 		{Key: "appearance.density", Default: "comfortable", Values: []string{"comfortable", "compact"}},
 		{Key: "accessibility.text_size", Default: "100", Values: []string{"100", "125", "150"}},
 		{Key: "accessibility.high_contrast", Default: "false", Values: []string{"true", "false"}},
-		{Key: "appearance.icon_theme", Default: "papirus", Values: []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre"}},
+		{Key: "appearance.icon_theme", Default: "papirus", Values: []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre", "giger_dock"}},
 		{Key: "appearance.font", Default: "theme", Values: []string{"theme", "geist", "geist_mono", "system", "serif"}},
 		{Key: "appearance.tela_folder_color", Default: "standard", Values: []string{"standard", "black", "blue", "brown", "green", "grey", "orange", "pink", "purple", "red", "yellow", "manjaro", "ubuntu", "dracula", "nord"}},
 		{Key: "appearance.fluent_folder_color", Default: "standard", Values: []string{"standard", "green", "grey", "orange", "pink", "purple", "red", "yellow", "teal"}},
@@ -710,7 +710,7 @@ func NormalizeDesktopIconName(raw, label string) (string, error) {
 		return "", fmt.Errorf("%s icon is required", label)
 	}
 	icon = strings.ReplaceAll(icon, " ", "_")
-	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre"} {
+	for _, theme := range []string{"papirus", "whitesur", "windows_xp", "tela", "candy", "fluent", "buuf_nestort", "voxel_harbour", "night_sketchbook", "paper_theatre", "giger_dock"} {
 		if strings.HasPrefix(icon, theme+":") {
 			icon = strings.TrimPrefix(icon, theme+":")
 			break

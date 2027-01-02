@@ -17,7 +17,7 @@ const palettes = {
   green_slime: { ink: '#103d1e', edge: '#f3ffd3', top: '#c7ff52', bottom: '#4f9d20', accent: '#fff179', bg: '#15361d' },
   voxel_world: { ink: '#0b3a3c', edge: '#fff6df', top: '#fffaf0', bottom: '#e3cf9f', accent: '#b5822a', bg: '#0f4a4b' },
   dimension: { ink: '#122447', edge: '#eafcff', top: '#ffffff', bottom: '#71c9fc', accent: '#6756d8', bg: '#152847' },
-  giger: { ink: '#181914', edge: '#f4ecd8', top: '#e6d9bb', bottom: '#817966', accent: '#24685d', bg: '#20231e' },
+  giger: { ink: '#14130f', edge: '#fffaf0', top: '#fffdf8', bottom: '#cbc3b2', accent: '#ff9a3c', bg: '#171613' },
   orbit: { ink: '#10151e', edge: '#eef3fa', top: '#f8f3ea', bottom: '#a9b8cc', accent: '#c4702c', bg: '#0c1017' }
 };
 const arrows = {
@@ -32,7 +32,7 @@ const arrows = {
   green_slime: 'M4 3Q10 7 15 12L27 21L18 22L12 31L9 22L4 3Z',
   voxel_world: 'M4 3L27 21.5H17.5L22.3 32.5L16.3 35.2L11.6 24.3L4 30.5Z',
   dimension: 'M4 3L29 21L18 22L22 33L17 36L12 24L4 31Z',
-  giger: 'M4 3Q10 10 24 16L29 21Q20 19 17 23L21 34L16 36L11 24Q6 26 5 31Z',
+  giger: '',
   orbit: 'M4 3L4 32L11.5 25L16.5 36L21 34L16 23.5H26.5Z'
 };
 const shapes = {
@@ -91,7 +91,31 @@ cutoutDetails.grab = '<path d="M11.500 27.500L31.700 27L29 34Q21 36.500 14.500 3
 cutoutDetails.grabbing = '<path d="M11 27.500L30.200 27L28.500 33.500Q21 36 13.500 33Z" fill="#ff2f92"/><path d="M15.500 28V33.500M19.500 28V34.500M23.500 28V34.500M27.500 27.500V33.800" stroke-width=".9"/><path d="M15.500 23V14M21 23V13M27 23V15" stroke-width=".9"/>';
 cutoutDetails['nesw-resize'] = cutoutDetails['nwse-resize'] = cutoutDetails['ew-resize'];
 cutoutDetails['ns-resize'] = `<g transform="rotate(90 20 20)">${cutoutDetails['ew-resize']}</g>`;
-const drawings = { electronic_dreams: [sketch, sketchDetails], crazy: [cutout, cutoutDetails] };
+// The dock points with the pearl glider seen from above, pulls with a pair of thorned claws and waits with an iris hatch.
+const blades = turn => Array.from({ length: 6 }, (_, i) => `<path d="${turn}" transform="rotate(${i * 60} 20 20)"/>`).join('');
+const dock = {
+  default: penAt('<path d="M0 0C3.600 5.200 6.600 9.800 8 15C11 17 13 20.400 13.800 25.200C10.600 23.400 7.400 23.200 4.400 24.800C3.800 30 2 34.400 0 39.500C-2 34.400-3.800 30-4.400 24.800C-7.400 23.200-10.600 23.400-13.800 25.200C-13 20.400-11 17-8 15C-6.600 9.800-3.600 5.200 0 0Z"/>'),
+  'ew-resize': '<path d="M1.500 20C7 17.800 10 14.600 12 10C12.800 14.600 14.200 16.800 17 16.800H23C25.800 16.800 27.200 14.600 28 10C30 14.600 33 17.800 38.500 20C33 22.200 30 25.400 28 30C27.200 25.400 25.800 23.200 23 23.200H17C14.200 23.200 12.800 25.400 12 30C10 25.400 7 22.200 1.500 20Z"/>',
+  move: '<path d="M20 1.500C22 7.200 23.600 9.600 28 11.500C25 12.300 23.300 13.500 23.200 16.800C26.500 16.700 27.700 15 28.500 12C30.400 16.400 32.800 18 38.500 20C32.800 22 30.400 23.600 28.500 28C27.700 25 26.500 23.300 23.200 23.200C23.300 26.500 25 27.700 28 28.500C23.600 30.400 22 32.800 20 38.500C18 32.800 16.400 30.400 12 28.500C15 27.700 16.700 26.500 16.800 23.200C13.500 23.300 12.300 25 11.500 28C9.600 23.600 7.200 22 1.500 20C7.200 18 9.600 16.400 11.500 12C12.300 15 13.500 16.700 16.800 16.800C16.700 13.500 15 12.300 12 11.500C16.400 9.600 18 7.200 20 1.500Z"/>',
+  wait: `${blades('M18 7.500Q20 1.500 23.500 2.500Q21.800 4.500 22 7.500Z')}<circle cx="20" cy="20" r="13"/>`
+};
+dock['ns-resize'] = `<g transform="rotate(90 20 20)">${dock['ew-resize']}</g>`;
+dock['nesw-resize'] = dock['nwse-resize'] = dock['ew-resize'];
+const gills = '<path d="M17.500 18.500V21.500M20 18.300V21.700M22.500 18.500V21.500" stroke="#f07a1c" stroke-width="1.500"/>';
+const joints = '<path d="M17 9.500Q19 11 21 9.500M17 14Q19 15.500 21 14M22.500 17Q24 18.200 25.700 17M27.300 19.200Q29 20.200 30.700 19" stroke-width=".9"/><path d="M16.500 27.300L31.500 26.500M17.500 30.300L30.700 29.600" stroke="#f07a1c" stroke-width="1.700"/>';
+const fist = '<path d="M15.500 20V15.500M21.300 20V14.500M27 20.500V16" stroke-width=".9"/><path d="M13.500 27.300L29.500 26.500M14.800 30.300L28.800 29.600" stroke="#f07a1c" stroke-width="1.700"/>';
+const dockDetails = {
+  default: penAt('<path d="M0 5.500C2 8 2.900 10.500 2.700 13C2.400 15.400 1.300 16.800 0 17.300C-1.300 16.800-2.400 15.400-2.700 13C-2.900 10.500-2 8 0 5.500Z" fill="#221a14" stroke-width=".8"/><path d="M-.9 9.200Q-1.600 11-1.400 12.800" stroke="#ffe9c8" stroke-width=".9"/><path d="M5 17.400L5.600 21M7.700 18.200L8.500 21.400M10 20L10.900 22.600M-5 17.400L-5.600 21M-7.700 18.200L-8.500 21.400M-10 20L-10.900 22.600" stroke="#f07a1c" stroke-width="1.500"/><path d="M0 21V32" stroke-width=".9"/>'),
+  pointer: joints, grab: joints, grabbing: fist,
+  text: '<path d="M18.300 12.500H21.700M18.300 15.500H21.700M18.300 24.500H21.700M18.300 27.500H21.700" stroke-width=".9"/><path d="M18.600 20H21.400" stroke="#f07a1c" stroke-width="2.200"/>',
+  'not-allowed': '<path d="M11 11L29 29" stroke="#f0501c" stroke-width="3.200"/>',
+  wait: `<circle cx="20" cy="20" r="9.600" fill="#221a14" stroke-width="1"/><circle cx="20" cy="20" r="4.200" fill="#ffb04a" stroke="none"/>${blades('M20 10.600Q24.800 12.400 23.900 17.600')}<circle cx="20" cy="20" r="1.700" fill="#fff3d6" stroke="none"/>`,
+  move: '<circle cx="20" cy="20" r="2.700" fill="#f07a1c" stroke-width="1"/>',
+  'ew-resize': gills
+};
+dockDetails['ns-resize'] = `<g transform="rotate(90 20 20)">${gills}</g>`;
+dockDetails['nesw-resize'] = dockDetails['nwse-resize'] = gills;
+const drawings = { electronic_dreams: [sketch, sketchDetails], crazy: [cutout, cutoutDetails], giger: [dock, dockDetails] };
 const roles = ['default', 'pointer', 'text', 'grab', 'grabbing', 'move', 'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'not-allowed', 'wait'];
 const outputs = new Map();
 
@@ -123,7 +147,6 @@ function artwork(id, role, suffix = '') {
       // A brass line along the lit edge and a brass block on the shaft, like the corner stones of the windows.
       voxel_world: '<path d="M7.2 9.6L18.6 18.8H13.4L7.2 24Z" fill="none" stroke-width="1.4"/><path d="M16 27.4L18.2 26.4L19.2 28.7L17 29.7Z" stroke-width=".8"/>',
       dimension: '<path d="M7 9L18 18L11 21Z" fill="none"/><circle cx="12" cy="17" r="1.5" stroke="none"/>',
-      giger: '<path d="M7 10Q11 10 14 14M7 14Q13 14 17 17M7 18Q12 17 14 21" fill="none"/>',
       // A small tilted orbit ring across the upper body, with an amber satellite on it.
       orbit: '<ellipse cx="10.4" cy="19" rx="5.3" ry="2.1" transform="rotate(-28 10.4 19)" fill="none" stroke-width="1.4"/><circle cx="13" cy="15.9" r="1.6" stroke="none"/>'
     };

@@ -1,56 +1,79 @@
-/* Giger app materials. Opaque base colours preserve contrast in dense editors. */
+/* desktop-materials-giger.css - Giger app materials: smoked glass and pearl lacquer inside every app window.
+ * A quiet warm black canvas, polished dark bars, recessed wells, amber labels, pearl Exo 2 headings and a pearl white primary.
+ * Text is #F3EEE3 with #B8B1A2 for muted; the fonts are declared in desktop-theme-giger.css. Only custom properties live
+ * here; the vocabulary and the rules are in docs/superpowers/specs/2026-10-31-desktop-app-materials-design.md. */
+
 .desktop-body[data-theme="giger"] {
-    --vd-mat-canvas-color: #151715;
-    --vd-mat-canvas: radial-gradient(ellipse at 38% 0%, #a4976410, transparent 70%), linear-gradient(120deg, #0002, transparent 65%), var(--vd-mat-canvas-color);
-    --vd-mat-bar-color: #212521;
-    --vd-mat-bar: repeating-linear-gradient(109deg,#05070420 0px, #e0d19f09 2px, transparent 3px 7px), radial-gradient(ellipse at 30% 0%,#deceaa13,transparent 78%),linear-gradient(166deg,#e0efcf09,#03080721), var(--vd-mat-bar-color);
-    --vd-mat-bar-edge: inset 0 1px #c7b99447, inset 0 -1px #c7b99461, 0 3px 8px #0003;
-    --vd-mat-side-color: #101410;
-    --vd-mat-side: linear-gradient(170deg, #c7b99413, transparent 58%), var(--vd-mat-side-color);
-    --vd-mat-side-edge: inset -1px 0 #c7b99437, inset -6px 0 12px -8px #000a;
-    --vd-mat-card-color: #212521;
-    --vd-mat-card: radial-gradient(ellipse at 30% 0%,#deceaa13,transparent 78%),linear-gradient(166deg,#e0efcf09,#03080721), var(--vd-mat-card-color);
-    --vd-mat-card-border: #c7b99451;
-    --vd-mat-card-radius: 18px 9px;
-    --vd-mat-card-shadow: inset 0 1px 0 #c7b9944d, inset 0 -2px 3px #0003, 0 5px 13px #0003;
-    --vd-mat-well-color: #0a0c0b;
-    --vd-mat-well: linear-gradient(170deg,#0002, transparent 46%), var(--vd-mat-well-color);
-    --vd-mat-well-shadow: inset 0 2px 8px #0008, 0 1px #c7b99421;
-    --vd-mat-field-color: #0e100e;
-    --vd-mat-field: linear-gradient(#0003,transparent 58%), var(--vd-mat-field-color);
-    --vd-mat-field-border: #726e5e;
+    /* Canvas: smoked glass, a breath of light from above and of amber from the lower right */
+    --vd-mat-canvas-color: #131412;
+    --vd-mat-canvas: radial-gradient(ellipse 70% 46% at 100% 100%, rgba(255, 150, 60, 0.045), transparent 72%), linear-gradient(180deg, rgba(240, 230, 212, 0.035) 0, transparent 220px), var(--vd-mat-canvas-color);
+
+    /* Bars: polished dark metal with a light top edge and a dark seam below */
+    --vd-mat-bar-color: #23241F;
+    --vd-mat-bar: linear-gradient(180deg, rgba(240, 230, 212, 0.055) 0, rgba(0, 0, 0, 0.09) 100%), var(--vd-mat-bar-color);
+    --vd-mat-bar-edge: inset 0 -1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 246, 230, 0.08), 0 1px 0 rgba(240, 230, 212, 0.05);
+
+    /* Sides: the darkest plate with one bright seam */
+    --vd-mat-side-color: #0E0F0D;
+    --vd-mat-side: linear-gradient(180deg, rgba(240, 230, 212, 0.03) 0, transparent 160px), var(--vd-mat-side-color);
+    --vd-mat-side-edge: inset -1px 0 0 rgba(228, 218, 198, 0.14);
+
+    /* Cards: a raised plate */
+    --vd-mat-card-color: #23241F;
+    --vd-mat-card: linear-gradient(180deg, rgba(240, 230, 212, 0.04) 0, transparent 100%), var(--vd-mat-card-color);
+    --vd-mat-card-border: rgba(228, 218, 198, 0.17);
+    --vd-mat-card-radius: 14px;
+    --vd-mat-card-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 246, 230, 0.07);
+
+    /* Wells: a recess in the glass */
+    --vd-mat-well-color: #0B0C0A;
+    --vd-mat-well: var(--vd-mat-well-color);
+    --vd-mat-well-shadow: inset 0 0 0 1px rgba(228, 218, 198, 0.1), inset 0 2px 7px rgba(0, 0, 0, 0.55);
+
+    /* Fields */
+    --vd-mat-field-color: #0C0D0B;
+    --vd-mat-field: var(--vd-mat-field-color);
+    --vd-mat-field-border: rgba(228, 218, 198, 0.3);
     --vd-mat-field-radius: 11px;
-    --vd-mat-field-shadow: inset 0 2px 5px #0008, 0 1px #c7b99426;
-    --vd-mat-btn-color: #333730;
-    --vd-mat-btn: linear-gradient(180deg,#e3d8b63b,#fffbea08 18%,#05070628 43%,#06080670 79%,#d7cba12e), var(--vd-mat-btn-color);
-    --vd-mat-btn-hover: linear-gradient(#8de6ca30,transparent 75%), #333730;
-    --vd-mat-btn-border: #c7b9948c;
-    --vd-mat-btn-radius: 13px;
-    --vd-mat-btn-shadow: inset 0 1px #c7b99482, inset 0 -2px #0003, 0 2px 4px #0005;
-    --vd-mat-btn-text: #f3eedc;
-    --vd-mat-primary-color: #8de6ca;
-    --vd-mat-primary: linear-gradient(170deg, #ffffffad, transparent 49%, #122a490f 50%, #fff3), var(--vd-mat-primary-color);
-    --vd-mat-primary-hover: linear-gradient(140deg, #fffc, transparent 94%), var(--vd-mat-primary-color);
-    --vd-mat-primary-text: #0b211e;
-    --vd-mat-primary-border: #8de6ca;
-    --vd-mat-primary-shadow: inset 0 1px #fffd, inset 0 -2px #0002, 0 2px 14px #8de6ca36;
-    --vd-mat-selected-color: #26433b;
-    --vd-mat-selected: linear-gradient(90deg, #8de6ca22, transparent 80%), var(--vd-mat-selected-color);
-    --vd-mat-selected-text: #f3eedc;
-    --vd-mat-selected-edge: inset 3px 0 #8de6ca, inset 0 0 0 1px #8de6ca33;
-    --vd-mat-hover: #8de6ca1b;
-    --vd-mat-divider: #c7b99442;
-    --vd-mat-rule: linear-gradient(90deg, #c7b994, #8de6caa6, transparent);
-    --vd-mat-heading-font: "Desktop Theme Barlow Condensed", "Segoe UI", sans-serif;
+    --vd-mat-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+
+    /* Buttons: dark capsules */
+    --vd-mat-btn-color: #2F302A;
+    --vd-mat-btn: linear-gradient(180deg, rgba(240, 230, 212, 0.07) 0, rgba(0, 0, 0, 0.06) 100%), var(--vd-mat-btn-color);
+    --vd-mat-btn-hover: linear-gradient(180deg, rgba(240, 230, 212, 0.16) 0, rgba(240, 230, 212, 0.07) 100%), var(--vd-mat-btn-color);
+    --vd-mat-btn-border: rgba(228, 218, 198, 0.28);
+    --vd-mat-btn-radius: 12px;
+    --vd-mat-btn-shadow: inset 0 1px 0 rgba(255, 246, 230, 0.09), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --vd-mat-btn-text: #F3EEE3;
+
+    /* Primary: pearl lacquer with a dark caption */
+    --vd-mat-primary-color: #E6E1D5;
+    --vd-mat-primary: linear-gradient(180deg, #FFFFFF 0, rgba(255, 255, 255, 0.3) 40%, rgba(160, 140, 108, 0.24) 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary-hover: linear-gradient(180deg, #FFFFFF 0, rgba(255, 246, 230, 0.5) 50%, rgba(255, 184, 104, 0.6) 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary-text: #1A1A16;
+    --vd-mat-primary-border: #FFFFFF;
+    --vd-mat-primary-shadow: inset 0 -2px 4px rgba(150, 110, 60, 0.26), 0 2px 6px rgba(0, 0, 0, 0.45);
+
+    /* Selection and hover: a row lit by an amber lamp */
+    --vd-mat-selected-color: #453017;
+    --vd-mat-selected: var(--vd-mat-selected-color);
+    --vd-mat-selected-text: #FFF8EC;
+    --vd-mat-selected-edge: inset 3px 0 0 #FF8A3C;
+    --vd-mat-hover: rgba(240, 230, 212, 0.09);
+
+    /* Lines and type */
+    --vd-mat-divider: rgba(228, 218, 198, 0.16);
+    --vd-mat-rule: linear-gradient(90deg, #FF8A3C 0 34px, rgba(228, 218, 198, 0.2) 34px, rgba(228, 218, 198, 0));
+    --vd-mat-heading-font: "Desktop Theme Exo 2", "Exo 2", "Desktop Theme Geist", system-ui, sans-serif;
     --vd-mat-heading-weight: 600;
-    --vd-mat-heading-color: #e7daba;
-    --vd-mat-heading-tracking: .043em;
-    --vd-mat-heading-transform: uppercase;
-    --vd-mat-label-font: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-    --vd-mat-label-color: #e1c697;
-    --vd-mat-label-tracking: .07em;
-    --vd-mat-label-transform: uppercase;
+    --vd-mat-heading-color: #FBF6EC;
+    --vd-mat-heading-tracking: 0.015em;
+    --vd-mat-heading-transform: none;
+    --vd-mat-label-font: "Desktop Theme Geist", "Segoe UI", system-ui, sans-serif;
+    --vd-mat-label-color: #ECB87E;
+    --vd-mat-label-tracking: 0.02em;
+    --vd-mat-label-transform: none;
     --vd-mat-mono-font: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    --vd-mat-accent-2: #e1c697;
-    --vd-mat-glow: 0 0 12px #8de6ca42;
+    --vd-mat-accent-2: #FF9A52;
+    --vd-mat-glow: 0 0 0 1px rgba(255, 180, 94, 0.35);
 }

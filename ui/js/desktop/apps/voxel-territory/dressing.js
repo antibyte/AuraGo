@@ -289,7 +289,7 @@ function festoon(kind, put, glow, rnd, steps, at) {
             case 'umbrellas': {
                 if (i % 5 !== 2) break;
                 const n = Math.floor(i / 5), tint = [0xc4452f, 0xe0a93c, 0x2f7f86, 0xd8cfae, 0x6f4d86][n % 5];
-                line(i, 0.16 + (n % 2) * 0.12, 0.04, 0.3, 0.04, iron);
+                line(i, 0.16 + (n % 2) * 0.06, 0.04, 0.3 + (n % 2) * 0.12, 0.04, iron);
                 for (let r = 0; r < 4; r++)
                     line(i, 0.3 + (n % 2) * 0.12 + r * 0.075, 0.24 + r * 0.24, 0.08, 0.24 + r * 0.24, tint, 1.08 - r * 0.07);
                 line(i, 0.84 + (n % 2) * 0.12, 0.045, 0.56, 0.045, timber);

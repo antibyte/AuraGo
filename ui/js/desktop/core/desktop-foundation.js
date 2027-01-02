@@ -445,13 +445,13 @@
     }
 
     async function loadIconManifest() {
-        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour, nightSketchbook, paperTheatre] = await Promise.all([
+        const [spriteManifest, defaultThemeManifest, whitesurThemeManifest, miniManifest, xpThemeManifest, tela, candy, fluent, buuf, voxelHarbour, nightSketchbook, paperTheatre, gigerDock] = await Promise.all([
             api('/img/desktop-icons-sprite.json').catch(() => null),
             api('/img/papirus/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/whitesur/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/desktop-mini/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
             api('/img/windows-xp/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null),
-            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour', 'night-sketchbook', 'paper-theatre'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
+            ...['tela', 'candy', 'fluent', 'buuf-nestort', 'voxel-harbour', 'night-sketchbook', 'paper-theatre', 'giger-dock'].map(theme => api('/img/' + theme + '/manifest.json?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev')).catch(() => null))
         ]);
         state.iconManifest = spriteManifest;
         state.miniIconManifest = miniManifest;
@@ -461,7 +461,7 @@
             papirus: defaultThemeManifest,
             whitesur: whitesurThemeManifest,
             windows_xp: xpThemeManifest,
-            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour, night_sketchbook: nightSketchbook, paper_theatre: paperTheatre
+            tela, candy, fluent, buuf_nestort: buuf, voxel_harbour: voxelHarbour, night_sketchbook: nightSketchbook, paper_theatre: paperTheatre, giger_dock: gigerDock
         };
     }
 

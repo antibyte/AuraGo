@@ -213,9 +213,15 @@ type firstTextBroker struct {
 	logger      *slog.Logger
 	start, sent time.Time
 	reported    bool
+	pending     *strings.Builder
+	finish      string
 }
 
 func (b *firstTextBroker) SendLLMStreamDelta(content, toolName, toolID string, index int, finish string) {
+	if b.pending != nil {
+		b.pending.WriteString(content)
+		return
+	}
 	b.FeedbackBroker.SendLLMStreamDelta(content, toolName, toolID, index, finish)
 	if !b.reported && strings.TrimSpace(content) != "" {
 		b.reported = true
@@ -223,4 +229,20 @@ func (b *firstTextBroker) SendLLMStreamDelta(content, toolName, toolID string, i
 			"pre_send_ms", b.sent.Sub(b.start).Milliseconds(),
 			"first_text_ms", time.Since(b.start).Milliseconds())
 	}
+}
+
+func (b *firstTextBroker) SendLLMStreamDone(reason string) {
+	if b.pending != nil {
+		b.finish = reason
+		return
+	}
+	b.FeedbackBroker.SendLLMStreamDone(reason)
+}
+
+func (b *firstTextBroker) publishCheckedText(text string) {
+	b.pending = nil
+	if text != "" {
+		b.SendLLMStreamDelta(text, "", "", 0, "")
+	}
+	b.SendLLMStreamDone(b.finish)
 }

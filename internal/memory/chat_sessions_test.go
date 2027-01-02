@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -572,6 +573,55 @@ func TestGetSessionMessages(t *testing.T) {
 	}
 	if msgs[1].Timestamp == "" {
 		t.Fatal("expected second message timestamp to be returned")
+	}
+}
+
+func TestPromptHistoryDistinguishesQuotedDiagnostics(t *testing.T) {
+	stm := newTestSTM(t)
+	h := NewEphemeralHistoryManager()
+	const report = "filesystem.read_file: error_code: io_error"
+	for _, row := range []struct {
+		role, text string
+		internal   bool
+	}{
+		{"user", "Read A", false},
+		{"tool", "private output", true},
+		{"assistant", report, false},
+		{"user", "Read B", false},
+		{"assistant", "private draft", true},
+		{"assistant", report, false},
+		{"user", "Thanks", false},
+		{"assistant", "Welcome", false},
+		{"user", "What did the previous reply report?", false},
+		{"assistant", MissingToolResultNotice + report, false},
+	} {
+		id, err := stm.InsertMessage("default", row.role, row.text, false, row.internal)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := h.Add(row.role, row.text, id, false, row.internal); err != nil {
+			t.Fatal(err)
+		}
+	}
+	visible, err := stm.GetSessionMessages("default")
+	if err != nil || len(visible) != 8 || visible[3].Content != report {
+		t.Fatal("reading the prompt must preserve visible history", err)
+	}
+	got, err := stm.GetSessionMessagesForPrompt("default")
+	if err != nil || len(got) != 8 || got[1].Content != report || got[5].Content != "Welcome" {
+		t.Fatal("unexpected prompt transcript", err)
+	}
+	if !strings.HasPrefix(got[3].Content, "[No tool result recorded") || !strings.HasSuffix(got[3].Content, report) {
+		t.Fatalf("unsupported report %q", got[3].Content)
+	}
+	messages := h.GetForLLM()
+	if len(messages) != 9 || messages[1].Content != report || messages[4].Content != got[3].Content || h.GetAll()[5].Content != report {
+		t.Error("in-memory history must flag the same report on a copy")
+	}
+	for _, echoed := range []string{got[7].Content, messages[8].Content, h.GetForSummary()[9].Content} {
+		if echoed != MissingToolResultNotice+report {
+			t.Errorf("duplicated notice on a reply that already included it: %q", echoed)
+		}
 	}
 }
 

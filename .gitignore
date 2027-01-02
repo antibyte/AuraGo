@@ -126,6 +126,7 @@ log/
 !ui/js/vendor/espsdr/firmware/**/*.bin
 !ui/img/dark-sun/*.bin
 !ui/img/themes/orbit/models.bin
+!ui/img/themes/giger-dock/craft.bin
 !internal/cyd/firmware/
 !internal/cyd/firmware/**/
 !internal/cyd/firmware/**/*.bin

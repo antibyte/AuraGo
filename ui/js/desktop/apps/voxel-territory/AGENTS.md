@@ -544,6 +544,22 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   come down with their building. Use the private seed, never the town's.
   `birds.js` flies one instanced flock per map, off under reduced motion and
   below ground. Water dashes painted into the scenery are for WebGL 2 only.
+  `traces.js` lays footprints, snow on the grass, leaves, manhole covers, chalk
+  and roofing seams into the street and roof batches. Everything stays below
+  4 cm or sits on a tuft, and only on open ground.
+  `wildlife.js` scatters pecking flocks when somebody walks, shoots or blasts
+  close by, and adds moths, fireflies and butterflies. `vapour.js` draws breath,
+  spindrift, rain splashes and the lighthouse beam. Both read the snapshot of
+  their window only and skip hidden actors, so they reveal nothing the picture
+  does not show. They never write to the match and stop under reduced motion.
+  Spindrift starts from the snowy ledges in `world.summits` and blows around
+  the valley. Along the view a plume would shrink to a white ball in the sky.
+  Unlit sprites glare in ray-traced frames, so dim them there. Judge such
+  pictures only after about 70 frames: until then the classic path draws.
+  `Batch` splits boxes along a 20 m grid. Build a small instanced model around
+  10 in x and z, take its one mesh and translate the geometry back by 10.
+  Around the origin it becomes four meshes, and the first is a loose quarter.
+  Let the steps of a wing touch in height too, or it falls apart from the side.
   `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight. A burned window has a dark recess.

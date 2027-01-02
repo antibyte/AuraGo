@@ -111,12 +111,40 @@ func currentAttemptContext(summaries []string) string {
 // Models can echo an earlier footer, including the old numbered format.
 var echoedAttemptReport = regexp.MustCompile(`(?:[\r\n]+⚙(?: (?:→ |… )?[0-9]*[✓✗⊘⏹⚠?] \x60[A-Za-z0-9_.:-]+\x60)+[ \t]*)+\s*\z`)
 
+func (s *agentLoopState) reportsToolAttempts() bool {
+	cfg := s.runCfg
+	return (cfg.MessageSource == "web_chat" || cfg.MessageSource == "mcp-vscode-bridge") &&
+		cfg.PreparedPrompt == nil && !cfg.StableSystemPrompt && !cfg.IsMission && !cfg.IsCoAgent &&
+		s.req.ResponseFormat == nil
+}
+
+// Only delay the first answer to a direct check naming an available tool.
+var checkRequest = regexp.MustCompile(`(?i)^\s*(?:\[[^\]\r\n]{1,80}\]\s*)?(?:bitte\s+|please\s+)?(?:pr[üu]fe?|lies|f[üu]hre|nutze|teste|check|read|run|execute|use|test)\b`)
+var checkToolName = regexp.MustCompile(`\b[a-zA-Z][a-zA-Z0-9_-]*\b`)
+
+func (s *agentLoopState) requestedCheck(tools []openai.Tool) string {
+	if !s.reportsToolAttempts() || s.toolCallCount != 0 || len(s.turnToolSummaries) != 0 || len(tools) == 0 ||
+		!checkRequest.MatchString(s.lastUserMsg) || memory.HasToolDiagnostic(s.lastUserMsg) ||
+		excludesTools(normalizeAdaptiveIntentText(s.lastUserMsg)) {
+		return ""
+	}
+	for _, name := range checkToolName.FindAllString(s.lastUserMsg, 128) {
+		if toolSchemaExists(name, tools) {
+			return name
+		}
+	}
+	return ""
+}
+
+func unverifiedDiagnostic(tool, content string, resp openai.ChatCompletionResponse) bool {
+	return tool != "" && len(resp.Choices) == 1 && len(resp.Choices[0].Message.ToolCalls) == 0 &&
+		memory.HasToolDiagnostic(content) && slices.Contains(checkToolName.FindAllString(content, 128), tool) && !json.Valid([]byte(content)) &&
+		!strings.HasPrefix(strings.TrimSpace(content), "```")
+}
+
 // A model can omit a failed attempt even when given the complete transcript.
 func (s *agentLoopState) withAttemptReport(content string) string {
-	cfg := s.runCfg
-	if cfg.MessageSource != "web_chat" && cfg.MessageSource != "mcp-vscode-bridge" ||
-		cfg.PreparedPrompt != nil || cfg.StableSystemPrompt || cfg.IsMission || cfg.IsCoAgent ||
-		s.req.ResponseFormat != nil || content == "[Empty Response]" || strings.HasPrefix(strings.TrimSpace(content), "```") {
+	if !s.reportsToolAttempts() || content == "[Empty Response]" || strings.HasPrefix(strings.TrimSpace(content), "```") {
 		return content
 	}
 	if strings.Contains(content, "\n⚙") {

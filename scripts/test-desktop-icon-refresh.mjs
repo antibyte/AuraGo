@@ -50,7 +50,7 @@ function iconMarkup(key, fallback, className, size, usage) {
 const context = {
     document, state, settingValue, iconMarkup, esc: String, iconUrlStyle: String, versionedIconAssetPath: String,
     sdkFrameClients: new Map(), isCurrentSDKClient: () => true, revokeSDKFrameClient() {},
-    window: { AuraDesktopIcons: { themes: ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook', 'paper_theatre'] } }
+    window: { AuraDesktopIcons: { themes: ['papirus', 'whitesur', 'windows_xp', 'tela', 'candy', 'fluent', 'buuf_nestort', 'voxel_harbour', 'night_sketchbook', 'paper_theatre', 'giger_dock'] } }
 };
 vm.runInNewContext(source + '\nglobalThis.refreshAll = refreshThemeIconElements;'
     + '\nglobalThis.refreshOnChange = typeof refreshDesktopThemeIcons === "function" ? refreshDesktopThemeIcons : null;', context);
