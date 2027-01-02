@@ -94,26 +94,37 @@ func TestCodeStudioDebugConsoleBrowser(t *testing.T) {
 	d.step("the browser measures every key until its letter is on the screen", `()=>{
 		lab.keys=[];
 		new PerformanceObserver(list=>list.getEntries().forEach(entry=>{if(entry.name==='keydown')lab.keys.push(entry.duration);})).observe({type:'event',durationThreshold:16});
+		// Of the keys since the last call, once all letters so far are there. Faster ones than 16 ms are not told.
+		lab.times=async(letters,keys)=>{
+			const doc=()=>csState().openTabs.find(tab=>tab.path==='`+codeStudioDebugMain+`').view.state.doc.toString();
+			await lab.wait('the letters',()=>doc().includes('q'.repeat(letters)));
+			await lab.pause(200);
+			const told=lab.keys.splice(0),sorted=[...told,...Array(Math.max(0,keys-told.length)).fill(16)].sort((a,b)=>a-b);
+			return {middle:sorted[Math.floor(sorted.length/2)],worst:sorted.at(-1)};
+		};
 		return {ok:!!document.activeElement.closest('.cm-editor')};
 	}`)
-	d.key(input.F5)
-	typed := 0
-	for ; typed < 40; typed++ {
-		d.key(input.KeyQ)
-		if d.page.MustEval(`()=>!!lab.program().end`).Bool() {
-			break
+	types := func() (typed int) {
+		for typed < 40 {
+			d.key(input.KeyQ)
+			typed++
+			if d.page.MustEval(`()=>!!lab.program().end`).Bool() {
+				break
+			}
 		}
+		return typed
 	}
+	// This catches a console that blocks the editor, not how often it draws. Runners differ (48 to 128 ms in the middle for the
+	// same code), so the keys while it writes are judged against the same keys while the program stands.
+	rest := types()
+	d.step("the editor answers while the program stands", fmt.Sprintf(`async()=>{lab.rest=await lab.times(%[1]d,%[1]d);return {ok:true};}`, rest))
+	d.key(input.F5)
+	typed := types()
 	d.step("the editor answers while it writes", fmt.Sprintf(`async()=>{
-		const typed=%d,doc=()=>csState().openTabs.find(tab=>tab.path==='`+codeStudioDebugMain+`').view.state.doc.toString();
-		await lab.wait('the letters',()=>doc().includes('q'.repeat(typed)));
-		await lab.pause(200);
-		// Faster ones than 16 ms are not told.
-		const sorted=[...lab.keys,...Array(Math.max(0,typed-lab.keys.length)).fill(16)].sort((a,b)=>a-b);
-		lab.middle=sorted[Math.floor(sorted.length/2)];lab.worst=sorted.at(-1);
-		return {ok:lab.middle<100&&lab.worst<500,middle:lab.middle,worst:lab.worst,typed};
-	}`, typed))
-	t.Logf("%d keys while it writes: %.0f ms in the middle, %.0f ms at worst", typed, d.page.MustEval(`()=>lab.middle`).Num(), d.page.MustEval(`()=>lab.worst`).Num())
+		const flood=lab.flood=await lab.times(%d,%d);
+		return {ok:flood.middle<Math.max(160,3*lab.rest.middle)&&flood.worst<500,rest:lab.rest,flood};
+	}`, rest+typed, typed))
+	t.Logf("%d keys, median/worst: %s", typed, d.page.MustEval(`()=>[lab.rest,lab.flood].map(times=>times.middle+'/'+times.worst+' ms').join(' at rest, ')+' while it writes'`).Str())
 	d.step("it ends as if nobody had read along, and the gap has its number", `async()=>{
 		await csWait(()=>lab.program().end,60000);
 		await lab.console();
